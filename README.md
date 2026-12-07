@@ -6,7 +6,11 @@
 
 Clust is an experimental language for writing native applications with classes, methods and automatic memory cleanup. You write Clust, the compiler generates Rust, and the Rust toolchain builds an executable for your machine. You can start with Clust syntax and inspect the generated Rust whenever you want to see how a program works.
 
-## A counter you can run
+## Language direction
+
+Clust applications use explicit FFI for foreign libraries. Async result effects, lexical owner promotion and initial COLI-guided placement are implemented. The historical Rust importer is excluded from default builds under the [language transition plan](docs/language-transition.md). Compare [target and runnable examples](examples/README.md).
+
+## A counter with the target syntax
 
 ```clust
 class Counter {
@@ -14,16 +18,16 @@ class Counter {
     new(value: i32) {
         self.value = value;
     }
-    pub read(self) -> i32 {
+    pub read(self): i32 {
         return self.value;
     }
-    pub add(var self, amount: i32) {
+    pub add(var self, amount: i32): () {
         self.value += amount;
     }
 }
-
-fn main() -> i32 {
-    var counter = Counter.new(2);
+fn main(): i32 {
+    let counter = Counter.new(2);
+    var counter;
     counter.add(3);
     return counter.read();
 }
@@ -31,7 +35,7 @@ fn main() -> i32 {
 
 Read `i32` as a 32-bit integer and `self` as the current object. The difference between the two methods is visible at the call boundary. `read(self)` can inspect the counter. `add(var self, ...)` can change it. The compiler checks who may change a value and infers when a call can borrow it. When the counter's owner goes out of scope, cleanup happens automatically, without a garbage collector or a manual call to free memory.
 
-From this checkout, install Clust with Cargo, the build tool included with Rust. Use Rust 1.88 or newer. The primary development target is Apple Silicon macOS.
+The commands below use the current-compiler version of the example. From this checkout, install Clust with Cargo, the build tool included with Rust. Use Rust 1.88 or newer. The primary development target is Apple Silicon macOS.
 
 ```sh
 cargo install --path cli --locked
@@ -62,25 +66,11 @@ cargo test --locked -p clust-core --test performance -- --ignored --nocapture
 
 ## What works today?
 
-Clust is a working prototype with a synchronous language MVP. You can use inheritance and interfaces, write generic functions, match on results, and store owned values in strings and vectors. A single-file async program can also launch tasks on Tokio (Rust's async runtime), send messages over channels and share state through actors or mutexes. [Classes](examples/clust_animals) · [Collections](examples/clust_iteration) · [Async example](examples/clust_async/main.cl)
-
-Place a Rust module beside a Clust file and call its public functions directly. In the [runnable example](examples/mixed_rust/main.cl), Rust owns a handle with private fields. Clust can change its contents, borrow the resulting string and hand the handle back for cleanup.
-
-```clust
-mod device;
-
-fn main() -> i32 {
-    var handle = device.make();
-    device.append(handle);
-    return device.read(handle).len() as i32;
-}
-```
-
-Cargo dependencies use the same dotted call syntax. The native mixed profile also supports trait methods, borrowed futures and derives on data classes. [Rust integration guide and current limits](docs/rust-interop.md)
+Clust is a working prototype with inheritance, interfaces, generics, result matching, strings and vectors. Ordinary calls can suspend through the `: async T` effect and resume on a native continuation scheduler. Native tasks support owned captures, plain-data results, descendant draining, cooperative cancellation and verified scalar work stealing. The bundled file library supports bounded reads and writes; the TCP library supports cancellable IPv4 connections. General lexical task groups, channels and full scheduler mobility remain planned. [Classes](examples/clust_animals) · [Collections](examples/clust_iteration) · [Async tasks](examples/clust_async/main.cl) · [Files](examples/file_write/main.cl) · [TCP](examples/tcp_echo/main.cl)
 
 ## Where you can contribute
 
-- **Extend Rust support.** Connect expanded Rust symbols to editor navigation, map generated diagnostics back to Clust, or help bring native Rust values into the full Clust inheritance pipeline. [Rust integration plan](docs/rust-interop-plan.md)
+- **Build out Clust std and its FFI boundary.** The [delivery plan](docs/language-transition.md) defines the migration order and acceptance tests.
 - **Extend collection iteration.** Today's collection loop reads elements through `len` and `at`. Mutable iteration, ranges and general iterator traits are open language work. [Iteration example](examples/clust_iteration) · [Specification](SPEC.md)
 - **Help the next reader learn Clust.** Run an example and describe the first line or diagnostic you had to look up. A small example, a clearer error message or a failing test for an unsupported case gives contributors a concrete starting point. [Examples](examples) · [Language guide](docs/README.md)
 

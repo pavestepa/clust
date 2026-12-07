@@ -1,5 +1,7 @@
 # Compiler architecture
 
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+
 | Boundary | Input and result | Implementation guide |
 | --- | --- | --- |
 | Frontend | Source text and reachable modules → AST with resolved names and original spans | [Frontend](../compiler/frontend/src/README.md) |
@@ -8,9 +10,11 @@
 | Ownership | Lowered control flow → loan and initialization diagnostics. Return contracts and storage writes also feed the checker’s inference loop | [COLI](../compiler/core/src/mir/coli/README.md), [MIR](../compiler/core/src/mir/README.md) |
 | Native backend | Verified MIR → standalone Rust source | [Rust emission](../compiler/core/src/rust/README.md) |
 | Host tools | Source or Clust.toml → check, evaluation, native binary or generated source | [CLI](../cli/src/README.md) |
-| Runtime | Allocation, scope cleanup, Tokio tasks and concurrency primitives | [Runtime](../runtime/src/README.md) |
+| Runtime | Allocation, scope cleanup, native continuations, task stealing and platform I/O | [Runtime](../runtime/src/README.md) |
 
-The synchronous compiler owns its semantic decisions. HIR and MIR interpreters provide independent execution checks. The async frontend currently selects a separate Rust lowering with its own parameter inference. Its programs still use Cargo and the Tokio runtime. A future Rust importer will need an explicit integration point for each path until they converge.
+The main compiler owns the synchronous and asynchronous semantic decisions. HIR and MIR interpreters provide independent execution checks of the supported reference subset. Native applications use explicit FFI for foreign libraries. The separate Tokio and mixed Rust lowering is confined to the historical runner.
+
+The native continuation path uses the main checked MIR: suspension inference marks selected entries, liveness determines retained values, and the Rust emitter generates typed scalar or stable owner-local resource frames. Synchronous entries remain ordinary calls. The runtime phase protocol accepts task-scoped, owned I/O requests through io_uring/epoll or kqueue/poll; bundled file and TCP APIs use it. Descendant scopes drain before a task result is published. A work-stealing pool executes only the complete call graph of proven scalar synchronous tasks. See [native continuation runtime](native-continuations.md) for its limits and legacy comparison.
 
 Use the feature owner for a new operation. Source syntax belongs in the frontend, its typed representation in entities, access and transfer rules in the checker and MIR, and its physical representation in the backend. The existing public HIR module re-exports shared entities. Introducing a second copy of a type would break compatibility and require conversion work in hot paths.
 
@@ -18,9 +22,9 @@ Keep concrete data structures and static calls across internal module boundaries
 
 Validation uses `cargo test --workspace --locked --offline`, `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets --all-features --locked --offline -- -D warnings`. The [implementation status](implementation-status.md) documents tested language behavior.
 
-## Mixed Rust applications
+## Historical mixed Rust applications
 
-The [native importer](../cli/src/interop/README.md) resolves mixed modules,
+The opt-in historical [native importer](../cli/src/interop/README.md) resolves mixed modules,
 reads post-expansion signatures and feeds borrow modes into COLI and Clust
 parameter inference. Cargo and rustc verify each compiled application. Mixed
 builds serialize writes to their generated package and release the lock as

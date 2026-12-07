@@ -1,5 +1,4 @@
 mod analysis;
-mod async_check;
 mod call_hints;
 mod document;
 mod editing;
@@ -38,7 +37,6 @@ fn main() -> io::Result<()> {
         let _ = reader.send(Event::End);
     });
     let mut output = io::stdout().lock();
-    let async_cache = std::sync::Arc::new(async_check::Cache::create()?);
     let mut open = Documents::new();
     let mut current = Analysis::default();
     let mut revision = 0;
@@ -51,11 +49,10 @@ fn main() -> io::Result<()> {
             dirty = None;
             busy = true;
             let snapshot = open.clone();
-            let cache = async_cache.clone();
             let tx = tx.clone();
             let rev = revision;
             thread::spawn(move || {
-                let a = Analysis::build(&snapshot, &cache.0);
+                let a = Analysis::build(&snapshot);
                 let _ = tx.send(Event::Ready(rev, a));
             });
         }

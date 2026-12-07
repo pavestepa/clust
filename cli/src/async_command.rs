@@ -1,16 +1,22 @@
+#[cfg(feature = "legacy-interop-tests")]
 use crate::{execute_binary, project, RunDirectory};
 use clust_semantics::OverflowChecks;
-use std::{
-    env, fs,
-    path::{Path, PathBuf},
-    process::ExitCode,
-};
+use std::path::PathBuf;
+#[cfg(feature = "legacy-interop-tests")]
+use std::{env, fs, path::Path, process::ExitCode};
 pub(crate) struct BuildOptions {
     pub release: bool,
-    pub object: bool,
+    pub emit: Emit,
     pub output: Option<PathBuf>,
     pub checks: OverflowChecks,
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Emit {
+    Executable,
+    Object,
+    StaticLibrary,
+}
+#[cfg(feature = "legacy-interop-tests")]
 pub(crate) fn execute(
     command: &str,
     input: &Path,
@@ -22,7 +28,7 @@ pub(crate) fn execute(
 ) -> Result<ExitCode, String> {
     let BuildOptions {
         release,
-        object,
+        emit,
         output,
         checks,
     } = options;
@@ -35,8 +41,8 @@ pub(crate) fn execute(
         "eval" => return Err("use run for Tokio applications".into()),
         _ => (),
     }
-    if object {
-        return Err("object emission is unsupported for async applications".into());
+    if emit != Emit::Executable {
+        return Err("library emission is unsupported for legacy async applications".into());
     }
     let _temp;
     let app = if let Some(app) = project {

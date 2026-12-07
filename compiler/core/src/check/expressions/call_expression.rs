@@ -9,6 +9,12 @@ impl Checker<'_> {
         expected: Option<&Type>,
     ) -> Result<h::Expr> {
         if let a::ExprKind::Name(name) = &callee.kind {
+            if let Some(value) = self.task_builtin(name, types, arguments, span)? {
+                if let Some(expected) = expected {
+                    same(expected, &value.ty, span)?;
+                }
+                return Ok(value);
+            }
             if let Some(value) = self.text_builtin(name, types, arguments, span)? {
                 if let Some(expected) = expected {
                     same(expected, &value.ty, span)?;

@@ -113,6 +113,8 @@ impl Checker<'_> {
                 }
                 let callback_type = Type::Function {
                     unsafe_: false,
+                    async_effect: false,
+                    mutable_receiver: false,
                     parameters: vec![(false, target)],
                     result: Box::new(result.clone()),
                     contract: None,

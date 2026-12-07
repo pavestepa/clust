@@ -1,10 +1,13 @@
-use clust::{async_program, project};
+#[cfg(feature = "legacy-interop-tests")]
+use clust::async_program;
+use clust::project;
 use clust_frontend::{
     modules::load,
     parser::parse,
     source::{Diagnostic, Source, SourceId},
 };
 mod async_command;
+#[cfg(feature = "legacy-interop-tests")]
 mod mixed_command;
 mod sync_command;
 use clust_semantics::OverflowChecks;
@@ -16,7 +19,10 @@ use std::{
 };
 
 fn main() -> ExitCode {
-    if let Some(tool) = env::var_os("CLUST_METADATA_RUSTDOC") {
+    #[cfg(feature = "legacy-interop-tests")]
+    if let Some(tool) = env::var_os("CLUST_METADATA_RUSTDOC")
+        .filter(|_| env!("CARGO_BIN_NAME") == "clust-legacy-test")
+    {
         return match clust::interop::metadata::rustdoc(&tool) {
             Ok(status) => ExitCode::from(status.code().unwrap_or(1) as u8),
             Err(error) => {
@@ -41,9 +47,11 @@ fn render(sources: &[Source], errors: &[Diagnostic]) -> String {
         .join("\n")
 }
 fn run() -> Result<ExitCode, String> {
+    let legacy_test =
+        cfg!(feature = "legacy-interop-tests") && env!("CARGO_BIN_NAME") == "clust-legacy-test";
     let mut args: Vec<_> = env::args().skip(1).collect();
     if args.is_empty() || args == ["--help"] {
-        println!("Clust 0.1 development\nUsage: clust <syntax|check|eval|emit-rust|build|run> [file.cl|project-directory|Clust.toml] [options]\nOptions: --release --overflow-checks=on|off --package-name=app\nBuild: --emit=object -o <output>\nRun: [-- <program arguments>]\nThe default input is the current project's Clust.toml.\nsyntax checks grammar only; eval is bounded reference execution.\nTarget: host (64-bit); set CLUST_RUSTC or CLUST_CARGO to select build tools.");
+        println!("Clust 0.1 development\nUsage: clust <syntax|check|eval|emit-rust|build|run> [file.cl|project-directory|Clust.toml] [options]\nOptions: --release --overflow-checks=on|off --package-name=app\nBuild: --emit=object | --emit=staticlib -o <output>\nRun: [-- <program arguments>]\nThe default input is the current project's Clust.toml.\nsyntax checks grammar only; eval is bounded reference execution.\nTarget: host (64-bit); set CLUST_RUSTC or CLUST_CARGO to select build tools.");
         return Ok(ExitCode::SUCCESS);
     }
     if args == ["--version"] {
@@ -60,7 +68,7 @@ fn run() -> Result<ExitCode, String> {
     }
     let mut release = false;
     let mut override_checks = None;
-    let mut object = false;
+    let mut emit = async_command::Emit::Executable;
     let mut output = None;
     let mut package = "app".to_owned();
     let mut explicit_package = false;
@@ -75,7 +83,8 @@ fn run() -> Result<ExitCode, String> {
             "--release" => release = true,
             "--overflow-checks=on" => override_checks = Some(OverflowChecks::Checked),
             "--overflow-checks=off" => override_checks = Some(OverflowChecks::Wrapping),
-            "--emit=object" if args[0] == "build" => object = true,
+            "--emit=object" if args[0] == "build" => emit = async_command::Emit::Object,
+            "--emit=staticlib" if args[0] == "build" => emit = async_command::Emit::StaticLibrary,
             "-o" if args[0] == "build" => {
                 index += 1;
                 output = Some(PathBuf::from(args.get(index).ok_or("-o requires a path")?));
@@ -91,6 +100,13 @@ fn run() -> Result<ExitCode, String> {
         }
         index += 1;
     }
+    #[cfg(feature = "legacy-interop-tests")]
+    let project = if legacy_test {
+        project::Project::resolve_legacy(Path::new(&args[1]))?
+    } else {
+        project::Project::resolve(Path::new(&args[1]))?
+    };
+    #[cfg(not(feature = "legacy-interop-tests"))]
     let project = project::Project::resolve(Path::new(&args[1]))?;
     let input = project
         .as_ref()
@@ -99,13 +115,21 @@ fn run() -> Result<ExitCode, String> {
         if !explicit_package {
             package = project.name.clone();
         }
-        if object {
-            return Err("--emit=object requires a source file input".into());
+        if emit != async_command::Emit::Executable {
+            return Err("library emission requires a source file input".into());
         }
     }
     let checks = override_checks.unwrap_or(OverflowChecks::Checked);
     let text = fs::read_to_string(&input).map_err(|e| format!("{}: {e}", input.display()))?;
-    if let Some(mixed) = clust::interop::compile(&input, &text, project.as_ref(), checks)? {
+    if !legacy_test {
+        clust::application::reject_application_rust(&input, &text, project.as_ref())?;
+    }
+    #[cfg(feature = "legacy-interop-tests")]
+    if let Some(mixed) = if legacy_test {
+        clust::interop::compile(&input, &text, project.as_ref(), checks)?
+    } else {
+        None
+    } {
         return mixed_command::execute(
             &args[0],
             &input,
@@ -114,13 +138,18 @@ fn run() -> Result<ExitCode, String> {
             program_arguments,
             async_command::BuildOptions {
                 release,
-                object,
+                emit,
                 output,
                 checks,
             },
         );
     }
-    if let Some(source) = async_program::compile(&text)? {
+    #[cfg(feature = "legacy-interop-tests")]
+    if let Some(source) = if legacy_test {
+        async_program::compile(&text)?
+    } else {
+        None
+    } {
         return async_command::execute(
             &args[0],
             &input,
@@ -130,7 +159,7 @@ fn run() -> Result<ExitCode, String> {
             program_arguments,
             async_command::BuildOptions {
                 release,
-                object,
+                emit,
                 output,
                 checks,
             },
@@ -144,7 +173,7 @@ fn run() -> Result<ExitCode, String> {
         program_arguments,
         async_command::BuildOptions {
             release,
-            object,
+            emit,
             output,
             checks,
         },

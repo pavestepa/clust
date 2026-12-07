@@ -1,5 +1,7 @@
 # Compiler MVP Assessment
 
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+
 **Date:** November 19, 2026. **Status:** repository audit and proposed delivery boundary, not an approved expansion or reduction of SPEC.md.
 
 This audit remains a historical implementation snapshot. Its proposed scope is superseded by [approved MVP decisions](mvp-decisions.md), including required closures and weak references.

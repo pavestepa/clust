@@ -99,7 +99,9 @@ impl Keys<'_> {
             .statements
             .iter()
             .map(|statement| match &statement.kind {
-                a::StatementKind::Expression(value) => self.expr(value),
+                a::StatementKind::Promote(value) | a::StatementKind::Expression(value) => {
+                    self.expr(value)
+                }
                 _ => Err(error(
                     statement.span,
                     "E0411",
@@ -160,10 +162,12 @@ impl Keys<'_> {
             }
             a::TypeKind::Function {
                 unsafe_,
+                async_effect,
+                mutable_receiver,
                 parameters,
                 result,
             } => format!(
-                "fn(unsafe={unsafe_};{})->{}",
+                "fn(unsafe={unsafe_};async={async_effect};var={mutable_receiver};{})->{}",
                 parameters
                     .iter()
                     .map(|(m, t)| Ok(format!("{m}:{}", self.ty(t)?)))

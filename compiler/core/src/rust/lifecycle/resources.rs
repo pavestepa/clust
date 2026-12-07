@@ -9,12 +9,19 @@ impl Emitter {
         unwind: usize,
     ) -> String {
         let (dest, ty) = self.place(destination, f);
-        let expression = if matches!(operation, Operation::AllocateClass(_))
-            && self.stack_slots.contains(&destination.local)
+        let expression = if let (Operation::AllocateClass(_), Some(count)) =
+            (operation, self.stack_slots.get(&destination.local))
         {
             let id = self.type_id(&ty);
             let local = destination.local;
-            format!("{{ frame{local}.write(empty{id}()); frame{local}.as_mut_ptr() }}")
+            if *count == 1 {
+                format!("{{ frame{local}.write(empty{id}()); frame{local}.as_mut_ptr() }}")
+            } else {
+                // Only previously initialized slots can be inspected. Eligible
+                // payloads have no observable destructors or escaping handles;
+                // finalizing becomes true before their synchronous drop ends.
+                format!("{{let index=(0..{count}).find(|&i|!used{local}[i]||(*region{local}.add(i)).finalizing).unwrap_or_else(||std::process::abort());used{local}[index]=true;let slot=region{local}.add(index);slot.write(empty{id}());slot}}")
+            }
         } else {
             self.operation(operation, &ty, f)
         };

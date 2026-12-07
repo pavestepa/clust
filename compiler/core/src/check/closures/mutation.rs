@@ -163,6 +163,7 @@ pub(super) fn scan(
     for statement in &body.statements {
         match &statement.kind {
             a::StatementKind::Binding { value, .. }
+            | a::StatementKind::Promote(value)
             | a::StatementKind::Expression(value)
             | a::StatementKind::Return(Some(value)) => expression(value, module, scope, result),
             a::StatementKind::Unsafe(body) => scan(body, module, scope, result),

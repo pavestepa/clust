@@ -4,14 +4,14 @@ pub enum Option<T> {
     Some(T),
 }
 
-pub fn is_some<T>(value: Option<T>) -> bool {
+pub fn is_some<T>(value: Option<T>): bool {
     return match value {
         Option.Some(_) => true,
         Option.None => false,
     };
 }
 
-pub fn unwrap_or<T>(value: Option<T>, fallback: T) -> T {
+pub fn unwrap_or<T>(value: Option<T>, fallback: T): T {
     return match value {
         Option.Some(value) => value,
         Option.None => fallback,

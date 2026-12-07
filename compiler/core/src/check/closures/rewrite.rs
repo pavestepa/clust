@@ -20,9 +20,9 @@ pub(super) fn rewrite_block(
                     bound,
                 );
             }
-            a::StatementKind::Expression(value) | a::StatementKind::Return(Some(value)) => {
-                rewrite(value, bound, visit)
-            }
+            a::StatementKind::Promote(value)
+            | a::StatementKind::Expression(value)
+            | a::StatementKind::Return(Some(value)) => rewrite(value, bound, visit),
             a::StatementKind::Unsafe(body) => rewrite_block(body, &mut bound.clone(), visit),
             _ => {}
         }

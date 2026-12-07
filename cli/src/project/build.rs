@@ -2,9 +2,14 @@ use super::Project;
 use std::{env, fs, path::PathBuf, process::Command};
 impl Project {
     pub fn build(&self, source: &str, release: bool) -> Result<PathBuf, String> {
-        self.compile_source(source, release, None, None)
+        self.compile_source(source, release, None, None, false)
             .map(|(path, _)| path)
     }
+    pub fn build_native_io(&self, source: &str, release: bool) -> Result<PathBuf, String> {
+        self.compile_source(source, release, None, None, true)
+            .map(|(path, _)| path)
+    }
+    #[cfg(feature = "legacy-interop-tests")]
     pub fn compile_mixed(
         &self,
         program: &crate::interop::Mixed,
@@ -18,6 +23,7 @@ impl Project {
             release,
             Some(command),
             program.native_items.clone(),
+            false,
         )?;
         Ok((artifact, source, lock))
     }
@@ -27,6 +33,7 @@ impl Project {
         release: bool,
         mixed_command: Option<&str>,
         native_items: Option<std::ops::Range<usize>>,
+        native_io: bool,
     ) -> Result<(PathBuf, String), String> {
         let mixed = mixed_command.is_some();
         let directory = self.root.join(if mixed {
@@ -35,6 +42,7 @@ impl Project {
             "target/clust/generated"
         });
         fs::create_dir_all(directory.join("src")).map_err(|e| e.to_string())?;
+        #[cfg(feature = "legacy-interop-tests")]
         if mixed {
             super::modules::stage(&self.entry, &directory.join("src"))
                 .map_err(|e| e.to_string())?;
@@ -61,6 +69,19 @@ impl Project {
             "dependencies".into(),
             toml::Value::Table(self.dependencies.clone()),
         );
+        if native_io {
+            // These are compiler-owned implementation dependencies, independent
+            // of the application manifest and its FFI library declarations.
+            let target: toml::Table = r#"
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+rustix = { version = "=1.1.6", features = ["net", "event", "fs"] }
+[target.'cfg(target_os = "linux")'.dependencies]
+io-uring = "=0.7.15"
+"#
+            .parse()
+            .map_err(|error: toml::de::Error| error.to_string())?;
+            manifest.insert("target".into(), target["target"].clone());
+        }
         if let Some(checked) = self.async_overflow {
             let mut profiles = toml::Table::new();
             for name in ["dev", "release"] {
@@ -83,6 +104,8 @@ impl Project {
             .args([
                 if matches!(mixed_command, Some("check" | "emit-rust")) {
                     "check"
+                } else if !mixed && !self.library_paths.is_empty() {
+                    "rustc"
                 } else {
                     "build"
                 },
@@ -98,20 +121,41 @@ impl Project {
         if let Some(compiler) = env::var_os("CLUST_RUSTC") {
             command.env("RUSTC", compiler);
         }
-        let mut code = source.to_owned();
-        if mixed {
-            if let Some(range) = native_items {
-                let items = crate::interop::metadata::lower(
-                    &directory.join("Cargo.toml"),
-                    &target,
-                    &source[range.clone()],
-                    release,
-                )?;
-                code.replace_range(range, &items);
-                fs::write(directory.join("src/main.rs"), &code).map_err(|e| e.to_string())?;
+        if !mixed && !self.library_paths.is_empty() {
+            command.arg("--");
+            for path in &self.library_paths {
+                let mut argument = std::ffi::OsString::from("native=");
+                argument.push(path);
+                command.arg("-L").arg(argument);
             }
-            command.arg("--message-format=json");
-            crate::interop::adapt::build(&mut command, &directory.join("src/main.rs"), &mut code)?;
+        }
+        #[cfg(not(feature = "legacy-interop-tests"))]
+        let _ = native_items;
+        let code = source.to_owned();
+        #[cfg(feature = "legacy-interop-tests")]
+        let mut code = code;
+        if mixed {
+            #[cfg(feature = "legacy-interop-tests")]
+            {
+                if let Some(range) = native_items {
+                    let items = crate::interop::metadata::lower(
+                        &directory.join("Cargo.toml"),
+                        &target,
+                        &source[range.clone()],
+                        release,
+                    )?;
+                    code.replace_range(range, &items);
+                    fs::write(directory.join("src/main.rs"), &code).map_err(|e| e.to_string())?;
+                }
+                command.arg("--message-format=json");
+                crate::interop::adapt::build(
+                    &mut command,
+                    &directory.join("src/main.rs"),
+                    &mut code,
+                )?;
+            }
+            #[cfg(not(feature = "legacy-interop-tests"))]
+            unreachable!("legacy mixed build is not compiled");
         } else {
             let output = command
                 .output()

@@ -6,6 +6,7 @@ pub(super) fn check_pass(
     module: &a::Module,
     contracts: &ReturnContracts,
     consuming: &Consuming,
+    foreign: &rust_adapters::ForeignDeclarations,
 ) -> std::result::Result<Pass, Vec<Diagnostic>> {
     let consuming_before = consuming.borrow().clone();
     let class_module = classes::prepare(module).map_err(|e| vec![e])?;
@@ -90,7 +91,7 @@ pub(super) fn check_pass(
         return Ok(Pass::Retry(contracts.clone()));
     }
     errors.extend(mono.borrow().ownership_errors.clone());
-    let functions = functions.into_values().collect::<Vec<_>>();
+    let mut functions = functions.into_values().collect::<Vec<_>>();
     if !mono.borrow().result_requests.is_empty() {
         let mut next = contracts.clone();
         let mono_ref = mono.borrow();
@@ -202,6 +203,13 @@ pub(super) fn check_pass(
             nominals.register_storage(&local.ty)
         }
         nominals.register_storage(&function.result);
+    }
+    // Install ABI metadata before the final verifier, not after it. The
+    // checker must verify the exact program that it returns to its caller.
+    for function in &mut functions {
+        let name = function.name.split("$entry").next().unwrap();
+        function.foreign_import = foreign.imports.get(name).cloned();
+        function.c_export = foreign.exports.get(name).cloned();
     }
     let program = h::Program {
         classes: nominals.classes(),

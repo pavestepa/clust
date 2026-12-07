@@ -10,7 +10,7 @@ pub(super) fn execute(
 ) -> Result<ExitCode, String> {
     let async_command::BuildOptions {
         release,
-        object,
+        emit,
         output,
         checks,
     } = options;
@@ -24,13 +24,22 @@ pub(super) fn execute(
         println!("syntax passed (not a type or ownership check)");
         return Ok(ExitCode::SUCCESS);
     }
-    let loaded = load(input, package);
+    let loaded = if env!("CARGO_BIN_NAME") == "clust-legacy-test" {
+        clust_frontend::modules::load_buffers_legacy(input, &Default::default(), parse)
+    } else {
+        load(input, package)
+    };
     if !loaded.diagnostics.is_empty() {
         return Err(render(&loaded.sources, &loaded.diagnostics));
     }
     let module = loaded.module.unwrap();
     let program =
         clust_core::check::check_clust(&module).map_err(|d| render(&loaded.sources, &d))?;
+    let mir = clust_core::mir::lower(&program);
+    let native_io = clust_core::mir::suspension::requires_runtime(
+        &mir,
+        &clust_core::mir::suspension::infer(&mir),
+    );
     match command {
         "check" => println!("type check passed"),
         "eval" => {
@@ -59,17 +68,31 @@ pub(super) fn execute(
                     return Err("executable requires main".into());
                 }
                 return if let Some(project) = project {
-                    execute_binary(&project.build(&ir, release)?, program_arguments)
+                    let artifact = if native_io {
+                        project.build_native_io(&ir, release)?
+                    } else {
+                        project.build(&ir, release)?
+                    };
+                    execute_binary(&artifact, program_arguments)
+                } else if native_io {
+                    let (_directory, project) = temporary_native_project(input)?;
+                    execute_binary(&project.build_native_io(&ir, release)?, program_arguments)
                 } else {
                     execute_native(&ir, release, program_arguments)
                 };
             } else {
-                if !object && program.main.is_none() {
+                if emit == async_command::Emit::Executable && program.main.is_none() {
                     return Err("executable requires main".into());
                 }
+                if native_io && emit != async_command::Emit::Executable {
+                    return Err("native async library emission is not implemented".into());
+                }
                 let requested_output = output.clone();
-                let output =
-                    output.unwrap_or_else(|| input.with_extension(if object { "o" } else { "" }));
+                let output = output.unwrap_or_else(|| match emit {
+                    async_command::Emit::Executable => input.with_extension(""),
+                    async_command::Emit::Object => input.with_extension("o"),
+                    async_command::Emit::StaticLibrary => input.with_extension("a"),
+                });
                 let canonical_output = output.canonicalize().ok();
                 if output == input
                     || project.as_ref().is_some_and(|project| {
@@ -84,7 +107,11 @@ pub(super) fn execute(
                     return Err("output would overwrite source".into());
                 }
                 if let Some(project) = project {
-                    let artifact = project.build(&ir, release)?;
+                    let artifact = if native_io {
+                        project.build_native_io(&ir, release)?
+                    } else {
+                        project.build(&ir, release)?
+                    };
                     if let Some(output) = requested_output {
                         if output.canonicalize().ok().as_ref() != Some(&artifact) {
                             fs::copy(&artifact, &output)
@@ -95,11 +122,24 @@ pub(super) fn execute(
                         println!("built {}", artifact.display());
                     }
                 } else {
-                    build(&ir, &output, object, release)?;
+                    if native_io {
+                        let (_directory, project) = temporary_native_project(input)?;
+                        fs::copy(project.build_native_io(&ir, release)?, &output)
+                            .map_err(|e| format!("{}: {e}", output.display()))?;
+                    } else {
+                        build(&ir, &output, emit, release)?;
+                    }
                     println!("built {}", output.display());
                 }
             }
         }
     }
     Ok(ExitCode::SUCCESS)
+}
+
+fn temporary_native_project(input: &Path) -> Result<(RunDirectory, project::Project), String> {
+    let directory = env::temp_dir().join(format!("clust-native-{}", std::process::id()));
+    fs::create_dir(&directory).map_err(|e| e.to_string())?;
+    let project = project::Project::standalone(directory.clone(), input.to_path_buf());
+    Ok((RunDirectory(directory), project))
 }

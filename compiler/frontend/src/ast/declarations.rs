@@ -4,6 +4,45 @@ pub struct Module {
     pub items: Vec<Item>,
 }
 
+impl Module {
+    pub fn application_rust_import(&self) -> Option<Span> {
+        self.items.iter().find_map(|item| {
+            if item
+                .attributes
+                .iter()
+                .any(|attribute| matches!(attribute, Attribute::Rust(_)))
+            {
+                return Some(item.span);
+            }
+            if let ItemKind::Module {
+                body: Some(body), ..
+            } = &item.kind
+            {
+                return body.application_rust_import();
+            }
+            None
+        })
+    }
+
+    /// Apply extern-block attributes and visibility to every declaration.
+    pub fn flatten_extern_blocks(&mut self) {
+        let mut items = Vec::new();
+        for item in std::mem::take(&mut self.items) {
+            if let ItemKind::Extern(functions) = item.kind {
+                items.extend(functions.into_iter().map(|function| Item {
+                    span: function.span,
+                    kind: ItemKind::Function(function),
+                    attributes: item.attributes.clone(),
+                    private: item.private,
+                }));
+            } else {
+                items.push(item);
+            }
+        }
+        self.items = items;
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Item {
     pub kind: ItemKind,
@@ -88,6 +127,9 @@ pub struct Function {
     pub result: Type,
     pub body: Option<Block>,
     pub c_abi: bool,
+    /// Explicit capture access on a lambda; legacy closures infer it.
+    pub capture_mutability: Option<bool>,
+    pub async_effect: bool,
     pub unsafe_: bool,
     pub span: Span,
 }

@@ -57,6 +57,26 @@ fn unknown_indices_never_prove_other_slots_initialized() {
     assert_eq!(state.status(&dynamic), S::Initialized);
     assert_eq!(state.status(&root), S::Initialized);
 }
+
+#[test]
+fn sparse_local_ranges_keep_unrelated_ownership_facts_independent() {
+    let mut before = State::default();
+    for local in 0..256 {
+        before.initialize(Place::local(local));
+    }
+    let last = Place::local(usize::MAX);
+    before.initialize(last.clone());
+    let mut branch = before.clone();
+    branch.move_out(field(0)).unwrap();
+    branch.move_out(last.clone()).unwrap();
+    let joined = before.join(&branch, [field(0), field(1), last.clone()]);
+    assert_eq!(joined.status(&field(0)), S::Maybe);
+    assert_eq!(joined.status(&field(1)), S::Initialized);
+    assert_eq!(joined.status(&last), S::Maybe);
+    for local in 1..256 {
+        assert_eq!(joined.status(&Place::local(local)), S::Initialized);
+    }
+}
 #[test]
 fn generated_field_move_replace_sequences_match_a_leaf_bitmap() {
     for script in 0u32..4096 {

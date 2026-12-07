@@ -1,5 +1,7 @@
 # Approved MVP Decisions
 
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+
 **Date:** November 19, 2026. **Status:** Q01–Q10 answered; Q11–Q22 remain pending except where their contents are already settled by these answers.
 
 This record captures the user's answers to the numbered questions in the conversation. It supersedes conflicting recommendations in the [assessment](mvp-assessment.md) and [questionnaire](mvp-questions.md). A required feature is a delivery obligation, not an implementation-status claim.

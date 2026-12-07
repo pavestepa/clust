@@ -8,6 +8,7 @@ pub(crate) fn constant_value(
     let signatures = BTreeMap::new();
     let mut checker = Checker {
         unsafe_depth: 0,
+        spawn_site: None,
         callable_parameters: Default::default(),
         member_owner: None,
         storage_hints: Default::default(),
@@ -24,14 +25,21 @@ pub(crate) fn constant_value(
         nominals: &records::Nominals::default(),
         private_functions: &BTreeMap::new(),
         scopes: vec![BTreeMap::new()],
+        promotions: Vec::new(),
+        promoted_locals: Default::default(),
         locals: Vec::new(),
         result: ty.clone(),
         actual_result: None,
         loops: 0,
     };
     let expression = checker.expr(value, Some(ty), true)?;
+    for id in &checker.promoted_locals {
+        checker.locals[*id].mutable = true;
+    }
     let function = h::Function {
-        rust_adapter: None,
+        async_effect: false,
+        foreign_import: None,
+        c_export: None,
         storage_writes: Vec::new(),
         result_view: None,
         name: "constant".into(),

@@ -9,7 +9,12 @@ pub(super) fn execute_native(
     fs::create_dir(&directory).map_err(|e| format!("cannot create run directory: {e}"))?;
     let directory = RunDirectory(directory);
     let executable = directory.0.join("program");
-    build(source, &executable, false, release)?;
+    build(
+        source,
+        &executable,
+        async_command::Emit::Executable,
+        release,
+    )?;
     execute_binary(&executable, arguments)
 }
 
@@ -38,7 +43,7 @@ pub(super) fn exit_code(status: std::process::ExitStatus) -> ExitCode {
 pub(super) fn build(
     source: &str,
     output: &Path,
-    object: bool,
+    emit: async_command::Emit,
     release: bool,
 ) -> Result<(), String> {
     let parent = output
@@ -64,10 +69,10 @@ pub(super) fn build(
                     "opt-level=0"
                 },
             ])
-            .args(if object {
-                vec!["--crate-type=lib", "--emit=obj"]
-            } else {
-                vec![]
+            .args(match emit {
+                async_command::Emit::Executable => vec![],
+                async_command::Emit::Object => vec!["--crate-type=lib", "--emit=obj"],
+                async_command::Emit::StaticLibrary => vec!["--crate-type=staticlib"],
             })
             .args(["-", "-o"])
             .arg(&temporary)

@@ -5,7 +5,7 @@ class Item {
     new(value: i32) { self.value = value; }
     drop() { println(self.value); }
 }
-fn main() -> i32 {
+fn main(): i32 {
     var values = Vec<i32>.new();
     values.push(1);
     values.push(2);

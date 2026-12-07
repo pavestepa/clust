@@ -14,10 +14,10 @@ pub class String {
         }
     }
 
-    pub len(self) -> usize { return self.bytes.len(); }
-    pub is_empty(self) -> bool { return self.bytes.len() == 0; }
-    pub byte_at(self, index: usize) -> u8 { return self.bytes.at(index); }
-    pub at(self, index: usize) -> u8 { return self.bytes.at(index); }
+    pub len(self): usize { return self.bytes.len(); }
+    pub is_empty(self): bool { return self.bytes.len() == 0; }
+    pub byte_at(self, index: usize): u8 { return self.bytes.at(index); }
+    pub at(self, index: usize): u8 { return self.bytes.at(index); }
     pub clear(var self) { self.bytes.clear(); }
 
     pub append(var self, text: str) {
@@ -61,7 +61,7 @@ pub class String {
         }
     }
 
-    pub char_count(self) -> usize {
+    pub char_count(self): usize {
         var count: usize = 0;
         var index: usize = 0;
         while index < self.bytes.len() {
@@ -71,7 +71,7 @@ pub class String {
         return count;
     }
 
-    pub equals(self, other: String) -> bool {
+    pub equals(self, other: String): bool {
         if self.len() != other.len() { return false; }
         var index: usize = 0;
         while index < self.len() {

@@ -77,6 +77,8 @@ pub(super) fn discover(
                     span,
                 }),
                 c_abi: false,
+                capture_mutability: None,
+                async_effect: false,
                 unsafe_: false,
                 span,
             };
@@ -100,6 +102,8 @@ pub(super) fn discover(
                     span,
                 }),
                 c_abi: false,
+                capture_mutability: None,
+                async_effect: false,
                 unsafe_: false,
                 span,
             };

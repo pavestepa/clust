@@ -160,6 +160,63 @@ pub(super) fn verify_raw(
         Operation::Unary("raw_read", p) => {
             matches!(operand_type(f,p), Some(Type::Pointer { pointee, .. }) if pointee.raw_copy_value() && result.as_ref() == Some(&*pointee))
         }
+        Operation::Unary("task_yield", value) => {
+            result == Some(Type::Unit) && operand_type(f, value) == Some(Type::Unit)
+        }
+        Operation::Unary("task_join", value) => {
+            matches!(operand_type(f,value),Some(Type::Task(task_result)) if Some(task_result.as_ref())==result.as_ref())
+        }
+        Operation::Unary("task_cancel", value) => {
+            matches!(operand_type(f, value), Some(Type::Task(_))) && result == Some(Type::Unit)
+        }
+        Operation::Unary("tcp_accept", fd) => {
+            let ty = Type::Integer(clust_semantics::IntegerType::I32);
+            operand_type(f, fd) == Some(ty.clone()) && result == Some(ty)
+        }
+        Operation::Binary(kind @ ("tcp_listen" | "tcp_connect"), address, port) => {
+            use clust_semantics::IntegerType as I;
+            operand_type(f, address) == Some(Type::Array(Box::new(Type::Integer(I::U8)), 4))
+                && operand_type(f, port) == Some(Type::Integer(I::U16))
+                && result
+                    == Some(if *kind == "tcp_listen" {
+                        Type::Tuple(vec![Type::Integer(I::I32), Type::Integer(I::U16)])
+                    } else {
+                        Type::Integer(I::I32)
+                    })
+        }
+        Operation::Binary(kind @ ("file_read_block" | "socket_read_block"), fd, offset) => {
+            use clust_semantics::IntegerType as I;
+            operand_type(f, fd) == Some(Type::Integer(I::I32))
+                && operand_type(f, offset)
+                    == Some(Type::Integer(if *kind == "file_read_block" {
+                        I::U64
+                    } else {
+                        I::Usize
+                    }))
+                && result
+                    == Some(Type::Tuple(vec![
+                        Type::Integer(I::I32),
+                        Type::Array(Box::new(Type::Integer(I::U8)), 4096),
+                    ]))
+        }
+        Operation::Binary(kind @ ("file_write_block" | "socket_write_block"), fd, request) => {
+            use clust_semantics::IntegerType as I;
+            let mut fields = vec![
+                Type::Array(Box::new(Type::Integer(I::U8)), 4096),
+                Type::Integer(I::Usize),
+                Type::Integer(I::Usize),
+            ];
+            if *kind == "file_write_block" {
+                fields.insert(0, Type::Integer(I::U64));
+            }
+            operand_type(f, fd) == Some(Type::Integer(I::I32))
+                && operand_type(f, request) == Some(Type::Tuple(fields))
+                && result == Some(Type::Integer(I::I32))
+        }
+        Operation::Unary("task_sleep", value) => {
+            result == Some(Type::Unit)
+                && operand_type(f, value) == Some(Type::Integer(clust_semantics::IntegerType::U64))
+        }
         Operation::Unary("io_print" | "io_println", value) => {
             result == Some(Type::Unit)
                 && matches!(
@@ -208,6 +265,8 @@ pub(super) fn verify_raw(
                     (
                         Some(Type::Function {
                             unsafe_: false,
+                            async_effect: false,
+                            mutable_receiver: false,
                             parameters,
                             result: callback_result,
                             contract,

@@ -37,7 +37,9 @@ fn liveness_keeps_loop_and_panic_uses_and_init_intersects_branches() {
         end: 1,
     };
     let mut function = Function {
-        rust_adapter: None,
+        async_effect: false,
+        foreign_import: None,
+        c_export: None,
         storage_writes: Default::default(),
         drop_reads: Default::default(),
         result_view: None,

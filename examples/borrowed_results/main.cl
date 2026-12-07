@@ -8,20 +8,20 @@ class Pair {
     pub right: Cell
     new(left: Cell, right: Cell) { self.left = left; self.right = right; }
 
-    pub first(var self) -> Cell {
+    pub first(var self): Cell {
         return self.left;
     }
 }
 
-fn identity<T>(value: T) -> T {
+fn identity<T>(value: T): T {
     return value;
 }
 
-fn relay<T>(value: T) -> T {
+fn relay<T>(value: T): T {
     return identity(value);
 }
 
-fn main() -> i32 {
+fn main(): i32 {
     var pair = Pair.new(Cell.new(5), Cell.new(9));
     let ref var first = pair.first();
     first.value += 2;

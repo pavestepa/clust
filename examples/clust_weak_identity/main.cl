@@ -2,15 +2,15 @@ use core.weak.{Weak};
 use core.option.{Option};
 class Animal {
     new() {}
-    pub read(self)->i32 {return 1;}
+    pub read(self): i32 {return 1;}
 }
 class Cat:Animal {
     new() {super.new();}
-    pub read(self)->i32 {return 7;}
+    pub read(self): i32 {return 7;}
     drop() {println(9);}
 }
-fn read(value:Animal)->i32 {return value.read();}
-fn main()->i32 {
+fn read(value:Animal): i32 {return value.read();}
+fn main(): i32 {
     let cat=Cat.new();
     let handle=Weak<Animal>.new(cat);
     let base:Animal=cat;

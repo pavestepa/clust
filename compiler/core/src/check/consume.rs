@@ -70,7 +70,7 @@ impl Walk<'_> {
     fn expr(&mut self, value: &h::Expr) {
         use h::ExprKind as K;
         match &value.kind {
-            K::Unary("storage_detach", v) | K::StoreView(v) => {
+            K::Unary("storage_detach" | "task_join" | "task_cancel", v) | K::StoreView(v) => {
                 // Aggregate storage and raw allocation detachment both consume O.
                 self.sink(v);
                 self.expr(v);
@@ -107,6 +107,16 @@ impl Walk<'_> {
                 }
                 self.expr(callee);
                 arguments.iter().for_each(|a| self.expr(a));
+            }
+            K::Binary("task_spawn", _, arguments) => {
+                if let K::Tuple(values) = &arguments.kind {
+                    for value in values {
+                        if !value.ty.copyable() {
+                            self.sink(value);
+                        }
+                        self.expr(value);
+                    }
+                }
             }
             K::Identity(a, b) | K::Binary(_, a, b) | K::Index(a, b) => {
                 self.expr(a);

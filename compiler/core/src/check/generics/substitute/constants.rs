@@ -9,8 +9,19 @@ pub(super) fn number(value: u64, span: Span) -> a::Expr {
 
 pub(crate) fn ast_type(ty: &Type, span: Span) -> a::Type {
     let name = match ty {
+        Type::Task(result) => {
+            return a::Type {
+                kind: a::TypeKind::Named {
+                    path: vec!["Task".into()],
+                    arguments: vec![a::TypeArgument::Type(ast_type(result, span))],
+                },
+                span,
+            };
+        }
         Type::Function {
             unsafe_,
+            async_effect,
+            mutable_receiver,
             parameters,
             result,
             ..
@@ -18,6 +29,8 @@ pub(crate) fn ast_type(ty: &Type, span: Span) -> a::Type {
             return a::Type {
                 kind: a::TypeKind::Function {
                     unsafe_: *unsafe_,
+                    async_effect: *async_effect,
+                    mutable_receiver: *mutable_receiver,
                     parameters: parameters
                         .iter()
                         .map(|(mutable, ty)| (*mutable, ast_type(ty, span)))

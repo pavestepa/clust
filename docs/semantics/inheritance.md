@@ -1,5 +1,7 @@
 # Inheritance and Class Polymorphism
 
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](../language-transition.md) governs new language, std and runtime work.
+
 **Status:** defined class-substitution and dispatch contracts; partial formalization of generic and Rust-adapted cases.
 
 This document refines foundation Section 5.8 in [SPEC.md](../../SPEC.md). It complements [types](types.md), [construction](construction.md), and [ownership](ownership.md).

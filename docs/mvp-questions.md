@@ -1,5 +1,7 @@
 # Compiler MVP Decision Questions
 
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+
 **Status:** Q01–Q10 answered on November 19, 2026; see [approved decisions](mvp-decisions.md). Q11–Q22 remain pending except for portions already settled by those answers. The recommendations below are historical proposals, not the current decision record.
 
 Read the [assessment](mvp-assessment.md) for the implementation evidence and delivery gates. Answer by ID. An answer such as "Use the recommended defaults except Q03 and Q07" is sufficient to adopt the remaining proposed choices explicitly. Scope choices must be reflected in SPEC.md and the Stage 1 documents before they govern implementation.

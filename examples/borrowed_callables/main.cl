@@ -4,11 +4,11 @@ class Item {
     drop() {}
 }
 
-fn identity<T>(value: T) -> T { return value; }
+fn identity<T>(value: T): T { return value; }
 
-fn apply<T>(function: (T) => T, value: T) -> T { return function(value); }
+fn apply<T>(function: (T) => T, value: T): T { return function(value); }
 
-fn main() -> i32 {
+fn main(): i32 {
     let item = Item.new(7);
     let function: (Item) => Item = identity;
     let result = apply(function, item);

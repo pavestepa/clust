@@ -31,7 +31,9 @@ fn function(
 ) -> Function {
     let mut builder = Builder {
         function: Function {
-            rust_adapter: source.rust_adapter.clone(),
+            async_effect: source.async_effect,
+            foreign_import: source.foreign_import.clone(),
+            c_export: source.c_export.clone(),
             drop_reads: Default::default(),
             storage_writes: writes,
             result_view: source.result_view.clone(),

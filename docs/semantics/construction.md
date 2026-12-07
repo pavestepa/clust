@@ -1,5 +1,7 @@
 # Construction and Definite Initialization
 
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](../language-transition.md) governs new language, std and runtime work.
+
 **Status:** defined core for explicit, synchronous `new` constructors and `super.new`; general failure and control-flow details remain partial.
 
 The [canonical example](../syntax.md#classes-constructors-and-methods) constructs `Animal` and `Cat`. This document defines the initialization rules behind that example and refines foundation Sections 5.6 and 5.8.6 in [SPEC.md](../../SPEC.md).

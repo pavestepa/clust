@@ -5,7 +5,8 @@ fn published_examples_and_benchmarks_use_current_clust_syntax() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
     let examples = fs::read_dir(root.join("examples"))
         .unwrap()
-        .map(|entry| entry.unwrap().path().join("main.cl"));
+        .map(|entry| entry.unwrap().path().join("main.cl"))
+        .filter(|path| path.is_file());
     let benches = fs::read_dir(root.join("performance/bench"))
         .unwrap()
         .map(|entry| entry.unwrap().path())

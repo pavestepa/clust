@@ -25,6 +25,14 @@ impl Project {
             .output()
             .unwrap()
     }
+    #[cfg(feature = "legacy-interop-tests")]
+    fn run_legacy(&self, args: &[&str]) -> Output {
+        Command::new(env!("CARGO_BIN_EXE_clust-legacy-test"))
+            .current_dir(&self.0)
+            .args(args)
+            .output()
+            .unwrap()
+    }
 }
 impl Drop for Project {
     fn drop(&mut self) {
@@ -41,5 +49,8 @@ mod run_compiles_clust_syntax;
 #[path = "commands/scalar_output_and_assertions.rs"]
 mod scalar_output_and_assertions;
 
+#[cfg(feature = "legacy-interop-tests")]
 #[path = "commands/mixed.rs"]
 mod mixed;
+#[path = "commands/native_continuations.rs"]
+mod native_continuations;

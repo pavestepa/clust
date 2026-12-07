@@ -1,6 +1,57 @@
 use super::*;
 
 #[test]
+fn owner_promotion_requires_live_ownership_and_respects_loans() {
+    let project = Project::new("fn main(): i32 {let value=2;var value;value+=5;return value;}");
+    let result = project.run(&["run", "main.cl"]);
+    assert_eq!(result.status.code(), Some(7), "{:?}", result.stderr);
+    for (source, code) in [
+        (
+            "fn main(): i32 {let a=1;let ref view=a;var view;return view;}",
+            "E0317",
+        ),
+        (
+            "fn main(): i32 {let a=1;var a;let ref var view=a;var a;return view;}",
+            "E0381",
+        ),
+        (
+            "fn main(): i32 {let a=1;let ref view=a;var a;a=2;return view;}",
+            "E0381",
+        ),
+        ("fn main(): i32 {let a=1;a=2;var a;return a;}", "E0317"),
+        (
+            "fn main(): i32 {let a=1;if true {var a;a=2;}a=3;return a;}",
+            "E0317",
+        ),
+    ] {
+        fs::write(project.0.join("main.cl"), source).unwrap();
+        let result = project.run(&["check", "main.cl"]);
+        let diagnostics = String::from_utf8_lossy(&result.stderr);
+        assert!(
+            !result.status.success() && diagnostics.contains(code),
+            "{source}: {diagnostics}"
+        );
+    }
+}
+
+#[test]
+fn typed_lambda_capture_permissions() {
+    let project = Project::new(include_str!("../../../examples/clust_closures/main.cl"));
+    let result = project.run(&["run", "main.cl"]);
+    assert_eq!(result.status.code(), Some(7), "{:?}", result.stderr);
+    for (source, code) in [
+        ("fn main(): i32 {var count=0;var next=() => i32 {count+=1;return count;};return next();}", "E0317"),
+        ("fn main(): i32 {var count=0;let next=var () => i32 {count+=1;return count;};return next();}", "E0317"),
+        ("fn main(): i32 {let next=var () => i32 {return 1;};return next();}", "E0317"),
+    ] {
+        fs::write(project.0.join("main.cl"), source).unwrap();
+        let result = project.run(&["check", "main.cl"]);
+        let diagnostics = String::from_utf8_lossy(&result.stderr);
+        assert!(!result.status.success() && diagnostics.contains(code), "{source}: {diagnostics}");
+    }
+}
+
+#[test]
 fn captures_and_weak_callbacks_enforce_access_and_escape_rules() {
     for (source, expected) in [
         ("fn main()->i32 {var count=0;var next=fn()->i32 {count+=1;return count;};count+=10;return next();}", "E0381"),
@@ -21,10 +72,11 @@ fn captures_and_weak_callbacks_enforce_access_and_escape_rules() {
     }
 }
 
+#[cfg(feature = "legacy-interop-tests")]
 #[test]
 fn tokio_programs_transfer_ownership_and_close_channels() {
-    let project = Project::new(include_str!("../../../examples/clust_async/main.cl"));
-    let output = project.run(&["run", "main.cl", "--release"]);
+    let project = Project::new(include_str!("../fixtures/legacy_tokio.cl"));
+    let output = project.run_legacy(&["run", "main.cl", "--release"]);
     assert_eq!(
         output.status.code(),
         Some(12),
@@ -45,7 +97,7 @@ fn tokio_programs_transfer_ownership_and_close_channels() {
         return inbox.recv().await.unwrap_or(9);
     }";
     fs::write(project.0.join("main.cl"), source).unwrap();
-    let output = project.run(&["run", "main.cl"]);
+    let output = project.run_legacy(&["run", "main.cl"]);
     assert_eq!(
         output.status.code(),
         Some(9),
@@ -60,11 +112,12 @@ fn tokio_programs_transfer_ownership_and_close_channels() {
         ),
     )
     .unwrap();
-    let output = project.run(&["check", "main.cl"]);
+    let output = project.run_legacy(&["check", "main.cl"]);
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("moved value"));
 }
 
+#[cfg(feature = "legacy-interop-tests")]
 #[test]
 fn async_call_contracts_follow_the_future_lifetime() {
     let declarations = "
@@ -98,7 +151,7 @@ fn async_call_contracts_follow_the_future_lifetime() {
         .unwrap()
     };
     write(main);
-    let output = project.run(&["run", "main.cl"]);
+    let output = project.run_legacy(&["run", "main.cl"]);
     assert_eq!(
         output.status.code(),
         Some(12),
@@ -112,7 +165,7 @@ fn async_call_contracts_follow_the_future_lifetime() {
         ("let (tx,rx)=channel(1); var r=rx; return spawn(receive(r)).join().await;", "lifetime"),
     ]{
         write(body);
-        let output=project.run(&["check","main.cl"]);
+        let output=project.run_legacy(&["check","main.cl"]);
         let error=String::from_utf8_lossy(&output.stderr);
         assert!(!output.status.success() && (error.contains(message)||error.contains("does not live long enough")), "{body}: {error}");
     }

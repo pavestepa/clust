@@ -9,6 +9,10 @@ impl Emitter {
             .enumerate()
             .filter(|(_, t)| self.resource(t))
         {
+            if matches!(ty, Type::Task(_)) {
+                out.push_str(&format!("#[derive(Clone,Copy)] struct S{id} {{live:bool}} impl S{id} {{const VACANT:Self=Self{{live:false}};const LIVE:Self=Self{{live:true}};}} #[derive(Clone,Copy)] struct V{id} {{data:*mut {},state:*mut S{id},stamp:*mut u64}} unsafe fn drop{id}(_ctx:&mut Context,p:*mut {},s:*mut S{id},_fault:Fault)->Result<(),Fault>{{if (*s).live{{(*s).live=false;std::ptr::drop_in_place(p);}} Ok(())}}\n",self.ty(ty),self.ty(ty)));
+                continue;
+            }
             if let Type::Class { .. } = ty {
                 if let Type::Class { name, .. } = ty {
                     for (helper, leaf) in [

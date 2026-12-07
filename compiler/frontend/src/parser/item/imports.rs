@@ -45,7 +45,13 @@ impl Parser {
             if segment != "self" || path.is_empty() {
                 path.push(segment);
             }
-            if self.eat(".") {
+            if self.eat(".*") {
+                bindings.push(UseBinding {
+                    path,
+                    alias: None,
+                    glob: true,
+                });
+            } else if self.eat(".") {
                 self.use_tree(path, bindings)?;
             } else {
                 let alias = if self.eat_word("as") {

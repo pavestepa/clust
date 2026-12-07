@@ -1,12 +1,64 @@
 use super::*;
 
 impl Parser {
+    fn lambda_signature(&self) -> bool {
+        let mut depth = 0;
+        let mut typed = false;
+        let mut empty = true;
+        for (index, token) in self.tokens[self.pos..].iter().enumerate() {
+            match token.kind {
+                TokenKind::Symbol("(") => depth += 1,
+                TokenKind::Symbol(")") => {
+                    depth -= 1;
+                    if depth == 0 {
+                        let next = self.tokens[self.pos + index + 1..]
+                            .iter()
+                            .filter(|token| token.kind != TokenKind::Newline)
+                            .map(|token| &token.kind)
+                            .next();
+                        return (typed || empty) && next == Some(&TokenKind::Symbol("=>"));
+                    }
+                }
+                TokenKind::Symbol(":") if depth == 1 => typed = true,
+                TokenKind::Newline => {}
+                TokenKind::Eof => return false,
+                _ => empty = false,
+            }
+        }
+        false
+    }
+
     pub(super) fn prefix(&mut self, soft: bool, before_body: bool) -> Result<Expr> {
         self.unsupported()?;
         let start = self.current().span;
-        let kind = if self.eat_word("fn") {
+        let named_closure = self.eat_word("fn");
+        let mutable_lambda = !named_closure && self.eat_word("var");
+        let lambda = !named_closure && self.at("(") && self.lambda_signature();
+        if mutable_lambda && !lambda {
+            return Err(self.error("var expression requires a typed lambda"));
+        }
+        let kind = if named_closure || lambda {
             let parameters = self.parameters(false)?;
-            let result = if self.eat("->") {
+            let has_result = if lambda {
+                self.lines();
+                self.expect("=>")?;
+                self.lines();
+                true
+            } else {
+                self.eat(":") || self.eat("->")
+            };
+            let async_effect = has_result && self.eat_word("async");
+            if async_effect {
+                self.lines();
+            }
+            let array_result = if async_effect {
+                self.async_array_result(false)
+            } else {
+                None
+            };
+            let result = if let Some(result) = array_result {
+                result
+            } else if has_result && !(async_effect && self.at("{")) {
                 self.ty()?
             } else {
                 Type {
@@ -26,6 +78,8 @@ impl Parser {
                 span: start.join(body.span),
                 body: Some(body),
                 c_abi: false,
+                capture_mutability: lambda.then_some(mutable_lambda),
+                async_effect,
                 unsafe_: false,
             }))
         } else if let Some(value) = self.literal() {

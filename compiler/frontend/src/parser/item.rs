@@ -185,7 +185,11 @@ impl Parser {
             }
             self.lines();
             if self.word("fn") || self.word("unsafe") {
-                ItemKind::Function(self.function(false, false, true)?)
+                let function = self.function(false, false, true)?;
+                if function.body.is_some() && (abi != "C" || !public) {
+                    return Err(self.error("foreign exports require pub extern C"));
+                }
+                ItemKind::Function(function)
             } else {
                 self.expect("{")?;
                 self.separators();

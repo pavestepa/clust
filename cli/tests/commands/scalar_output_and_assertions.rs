@@ -1,6 +1,101 @@
 use super::*;
 
 #[test]
+fn c_abi_requires_an_explicit_unsafe_scope_and_preserves_pointer_access() {
+    let project = Project::new(include_str!("../../../examples/ffi/main.cl"));
+    let result = project.run(&["run", "main.cl"]);
+    assert_eq!(result.status.code(), Some(7), "{:?}", result.stderr);
+    let result = project.run(&["eval", "main.cl"]);
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("ForeignFunction"));
+    for (source, code) in [
+        (
+            "extern \"C\" fn abs(n: i32): i32; fn main(): i32 {return abs(-7);}",
+            "E0500",
+        ),
+        ("extern \"C\" fn bad(n: str): i32; fn main() {}", "E0505"),
+        ("extern \"C\" fn bad(n: i128); fn main() {}", "E0505"),
+    ] {
+        fs::write(project.0.join("main.cl"), source).unwrap();
+        let result = project.run(&["check", "main.cl"]);
+        let diagnostics = String::from_utf8_lossy(&result.stderr);
+        assert!(
+            !result.status.success() && diagnostics.contains(code),
+            "{source}: {diagnostics}"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn c_abi_links_a_project_library_and_imports_nested_modules() {
+    let project = Project::new(
+        "mod device; fn main(): i32 {var value=2;unsafe* {device.bump(&var value);} return value;}",
+    );
+    fs::write(
+        project.0.join("device.cl"),
+        "#[link(\"device\")] pub extern \"C\" { fn bump(value: var *i32): (); }",
+    )
+    .unwrap();
+    fs::write(
+        project.0.join("device.c"),
+        "#include <stdint.h>\nvoid bump(int32_t *value) { *value += 5; }\n",
+    )
+    .unwrap();
+    fs::write(
+        project.0.join("Clust.toml"),
+        "[package]\nname='device-example'\nentry='main.cl'\n[ffi]\nlibrary_paths=['.']\n",
+    )
+    .unwrap();
+    for (tool, arguments) in [
+        ("cc", vec!["-c", "device.c", "-o", "device.o"]),
+        ("ar", vec!["rcs", "libdevice.a", "device.o"]),
+    ] {
+        let output = Command::new(tool)
+            .current_dir(&project.0)
+            .args(arguments)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{:?}", output.stderr);
+    }
+    let result = project.run(&["run", "."]);
+    assert_eq!(result.status.code(), Some(7), "{:?}", result.stderr);
+}
+
+#[cfg(unix)]
+#[test]
+fn c_host_calls_exported_clust_static_library() {
+    let project = Project::new("pub extern \"C\" fn increment(value: var *i32): i32 {unsafe* {value.*+=5; return value.*;}}");
+    let built = project.run(&[
+        "build",
+        "main.cl",
+        "--emit=staticlib",
+        "-o",
+        "libclust_example.a",
+    ]);
+    assert!(built.status.success(), "{:?}", built.stderr);
+    fs::write(project.0.join("host.c"), "#include <stdint.h>\nextern int32_t increment(int32_t *value);\nint main(void) { int32_t value=2; return increment(&value)==7 && value==7 ? 0 : 1; }").unwrap();
+    let mut command = Command::new("cc");
+    command.current_dir(&project.0).args([
+        "host.c",
+        "libclust_example.a",
+        "-lpthread",
+        "-ldl",
+        "-lm",
+        "-o",
+        "host",
+    ]);
+    #[cfg(target_os = "macos")]
+    command.args(["-lSystem", "-liconv"]);
+    let linked = command.output().unwrap();
+    assert!(linked.status.success(), "{:?}", linked.stderr);
+    assert!(Command::new(project.0.join("host"))
+        .status()
+        .unwrap()
+        .success());
+}
+
+#[test]
 fn scalar_output_and_assertions_preserve_partial_and_complete_cleanup() {
     let prefix =
         "class Item {label:i32;new(label:i32) {self.label=label;} drop() {println(self.label);}}";
@@ -51,6 +146,7 @@ fn scalar_output_and_assertions_preserve_partial_and_complete_cleanup() {
     );
 }
 
+#[cfg(feature = "legacy-interop-tests")]
 #[test]
 fn rust_adapters_allow_unsafe_calls_without_source_unsafe_and_unwind_through_clust() {
     let declarations="#[rust(\"support.increment\")] #[safety(\"value must be nonnegative\")] extern \"Rust\" unsafe fn increment(value:i32)->i32; #[rust(\"support.calls\")] extern \"Rust\" fn calls()->i32;";
@@ -68,7 +164,7 @@ fn rust_adapters_allow_unsafe_calls_without_source_unsafe_and_unwind_through_clu
         vec!["run", "--release"],
         vec!["run", "--release", "--overflow-checks=off"],
     ] {
-        let output = Command::new(env!("CARGO_BIN_EXE_clust"))
+        let output = Command::new(env!("CARGO_BIN_EXE_clust-legacy-test"))
             .current_dir(&project.0)
             .args(args)
             .output()
@@ -80,7 +176,7 @@ fn rust_adapters_allow_unsafe_calls_without_source_unsafe_and_unwind_through_clu
             String::from_utf8_lossy(&output.stderr)
         );
     }
-    let output = Command::new(env!("CARGO_BIN_EXE_clust"))
+    let output = Command::new(env!("CARGO_BIN_EXE_clust-legacy-test"))
         .current_dir(&project.0)
         .args(["emit-rust"])
         .output()
@@ -89,7 +185,7 @@ fn rust_adapters_allow_unsafe_calls_without_source_unsafe_and_unwind_through_clu
     let generated = String::from_utf8_lossy(&output.stdout);
     assert!(generated.contains("unsafe {support::increment(a0)}"));
     assert!(generated.contains("Safety contract: value must be nonnegative"));
-    let output = Command::new(env!("CARGO_BIN_EXE_clust"))
+    let output = Command::new(env!("CARGO_BIN_EXE_clust-legacy-test"))
         .current_dir(&project.0)
         .args(["eval"])
         .output()
@@ -97,7 +193,7 @@ fn rust_adapters_allow_unsafe_calls_without_source_unsafe_and_unwind_through_clu
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("ForeignFunction"));
     fs::write(project.0.join("main.cl"),"#[rust(\"support.fail\")] extern \"Rust\" fn fail()->i32;class Guard {new() {} drop() {println(99);}} fn main()->i32 {let guard=Guard.new();return fail();}").unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_clust"))
+    let output = Command::new(env!("CARGO_BIN_EXE_clust-legacy-test"))
         .current_dir(&project.0)
         .args(["run"])
         .output()

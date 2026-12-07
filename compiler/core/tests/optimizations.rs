@@ -36,7 +36,7 @@ fn dynamic_division_and_signed_overflow_keep_fault_paths() {
 fn frame_allocation_requires_closed_nonobservable_lifetimes() {
     let source = include_str!("../../../performance/bench/class_alloc.cl");
     assert!(emit(source, OverflowChecks::Wrapping).contains("// nonescaping frame allocation"));
-    assert!(!emit(source, OverflowChecks::Checked).contains("// nonescaping frame allocation"));
+    assert!(emit(source, OverflowChecks::Checked).contains("// nonescaping frame allocation"));
     for source in [
         "pub class C {pub value:i32;new(n:i32) {value=n;};drop() {}} pub fn main() -> i32 {let c=C.new(7);return c.value;}",
         "pub class C {new() {} } pub fn main() -> i32 {let a=C.new();let b=C.new();return if same_identity(a,b) {1} else {0};}",
@@ -47,21 +47,34 @@ fn frame_allocation_requires_closed_nonobservable_lifetimes() {
     }
 }
 #[test]
-fn live_owner_across_loop_prevents_slot_reuse() {
+fn distinct_live_allocations_use_independent_frame_slots() {
+    let source = "class C {pub value:i32;new(n:i32){self.value=n;}} fn main(): i32 {let a=C.new(2);let b=C.new(5);return a.value+b.value;}";
+    for mode in [OverflowChecks::Checked, OverflowChecks::Wrapping] {
+        assert_eq!(
+            emit(source, mode)
+                .matches("// nonescaping frame allocation")
+                .count(),
+            2
+        );
+    }
+}
+#[test]
+fn live_owner_across_loop_uses_two_distinct_region_slots() {
     let source="pub class C {pub value:i32;new(n:i32) {value=n;}} pub fn main() -> i32 {var c=C.new(1);var n=0;while n<3 {c=C.new(n);n+=1;};return c.value;}";
     let code = emit(source, OverflowChecks::Wrapping);
-    // Initial allocation can use the frame, but the replacement site cannot:
-    // allocation precedes cleanup of the old owner on each iteration.
+    // Initial allocation can use one frame slot; the replacement site needs
+    // two because allocation precedes cleanup of the old owner.
     assert_eq!(code.matches("// nonescaping frame allocation").count(), 1);
+    assert!(code.contains("// bounded frame arena (2 slots)"));
 }
 
 #[test]
 fn frame_objects_execute_without_heap_allocations_at_o0_and_o3() {
     use std::{fs, process::Command};
-    let source="pub class C {pub value:i32;new(n:i32) {value=n;};pub read(self) -> i32 {return value;}} pub fn main() -> i32 {var n=0;var sum=0;while n<10 {let c=C.new(n);sum+=c.read();n+=1;};return sum;}";
+    let source="pub class C {pub value:i32;new(n:i32) {value=n;};pub read(self) -> i32 {return value;}} pub fn main() -> i32 {var n=0;var sum=0;var c=C.new(0);while n<10 {c=C.new(n);sum+=c.read();n+=1;};return sum;}";
     let parsed = parse(SourceId(0), source);
     let p = check(&parsed.module.unwrap()).unwrap();
-    let mut code = rust::emit(&p, OverflowChecks::Wrapping)
+    let mut code = rust::emit(&p, OverflowChecks::Checked)
         .unwrap()
         .replace("fn main() {", "fn unused_main() {");
     code.push_str(

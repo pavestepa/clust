@@ -227,9 +227,9 @@ impl Bindings {
                     local.expr(value);
                     local.hide_pattern(pattern);
                 }
-                a::StatementKind::Expression(value) | a::StatementKind::Return(Some(value)) => {
-                    local.expr(value)
-                }
+                a::StatementKind::Promote(value)
+                | a::StatementKind::Expression(value)
+                | a::StatementKind::Return(Some(value)) => local.expr(value),
                 a::StatementKind::Unsafe(body) => local.block(body),
                 _ => {}
             }

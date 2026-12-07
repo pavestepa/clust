@@ -64,6 +64,7 @@ impl Destructors {
     pub fn plan(&self, ty: &Type) -> Plan {
         match ty {
             Type::Class { .. } => Plan::Class(ty.class_key()),
+            Type::Task(_) => Plan::Task,
             Type::Record { fields, .. } => Plan::aggregate(
                 self.entry(ty),
                 fields.iter().map(|f| self.plan(&f.ty)).collect(),
@@ -100,6 +101,7 @@ impl Destructors {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Plan {
     Class(String),
+    Task,
     None,
     Aggregate {
         destructor: Option<FunctionId>,

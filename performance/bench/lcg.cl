@@ -1,4 +1,4 @@
-fn main() -> i32 {
+fn main(): i32 {
     var x: u32 = 12345;
     var i: u32 = 0;
     while i < 1000000000 {

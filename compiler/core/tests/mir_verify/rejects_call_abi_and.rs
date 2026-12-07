@@ -49,7 +49,7 @@ fn rejects_erased_indirect_result_contract() {
 #[test]
 fn rejects_forged_raw_capabilities_and_pointee_types() {
     let p = program(
-        "pub fn main() -> i32 {var n=1;let p=&var n;if trusted_region() {*p=7;return *p;}}",
+        "pub fn main() -> i32 {var n=1;if trusted_region() {let p=&var n;p.*=7;return p.*;}}",
     );
     let mut bad = p.clone();
     let f = &mut bad.functions[bad.main.unwrap()];

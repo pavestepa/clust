@@ -19,7 +19,7 @@ impl Engine<'_> {
                 span,
             });
         };
-        if function.rust_adapter.is_some() {
+        if function.foreign_import.is_some() {
             return Err(Trap {
                 kind: TrapKind::ForeignFunction,
                 span,

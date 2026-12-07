@@ -1,8 +1,10 @@
 class Counter {
     value: i32
     new(initial: i32) { self.value = initial; }
-    pub increment(var self) -> () { self.value += 1; }
-    pub read(self) -> i32 { return self.value; }
+    pub increment(var self): () { self.value += 1; }
+    pub read(self): i32 {
+        return self.value;
+    }
     drop() { self.value = 0; }
 }
 
@@ -12,9 +14,9 @@ class Number {
     new(initial: i32) { self.value = initial; }
 }
 
-fn relay(counter: Counter) -> Counter { return counter; }
+fn relay(counter: Counter): Counter { return counter; }
 
-fn main() -> i32 {
+fn main(): i32 {
     var counter = Counter.new(3);
     counter.increment();
     let moved = relay(counter);

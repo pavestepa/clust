@@ -1,5 +1,7 @@
 # Native Runtime Invariants
 
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+
 The Rust backend emits a synchronous application with explicit ownership state and cleanup. Its internal unsafe Rust does not introduce unsafe blocks into Clust source. The compiler-crate `unsafe_code = forbid` lint does not validate generated code; native execution tests and the invariants below cover that separate boundary.
 
 ## Class Storage and Views
@@ -31,6 +33,10 @@ These checks are evidence, not a formal soundness proof. Specialized generic bas
 ## Owned buffer growth
 
 Only the embedded virtual storage module receives the Rust lowering for its private slot instructions. The public buffer checks capacity and initialized length. Growth allocates a fresh destination, transfers the initialized prefix in order with the existing checked range-move primitive, and replaces the old allocation. Allocation failure occurs before the transfer. Raw storage releases allocation bytes, while the owning buffer destroys its initialized elements. This distinction preserves exactly one element owner across growth. Both interpreters and the native backend execute the same lowered operations.
+
+## Owner-local continuation frames
+
+The resource continuation ABI allocates a stable frame holding value slots, initialization state, stamps, the current MIR block, pending fault and a single-consumption completion callback. A caller's frame remains owned by the callback during a child call. No frame is transferable to another worker. Existing checked move and drop operations run on the original MIR cleanup edges, including partial initialization and panic. Destructors may not suspend. Unsupported borrowed result/storage and indirect call ABIs are rejected before emission. On normal exit every owned slot must be vacant; an unexpectedly abandoned frame aborts rather than discarding its resources or invalidating active loans. These restrictions are conservative and do not establish a general proof of phase mobility.
 
 ## Compiler IR Fixtures
 

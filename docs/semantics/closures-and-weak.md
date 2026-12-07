@@ -1,5 +1,7 @@
 # Closures and Weak References
 
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](../language-transition.md) governs new language, std and runtime work.
+
 This document specifies the implemented synchronous subset. The single-owner and exclusive-access rules also apply to generated closure environments. Rejection of a program outside this subset is not a proof that the broader language forbids it.
 
 ## Closures

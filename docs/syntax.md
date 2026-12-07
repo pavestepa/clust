@@ -1,6 +1,16 @@
 # Clust Syntax
 
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+
+## Target grammar
+
+Use `fn f(arg: T): R` and `fn f(arg: T): async R`. A mutating lambda has type `var (T) => async R`. Read the [signature and effect rules](language-transition.md#function-and-callable-contracts) and compare the [paired sources](../examples/README.md). The grammar below describes the current parser.
+
 This document describes the implemented synchronous source profile. [Implementation status](implementation-status.md) lists unsupported combinations; [MVP decisions](mvp-decisions.md) records the approved scope.
+
+## Implemented raw pointer syntax
+
+A read pointer is `*T`. A writable pointer is `var *T`. Inside `unsafe* { ... }`, read a pointee with `p.*`, assign with `p.* = value`, and follow two pointers with `p.*.*`. Taking a read address with `&value` or a writable address with `&var value` also requires this scope. Pointer type declarations do not require an unsafe scope. See the [executable example](../examples/unsafe/main.cl).
 
 ## Lexical Forms
 
@@ -16,7 +26,7 @@ Executable statements end with semicolons. Control-flow blocks need no trailing 
 class Animal {
     pub age: u32
     new() { self.age = 0; }
-    pub read(self) -> u32 { return self.age; }
+    pub read(self): u32 { return self.age; }
     pub advance(var self) { self.age += 1; }
 }
 
@@ -26,18 +36,18 @@ class Cat: Animal {
         super.new();
         self.color = color;
     }
-    pub read(self) -> u32 { return super.read() + 1; }
+    pub read(self): u32 { return super.read() + 1; }
     drop() { println(self.age); }
 }
 
-fn main() -> i32 {
+fn main(): i32 {
     var cat = Cat.new(7);
     cat.advance();
     return cat.read() as i32;
 }
 ```
 
-Free functions require `fn`; methods omit it. Results use `-> T`; omitted results mean unit. Value returns are explicit. A read-only receiver is `self`, a mutable receiver is `var self`. Associated methods omit the receiver and are called through the class name. A mutable ordinary parameter is `var value: T`; call sites have no mutation marker.
+Free functions require `fn`; methods omit it. Results use `: T`; omitted results mean unit. The former arrow spelling remains accepted during migration. Declare the suspension effect with `: async T` or `: async` for unit. Ordinary calls propagate the effect without an await operator. Value returns are explicit. A read-only receiver is `self`, a mutable receiver is `var self`. Associated methods omit the receiver and are called through the class name. A mutable ordinary parameter is `var value: T`; call sites have no mutation marker.
 
 Every class requires exactly one explicit `new`. It is always public, including when `pub` is omitted. Constructors have implicit initialization receivers/results and cannot declare a receiver, result annotation or early return. `super.new` initializes the direct base exactly once before accessing the derived receiver. Constructor overloads, synthesized constructors and field defaults are excluded. `drop()` is a special implicit-receiver hook, not a manually callable method.
 
@@ -62,16 +72,16 @@ Operator precedence, from low to high: assignment; `||`; `&&`; comparisons/equal
 
 ```clust
 interface Read<T: Copy> {
-    read(self) -> T;
+    read(self): T;
 }
 
 class Box<T: Copy>: Read<T> {
     value: T
     new(value: T) { self.value = value; }
-    pub read(self) -> T { return self.value; }
+    pub read(self): T { return self.value; }
 }
 
-fn identity<T>(value: T) -> T { return value; }
+fn identity<T>(value: T): T { return value; }
 ```
 
 Generic parameters can have interface bounds, defaults and const parameters such as `const N: usize`. Type arguments use `<...>`. The compiler monomorphizes functions and nominal types. An interface can contain default method bodies; explicit implementations win and ambiguous defaults require an explicit method.
@@ -85,7 +95,7 @@ Uniform generic inheritance forwards every class parameter, in order, to the bas
 ```clust
 use core.option.{Option};
 
-fn read(value: Option<i32>) -> i32 {
+fn read(value: Option<i32>): i32 {
     return match value {
         Option.Some(number) => number,
         Option.None => 0,
@@ -97,9 +107,11 @@ Enums use `enum Name<T> { None, Some(T) }`, including named payload forms. Patte
 
 ## Closures and Weak References
 
-A closure uses `fn(value: i32) -> i32 { return value + offset; }`. Noncapturing function types use `(i32) => i32`. Capturing objects can implement a compatible single-method `call` interface. Mutable closures require `var` where invocation changes captures. See [capture semantics](semantics/closures-and-weak.md) for lifetime and higher-order restrictions.
+A lambda uses `(value: i32) => i32 { return value + offset; }`. A lambda that may mutate captured state uses `var (value: i32) => i32 { ... }` and a mutable binding for invocation. Noncapturing function types use `(i32) => i32`. Capturing objects can implement a compatible single-method `call` interface. The old `fn(...) -> T` closure form still infers capture permissions during migration. See [capture semantics](semantics/closures-and-weak.md) for lifetime and higher-order restrictions.
 
-Use `Weak<T>` from `core.weak`, `Weak<T>.new(target)`, `is_alive()` and `with<R>(callback)`. Access returns Option and cannot yield an escaping class borrow. There is no source unsafe block and no implemented weak field modifier.
+Async result types can also be fixed arrays, for example `fn bytes(): async {u8; 2} { return {1, 2}; }` and `() => async {u8; 2}` for a callable type. An omitted result immediately before the body, as in `fn main(): async { ... }`, denotes unit.
+
+Use `Weak<T>` from `core.weak`, `Weak<T>.new(target)`, `is_alive()` and `with<R>(callback)`. Access returns Option and cannot yield an escaping class borrow. The weak field modifier is unimplemented.
 
 ## Modules and Rust Calls
 
@@ -111,7 +123,7 @@ use crate.animals.{Animal, Cat};
 use core.vec.Vec;
 
 mod helpers {
-    pub(super) fn initial_age() -> u32 { return 0; }
+    pub(super) fn initial_age(): u32 { return 0; }
 }
 ```
 
@@ -121,11 +133,15 @@ mod helpers {
 
 Module-level declarations default to private visibility within their declaring module and its descendants. `pub` exposes a declaration, subject to the visibility of its enclosing modules. `pub(crate)`, `pub(super)`, `pub(self)` and `pub(in crate.parent)` restrict module-level visibility to the indicated ancestor and its descendants. `pub use` re-exports an accessible declaration without widening its declared visibility. Class fields and methods retain the class access rules described above.
 
-Bundled library modules are available through `core`, for example `use core.option.Option;`. Rust implementation dependencies remain explicit scalar adapters and Cargo dependencies. Adapter paths use the same dot notation.
+Bundled library modules are available through `core`, for example `use core.option.Option;`. Foreign calls use the C ABI. Direct Rust imports and Cargo dependencies are retired for applications.
 
 ```clust
-#[rust("std.cmp.max")]
-extern "Rust" fn maximum(left: i32, right: i32) -> i32;
+#[link("c")]
+extern "C" fn abs(value: i32): i32;
+
+fn main(): i32 {
+    unsafe* { return abs(-7); }
+}
 ```
 
-An imported Rust unsafe function is called using ordinary syntax. Unsafe implementation and emitted call blocks remain in Rust. Declared safety preconditions remain the caller's responsibility. `Clust.toml` and adapter signatures are described in [CLI and adapters](cli.md).
+A foreign call requires `unsafe* { ... }`. The initial C ABI supports scalars and raw pointers to supported scalars or other pointers. The caller must uphold the foreign ownership and lifetime contract. Manifest `[ffi]` library search paths and ABI details are described in the [CLI guide](cli.md).

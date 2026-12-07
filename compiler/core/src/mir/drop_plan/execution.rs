@@ -45,6 +45,7 @@ pub(super) fn execute_at<M: Memory>(
     memory.begin(path);
     match plan {
         Plan::Class(name) => memory.class(name, path, pending)?,
+        Plan::Task => {}
         Plan::None => unreachable!(),
         Plan::Aggregate { destructor, fields } => {
             if let Some(entry) = destructor.filter(|_| state == Initialization::Live) {

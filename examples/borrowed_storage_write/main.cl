@@ -9,12 +9,12 @@ class Holder<T> {
     new(value: T) { self.value = value; }
 }
 
-fn set<T>(var holder: Holder<T>, source: T) -> () {
+fn set<T>(var holder: Holder<T>, source: T): () {
     let value = source;
     holder.value = value;
 }
 
-fn main() -> i32 {
+fn main(): i32 {
     let first = Resource.new(7);
     let second = Resource.new(3);
     let ref second_view = second;

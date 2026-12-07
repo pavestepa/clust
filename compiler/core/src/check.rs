@@ -63,10 +63,12 @@ enum Pass {
     Retry(ReturnContracts),
 }
 pub fn check(module: &a::Module) -> std::result::Result<h::Program, Vec<Diagnostic>> {
+    let timings = std::env::var_os("CLUST_COMPILER_TIMINGS").is_some();
+    let preparation = std::time::Instant::now();
     let closures = closures::prepare(module).map_err(|e| vec![e])?;
     let module = &closures;
-    let (adapted, adapters) = rust_adapters::prepare(module).map_err(|error| vec![error])?;
-    let module = &adapted;
+    let foreign = rust_adapters::prepare(module).map_err(|error| vec![error])?;
+    let module = &foreign.module;
     let static_parameters = interface_parameters::prepare(module);
     let module = &static_parameters;
     inheritance::validate(module).map_err(|e| vec![e])?;
@@ -74,17 +76,23 @@ pub fn check(module: &a::Module) -> std::result::Result<h::Program, Vec<Diagnost
     let inherited = class_bases::prepare(&prepared).map_err(|e| vec![e])?;
     let polymorphic = polymorphism::prepare(&inherited).map_err(|e| vec![e])?;
     let module = &polymorphic;
+    if timings {
+        eprintln!("Clust compiler: preparation {:?}", preparation.elapsed());
+    }
     let mut contracts = ReturnContracts::new();
     let consuming = Consuming::default();
-    for _ in 0..64 {
-        match check_pass(module, &contracts, &consuming)? {
-            Pass::Ready(mut program) => {
-                for function in &mut program.functions {
-                    let name = function.name.split("$entry").next().unwrap();
-                    function.rust_adapter = adapters.get(name).cloned();
-                }
-                return Ok(program);
-            }
+    for pass in 0..64 {
+        let started = std::time::Instant::now();
+        let result = check_pass(module, &contracts, &consuming, &foreign)?;
+        if timings {
+            eprintln!(
+                "Clust compiler: contract pass {} {:?}",
+                pass + 1,
+                started.elapsed()
+            );
+        }
+        match result {
+            Pass::Ready(program) => return Ok(program),
             Pass::Retry(next) => contracts = next,
         }
     }
@@ -111,6 +119,7 @@ pub fn check_clust(module: &a::Module) -> std::result::Result<h::Program, Vec<Di
 struct Checker<'a> {
     member_owner: Option<String>,
     unsafe_depth: usize,
+    spawn_site: Option<Span>,
     callable_parameters: std::collections::BTreeSet<usize>,
     storage_hints: storage::Modes,
     storage_requests: storage::Modes,
@@ -123,6 +132,8 @@ struct Checker<'a> {
     nominals: &'a records::Nominals,
     private_functions: &'a BTreeMap<String, Span>,
     scopes: Vec<BTreeMap<String, usize>>,
+    promotions: Vec<std::collections::BTreeSet<usize>>,
+    promoted_locals: std::collections::BTreeSet<usize>,
     locals: Vec<h::Local>,
     result: Type,
     actual_result: Option<Type>,

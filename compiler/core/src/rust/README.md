@@ -8,6 +8,8 @@ Module entry: [rust](../rust.rs).
 | --- | --- |
 | [classes](classes.rs) | Explicit Copy allocates a fresh class identity; moves only transfer its pointer. |
 | [constants](constants.rs) | `constant`, `aggregate`, `enum_value`, `typed_constant` |
+| [continuation](continuation.rs) | Typed scalar frames, explicit ready/sleep transitions and typed nested call completion. |
+| [local continuation](local_continuation.rs) | Stable owner-local resource frames, shared logical execution context and original MIR cleanup glue. |
 | [lifecycle](lifecycle.rs) | Explicit resource state and typed drop glue. Payloads never implement Rust Drop: Clust's checked moves and cleanup boundaries control their lifetime. |
 | [operands](operands.rs) | `operand`, `operand_ty`, `place` |
 | [operations](operations.rs) | `operation` |

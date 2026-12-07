@@ -18,6 +18,7 @@ pub enum StatementKind {
         value: Expr,
     },
     Expression(Expr),
+    Promote(Expr),
     Return(Option<Expr>),
     Break,
     Continue,

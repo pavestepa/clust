@@ -1,10 +1,12 @@
 # CLUST — Foundation Specification
 
+**Normative amendment, December 2026.** The [language transition](docs/language-transition.md) supersedes conflicting requirements and examples below. Foundation 1.0 remains the baseline for unaffected semantics.
+
 **Status:** foundational architecture specification  
-**Version:** Foundation 1.0  
-**Date:** November 18, 2026  
+**Version:** Foundation 2.0 transition<br>
+**Date:** December 1, 2026<br>
 **Compiler implementation language:** Rust  
-**Compilation target language:** Rust  
+**Current implementation backend:** Rust<br>
 **Source file extension:** `.cl`
 
 ---
@@ -22,7 +24,7 @@ The document describes:
 - Type system principles.
 - The memory management model.
 - The object model.
-- Rust compatibility rules.
+- Foreign ABI and platform interoperability rules.
 - The compiler architecture.
 - The asynchronous execution and multithreading model.
 - Safety and performance requirements.
@@ -57,13 +59,13 @@ The [Stage 1 checklist](docs/stage-1.md) tracks which requirements have been for
 
 ## 2.1. Primary Goal
 
-Clust is a high-level, statically typed programming language that uses Rust as its primary and mandatory compilation platform.
+Clust is a high-level, statically typed systems programming language with its own ownership model, standard library and native concurrency semantics.
 
 Its goal is to give developers a convenient programming model similar to modern object-oriented languages while preserving Rust's memory safety and systems programming performance.
 
 The central statement:
 
-**Clust lets developers write application code without manually managing moves, borrows, and lifetimes, and compiles that code into efficient Rust.**
+**Clust lets developers write native application code with automatic ownership, lifetime and placement analysis.**
 
 Clust must minimize the amount of information developers are required to provide about a program's low-level behavior.
 
@@ -73,11 +75,9 @@ Instead, responsibility for proving these guarantees shifts to the compiler.
 
 ## 2.2. Key Principles
 
-### I. Rust Is the Foundation of the Language
+### I. Independent Language Semantics
 
-Clust does not compete with Rust at the level of machine code, ABI, system primitives, or standard platform libraries.
-
-Clust uses Rust to obtain these capabilities.
+Clust communicates with other languages through a foreign ABI. Rust is a current implementation backend and a performance comparison target.
 
 ### II. Simplicity of User Code
 
@@ -111,9 +111,9 @@ Language convenience must not automatically imply:
 
 Developers must be able to inspect the generated Rust code and understand the compiler's decisions.
 
-### VI. Rust Compatibility Takes Priority over Syntactic Similarity
+### VI. Clust Semantics Take Priority over Backend Compatibility
 
-Clust must support a semantically correct mapping of its types and operations to Rust.
+Clust defines the semantics of its own types and operations. A backend must preserve them; an application is not required to use Rust-compatible types or source code.
 
 Superficial syntactic similarity to Rust is not a goal in itself.
 
@@ -125,94 +125,41 @@ Separate constructs should not be introduced when existing ones can already expr
 
 ---
 
-# 3. Architectural Dependency on Rust
+# 3. Language and Implementation Architecture
 
-## 3.1. Mandatory Compilation to Rust
+## 3.1. Compilation pipeline
 
-The output of Clust compilation **must always be Rust code**.
-
-Direct generation of LLVM IR, machine code, or a proprietary object format is not part of the core architecture.
-
-The main pipeline:
+Clust defines its own source semantics and native ABI contracts. A compiler MAY generate Rust as an implementation backend, provided the generated program preserves the verified Clust model. Backend choice is an implementation decision.
 
 ```text
 Clust Source
     ↓
-Parsing
+Parsing and Name Resolution
     ↓
-Name Resolution
+Type and Effect Analysis
     ↓
-Type Analysis
+COLI and Placement Analysis
     ↓
-Ownership & Lifetime Analysis
+Verified Semantic IR and MIR
     ↓
-Semantic IR
+Native Backend
     ↓
-Rust Code Generation
-    ↓
-Rust Compiler / Cargo
-    ↓
-Native Binary / Library
+Executable or FFI Library
 ```
 
-The Clust compiler is responsible for the correctness of the source program and its translation into Rust.
+The compiler owns type checking, lifetime inference, cleanup, placement and task mobility decisions. The backend validates its generated representation and produces native artifacts.
 
-The Rust compiler is responsible for final validation of the generated program, optimization, and production of executable artifacts.
+## 3.2. Foreign and standard-library boundaries
 
-## 3.2. Relationship with Rust
+Applications MUST use Clust source modules and explicit foreign ABI imports. Direct Rust source modules, Cargo crates, Rust trait imports and Rust macro expansion are retired as application language features.
 
-Clust has a one-way dependency on Rust.
+During bootstrap, compiler-selected bundled standard-library sources MAY use the existing Rust adapter. Application paths, package names, aliases and re-exports MUST NOT grant that privilege.
 
-Required properties:
+## 3.3. Build system
 
-1. Clust can use its own modules.
-2. Clust can use Rust modules.
-3. Clust can use Rust crates.
-4. Clust can use Clust crates.
-5. Clust crates can depend on Rust crates.
-6. Rust is not required to understand Clust source code.
-7. Every Clust crate must be translatable into a Rust crate or a set of Rust modules.
+The implementation MAY reuse Cargo and Rust tooling internally. The application manifest describes Clust sources and explicit native library link paths. Compiler-owned dependencies are implementation details.
 
-Rust projects are not required to support `.cl` files.
-
-However, Rust code generated by Clust may expose an ordinary Rust API if the developer intentionally exports such an API.
-
-## 3.3. Unified Build System
-
-Clust must use existing Rust and Cargo capabilities rather than implementing an independent build ecosystem where it is unnecessary.
-
-Compatibility is recommended with:
-
-- Cargo dependency resolution.
-- Cargo.lock.
-- Cargo features.
-- Rust targets.
-- Cargo workspaces.
-- The build profile system.
-- Build scripts.
-- Rust linking.
-- Existing Rust checking and testing tools.
-
-A dedicated Clust CLI may manage source translation, diagnostics, and Cargo invocations.
-
-The manifest format and specific command names are not fundamental parts of the specification.
-
-## 3.4. Mixed Projects
-
-A single project may contain both Clust and Rust.
-
-Both languages must be able to contribute to the same final Rust crate.
-
-The compiler must preserve the correctness of:
-
-- Module boundaries.
-- Visibility.
-- Types.
-- Generic constraints.
-- Ownership.
-- The Rust trait system.
-- Rust coherence rules.
-- Linking and dependency resolution.
+A foreign library may be written in any language that exports a supported ABI.
 
 ---
 
@@ -220,15 +167,11 @@ The compiler must preserve the correctness of:
 
 Clust is a statically typed language.
 
-Every meaningful operation must have defined type semantics before the final Rust code is generated.
+Every meaningful operation must have defined type semantics before backend code is generated.
 
-## 4.1. Compatibility with Rust Types
+## 4.1. Independent Type Representation
 
-Clust's type system must be compatible with Rust's type system.
-
-Clust is not required to reproduce all of Rust's user-facing syntax.
-
-However, the compiler must have an internal representation for the types and constraints required for Rust interoperability.
+Clust's type system is independent of the current implementation backend. The compiler must represent and verify the constraints required by Clust itself before lowering to a backend. Foreign signatures are checked against the selected ABI, not another language's source type system.
 
 This applies to:
 
@@ -236,16 +179,16 @@ This applies to:
 - Compound types.
 - Enumerations.
 - Generic types.
-- Interfaces and Rust traits.
+- Interfaces and their implementation contracts.
 - Associated types.
 - Function types.
 - Closures.
 - Types with dynamic dispatch.
 - Types with special lifetime requirements.
-- Types with Send and Sync constraints.
-- Types with unsafe internal Rust implementations.
+- Types with thread-transfer and shared-access constraints.
+- Types with audited unsafe and foreign implementations.
 
-No Clust type may require an independent representation system or ABI that is incompatible with Rust.
+Internal Clust representations need not be ABI-compatible with Rust. Only explicitly published FFI representations must conform to their declared ABI.
 
 ## 4.2. Core Type Constructs
 
@@ -267,7 +210,7 @@ The user-facing type model includes:
 
 **Weak references** — non-owning references that require checking whether the object is still valid.
 
-Other types needed for Rust compatibility may be represented directly or through adaptation.
+Additional types may be represented directly or lowered behind verified interfaces and explicit FFI layouts.
 
 ## 4.3. No Separate struct Construct
 
@@ -413,11 +356,7 @@ extend ClassName : InterfaceName
 
 The exact grammar may change.
 
-Extensions are not a mechanism for bypassing Rust restrictions.
-
-Only implementation categories that can be correctly represented in Rust, taking crate boundaries, orphan rules, and coherence into account, are allowed.
-
-A class declaration and its corresponding implementation blocks may reside in different modules if Rust permits the corresponding implementation.
+Extensions must preserve Clust visibility, implementation coherence and interface contracts. A class and its implementation blocks may reside in different modules where Clust's declaration and visibility rules allow it. The backend must lower these rules without changing them.
 
 An extension must not change a class's declared base class or add inherited instance storage after the class has been defined.
 
@@ -443,7 +382,7 @@ class Derived : Base, InterfaceA, InterfaceB
 
 The compiler MUST distinguish class inheritance from interface implementation by resolving the named types. The exact declaration grammar may be refined separately.
 
-The base MUST resolve to a Clust class. A type alias may name that class. An imported Rust type may be wrapped or composed into a Clust class, but importing it does not make it an inheritable Clust class.
+The base MUST resolve to a Clust class. A type alias may name that class. An opaque foreign object may be wrapped or composed into a Clust class, but its foreign identity is not an inheritable Clust class.
 
 Multiple class inheritance and inheritance cycles are prohibited. Multilevel single inheritance is permitted. There is no implicit universal root class.
 
@@ -483,9 +422,9 @@ A derived class MUST satisfy the interfaces implemented by its base classes, in 
 
 Compatible inherited methods may supply an implementation. A matching derived `pub` method supplies the derived implementation of that contract. Declaring an inherited interface again does not create a second implementation of the same interface for the same concrete type.
 
-An inherited body that cannot satisfy a contract for the derived type, including a contract involving interface `Self` or an owned result, requires a valid explicit implementation. Otherwise, the compiler MUST reject the derived class. Inheritance MUST NOT introduce implicit result covariance, object slicing, or invalid Rust trait implementations.
+An inherited body that cannot satisfy a contract for the derived type, including a contract involving interface `Self` or an owned result, requires a valid explicit implementation. Otherwise, the compiler MUST reject the derived class. Inheritance MUST NOT introduce implicit result covariance, object slicing, or invalid interface implementations.
 
-Rust auto traits and eligibility for traits such as Copy and Clone MUST be determined from the complete derived type and the applicable Rust rules, not copied from the base class's implementations.
+Mobility, copyability and explicit cloning eligibility MUST be determined from the complete derived type and Clust's ownership rules, not copied from the base class's implementations.
 
 Converting an object to `dyn Interface`, directly or through a polymorphic base-class value, MUST preserve the actual object's interface implementation. Upcasting a `Dog` to `Animal` MUST NOT change its interface dispatch to the implementation of an independently created `Animal` instance.
 
@@ -513,7 +452,7 @@ A base-class parameter is a polymorphic class contract, not an implicit generic 
 For initialized values `dog: Dog` and `cat: Cat`, where both classes inherit from `Animal` and override its public `speak` method, the following conceptual example is valid:
 
 ```text
-listen(animal: Animal) -> String {
+fn listen(animal: Animal): String {
     return animal.speak()
 }
 
@@ -606,19 +545,13 @@ A `new` constructor is always public wherever its declaring class is accessible,
 
 Inheritance does not grant access to private base members or introduce a `protected` visibility level. Inherited member access follows the same module and declaration visibility rules as other access.
 
-## 6.2. Compatibility with Rust
+## 6.2. Foreign Visibility
 
-Clust must preserve the access restrictions of imported Rust types.
-
-A private Rust API must not become public merely because it is imported into Clust.
-
-Adopting Rust's module-based privacy model is recommended when it avoids unnecessary adapters.
-
-The exact rules for accessing private class members must be defined with these restrictions in mind.
+Foreign interfaces expose only symbols deliberately published by the provider through the declared ABI. The Clust declaration's visibility is governed by Clust's module and class rules; it must not confer access to unrelated implementation details.
 
 ## 6.3. Module Declarations and Paths
 
-Clust uses Rust-style module declarations and `use` bindings. All Clust namespace paths use `.` as their separator, including explicit Rust adapter paths.
+Clust uses module declarations and `use` bindings. All Clust namespace paths use `.` as their separator. Foreign symbol names belong to their own ABI.
 
 ```clust
 mod animals;
@@ -626,7 +559,7 @@ use crate.animals.{Animal, Cat as Pet};
 use core.vec.Vec;
 
 mod helpers {
-    pub(crate) fn count() -> usize { return 0; }
+    pub(crate) fn count(): usize { return 0; }
 }
 ```
 
@@ -636,7 +569,7 @@ mod helpers {
 
 A private module-level declaration is accessible from its declaring module and descendants. `pub`, `pub(crate)`, `pub(super)`, `pub(self)` and `pub(in ancestor.path)` define the permitted visibility. A re-export MUST preserve the original declaration's visibility limits. Class-member privacy follows the class rules in this specification.
 
-The synchronous MVP bundles the `core` library. Automatic discovery of arbitrary Rust APIs and separately distributed Clust crates remain subject to their documented implementation boundaries.
+The compiler bundles the `core` library. Separately distributed Clust packages depend on explicit Clust module and foreign library declarations; automatic Rust API discovery is not part of the application model.
 
 ---
 
@@ -646,7 +579,7 @@ The synchronous MVP bundles the `core` library. Automatic discovery of arbitrary
 
 Clust's generic system must be substantially simpler for everyday use than Rust's user-facing generic system.
 
-At the same time, the compiler's internal model must remain expressive enough to use Rust crates.
+At the same time, the compiler's internal model must remain expressive enough to verify generic ownership, effects, and interface constraints.
 
 Rust's complexity must not automatically carry over into Clust's user-facing syntax.
 
@@ -704,7 +637,7 @@ A class return type already provides the class-polymorphic contract defined in S
 
 ## 7.6. Associated Types and Complex Constraints
 
-Clust's internal type system must support representations of Rust's:
+Clust's internal type system may support:
 
 - Associated types.
 - Generic associated types.
@@ -719,13 +652,11 @@ This does not mean that all of these constructs must exist in Clust syntax.
 
 The preferred approach is adaptation into simple generic abstractions where it is semantically correct.
 
-If translation is impossible without losing information or guarantees, a Rust adapter is used.
+If a construct cannot be verified without losing information or guarantees, the compiler must report the unsupported semantics. Foreign libraries expose non-generic ABI entry points.
 
 ## 7.7. Monomorphization
 
-Statically polymorphic operations must compile into Rust generics.
-
-Final specialization and machine-level optimization are performed by Rust.
+Statically polymorphic operations must be specialized by Clust or a backend that preserves its checked contracts. Machine-level optimization may be delegated to the backend.
 
 The Clust compiler must not force dynamic dispatch in place of supported static dispatch.
 
@@ -747,14 +678,14 @@ This explicit `dyn` distinction applies to interfaces. A class type such as `Ani
 
 ## 8.2. dyn Representation
 
-A dynamic interface must correspond to a valid Rust trait object representation.
+A dynamic interface must preserve the resolved Clust interface contract and actual receiver.
 
 The compiler may use:
 
 - A borrowed representation.
 - An owning container.
 - Heap allocation of the object.
-- Another representation that can be correctly adapted to Rust.
+- Another verified representation that preserves ownership and dispatch.
 
 However, `dyn` itself must not automatically imply a particular allocation strategy.
 
@@ -764,7 +695,7 @@ The ownership mechanism is determined by COLI.
 
 Not every interface is required to support dynamic dispatch.
 
-If an interface contains methods or constraints incompatible with Rust trait objects, the compiler must emit a diagnostic error.
+If an interface contains methods or constraints for which the compiler has no valid dynamic representation, it must emit a diagnostic error.
 
 The compiler must not silently change interface semantics to support `dyn`.
 
@@ -814,7 +745,7 @@ The compiler determines:
 - Whether capturing a value in a closure is safe.
 - Whether transferring a value between threads is safe.
 
-The result must be expressed as correct Rust code.
+The result must be represented by verified MIR and valid backend code.
 
 ## 9.3. No Explicit move or borrow
 
@@ -829,9 +760,7 @@ move
 
 in ordinary safe Clust code.
 
-The compiler determines the corresponding Rust operations itself.
-
-This does not prohibit low-level Rust constructs inside Rust modules.
+The compiler determines the corresponding ownership operations itself. Explicit low-level application operations use Clust's unsafe and foreign ABI facilities.
 
 ## 9.4. Semantics of T
 
@@ -1005,13 +934,13 @@ The exact syntax is defined by a separate specification.
 
 ## 9.13. Box
 
-`Box` is permitted as a type needed for Rust interoperability and explicit control over data representation.
+`Box` is a possible standard-library type for explicit control over data representation; it is not required for interoperability with Rust.
 
 Ordinary Clust application code must not require pervasive use of Box.
 
 COLI may generate Rust Box when necessary and consistent with the specified semantics.
 
-If a Rust API type requires a specific `Box<T>`, the compiler must preserve compliance with its contract.
+An FFI allocation must instead use the allocator and release contract specified by the foreign interface.
 
 ## 9.14. Shared Ownership
 
@@ -1059,16 +988,14 @@ COLI is not required to automatically reclaim arbitrary cycles of strong referen
 
 ## 9.17. Object Destruction
 
-Each resource must be destroyed in accordance with its actual Rust semantics.
-
-Destructors and Rust Drop must be invoked correctly.
+Each resource must be destroyed in accordance with its Clust ownership and foreign release contracts. Destructors and backend cleanup must be invoked correctly.
 
 The following are prohibited:
 
 - Double destruction.
 - Access after destruction.
 - Destruction before valid use has completed.
-- Hidden suppression of Drop.
+- Hidden suppression of resource cleanup.
 - Changing observable destructor behavior for optimization.
 
 The specific destruction point may be determined by ownership inference, but it must comply with the program's public semantics.
@@ -1083,7 +1010,7 @@ Copy values may be copied automatically according to the type's semantics.
 
 For other types, the compiler must not implicitly invoke a potentially expensive Clone.
 
-The Clone implementation must be compatible with Rust.
+An explicit clone must preserve the documented type semantics and resource ownership rules.
 
 ## 9.19. Optimizer Restrictions
 
@@ -1092,7 +1019,7 @@ COLI must not perform an optimization if it violates:
 - Lifetimes.
 - Uniqueness of mutable access.
 - The order of observable effects.
-- Rust API requirements.
+- Foreign ABI and resource contracts.
 - Address stability where required.
 - Destructor semantics.
 - Thread safety.
@@ -1177,7 +1104,7 @@ Clust must not merge `const` and `static` into a single semantic category.
 
 The distinction between a constant value and a static object is fundamental.
 
-Access to mutable static state must comply with Rust's safety requirements.
+Access to mutable static state must comply with Clust's ownership and thread-safety requirements.
 
 ## 11.3. Type
 
@@ -1185,257 +1112,88 @@ Access to mutable static state must comply with Rust's safety requirements.
 
 An alias does not automatically create a new nominal type.
 
-It must preserve the semantics of the original type, including generic parameters, ownership requirements, and Rust compatibility.
+It must preserve the semantics of the original type, including generic parameters, ownership requirements, and effects.
 
 ---
 
-# 12. Rust Interoperability
+# 12. Foreign Function Interface
 
-## 12.1. Primary Goal
+## 12.1. ABI boundary
 
-Clust must provide the most complete practical compatibility possible with the Rust ecosystem.
+Clust applications MUST communicate with external libraries through FFI. The platform C ABI is the initial interoperable contract.
 
-Users must be able to add Rust crates as dependencies of a Clust project.
+Use explicit native import and export declarations. ABI signatures MUST define value layout, pointer access, nullability, ownership transfer, resource release, callback lifetime and thread affinity where applicable. Foreign code cannot implicitly change COLI's owner or loan guarantees.
 
-Clust must not require existing Rust libraries to be rewritten.
+## 12.2. Raw pointer access
 
-At the same time, it is necessary to distinguish between:
+Raw read pointers use `*T`. Raw writable pointers use `var *T`. Dereferencing uses the postfix operation `expr.*`; repeated indirection uses successive postfix operations.
 
-1. The ability to use a crate as a dependency.
-2. The ability to directly express every part of its public API in Clust.
-3. The ability to safely invoke a particular operation.
+The syntax `unsafe* { ... }` explicitly authorizes raw address formation, dereferencing, raw writes, pointer conversions and foreign calls. The type checker MUST still enforce read/write capability and valid pointer type relationships. The programmer must establish provenance, bounds, alignment, initialized reads, lifetime and non-conflicting access.
 
-Support for the first item is mandatory.
+```clust
+extern "C" fn abs(value: i32): i32;
 
-Support for the second must expand gradually.
+fn main(): i32 {
+    unsafe* { return abs(-7); }
+}
+```
 
-The third is always subject to safety requirements.
+## 12.3. Safety across the ABI
 
-## 12.2. Integration Levels
+Clust-owned resources MUST use a matching release operation. Foreign retention and callback lifetimes require explicit contracts. No unwind may cross the C ABI. Ordinary failures are translated into defined status or result values, and an unsupported failure path must fail closed.
 
-### Direct integration
+Classes, generic instances, captured closures and task frames have private implementation layouts unless an explicit stable ABI record is declared and verified.
 
-Direct use of Rust APIs.
+## 12.4. Temporary Rust bootstrap
 
-Used for types and operations that Clust can correctly represent.
+Only compiler-selected bundled std sources may use the legacy Rust adapter before the standard library migration is complete. Applications MUST use the same explicit FFI boundary for Rust libraries as for other languages.
 
-### Generated adaptation
-
-The compiler generates Rust wrappers to adapt representations and contracts.
-
-Used only when type correctness and safety are preserved.
-
-### Native Rust boundary
-
-A complex operation is implemented in a Rust module and exported to Clust through a valid API.
-
-This approach must remain available even when automatic adaptation is impossible.
-
-## 12.3. Rust API Importer
-
-The compiler must have a subsystem for importing Rust type information.
-
-It must account for:
-
-- Public API.
-- Type definitions.
-- Trait implementations.
-- Generic parameters.
-- Associated types.
-- Lifetime relationships.
-- Trait bounds.
-- Visibility.
-- Async functions.
-- Constants and static declarations.
-- Macros and generated items.
-- Safety requirements.
-
-Importing must not assume that Rust source text alone sufficiently describes the public API after macro expansion.
-
-The method of obtaining type information may depend on the chosen Rust toolchain version.
-
-Using unstable rustc APIs is permitted as a separate implementation strategy, but must not be declared a stable public guarantee of Clust without appropriate support measures.
-
-## 12.4. Rust Traits
-
-Clust's internal type system must understand the Rust trait system regardless of which user-facing language constructs express it.
-
-It must account for:
-
-- Supertraits.
-- Blanket implementations.
-- Coherence.
-- Orphan rules.
-- Associated types.
-- Generic associated types.
-- Auto traits.
-- Dyn compatibility.
-- Method resolution.
-- Trait bounds.
-- Generic substitutions.
-
-The compiler must not silently create implementations prohibited by Rust's rules.
-
-## 12.5. Implementation Restrictions
-
-Clust must not allow inherent implementations to be added to external Rust types when Rust prohibits such implementations.
-
-This rule also applies to class extension mechanisms.
-
-Embedding a base class does not inherit its Rust trait implementations automatically. Implementations for a derived type must satisfy the complete inherited contract and the Rust restrictions described in Section 5.8.7.
-
-Interface implementations must comply with the corresponding orphan rules and coherence requirements.
-
-Clust must not provide a hidden mechanism for bypassing these restrictions.
-
-## 12.6. Macros
-
-Clust must aim to support Rust macros through the existing Rust system.
-
-Using the original macro implementation is preferred over creating an independent Rust macro engine.
-
-Support includes several categories:
-
-- Derive macros.
-- Attribute macros.
-- Function-like macros.
-- Declarative macros.
-
-Macros applied to generated Rust types may execute during Rust compilation.
-
-For macros that produce complex Rust code, type information and effects after expansion must be taken into account.
-
-An opaque macro must not be executed in a context where COLI needs to know its effects unless there is a correct way to determine them.
-
-A Rust adapter is used for incompatible cases.
-
-## 12.7. Unsafe Rust APIs
-
-Clust MUST NOT provide source-level `unsafe { ... }` blocks. Low-level unsafe implementations and Rust's required unsafe blocks belong on the Rust side of the interoperability boundary.
-
-Clust MAY call an imported Rust function declared `unsafe fn` using ordinary call syntax. The user is not required to introduce an unsafe block or rewrite the function as a safe Rust wrapper merely to call it from Clust.
-
-The compiler MUST retain the imported function's unsafe contract and emit the required Rust unsafe call at the Rust boundary. This generated block authorizes the Rust operation syntactically; it does not prove that the operation is safe.
-
-Type, visibility, ownership, lifetime, and effect checks still apply. Preconditions that can be checked statically or through an adapter should be enforced. Preconditions that cannot be verified remain the caller's responsibility and MUST be exposed through imported API documentation and tooling. A call is not prohibited solely because some safety preconditions cannot be proven by Clust.
-
-Violating an imported unsafe function's contract may cause undefined behavior. Clust's ordinary memory-safety guarantees are conditional on those external contracts being respected; an unsafe function does not become a safe API merely because its call has no unsafe marker in Clust syntax.
-
-A safe Rust wrapper remains available when it can enforce the contract, but it is not mandatory for every imported unsafe function. Direct low-level operations that require unsafe implementation remain in Rust rather than becoming an unrestricted unsafe region in Clust.
-
-## 12.8. FFI
-
-Low-level integration with other languages and system APIs must primarily be performed through Rust.
-
-Clust does not need an independent FFI ABI model of its own.
-
-The corresponding Rust mechanisms apply when using the C ABI, system calls, and platform libraries.
-
-## 12.9. Preservation of Rust API Semantics
-
-Automatic adaptation must not change the observable semantics of an imported function.
-
-In particular, it must not:
-
-- Change ownership contrary to the Rust contract.
-- Silently clone expensive values.
-- Change Send/Sync guarantees.
-- Remove mandatory lifetime constraints.
-- Convert borrowing into ownership without a valid basis.
-- Violate Drop semantics.
-- Ignore Pin requirements.
-- Hide unsafe preconditions.
+See [FFI](docs/ffi.md) for implemented signatures and [the historical Rust integration record](docs/rust-interop.md) for the retired implementation.
 
 ---
 
 # 13. Standard Library and Ecosystem
 
-## 13.1. Reuse Principle
+## 13.1. Standard library
 
-Clust must reuse the Rust standard library implementation as much as possible.
+Clust MUST provide a mature standard library for portable application development. Its APIs use Clust ownership, mutation, errors and async effects. Required areas include collections, strings and Unicode, formatting, time, files, streams, networking, processes, synchronization, task management, testing and audited FFI wrappers.
 
-Independent implementations of containers, strings, network I/O, or system primitives should not be created merely for the sake of a new language.
+## 13.2. Bootstrap and migration
 
-Clust's own library must primarily act as an adaptation layer.
+Existing Rust integrations MAY be used temporarily only for bundled std implementation. Each dependency must have a documented owner and replacement plan. Once the standard library satisfies its conformance and performance gates, its Rust-backed implementations must be migrated to Clust. Necessary platform calls remain behind explicit FFI contracts.
 
-## 13.2. User-Facing Semantics
-
-Clust must not require developers to constantly perform the low-level conversions typical of Rust APIs.
-
-In particular, ordinary code must, where possible, avoid manual calls equivalent to:
-
-- `as_ref`.
-- `as_mut`.
-- Explicit borrowing.
-- Explicit moves.
-- Technical conversions between reference representations.
-
-COLI and the adaptation system must infer such operations when it is possible and unambiguous.
-
-This does not prohibit direct use of the corresponding Rust methods when necessary.
-
-## 13.3. Type Representation
-
-Ordinary Clust types must correspond to compatible Rust types.
-
-When necessary, Clust may introduce transparent adapters or new types if their representation, operations, and ownership rules compile unambiguously into Rust.
-
-Clust must not create an independent object runtime system as the mandatory foundation for all user-defined types.
-
-## 13.4. Clust Libraries
-
-Clust crates must use a unified module, dependency, and compilation system.
-
-Every Clust crate must compile into a Rust representation.
-
-A user-defined Clust library is not required to export its original API directly to Rust.
-
-Exporting a Rust API may be a separate capability.
+The [standard library release gate](docs/language-transition.md#standard-library-release-gate) defines application and portability validation.
 
 ---
 
-# 14. Async/Await
+# 14. Async Effects and Native Continuations
 
-## 14.1. Asynchronous Model
+## 14.1. Function effect
 
-Clust must support native async/await.
+Async is a function result effect. Named functions and methods declare results with `: T`, `: async T` or `: async` for unit. A lambda type uses `(T) => async R`; `var (T) => async R` requires exclusive invocation access to mutable captured state.
 
-The model must compile into Rust's asynchronous mechanisms, including Future and the corresponding state machines.
+```clust
+fn compute(value: i32): async i32 {
+    sleepMillis(1);
+    return value * 2;
+}
 
-There is no requirement to create a separate low-level asynchronous task execution mechanism in place of Rust's.
+fn main(): async i32 {
+    return compute(21);
+}
+```
 
-## 14.2. Base Runtime
+Ordinary calls produce their logical result in source order. Suspension effects propagate transitively through checked call entries. There is no await operator. A synchronous exported contract must not silently acquire a suspension effect.
 
-Tokio is the base runtime for asynchronous execution in Clust.
+## 14.2. Native execution
 
-However, the language's semantics must not depend on specific Tokio API names.
+Clust owns its continuation protocol, task lifecycle, scheduling and cancellation semantics. Linux async I/O MUST prefer io_uring and fall back to epoll when required capabilities or permissions are unavailable. Other supported platforms must use their native completion or readiness mechanisms, including kqueue on macOS/BSD and IOCP on Windows.
 
-Developers work with Clust abstractions that are adapted to Tokio.
+## 14.3. COLI and async
 
-## 14.3. COLI and Async
+At each suspension boundary COLI must determine live values, active loans, owner affinity, cleanup obligations and transfer eligibility. A worker may steal a task only when its complete frame and reachable captures can safely move. Foreign buffers remain owned until terminal completion. Cancellation must execute the original explicit cleanup obligations exactly once.
 
-COLI must account for the fact that an async function can suspend execution while retaining part of its local state.
-
-It must correctly analyze:
-
-- Values that live across await.
-- Borrows across await.
-- Whether a Future may be moved.
-- Pin requirements.
-- Destruction of cancelled tasks.
-- Environment capture.
-- Send/Sync when executing in a multithreaded runtime.
-- Data ownership between tasks.
-
-An async function must not automatically be assumed independent of the lifetimes of its inputs.
-
-## 14.4. Minimal Syntax Principle
-
-Ordinary asynchronous programming must feel natural in the language.
-
-Developers should not be forced to describe low-level details of the scheduler, executor, or Future state machine unnecessarily.
-
-At the same time, task behavior and lifecycle must remain predictable.
+The [native continuation guide](docs/native-continuations.md) describes the implemented subset and [language transition](docs/language-transition.md) defines the remaining delivery gates.
 
 ---
 
@@ -1459,7 +1217,7 @@ Clust's public model of safe concurrency is built around three primary abstracti
 
 **Mutex** — synchronized exclusive access to shared state.
 
-Other Rust mechanisms may be used through corresponding libraries and adapters.
+Other concurrency abstractions may be implemented in Clust's standard library.
 
 ## 15.3. Channel
 
@@ -1479,7 +1237,7 @@ An Actor encapsulates mutable state and provides access through messages or corr
 
 During ordinary message processing, the actor's state must be isolated from conflicting external mutations.
 
-The Actor model must support use with the Rust async runtime.
+The Actor model must support the native scheduler and structured task lifecycle.
 
 The actor lifecycle, processing order, termination, and failure behavior must be explicitly defined.
 
@@ -1493,17 +1251,21 @@ The compiler must correctly constrain the lock's lifetime.
 
 The guard must not be released unsafely before data access is complete.
 
-Asynchronous code must account for restrictions on holding locks across await.
+Asynchronous code must account for restrictions on holding locks across suspension.
 
 ## 15.6. Threads and Tasks
 
 Clust must support actual parallel execution on multiple threads.
 
-Parallel execution may use Tokio and Rust mechanisms.
+The native scheduler must use verified task mobility and ownership transfer when distributing work across threads.
 
 The compiler must check whether values may be transferred between threads.
 
-Internal Send/Sync constraints must be preserved even if Clust's user-facing syntax makes them less visible.
+COLI must establish equivalent transfer and shared-access guarantees independently of backend representation.
+
+A spawned task owns a child cancellation scope. Its result MUST NOT become observable through `join()` before all of its descendants have terminated and performed their cleanup. Completing a task requests cancellation of its remaining unjoined descendants. Explicit cancellation consumes the task handle and waits for termination; destroying an unjoined handle requests cancellation without blocking the current phase. The root must drain all remaining owned work before process completion.
+
+Every suspending I/O request associated with a task MUST retain its descriptor, address and buffer until the driver reports terminal completion. Cancellation must target only the affected task subtree and must not cancel unrelated requests. A cancelled readiness request may return immediately when the kernel no longer references its resources; a completion-based driver must await the original terminal completion, even if a separate cancellation acknowledgement has arrived. A successful descriptor acquisition that races with cancellation must either be transferred to a live owner or closed exactly once. Completed external side effects are not rolled back by cancellation.
 
 ## 15.7. Shared Memory
 
@@ -1539,7 +1301,7 @@ Clust Compiler
 ├── AST
 ├── Module & Name Resolution
 ├── Type System
-├── Rust API Importer
+├── Foreign ABI Resolver
 ├── Interface / Trait Solver
 ├── Semantic HIR
 ├── COLI Analysis
@@ -1576,7 +1338,7 @@ It must contain:
 - Interface implementations.
 - Method resolution results.
 - Access semantics.
-- Information about imported Rust APIs.
+- Foreign ABI signatures and resource contracts.
 
 ## 16.4. Effect Analysis
 
@@ -1643,7 +1405,7 @@ Diagnostics must explain:
 - Which requirement was violated.
 - Where the conflict arose.
 - Why types or lifetimes are incompatible.
-- Which Rust restriction caused the issue.
+- Which Clust, foreign ABI or backend requirement caused the issue.
 - Which safe actions are available to the developer.
 
 ---
@@ -1721,7 +1483,7 @@ Comparisons must use equivalent Rust programs, not only other high-level languag
 
 ## 18.1. Safe by Default
 
-Ordinary Clust operations must be memory-safe. Calls to imported unsafe Rust functions follow Section 12.7: their unverified external safety preconditions remain the caller's responsibility. The absence of unsafe blocks in Clust does not remove those preconditions.
+Ordinary Clust operations must be memory-safe. Calls through the FFI follow Section 12: their unverified external safety preconditions remain the caller's responsibility. A Clust unsafe scope carries no proof of foreign preconditions.
 
 Unsafe Rust must not be introduced silently to speed up a user program without rigorously proven invariants.
 
@@ -1731,7 +1493,7 @@ The compiler must not generate Rust that formally compiles but does not match th
 
 ## 18.3. Errors Instead of Dangerous Heuristics
 
-For ordinary Clust operations, if the compiler cannot prove safety, it must not arbitrarily assume it. Imported unsafe Rust calls are an explicit foreign-contract boundary under Section 12.7; their acceptance is not a proof of safety.
+For ordinary Clust operations, if the compiler cannot prove safety, it must not arbitrarily assume it. Foreign calls are an explicit contract boundary under Section 12; their acceptance is not a proof of safety.
 
 The options are:
 
@@ -1751,7 +1513,7 @@ The following are required:
 - Ownership tests.
 - Lifetime tests.
 - Concurrency tests.
-- Rust interop tests.
+- Foreign ABI import/export tests.
 - Differential tests against equivalent Rust programs.
 - Regression tests.
 
@@ -1788,11 +1550,11 @@ An important principle: users must primarily work with Clust sources rather than
 
 The following invariants take priority over the convenience of a particular implementation.
 
-1. **Every Clust program compiles into Rust.**
+1. **Clust programs compile to native artifacts through a verified backend.**
 
 2. **Clust does not require its own machine-code backend.**
 
-3. **Every Clust type must have a correct Rust representation.**
+3. **Every Clust type must have a correct backend representation.**
 
 4. **Class does not imply mandatory heap allocation.**
 
@@ -1816,21 +1578,21 @@ The following invariants take priority over the convenience of a particular impl
 
 14. **Class methods may reside inside the class or in a separate implementation.**
 
-15. **Rust coherence and orphan rules are not bypassed.**
+15. **Interface implementations satisfy Clust coherence rules and the requirements of the chosen backend.**
 
 16. **COLI infers low-level ownership and borrowing.**
 
 17. **Ordinary Clust code does not require explicit move, &T, &mut T, or lifetime annotations.**
 
-18. **Var denotes mutable access with the corresponding uniqueness requirements.**
+18. **Var denotes mutable access with the corresponding uniqueness requirements. An initialized owner may be promoted in place with var owner; subject to COLI.**
 
 19. **The compiler must not implicitly clone arbitrary non-Copy values.**
 
 20. **Weak references do not own objects.**
 
-21. **The compiler aims to use stack or inline storage when correct and beneficial.**
+21. **The compiler selects stack, task stack, arena, region or heap storage when safe and beneficial.**
 
-22. **Heap remains available as an explicit placement mechanism.**
+22. **Heap allocation remains the conservative fallback for escaping or independently released objects.**
 
 23. **Const and static have different semantic purposes.**
 
@@ -1838,15 +1600,15 @@ The following invariants take priority over the convenience of a particular impl
 
 25. **Closures do not require explicit move for capture.**
 
-26. **Async/await is based on Rust's Future model.**
+26. **Async is a result effect. Ordinary calls suspend and resume without await.**
 
-27. **Tokio is the base runtime.**
+27. **The native scheduler selects platform I/O drivers and owns task lifecycle and cancellation.**
 
 28. **The primary concurrency abstractions are Channel, Actor, and Mutex.**
 
-29. **Clust can use Rust source modules and Rust crates.**
+29. **Clust applications use explicit FFI for foreign libraries.**
 
-30. **Rust libraries must not be rewritten for the sake of Clust.**
+30. **Bundled std is implemented in Clust after its bootstrap migration.**
 
 31. **Safety and correctness take priority over performance.**
 
@@ -1862,7 +1624,7 @@ The following invariants take priority over the convenience of a particular impl
 
 37. **New is always-public constructor syntax sugar; successful construction yields a fully initialized instance.**
 
-38. **Clust has no unsafe blocks; imported unsafe Rust functions may be called normally, with their safety contracts preserved and Rust-side unsafe call emission.**
+38. **Raw pointers use *T and var *T. Address formation and expr.* dereference require unsafe*.**
 
 ---
 
@@ -1924,26 +1686,25 @@ The following must be defined:
 - The final syntax of base-qualified calls and metadata for inherited APIs, within the semantics fixed by Section 5.8.
 - Implicit constructor generation, constructor overload resolution, and fallible construction, within the guarantees fixed by Section 5.6.
 
-## 22.3. Rust Interoperability
+## 22.3. Foreign ABI Interoperability
 
 The following must be chosen:
 
-- A mechanism for importing type metadata.
-- A strategy for working with stable and nightly Rust tools.
-- A macro integration approach.
-- The scope of automatic adapters.
-- Rules for supporting incompatible Rust APIs.
-- A format for describing safe boundaries with Rust code.
+- A mechanism for publishing explicit layout and symbol metadata.
+- Target-specific calling conventions and platform support.
+- Ownership transfer and allocator/release contracts.
+- Callback lifetimes, thread affinity and cancellation behavior.
+- Failure translation without foreign unwinding.
 
 ## 22.4. Concurrency
 
 The following require clarification:
 
 - The Actor lifecycle.
-- Task termination rules.
+- Explicit lexical task groups and aggregation of unjoined child failures.
 - Interaction between channels and ownership.
 - Error behavior.
-- The cancellation model.
+- Cancellation of noncooperative computation and additional platform operations.
 - The semantics of automatically selecting single-threaded or multithreaded execution.
 
 Solutions to these questions must comply with the fundamental invariants.
@@ -1952,103 +1713,17 @@ Solutions to these questions must comply with the fundamental invariants.
 
 # 23. Development Strategy
 
-Clust development must proceed in stages.
+Clust development proceeds through the [language transition delivery gates](docs/language-transition.md#implementation-sequence-and-exit-criteria).
 
-The initial delivery scope and accepted semantic choices are recorded in [docs/mvp-decisions.md](docs/mvp-decisions.md). The synchronous MVP includes closures, weak references, and user destructors, even though the staged implementation roadmap below groups some advanced analysis into later development stages. Stage labels do not make these required MVP features optional.
+1. Freeze application Rust integration and isolate the legacy test profile.
+2. Finalize result signatures, lambdas and async effects.
+3. Complete raw pointer access, owner promotion and FFI.
+4. Improve COLI and automatic storage placement using verified escape, identity and lifetime facts.
+5. Integrate task mobility, cancellation and native platform I/O.
+6. Deliver and validate the standard library against representative applications.
+7. Port temporary Rust-backed std components to Clust and remove the bootstrap bridge.
 
-## Stage 1. Formalizing the Semantic Core
-
-The priority is a precise type model and COLI.
-
-The following must be defined:
-
-- Types and interfaces.
-- Single class inheritance, subtype substitution, inherited contracts, and class-polymorphic dispatch.
-- Static and dynamic polymorphism.
-- Ownership.
-- Unique mutable access.
-- Lifetimes.
-- Destruction.
-- Basic placement.
-- Error rules.
-
-The outcome of this stage is a formal specification suitable for implementation and validation.
-
-Work in progress and remaining completion criteria are recorded in [docs/stage-1.md](docs/stage-1.md). Documenting one source example or initialization rule does not by itself complete this stage.
-
-## Stage 2. Minimal Compiler
-
-Implement:
-
-- Parser.
-- AST/HIR.
-- Modules.
-- Classes.
-- Single class inheritance, borrowed and owning subtype conversions, and class-polymorphic dispatch.
-- Interfaces.
-- Methods.
-- Functions.
-- Basic generics.
-- Basic COLI.
-- Rust codegen.
-- Cargo integration.
-- Diagnostics.
-
-The result is safe synchronous Clust programs that compile into Rust.
-
-## Stage 3. Extending COLI
-
-Implement more complex cases:
-
-- Interprocedural analysis.
-- Lifetime graphs.
-- Escape analysis.
-- Ownership through fields.
-- Closures.
-- Weak references.
-- Placement optimizations.
-- Complex combinations of generic types.
-
-## Stage 4. Full Rust Integration
-
-Expand support for:
-
-- Rust crates.
-- Rust traits.
-- Complex generic constraints.
-- Associated types.
-- Macros.
-- Adapters.
-- Joint Clust/Rust builds.
-- Unsafe Rust boundaries.
-
-## Stage 5. Async and Concurrency
-
-Implement:
-
-- Async/await.
-- Tokio integration.
-- Channel.
-- Actor.
-- Mutex.
-- Multithreaded execution.
-- Send/Sync checking.
-- Ownership analysis across await.
-
-## Stage 6. Optimization and Ecosystem
-
-Develop:
-
-- COLI performance.
-- Incremental compilation.
-- Caching.
-- IDE tooling.
-- Library adaptation.
-- Benchmarks.
-- Diagnostics.
-- Robust compatibility with the Rust toolchain.
-
-Stages may overlap partially, but complex optimizations must not precede proof of semantic correctness.
+The [implementation status](docs/implementation-status.md) records tested capabilities. The [stage-one checklist](docs/stage-1.md) and [historical MVP decisions](docs/mvp-decisions.md) remain references for unaffected semantic contracts. Optimizations must preserve observable cleanup and ownership behavior.
 
 ---
 
@@ -2064,25 +1739,15 @@ Language semantics must not be changed merely to simplify the current implementa
 
 If the existing architecture cannot satisfy a requirement, first identify the technical cause and possible ways to address it.
 
-## 24.2. Do Not Transfer Rust's Complexity to the User
+## 24.2. Keep Ownership Complexity in COLI
 
-If Rust requires explicit borrowing, move, a lifetime annotation, or additional adaptation, first investigate whether COLI can infer it statically.
+If an operation requires explicit borrowing, ownership transfer, or a lifetime annotation at the backend boundary, first investigate whether COLI can infer it statically.
 
 Introducing new user-facing syntax for manual memory management is considered only when automatic inference is insufficient and correct semantics cannot be ensured without an explicit constraint.
 
-## 24.3. Do Not Create Independent Low-Level Mechanisms Unnecessarily
+## 24.3. Build Verified Runtime and Library Mechanisms
 
-Before implementing a custom:
-
-- Runtime.
-- Allocator.
-- Async scheduler.
-- Set of system calls.
-- Container.
-- Synchronization mechanism.
-- Low-level type representation.
-
-check whether Rust can provide it.
+Implement the native scheduler, allocation mechanisms and standard-library abstractions using the existing Clust semantic contracts. During bootstrap, use audited foreign or Rust implementation primitives where necessary. Keep platform dependencies behind explicit boundaries and port std logic to Clust after its conformance gates.
 
 ## 24.4. Every Optimization Must Be Verifiable
 
@@ -2094,15 +1759,15 @@ An optimization must have:
 4. Positive and negative tests.
 5. A comparative benchmark, when necessary.
 
-## 24.5. Lack of Support Does Not Mean a Concept Is Prohibited
+## 24.5. Distinguish Missing Implementation from Invalid Source
 
-If Clust does not yet support a valid Rust pattern, that does not mean the pattern is fundamentally incompatible with Clust.
+Compare proposed behavior with Clust's own semantic model and the approved language transition.
 
 Distinguish between:
 
 - Semantically prohibited behavior.
 - Permitted behavior that is not yet implemented.
-- Behavior requiring a Rust adapter.
+- Behavior requiring an explicit FFI adapter.
 - Behavior requiring a specification change.
 
 ## 24.6. Do Not Invent New Language Rules Unnecessarily
@@ -2115,7 +1780,7 @@ When a new task arises, first try to express it through:
 - Dyn.
 - Methods.
 - COLI.
-- Existing Rust mechanisms.
+- Existing Clust runtime and library mechanisms.
 
 Adding a new fundamental language construct must be justified.
 
@@ -2127,7 +1792,7 @@ Every significant change must be accompanied by:
 - Current behavior.
 - Proposed behavior.
 - The impact on COLI.
-- The impact on Rust interop.
+- The impact on the foreign ABI and bootstrap dependencies.
 - The impact on performance.
 - The impact on compatibility.
 - A testing plan.
@@ -2145,9 +1810,9 @@ The project can be considered to be achieving its primary goal if a developer ca
 
 3. Create complex data structures with correct ownership.
 
-4. Work with Rust crates without extensively writing manual wrappers for common safe APIs.
+4. Work with a mature Clust standard library and explicit foreign ABI imports.
 
-5. Use async/await and multithreading with minimal syntax.
+5. Use async result effects, structured tasks and multithreading with minimal syntax.
 
 6. Obtain verifiable and performant Rust code.
 
@@ -2155,7 +1820,7 @@ The project can be considered to be achieving its primary goal if a developer ca
 
 8. Inspect the compiler's decisions about memory and dispatch.
 
-9. Use existing Rust tools, libraries, and platforms.
+9. Integrate external libraries through their explicit native ABI.
 
 10. Achieve performance close to equivalent optimized Rust programs without being required to write low-level Rust code.
 
@@ -2163,19 +1828,7 @@ The project can be considered to be achieving its primary goal if a developer ca
 
 # 26. Final Architectural Statement
 
-Clust must not become a copy of Rust with different syntax.
-
-Its purpose is to change the level of abstraction at which developers interact with Rust's capabilities.
-
-Rust provides:
-
-- The type and systems foundation.
-- Ownership mechanisms.
-- Compiler infrastructure.
-- Optimization.
-- Native execution.
-- The standard library.
-- The ecosystem.
+Clust defines its own language semantics, standard library and runtime. The current Rust backend provides implementation infrastructure and a baseline for performance comparisons.
 
 Clust provides:
 
@@ -2184,10 +1837,10 @@ Clust provides:
 - Minimal user code.
 - Automatic ownership and lifetime inference.
 - Automatic data placement planning.
-- High-level adaptation of Rust APIs.
+- Explicit foreign ABI integration.
 - Native concurrency abstractions.
 - Development convenience without mandatory manual memory management.
 
-**Clust's fundamental goal is to make Rust's performance and safety accessible through a higher-level programming model without turning that model into mandatory additional runtime cost.**
+**Clust's fundamental goal is safe, efficient native applications with automatic ownership, lifetime, placement and concurrency analysis.**
 
 This goal must guide all subsequent architectural decisions in the project.

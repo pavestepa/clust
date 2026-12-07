@@ -10,6 +10,7 @@ impl Checker<'_> {
         let storage_start = self.locals.len();
         self.continuations.push((source.clone(), 0));
         self.scopes.push(BTreeMap::new());
+        self.promotions.push(Default::default());
         let mut statements = Vec::new();
         let mut result = Type::Unit;
         let mut diverges = false;
@@ -127,6 +128,66 @@ impl Checker<'_> {
                         span: pattern.span,
                     })
                 }
+                a::StatementKind::Promote(value) => {
+                    let a::ExprKind::Name(name) = &value.kind else {
+                        return Err(error(
+                            value.span,
+                            "E0317",
+                            "owner promotion requires a local binding",
+                        ));
+                    };
+                    let id = self.lookup(name).ok_or_else(|| {
+                        error(
+                            value.span,
+                            "E0317",
+                            "owner promotion requires an existing owner",
+                        )
+                    })?;
+                    if self.locals[id].view.is_some() {
+                        return Err(error(
+                            value.span,
+                            "E0317",
+                            "cannot promote a borrowed binding",
+                        ));
+                    }
+                    self.promotions.last_mut().unwrap().insert(id);
+                    self.promoted_locals.insert(id);
+                    // A short read loan checks initialization and overlapping exclusive loans.
+                    // Subsequent writes are checked against shared loans by COLI.
+                    let ty = self.locals[id].ty.clone();
+                    let temporary = self.locals.len();
+                    self.locals.push(h::Local {
+                        name: "<promotion check>".into(),
+                        ty: ty.clone(),
+                        mutable: false,
+                        view: Some(crate::mir::loans::Access::Readonly),
+                        span: value.span,
+                    });
+                    let borrow = h::Expr {
+                        kind: h::ExprKind::Borrow {
+                            local: temporary,
+                            place: Box::new(h::Expr {
+                                kind: h::ExprKind::Local(id),
+                                ty,
+                                span: value.span,
+                            }),
+                        },
+                        ty: Type::Unit,
+                        span: value.span,
+                    };
+                    h::Statement::Evaluate(h::Expr {
+                        kind: h::ExprKind::Block(h::Block {
+                            construction: vec![],
+                            storage: vec![temporary],
+                            statements: vec![h::Statement::Evaluate(borrow)],
+                            result: Type::Unit,
+                            diverges: false,
+                            span: statement.span,
+                        }),
+                        ty: Type::Unit,
+                        span: statement.span,
+                    })
+                }
                 a::StatementKind::Expression(value) => {
                     let checked = self.expr(
                         value,
@@ -211,6 +272,7 @@ impl Checker<'_> {
             statements.push(checked);
         }
         self.scopes.pop();
+        self.promotions.pop();
         self.continuations.pop();
         if value_context && !diverges {
             if let Some(expected) = expected {

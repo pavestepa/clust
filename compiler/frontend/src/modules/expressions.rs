@@ -14,7 +14,9 @@ impl Rewrite<'_> {
                     self.expr(value);
                     self.pattern(pattern);
                 }
-                StatementKind::Expression(value) => self.expr(value),
+                StatementKind::Promote(value) | StatementKind::Expression(value) => {
+                    self.expr(value)
+                }
                 StatementKind::Return(Some(value)) => self.expr(value),
                 StatementKind::Unsafe(block) => self.block(block),
                 _ => {}

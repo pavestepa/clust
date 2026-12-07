@@ -1,9 +1,17 @@
 //! Explicit scalar Rust adapters. No Clust owner or borrow crosses this ABI.
 //! Adapter effects and panics remain calls; reference execution refuses them.
 use super::*;
-pub(super) fn prepare(module: &a::Module) -> Result<(a::Module, BTreeMap<String, h::RustAdapter>)> {
+pub(super) struct ForeignDeclarations {
+    pub module: a::Module,
+    pub imports: BTreeMap<String, h::ForeignImport>,
+    pub exports: BTreeMap<String, String>,
+}
+
+pub(super) fn prepare(module: &a::Module) -> Result<ForeignDeclarations> {
     let mut module = module.clone();
-    let mut adapters = BTreeMap::new();
+    module.flatten_extern_blocks();
+    let mut imports = BTreeMap::new();
+    let mut exports = BTreeMap::new();
     for item in &mut module.items {
         let paths: Vec<_> = item
             .attributes
@@ -13,10 +21,12 @@ pub(super) fn prepare(module: &a::Module) -> Result<(a::Module, BTreeMap<String,
                 _ => None,
             })
             .collect();
-        if paths.is_empty() {
+        let is_c = paths.is_empty()
+            && matches!(&item.kind, a::ItemKind::Function(function) if function.c_abi);
+        if paths.is_empty() && !is_c {
             continue;
         }
-        if paths.len() != 1 {
+        if paths.len() > 1 {
             return Err(error(
                 item.span,
                 "E0505",
@@ -30,7 +40,10 @@ pub(super) fn prepare(module: &a::Module) -> Result<(a::Module, BTreeMap<String,
                 "rust attribute requires a single extern function declaration",
             ));
         };
-        if !function.c_abi || function.body.is_some() || !function.generics.is_empty() {
+        if is_c && function.name.rsplit("::").next() == Some("main") {
+            return Err(error(item.span, "E0505", "main must be a Clust function"));
+        }
+        if !function.c_abi || (!is_c && function.body.is_some()) || !function.generics.is_empty() {
             return Err(error(
                 item.span,
                 "E0505",
@@ -44,9 +57,25 @@ pub(super) fn prepare(module: &a::Module) -> Result<(a::Module, BTreeMap<String,
                 a::Attribute::Safety(text) => Some(text.clone()),
                 _ => None,
             });
-        let adapter = h::RustAdapter {
-            path: paths[0].clone(),
-            unsafe_: function.unsafe_,
+        let library = item
+            .attributes
+            .iter()
+            .find_map(|attribute| match attribute {
+                a::Attribute::Link(name) => Some(name.clone()),
+                _ => None,
+            });
+        let adapter = h::ForeignImport {
+            abi: if is_c {
+                h::ForeignAbi::C { library }
+            } else {
+                h::ForeignAbi::Rust
+            },
+            path: if is_c {
+                function.name.rsplit("::").next().unwrap().to_owned()
+            } else {
+                paths[0].clone()
+            },
+            unsafe_: function.unsafe_ || is_c,
             safety,
         };
         if !adapter.valid_path() {
@@ -64,31 +93,92 @@ pub(super) fn prepare(module: &a::Module) -> Result<(a::Module, BTreeMap<String,
                     "scalar Rust adapters take immutable value parameters",
                 ));
             }
-            scalar_default(parameter.ty.as_ref().ok_or_else(|| {
-                error(parameter.span, "E0505", "adapter parameter requires a type")
-            })?)?;
+            scalar_default(
+                parameter.ty.as_ref().ok_or_else(|| {
+                    error(parameter.span, "E0505", "adapter parameter requires a type")
+                })?,
+                is_c,
+                false,
+            )?;
         }
-        let result = scalar_default(&function.result)?;
+        let result = scalar_default(&function.result, is_c, true)?;
+        if is_c && function.body.is_some() {
+            if matches!(adapter.abi, h::ForeignAbi::C { library: Some(_) }) || item.private {
+                return Err(error(
+                    item.span,
+                    "E0505",
+                    "C exports are public definitions without a link attribute",
+                ));
+            }
+            function.c_abi = false;
+            function.unsafe_ = true;
+            exports.insert(function.name.clone(), adapter.path);
+            continue;
+        }
         // This typed declaration body is used only for scalar ABI analysis.
         // Both reference engines reject adapter entries before reading it;
         // native code generation emits the actual Rust call instead.
-        function.body = Some(a::Block {
-            statements: vec![a::Statement {
-                kind: a::StatementKind::Return(Some(result)),
+        let mut statements = vec![a::Statement {
+            kind: a::StatementKind::Return(Some(result)),
+            span: function.span,
+        }];
+        if is_c {
+            statements = vec![a::Statement {
+                kind: a::StatementKind::Unsafe(a::Block {
+                    statements,
+                    span: function.span,
+                }),
                 span: function.span,
-            }],
+            }];
+        }
+        function.body = Some(a::Block {
+            statements,
             span: function.span,
         });
         function.c_abi = false;
-        function.unsafe_ = false;
-        adapters.insert(function.name.clone(), adapter);
+        function.unsafe_ = is_c;
+        imports.insert(function.name.clone(), adapter);
     }
-    Ok((module, adapters))
+    Ok(ForeignDeclarations {
+        module,
+        imports,
+        exports,
+    })
 }
-fn scalar_default(ty: &a::Type) -> Result<a::Expr> {
+fn scalar_default(ty: &a::Type, is_c: bool, result: bool) -> Result<a::Expr> {
+    let invalid = || error(ty.span, "E0505", "unsupported foreign ABI value type");
     let kind = match &ty.kind {
-        a::TypeKind::Tuple(fields) if fields.is_empty() => a::ExprKind::Tuple(vec![]),
+        a::TypeKind::Tuple(fields) if fields.is_empty() && (!is_c || result) => {
+            a::ExprKind::Tuple(vec![])
+        }
+        a::TypeKind::Pointer { pointee, .. } if is_c => {
+            scalar_default(pointee, true, false)?;
+            let zero = a::Expr {
+                kind: a::ExprKind::Literal(a::Literal::Integer("0".into())),
+                span: ty.span,
+            };
+            let usize_type = a::Type {
+                kind: a::TypeKind::Named {
+                    path: vec!["usize".into()],
+                    arguments: vec![],
+                },
+                span: ty.span,
+            };
+            a::ExprKind::Cast {
+                value: Box::new(a::Expr {
+                    kind: a::ExprKind::Cast {
+                        value: Box::new(zero),
+                        ty: usize_type,
+                    },
+                    span: ty.span,
+                }),
+                ty: ty.clone(),
+            }
+        }
         a::TypeKind::Named { path, arguments } if path.len() == 1 && arguments.is_empty() => {
+            if is_c && matches!(path[0].as_str(), "char" | "str" | "i128" | "u128") {
+                return Err(invalid());
+            }
             a::ExprKind::Literal(match path[0].as_str() {
                 "bool" => a::Literal::Bool(false),
                 "char" => a::Literal::Char('\0'),

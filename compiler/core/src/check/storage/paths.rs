@@ -25,18 +25,24 @@ pub(in super::super) fn union(a: &Type, b: &Type, span: Span) -> Result<Type> {
         (
             Type::Function {
                 unsafe_: a_unsafe,
+                async_effect: a_async,
+                mutable_receiver: a_receiver,
                 parameters: a,
                 result: ar,
                 contract: Some(ac),
             },
             Type::Function {
                 unsafe_: b_unsafe,
+                async_effect: b_async,
+                mutable_receiver: b_receiver,
                 parameters: b,
                 result: br,
                 contract: Some(bc),
             },
         ) => {
             debug_assert_eq!(a_unsafe, b_unsafe);
+            debug_assert_eq!(a_async, b_async);
+            debug_assert_eq!(a_receiver, b_receiver);
             let mut c = (**ac).clone();
             for source in &bc.sources {
                 if !c.sources.contains(source) {
@@ -79,6 +85,8 @@ pub(in super::super) fn union(a: &Type, b: &Type, span: Span) -> Result<Type> {
             }
             Type::Function {
                 unsafe_: *a_unsafe,
+                async_effect: *a_async,
+                mutable_receiver: *a_receiver,
                 parameters: a
                     .iter()
                     .zip(b)

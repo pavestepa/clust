@@ -1,6 +1,62 @@
 use super::*;
 
 impl Parser {
+    /// An omitted async unit result and a fixed-array result both start with
+    /// `{`. A named function or lambda has another body delimiter after an
+    /// array type; do not consume the actual body on a failed speculation.
+    pub(super) fn async_array_result(&mut self, signature: bool) -> Option<Type> {
+        self.try_async_array_result(|parser| parser.at("{") || (signature && parser.at(";")))
+    }
+
+    fn try_async_array_result(&mut self, follows_type: impl FnOnce(&Self) -> bool) -> Option<Type> {
+        if !self.at("{") {
+            return None;
+        }
+        let (position, last, edits) = (self.pos, self.last, self.edits.len());
+        if let Ok(ty) = self.ty() {
+            self.lines();
+            if follows_type(self) {
+                return Some(ty);
+            }
+        }
+        for (index, token) in self.edits.drain(edits..).rev() {
+            self.tokens[index] = token;
+        }
+        self.pos = position;
+        self.last = last;
+        None
+    }
+    fn mutable_callable_type(&self) -> bool {
+        if !self.word("var") {
+            return false;
+        }
+        let tokens = &self.tokens[self.pos + 1..];
+        if tokens
+            .first()
+            .is_none_or(|token| token.kind != TokenKind::Symbol("("))
+        {
+            return false;
+        }
+        let mut depth = 0;
+        for (index, token) in tokens.iter().enumerate() {
+            match token.kind {
+                TokenKind::Symbol("(") => depth += 1,
+                TokenKind::Symbol(")") => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return tokens[index + 1..]
+                            .iter()
+                            .find(|token| token.kind != TokenKind::Newline)
+                            .is_some_and(|token| token.kind == TokenKind::Symbol("=>"));
+                    }
+                }
+                TokenKind::Eof => return false,
+                _ => {}
+            }
+        }
+        false
+    }
+
     pub(super) fn ty(&mut self) -> Result<Type> {
         self.nested(|p| p.type_inner())
     }
@@ -24,8 +80,21 @@ impl Parser {
             *unsafe_ = true;
             ty.span = start.join(self.last);
             return Ok(ty);
-        } else if self.eat("*") {
+        } else if self.mutable_callable_type() {
+            self.bump();
+            let mut ty = self.ty()?;
+            let TypeKind::Function {
+                mutable_receiver, ..
+            } = &mut ty.kind
+            else {
+                return Err(self.error("var type requires a callable signature or pointer"));
+            };
+            *mutable_receiver = true;
+            ty.span = start.join(self.last);
+            return Ok(ty);
+        } else if self.at("*") || self.word("var") {
             let mutable = self.eat_word("var");
+            self.expect("*")?;
             self.lines();
             TypeKind::Pointer {
                 mutable,
@@ -45,7 +114,12 @@ impl Parser {
             let mut parameters = Vec::new();
             let mut comma = false;
             while !self.at(")") {
-                let mutable = self.eat_word("var");
+                let pointer_type = self
+                    .tokens
+                    .get(self.pos + 1)
+                    .is_some_and(|token| token.kind == TokenKind::Symbol("*"));
+                let mutable =
+                    !pointer_type && !self.mutable_callable_type() && self.eat_word("var");
                 let ty = self.ty()?;
                 parameters.push((mutable, ty));
                 self.lines();
@@ -58,10 +132,39 @@ impl Parser {
             self.expect(")")?;
             if self.eat("=>") {
                 self.lines();
+                let async_effect = self.eat_word("async");
+                if async_effect {
+                    self.lines();
+                }
+                let array_result = if async_effect {
+                    self.try_async_array_result(|parser| {
+                        ["{", ")", ",", ";", "=", ">", ">>", ">=", ">>="]
+                            .iter()
+                            .any(|token| parser.at(token))
+                    })
+                } else {
+                    None
+                };
+                let result = if let Some(result) = array_result {
+                    result
+                } else if async_effect
+                    && [")", ",", ";", "=", "{", "}", ">", ">>", ">=", ">>="]
+                        .iter()
+                        .any(|token| self.at(token))
+                {
+                    Type {
+                        kind: TypeKind::Tuple(vec![]),
+                        span: self.last,
+                    }
+                } else {
+                    self.ty()?
+                };
                 TypeKind::Function {
                     unsafe_: false,
+                    async_effect,
+                    mutable_receiver: false,
                     parameters,
-                    result: Box::new(self.ty()?),
+                    result: Box::new(result),
                 }
             } else {
                 if parameters.iter().any(|(mutable, _)| *mutable) {

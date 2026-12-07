@@ -44,6 +44,20 @@ pub(super) fn infer(
         }
     }
     match (&pattern.kind, actual) {
+        (a::TypeKind::Named { path, arguments }, Type::Task(result)) if path == &["Task"] => {
+            let [a::TypeArgument::Type(pattern)] = arguments.as_slice() else {
+                return Err(error(span, "E0371", "Task requires one result type"));
+            };
+            infer(
+                pattern,
+                result,
+                type_names,
+                const_names,
+                output,
+                nominals,
+                span,
+            )?;
+        }
         (
             a::TypeKind::Pointer { mutable, pointee },
             Type::Pointer {
@@ -67,17 +81,25 @@ pub(super) fn infer(
         (
             a::TypeKind::Function {
                 unsafe_,
+                async_effect,
+                mutable_receiver,
                 parameters,
                 result,
             },
             Type::Function {
                 unsafe_: actual_unsafe,
+                async_effect: actual_async,
+                mutable_receiver: actual_receiver,
                 parameters: actual_parameters,
                 result: actual_result,
                 ..
             },
         ) => {
-            if unsafe_ != actual_unsafe || parameters.len() != actual_parameters.len() {
+            if unsafe_ != actual_unsafe
+                || async_effect != actual_async
+                || mutable_receiver != actual_receiver
+                || parameters.len() != actual_parameters.len()
+            {
                 return Err(error(
                     span,
                     "E0371",

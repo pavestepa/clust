@@ -4,12 +4,16 @@ pub(in super::super) fn same_mode(expected: &Type, actual: &Type, span: Span) ->
     if let (
         Type::Function {
             unsafe_: a_unsafe,
+            async_effect: a_async,
+            mutable_receiver: a_receiver,
             parameters: a,
             result: ar,
             contract: Some(ac),
         },
         Type::Function {
             unsafe_: b_unsafe,
+            async_effect: b_async,
+            mutable_receiver: b_receiver,
             parameters: b,
             result: br,
             contract: Some(bc),
@@ -21,7 +25,14 @@ pub(in super::super) fn same_mode(expected: &Type, actual: &Type, span: Span) ->
             (None, None) => true,
             _ => false,
         };
-        if a_unsafe == b_unsafe && a == b && ar == br && ac.modes == bc.modes && view {
+        if a_unsafe == b_unsafe
+            && a_async == b_async
+            && a_receiver == b_receiver
+            && a == b
+            && ar == br
+            && ac.modes == bc.modes
+            && view
+        {
             return Ok(());
         }
     }

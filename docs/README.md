@@ -1,5 +1,11 @@
 # Clust Language Documentation
 
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+
+## Target language
+
+Start with the [normative amendment and delivery gates](language-transition.md) and the [target example index](../examples/README.md). The guides below distinguish current native functionality from historical transition records.
+
 These documents describe the language foundation, the implemented synchronous compiler and remaining delivery boundaries. [Implementation status](implementation-status.md) distinguishes tested behavior from broader specification requirements.
 
 | Document | Purpose |
@@ -13,8 +19,11 @@ These documents describe the language foundation, the implemented synchronous co
 | [Implementation status](implementation-status.md) | Integrated compiler components and remaining differences from the approved language. |
 | [Closures and weak references](semantics/closures-and-weak.md) | Capture, escape, exclusive access and weak identity contracts. |
 | [Runtime invariants](runtime-invariants.md) | Generated Rust storage, dispatch, cleanup and weak-access safety obligations. |
-| [Native Rust integration](rust-interop.md) | Mixed source files, Cargo dependencies, ownership, async and macros. |
-| [CLI and Rust adapters](cli.md) | Executable commands, project manifests, explicit scalar Rust imports and bundled library modules. |
+| [Native continuation runtime](native-continuations.md) | Experimental implicit suspension, current boundaries and comparison with legacy Tokio. |
+| [Foreign function interface](ffi.md) | Explicit C ABI, raw pointers and linked libraries. |
+| [Standard library migration inventory](stdlib-migration.md) | Existing APIs, bootstrap dependencies, and removal gates. |
+| [Historical Rust integration](rust-interop.md) | Isolated legacy implementation record. |
+| [CLI and project manifests](cli.md) | Executable commands, FFI link paths and bundled library modules. |
 | [MVP assessment](mvp-assessment.md) | Verified implementation state, semantic gaps, reuse limits, and proposed delivery gates. |
 | [Approved MVP decisions](mvp-decisions.md) | Accepted Q01–Q10 answers, required closures and weak references, and remaining decisions. |
 | [MVP questions](mvp-questions.md) | Prioritized user decisions with recommended defaults and an answer template. |
@@ -27,6 +36,6 @@ These documents describe the language foundation, the implemented synchronous co
 
 `MUST`, `MUST NOT`, `SHOULD`, and `MAY` have the meanings defined in SPEC.md. Requirements in these documents refine that specification within their stated scope. Open questions do not override existing guarantees.
 
-The syntax examples describe the approved Clust language. The CLI checks examples against the current grammar and ownership rules. Semantic validation tables are requirements, not claims that the current pipeline implements every rule. See [implementation status](implementation-status.md).
+The runnable source examples use the current grammar and ownership rules. Target-only examples are labeled separately. Semantic validation tables are requirements, not claims that the current pipeline implements every rule. See [implementation status](implementation-status.md).
 
-Implementation guides: [compiler architecture](architecture.md) and [Rust interoperability plan](rust-interop-plan.md).
+Implementation guides: [compiler architecture](architecture.md) and [historical Rust interoperability plan](rust-interop-plan.md).

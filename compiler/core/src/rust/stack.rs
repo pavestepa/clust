@@ -2,7 +2,7 @@
 //! escapes through results, owned parameters, aggregates, function pointers or
 //! identity observations. A slot is reused only after every owner is dead.
 use super::*;
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 fn scalar(t: &Type) -> bool {
     matches!(
         t,
@@ -38,11 +38,26 @@ pub(super) fn eligible(p: &Program) -> bool {
                 })
         })
 }
-pub(super) fn slots(f: &Function) -> BTreeSet<usize> {
+pub(super) fn slots(f: &Function) -> BTreeMap<usize, usize> {
     let owner =
         |l: usize| f.locals[l].view.is_none() && matches!(f.locals[l].ty, Type::Class { .. });
+    let sites = f
+        .blocks
+        .iter()
+        .filter_map(|block| match &block.terminator {
+            Terminator::Evaluate {
+                operation: Operation::AllocateClass(_),
+                destination,
+                ..
+            } => Some(destination.local),
+            _ => None,
+        })
+        .collect::<BTreeSet<_>>();
+    // Track allocation origins through owning moves, not the number of
+    // live classes. Distinct slots can coexist; a repeated site can be reused
+    // only when none of its preceding instances remains owned on any path.
     let mut incoming = vec![None; f.blocks.len()];
-    incoming[f.entry] = Some(BTreeSet::<usize>::new());
+    incoming[f.entry] = Some(BTreeMap::<usize, BTreeSet<usize>>::new());
     let mut queue = VecDeque::from([f.entry]);
     while let Some(id) = queue.pop_front() {
         let term = &f.blocks[id].terminator;
@@ -62,21 +77,52 @@ pub(super) fn slots(f: &Function) -> BTreeSet<usize> {
             } = term
             {
                 if successor == *next {
-                    for p in mir::dataflow::consumed(f, operation) {
+                    let consumed = mir::dataflow::consumed(f, operation);
+                    let origins = if owner(destination.local) {
+                        match operation {
+                            Operation::AllocateClass(_) => BTreeSet::from([destination.local]),
+                            Operation::Move(_)
+                            | Operation::Use(_)
+                            | Operation::CompleteClass(_) => {
+                                let mut origins = BTreeSet::new();
+                                for place in &consumed {
+                                    if place.projections.is_empty() {
+                                        if let Some(source) = live.get(&place.local) {
+                                            origins.extend(source.iter().copied());
+                                        }
+                                    }
+                                }
+                                if origins.is_empty() {
+                                    sites.clone()
+                                } else {
+                                    origins
+                                }
+                            }
+                            _ => sites.clone(),
+                        }
+                    } else {
+                        BTreeSet::new()
+                    };
+                    for p in consumed {
                         if p.projections.is_empty() {
                             next_live.remove(&p.local);
                         }
                     }
                     if owner(destination.local) {
-                        next_live.insert(destination.local);
+                        next_live.insert(destination.local, origins);
                     }
                 }
             }
             match &mut incoming[successor] {
                 Some(old) => {
-                    let n = old.len();
-                    old.extend(next_live);
-                    if n != old.len() {
+                    let mut changed = false;
+                    for (local, incoming) in next_live {
+                        let origins = old.entry(local).or_default();
+                        let count = origins.len();
+                        origins.extend(incoming);
+                        changed |= origins.len() != count;
+                    }
+                    if changed {
                         queue.push_back(successor);
                     }
                 }
@@ -87,17 +133,38 @@ pub(super) fn slots(f: &Function) -> BTreeSet<usize> {
             }
         }
     }
-    f.blocks
-        .iter()
-        .enumerate()
-        .filter_map(|(id, b)| match &b.terminator {
-            Terminator::Evaluate {
-                operation: Operation::AllocateClass(_),
-                destination,
-                ..
-            } if incoming[id].as_ref().is_some_and(|s| s.is_empty()) => Some(destination.local),
-            _ => None,
+    let mut capacities = sites
+        .into_iter()
+        .map(|site| (site, 0usize))
+        .collect::<BTreeMap<_, _>>();
+    for (id, block) in f.blocks.iter().enumerate() {
+        if let Terminator::Evaluate {
+            operation: Operation::AllocateClass(_),
+            destination,
+            ..
+        } = &block.terminator
+        {
+            if let Some(state) = &incoming[id] {
+                let live = state
+                    .values()
+                    .filter(|origins| origins.contains(&destination.local))
+                    .count();
+                let capacity = capacities.get_mut(&destination.local).unwrap();
+                *capacity = (*capacity).max(live + 1);
+            }
+        }
+    }
+    // Keep the frame bounded. An allocation site whose proven simultaneous
+    // occupancy exceeds the remaining budget falls back to the heap.
+    let mut remaining = 16;
+    capacities
+        .into_iter()
+        .filter(|&(_, count)| {
+            if count == 0 || count > remaining {
+                return false;
+            }
+            remaining -= count;
+            true
         })
-        .take(16)
         .collect()
 }

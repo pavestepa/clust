@@ -25,6 +25,7 @@ impl Checker<'_> {
                 }
             }
             if ["&", "&var"].contains(operator) {
+                self.require_raw_unsafe(span)?;
                 let value = self.expr(value, None, true)?;
                 if !views::place(&value) || !value.ty.raw_copy_value() {
                     return Err(error(
@@ -57,7 +58,8 @@ impl Checker<'_> {
                 });
             }
             let named_view = view_name(value);
-            let value = self.expr(value, if *operator == "*" { None } else { expected }, true)?;
+            let dereference = matches!(*operator, "*" | ".*");
+            let value = self.expr(value, if dereference { None } else { expected }, true)?;
             if *operator == "*" && named_view && matches!(value.kind, h::ExprKind::View(_)) {
                 if let Some(expected) = expected {
                     same(expected, &value.ty, span)?;
@@ -65,8 +67,15 @@ impl Checker<'_> {
                 return Ok(value);
             }
             if let Type::Pointer { pointee, .. } = &value.ty {
-                if *operator == "*" {
+                if dereference {
                     self.require_raw_unsafe(span)?;
+                    if *operator != ".*" {
+                        return Err(error(
+                            span,
+                            "E0502",
+                            "dereference a raw pointer with expr.*",
+                        ));
+                    }
                     if !pointee.raw_copy_value() {
                         return Err(error(
                             span,

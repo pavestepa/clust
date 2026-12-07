@@ -4,6 +4,7 @@ mod call_expression;
 mod cast_expression;
 mod if_expression;
 mod member_expression;
+mod task_intrinsics;
 mod unary_expression;
 use super::*;
 

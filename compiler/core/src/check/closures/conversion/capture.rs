@@ -57,7 +57,15 @@ impl Lower<'_> {
             scope,
             &mut mutated,
         );
-        let mutable = captures.keys().any(|name| mutated.contains(name));
+        let mutates_capture = captures.keys().any(|name| mutated.contains(name));
+        if function.capture_mutability == Some(false) && mutates_capture {
+            return Err(error(
+                span,
+                "E0317",
+                "mutating captured state requires a var lambda",
+            ));
+        }
+        let mutable = function.capture_mutability == Some(true) || mutates_capture;
         for (name, (binding, site)) in &captures {
             if binding.ty.is_none() {
                 return Err(error(

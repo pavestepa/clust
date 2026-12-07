@@ -7,7 +7,9 @@ use crate::{
 use clust_frontend::source::{Diagnostic, Source};
 use clust_semantics::OverflowChecks;
 mod classes;
+mod continuation;
 mod lifecycle;
+mod local_continuation;
 mod operations;
 mod stack;
 mod structured;
@@ -39,11 +41,12 @@ pub fn emit_mir_with_sources(
     emit_internal(program, checks, sources, None)
 }
 struct Emitter {
+    native_entries: bool,
     types: Vec<Type>,
     checks: OverflowChecks,
     destructors: mir::drop_plan::Destructors,
     resources: bool,
-    stack_slots: std::collections::BTreeSet<usize>,
+    stack_slots: std::collections::BTreeMap<usize, usize>,
     classes: hir::Classes,
 }
 

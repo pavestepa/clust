@@ -22,7 +22,9 @@ pub fn entry(path: &Path) -> Result<PathBuf, String> {
     for dir in path.ancestors().skip(1) {
         let manifest = dir.join("Clust.toml");
         if manifest.is_file() {
-            return Ok(clust::project::Project::resolve(&manifest)?.unwrap().entry);
+            let project = clust::project::Project::resolve(&manifest)?.unwrap();
+            clust::application::reject_application_rust(&project.entry, "", Some(&project))?;
+            return Ok(project.entry);
         }
         let main = dir.join("main.cl");
         if main.is_file() {
@@ -32,7 +34,7 @@ pub fn entry(path: &Path) -> Result<PathBuf, String> {
     Ok(path.into())
 }
 impl Analysis {
-    pub fn build(open: &Documents, cache: &Path) -> Self {
+    pub fn build(open: &Documents) -> Self {
         let buffers = open
             .iter()
             .filter_map(|(u, d)| Some((document::path(u)?, d.text.clone())))
@@ -43,18 +45,17 @@ impl Analysis {
         };
         let mut done = BTreeSet::new();
         for (uri, doc) in open {
-            match clust::async_program::compile(&doc.text) {
-                Ok(Some(source)) => {
-                    if let Err(msg) = crate::async_check::check(cache, &source) {
-                        out.error(uri, &msg);
-                    }
-                    continue;
-                }
-                Err(message) => {
+            if let Some(path) = document::path(uri) {
+                if let Err(message) =
+                    clust::application::reject_application_rust(&path, &doc.text, None)
+                {
                     out.error(uri, &message);
                     continue;
                 }
-                Ok(None) => {}
+                if let Err(message) = entry(&path) {
+                    out.error(uri, &message);
+                    continue;
+                }
             }
             let Some(path) = document::path(uri) else {
                 out.errors
@@ -131,7 +132,6 @@ impl Analysis {
         self.errors.entry(loc["uri"].as_str().unwrap().into()).or_default().push(json!({"severity":1,"source":"clust","code":error.code,"message":error.message,"range":loc["range"],"relatedInformation":notes}));
     }
     fn types(&mut self, program: &clust_core::hir::Program, ids: &[Option<String>]) {
-        use clust_core::hir::Type;
         for f in &program.functions {
             for l in &f.locals {
                 let Span {
@@ -151,14 +151,8 @@ impl Analysis {
                 if d.word(i + 1) == ":" && l.view.is_none() {
                     continue;
                 }
-                let ty = match &l.ty {
-                    Type::Class { name, .. }
-                    | Type::Enum { name, .. }
-                    | Type::Record { name, .. } => name.clone(),
-                    Type::Integer(t) => format!("{t:?}").to_lowercase(),
-                    Type::Bool => "bool".into(),
-                    Type::Str => "str".into(),
-                    _ => continue,
+                let Some(ty) = display_type(&l.ty) else {
+                    continue;
                 };
                 let mode = l.view.map_or(String::new(), |v| format!(" ({v:?} borrow)"));
                 let hint = json!({"position":d.pos(d.words[i].end),"label":format!(": {ty}{mode}"),"kind":1});
@@ -168,5 +162,91 @@ impl Analysis {
                 }
             }
         }
+    }
+}
+
+fn display_type(ty: &clust_core::hir::Type) -> Option<String> {
+    use clust_core::hir::Type;
+    Some(match ty {
+        Type::Class { name, .. } | Type::Enum { name, .. } | Type::Record { name, .. } => {
+            name.clone()
+        }
+        Type::Integer(t) => format!("{t:?}").to_lowercase(),
+        Type::Bool => "bool".into(),
+        Type::Char => "char".into(),
+        Type::Str => "str".into(),
+        Type::F32 => "f32".into(),
+        Type::F64 => "f64".into(),
+        Type::Unit => "()".into(),
+        Type::Array(element, length) => format!("{{{}; {length}}}", display_type(element)?),
+        Type::Tuple(fields) => {
+            let values = fields
+                .iter()
+                .map(display_type)
+                .collect::<Option<Vec<_>>>()?;
+            format!(
+                "({}{})",
+                values.join(", "),
+                if values.len() == 1 { "," } else { "" }
+            )
+        }
+        Type::Task(result) => format!("Task<{}>", display_type(result)?),
+        Type::Pointer { mutable, pointee } => format!(
+            "{}*{}",
+            if *mutable { "var " } else { "" },
+            display_type(pointee)?
+        ),
+        Type::Function {
+            unsafe_,
+            async_effect,
+            mutable_receiver,
+            parameters,
+            result,
+            ..
+        } => {
+            let parameters = parameters
+                .iter()
+                .map(|(mutable, ty)| {
+                    Some(format!(
+                        "{}{}",
+                        if *mutable { "var " } else { "" },
+                        display_type(ty)?
+                    ))
+                })
+                .collect::<Option<Vec<_>>>()?
+                .join(", ");
+            let result = if *async_effect && **result == Type::Unit {
+                "async".into()
+            } else {
+                format!(
+                    "{}{}",
+                    if *async_effect { "async " } else { "" },
+                    display_type(result)?
+                )
+            };
+            format!(
+                "{}{}({parameters}) => {result}",
+                if *unsafe_ { "unsafe " } else { "" },
+                if *mutable_receiver { "var " } else { "" }
+            )
+        }
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clust_core::hir::Type;
+    #[test]
+    fn task_and_plain_aggregate_hints_use_source_type_syntax() {
+        let ty = Type::Task(Box::new(Type::Tuple(vec![
+            Type::Bool,
+            Type::Array(Box::new(Type::Char), 2),
+        ])));
+        assert_eq!(
+            display_type(&ty).as_deref(),
+            Some("Task<(bool, {char; 2})>")
+        );
     }
 }

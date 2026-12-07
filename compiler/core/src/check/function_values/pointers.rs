@@ -76,6 +76,7 @@ impl Checker<'_> {
                 }
             }
             if let Some(expected) = expected {
+                adapt_callable_effects(&mut pointer.ty, expected, span)?;
                 pointer.ty = storage::union(&pointer.ty, expected, span)?;
             }
             Ok(pointer)
@@ -132,6 +133,8 @@ impl Checker<'_> {
             kind: h::ExprKind::Value(Value::Function(id)),
             ty: Type::Function {
                 unsafe_: d.unsafe_,
+                async_effect: d.async_effect,
+                mutable_receiver: d.capture_mutability == Some(true),
                 parameters,
                 result: Box::new(call.ty),
                 contract: Some(Box::new(contract)),
@@ -139,4 +142,31 @@ impl Checker<'_> {
             span,
         })
     }
+}
+
+pub(super) fn adapt_callable_effects(actual: &mut Type, expected: &Type, span: Span) -> Result<()> {
+    if let (
+        Type::Function {
+            async_effect,
+            mutable_receiver,
+            ..
+        },
+        Type::Function {
+            async_effect: expected_async,
+            mutable_receiver: expected_receiver,
+            ..
+        },
+    ) = (actual, expected)
+    {
+        if (*async_effect && !expected_async) || (*mutable_receiver && !expected_receiver) {
+            return Err(error(
+                span,
+                "E0390",
+                "callable effects exceed the expected signature",
+            ));
+        }
+        *async_effect = *expected_async;
+        *mutable_receiver = *expected_receiver;
+    }
+    Ok(())
 }

@@ -176,7 +176,7 @@ fn invalid_lifecycles_abort_instead_of_restarting_destruction() {
         #[cfg(unix)]
         {
             use std::os::unix::process::ExitStatusExt;
-            assert_eq!(output.status.signal(), Some(6), "{mode}: {:?}", output);
+            assert_eq!(output.status.signal(), Some(6), "{mode}: {output:?}");
         }
     }
 }

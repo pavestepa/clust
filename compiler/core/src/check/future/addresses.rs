@@ -28,9 +28,9 @@ impl Flow {
                 break;
             }
             match &s.kind {
-                a::StatementKind::Binding { value, .. } | a::StatementKind::Expression(value) => {
-                    self.read(value, target)
-                }
+                a::StatementKind::Binding { value, .. }
+                | a::StatementKind::Promote(value)
+                | a::StatementKind::Expression(value) => self.read(value, target),
                 a::StatementKind::Return(value) => {
                     if let Some(value) = value {
                         self.read(value, target);

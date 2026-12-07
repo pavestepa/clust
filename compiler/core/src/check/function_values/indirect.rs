@@ -48,6 +48,8 @@ impl Checker<'_> {
         }
         let Type::Function {
             unsafe_,
+            async_effect,
+            mutable_receiver,
             parameters,
             result,
             contract,
@@ -66,6 +68,9 @@ impl Checker<'_> {
                 "unsafe function pointer call requires an explicit unsafe block",
             ));
         }
+        if *mutable_receiver {
+            self.mutable_place(&callee)?;
+        }
         if parameters.len() != arguments.len() {
             return Err(error(span, "E0313", "wrong number of arguments"));
         }
@@ -79,7 +84,10 @@ impl Checker<'_> {
             }
             values.push(value);
         }
-        let mut call_contract = h::CallContract::default();
+        let mut call_contract = h::CallContract {
+            async_effect: *async_effect,
+            ..Default::default()
+        };
         let mut result = (**result).clone();
         // Temporaries kept alive for borrowed parameters of the selected entry.
         let mut temporaries = (Vec::new(), Vec::new());
@@ -114,7 +122,8 @@ impl Checker<'_> {
                     span,
                     Some(&contract.modes),
                 )?;
-                let pointer = self.pointer_from_call(call.clone(), span)?;
+                let mut pointer = self.pointer_from_call(call.clone(), span)?;
+                super::pointers::adapt_callable_effects(&mut pointer.ty, &callee.ty, span)?;
                 let h::ExprKind::Value(Value::Function(id)) = pointer.kind else {
                     unreachable!()
                 };

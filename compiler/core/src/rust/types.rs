@@ -17,6 +17,7 @@ impl Emitter {
         }
         self.types.push(ty.clone());
         match ty {
+            Type::Task(result) => self.register(result),
             Type::Class { .. } => self.register(&self.class_payload(&ty.class_key())),
             Type::Record { fields, .. } => {
                 for f in fields {
@@ -52,6 +53,7 @@ impl Emitter {
 impl Emitter {
     pub(super) fn ty(&self, ty: &Type) -> String {
         match ty {
+            Type::Task(result) => format!("clust_native::Task<Result<{},Fault>>", self.ty(result)),
             Type::Pointer { mutable, pointee } => format!(
                 "*{} {}",
                 if *mutable { "mut" } else { "const" },
@@ -78,6 +80,7 @@ impl Emitter {
                 format!("T{}", self.types.iter().position(|t| t == ty).unwrap())
             }
             Type::Array(element, count) => format!("[{}; {count}]", self.ty(element)),
+            Type::Function { .. } if self.native_entries => "usize".into(),
             Type::Function {
                 parameters,
                 result,

@@ -6,6 +6,7 @@ impl Emitter {
             _ => self.operand(v),
         };
         match op {
+            Operation::Spawn(..) => unreachable!("spawn requires continuation lowering"),
             Operation::StorageView { arguments, .. } => {
                 let Operand::Address(storage) = &arguments[0] else {
                     unreachable!()
@@ -294,6 +295,16 @@ impl Emitter {
                 if self.resources { "ctx," } else { "" },
                 args.iter().map(operand).collect::<Vec<_>>().join(",")
             ),
+            Operation::CallIndirect(callee, args, contract) if self.native_entries => {
+                let arguments = args.iter().map(operand).collect::<Vec<_>>().join(",");
+                let context = if self.resources { "ctx," } else { "" };
+                let cases = contract
+                    .targets
+                    .iter()
+                    .map(|target| format!("{target}=>f{target}({context}{arguments}),"))
+                    .collect::<String>();
+                format!("(match {} {{{cases}_=>Err(fault),}})?", operand(callee))
+            }
             Operation::CallIndirect(callee, args, _) => format!(
                 "({})({}{})?",
                 operand(callee),

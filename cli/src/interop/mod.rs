@@ -10,10 +10,9 @@ mod origins;
 mod parameters;
 mod scalars;
 mod tokens;
-use crate::project::Project;
-use clust_frontend::{
-    lexer::{lex, TokenKind},
-    source::SourceId,
+use crate::{
+    application::{mixed, tokens},
+    project::Project,
 };
 use std::{
     collections::BTreeSet,
@@ -38,7 +37,7 @@ pub fn compile(
         .collect();
     let root = entry.canonicalize().map_err(|e| e.to_string())?;
     let dir = root.parent().unwrap();
-    if !modules::mixed(dir, source, &deps, &mut BTreeSet::new())? {
+    if !mixed(dir, source, &deps, &mut BTreeSet::new(), false)? {
         return Ok(None);
     }
     if let Some(mixed) = scalars::compile(&root, source, checks, &deps)? {
@@ -83,12 +82,4 @@ pub fn compile(
         asynchronous,
         sources: files,
     }))
-}
-fn tokens(source: &str) -> Vec<&str> {
-    lex(SourceId(0), source)
-        .tokens
-        .into_iter()
-        .filter(|t| !matches!(t.kind, TokenKind::Newline | TokenKind::Eof))
-        .map(|t| &source[t.span.start..t.span.end])
-        .collect()
 }

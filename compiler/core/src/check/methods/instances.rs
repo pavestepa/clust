@@ -35,6 +35,45 @@ impl Checker<'_> {
             _ => return Ok(None),
         };
         let value = self.expr(&receiver, None, true)?;
+        if let Type::Task(result) = &value.ty {
+            if !matches!(method.as_str(), "join" | "cancel")
+                || !types.is_empty()
+                || !arguments.is_empty()
+            {
+                return Err(error(
+                    span,
+                    "E0313",
+                    "Task supports join() and cancel() without arguments",
+                ));
+            }
+            if views::view_root(&value) {
+                self.mono.borrow_mut().ownership_errors.push(error(
+                    span,
+                    "E0382",
+                    "joining a task requires its owner",
+                ));
+            }
+            let ty = if method == "cancel" {
+                Type::Unit
+            } else {
+                (**result).clone()
+            };
+            if let Some(expected) = expected {
+                same(expected, &ty, span)?;
+            }
+            return Ok(Some(h::Expr {
+                kind: h::ExprKind::Unary(
+                    if method == "cancel" {
+                        "task_cancel"
+                    } else {
+                        "task_join"
+                    },
+                    Box::new(value),
+                ),
+                ty,
+                span,
+            }));
+        }
         let (Type::Record { name, .. } | Type::Class { name, .. } | Type::Enum { name, .. }) =
             &value.ty
         else {

@@ -12,7 +12,13 @@ impl Emitter {
             Value::F32(v) => format!("f32::from_bits({})", v.to_bits()),
             Value::F64(v) => format!("f64::from_bits({})", v.to_bits()),
             Value::Str(v) => format!("{v:?}"),
-            Value::Function(id) => format!("f{id}"),
+            Value::Function(id) => {
+                if self.native_entries {
+                    format!("{id}usize")
+                } else {
+                    format!("f{id}")
+                }
+            }
             _ => unreachable!("aggregate constants must be lowered to construction"),
         }
     }

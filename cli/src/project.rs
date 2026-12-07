@@ -1,6 +1,8 @@
 //! Minimal application manifests and Cargo-backed native builds.
 mod build;
+#[cfg(feature = "legacy-interop-tests")]
 mod lock;
+#[cfg(feature = "legacy-interop-tests")]
 mod modules;
 use std::{
     fs,
@@ -12,10 +14,20 @@ pub struct Project {
     pub entry: PathBuf,
     pub name: String,
     dependencies: toml::Table,
+    library_paths: Vec<PathBuf>,
     async_overflow: Option<bool>,
 }
 impl Project {
     pub fn resolve(path: &Path) -> Result<Option<Self>, String> {
+        Self::resolve_profile(path, false)
+    }
+
+    #[cfg(feature = "legacy-interop-tests")]
+    pub fn resolve_legacy(path: &Path) -> Result<Option<Self>, String> {
+        Self::resolve_profile(path, true)
+    }
+
+    fn resolve_profile(path: &Path, allow_legacy: bool) -> Result<Option<Self>, String> {
         let manifest = if path.is_dir() {
             path.join("Clust.toml")
         } else if path.file_name().is_some_and(|name| name == "Clust.toml") {
@@ -31,8 +43,11 @@ impl Project {
         let table: toml::Table = text
             .parse()
             .map_err(|e| format!("{}: {e}", manifest.display()))?;
+        if !allow_legacy && table.contains_key("dependencies") {
+            return Err("application Cargo dependencies are retired; use extern C and FFI".into());
+        }
         for key in table.keys() {
-            if !["package", "dependencies"].contains(&key.as_str()) {
+            if !["package", "dependencies", "ffi"].contains(&key.as_str()) {
                 return Err(format!("unsupported manifest section '{key}'"));
             }
         }
@@ -62,6 +77,31 @@ impl Project {
             Some(value) => value.as_str().ok_or("package.entry must be a string")?,
         };
         let root = manifest.parent().unwrap().to_path_buf();
+        let mut library_paths = Vec::new();
+        if let Some(ffi) = table.get("ffi") {
+            let ffi = ffi.as_table().ok_or("ffi must be a table")?;
+            if ffi.keys().any(|key| key != "library_paths") {
+                return Err("unsupported ffi key".into());
+            }
+            if let Some(paths) = ffi.get("library_paths") {
+                for path in paths
+                    .as_array()
+                    .ok_or("ffi.library_paths must be an array")?
+                {
+                    let path = root.join(
+                        path.as_str()
+                            .ok_or("ffi.library_paths entries must be strings")?,
+                    );
+                    let path = path
+                        .canonicalize()
+                        .map_err(|error| format!("FFI library directory: {error}"))?;
+                    if !path.is_dir() {
+                        return Err("ffi.library_paths entries must be directories".into());
+                    }
+                    library_paths.push(path);
+                }
+            }
+        }
         let entry = root
             .join(entry)
             .canonicalize()
@@ -100,6 +140,7 @@ impl Project {
             entry,
             name: name.into(),
             dependencies,
+            library_paths,
             async_overflow: None,
         }))
     }
@@ -116,6 +157,7 @@ impl Project {
             entry,
             name: "clust_application".into(),
             dependencies: toml::Table::new(),
+            library_paths: Vec::new(),
             async_overflow: None,
         }
     }
@@ -123,6 +165,7 @@ impl Project {
         self.async_overflow = Some(checked);
         self
     }
+    #[cfg(feature = "legacy-interop-tests")]
     pub fn with_tokio(mut self, checked: bool) -> Result<Self, String> {
         self.async_overflow = Some(checked);
         let dependency: toml::Table = "version = '=1.54.1'\nfeatures = ['rt-multi-thread','sync']"

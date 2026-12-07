@@ -1,5 +1,11 @@
 # Ownership, Access, and Lifetimes
 
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](../language-transition.md) governs new language, std and runtime work.
+
+## Target owner promotion and placement
+
+The new `var owner;` statement requires initialized ownership and compatible live loans at the promotion point. At suspension, COLI also determines which captures may migrate and which storage must remain stable. See the [access rules](../language-transition.md#owners-raw-pointers-and-ffi) and [placement criteria](../language-transition.md#placement-and-coli-scheduling-contract).
+
 **Status:** partial COLI semantic model. This document defines obligations and an initial vocabulary, not a complete inference algorithm.
 
 The architectural guarantees come from foundation Section 9 in [SPEC.md](../../SPEC.md). [Construction](construction.md) and [class polymorphism](inheritance.md) add requirements that COLI must preserve.
@@ -92,7 +98,7 @@ ReturnDependency(result, input)
 
 These labels do not define an effect inference algorithm or a stable metadata format. Stage 1 must formalize their composition, substitution at calls, control-flow joins, and treatment of unavailable bodies.
 
-A function's source signature alone must not be assumed to prove all of its ownership effects. Rust imports and separate compilation require trustworthy contracts. If a required ordinary ownership or lifetime proof is unavailable, the compiler must report an unsupported or unsafe operation rather than silently clone or leak data. Imported unsafe Rust functions follow the external-contract rule in SPEC.md Section 12.7: their unverified foreign safety preconditions remain the caller's responsibility. This exception does not authorize bypassing Clust type, access, or lifetime checks.
+A function's source signature alone must not be assumed to prove all of its ownership effects. Foreign calls and separate compilation require trustworthy contracts. If a required ordinary ownership or lifetime proof is unavailable, the compiler must report an unsupported or unsafe operation rather than silently clone or leak data. Foreign calls follow the external-contract rule in SPEC.md Section 12: their unverified foreign safety preconditions remain the caller's responsibility. This exception does not authorize bypassing Clust type, access, or lifetime checks.
 
 ## 7. Destruction and Basic Placement
 

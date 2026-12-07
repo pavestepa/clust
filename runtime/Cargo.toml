@@ -6,7 +6,10 @@ rust-version.workspace = true
 publish.workspace = true
 
 [features]
+default = []
 diagnostic = []
+legacy-tokio = ["dep:clust_tokio"]
+legacy-network-bench = ["legacy-tokio", "clust_tokio/net", "clust_tokio/io-util"]
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
@@ -15,4 +18,22 @@ unsafe_op_in_unsafe_fn = "deny"
 all = "warn"
 
 [dependencies]
-clust_tokio = { package = "tokio", version = "=1.54.1", features = ["rt-multi-thread", "sync"] }
+clust_tokio = { package = "tokio", version = "=1.54.1", features = ["rt-multi-thread", "sync"], optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+io-uring = "=0.7.15"
+
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+rustix = { version = "1", features = ["net", "event", "fs"] }
+
+[[example]]
+name = "compare_continuations"
+required-features = ["legacy-tokio"]
+
+[[example]]
+name = "compare_tcp"
+required-features = ["legacy-network-bench"]
+
+[[test]]
+name = "concurrency"
+required-features = ["legacy-tokio"]

@@ -1,6 +1,6 @@
 use super::*;
 fn result(p: &Project, command: &str, target: &str) -> Output {
-    p.run(&[command, target])
+    p.run_legacy(&[command, target])
 }
 fn expect(out: Output, code: i32) {
     assert_eq!(
@@ -18,10 +18,10 @@ fn rejects(out: Output, why: &str) {
 
 #[test]
 fn native_ownership_and_borrowed_results() {
-    let p = Project::new(include_str!("../../../examples/mixed_rust/main.cl"));
+    let p = Project::new(include_str!("../fixtures/legacy_mixed_main.cl"));
     fs::write(
         p.0.join("device.rs"),
-        include_str!("../../../examples/mixed_rust/device.rs"),
+        include_str!("../fixtures/legacy_mixed_device.rs"),
     )
     .unwrap();
     expect(result(&p, "run", "main.cl"), 7);
@@ -40,7 +40,7 @@ fn native_ownership_and_borrowed_results() {
         ),
         ("device.overlap(h,h);", "overlapping borrows"),
     ] {
-        let rust = include_str!("../../../examples/mixed_rust/device.rs").to_owned()
+        let rust = include_str!("../fixtures/legacy_mixed_device.rs").to_owned()
             + "\npub fn overlap(_: &mut Handle,_: &Handle) {}";
         fs::write(p.0.join("device.rs"), rust).unwrap();
         fs::write(
@@ -158,8 +158,11 @@ fn mixed_scalar_imports_preserve_clust_inheritance() {
     let p=Project::new("mod math; class Base {new(){} pub n(self)->i32{return 1;}} class Child:Base {new(){super.new();}pub n(self)->i32{return 3;}} fn count(x:Base)->i32{return math.twice(x.n());} fn main()->i32{let c=Child.new();return count(c);}");
     fs::write(p.0.join("math.rs"), "pub fn twice(n:i32)->i32{n*2}").unwrap();
     expect(result(&p, "run", "main.cl"), 6);
-    expect(p.run(&["run", "main.cl", "--release"]), 6);
-    rejects(p.run(&["build", "main.cl", "-o", "math.rs"]), "overwrite");
+    expect(p.run_legacy(&["run", "main.cl", "--release"]), 6);
+    rejects(
+        p.run_legacy(&["build", "main.cl", "-o", "math.rs"]),
+        "overwrite",
+    );
 }
 
 #[test]

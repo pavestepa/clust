@@ -14,12 +14,12 @@ class Item {
         println(self.value);
     }
 }
-fn read(item: Item) -> i32 { return item.value; }
-fn expired() -> Weak<Item> {
+fn read(item: Item): i32 { return item.value; }
+fn expired(): Weak<Item> {
     let item = Item.new(9);
     return Weak<Item>.new(item);
 }
-fn main() -> i32 {
+fn main(): i32 {
     let item = Item.new(7);
     let handle = Weak<Item>.new(item);
     assert(handle.is_alive());

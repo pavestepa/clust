@@ -7,42 +7,42 @@ pub class OwnedBuffer<T> {
     new(storage: RawStorage<T>, length: usize) { self.storage = storage; self.length = length; }
     storage:RawStorage<T>
     length:usize
-    pub make(count:usize) -> OwnedBuffer<T> {
+    pub make(count:usize): OwnedBuffer<T> {
         make_empty();
     }
-    pub reserve(var self,count:usize) -> () {
+    pub reserve(var self,count:usize): () {
         if count>self.storage.capacity() {
             grow_initialized();
         }
     }
-    pub len(self) -> usize {return self.length;}
-    pub capacity(self) -> usize {return self.storage.capacity();}
-    pub push(var self,value:T) -> BufferResult<T> {
+    pub len(self): usize {return self.length;}
+    pub capacity(self): usize {return self.storage.capacity();}
+    pub push(var self,value:T): BufferResult<T> {
         if self.length==self.storage.capacity() {return BufferResult<T>.Some(value);}
         push_slot();
         self.length+=1;
         return BufferResult<T>.None;
     }
-    pub pop(var self) -> BufferResult<T> {
+    pub pop(var self): BufferResult<T> {
         if self.length==0 {return BufferResult<T>.None;}
         self.length-=1;
         pop_slot();
     }
     // Copy values materialize unless the caller uses an explicit ref binding.
     // Resource class results borrow their identity from this buffer.
-    pub at(self,index:usize) -> T {
+    pub at(self,index:usize): T {
         let valid=checked_index(index,self.length);
         read_slot();
     }
-    pub at_mut(var self,index:usize) -> T {
+    pub at_mut(var self,index:usize): T {
         let valid=checked_index(index,self.length);
         write_view();
     }
-    pub set(var self,index:usize,value:T) -> T {
+    pub set(var self,index:usize,value:T): T {
         let valid=checked_index(index,self.length);
         replace_slot();
     }
-    pub clear(var self) -> () {
+    pub clear(var self): () {
         let count=self.length;
         self.length=0;
         destroy_prefix();

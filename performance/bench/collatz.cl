@@ -1,4 +1,4 @@
-fn collatz(start: u64) -> u64 {
+fn collatz(start: u64): u64 {
     var n = start;
     var steps: u64 = 0;
     while n != 1 {
@@ -8,7 +8,7 @@ fn collatz(start: u64) -> u64 {
     return steps;
 }
 
-fn main() -> i32 {
+fn main(): i32 {
     var best: u64 = 0;
     var i: u64 = 1;
     while i < 2000000 {

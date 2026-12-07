@@ -1,5 +1,7 @@
 # Calling Rust from Clust
 
+**Historical implementation record.** The [replacement plan](language-transition.md) retires application Rust imports, limits the bootstrap bridge to std and specifies foreign calls through FFI. The milestones and examples below describe the earlier direction.
+
 Place `math.rs` beside `main.cl`. A module can also live in `math/mod.rs`.
 Each name must identify exactly one module. Rust resolves children of Rust
 modules with its usual file layout.
@@ -44,8 +46,8 @@ transfer the container by value without copying its allocation. Use
 assignments. For non-Copy vector elements use a borrowed index or Rust's
 `get` method. The mixed profile's value-returning `at` requires Copy.
 
-See the [handle example](../examples/mixed_rust/main.cl) and its
-[Rust implementation](../examples/mixed_rust/device.rs). The exit code is 7,
+See the historical [handle example](../cli/tests/fixtures/legacy_mixed_main.cl) and its
+[Rust implementation](../cli/tests/fixtures/legacy_mixed_device.rs). The exit code is 7,
 the string length after mutation plus one destructor invocation.
 
 ## A real Cargo derive

@@ -1,5 +1,7 @@
 # Stage 1: Formalizing the Semantic Core
 
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+
 **Status:** historical formalization checklist, retained for the broader foundation. The implemented synchronous subset and its tested boundaries are recorded in [implementation status](implementation-status.md). Completion of compiler MVP scenarios does not claim a formal soundness proof of the entire foundation.
 
 The outcome required by foundation Section 23 in [SPEC.md](../SPEC.md) is a formal semantic specification suitable for implementation and validation. A parser, Cargo project, runtime, or working compiler belongs to later implementation work and is not claimed by these documents.

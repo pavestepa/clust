@@ -201,6 +201,7 @@ pub fn check(function: &Function) -> Vec<Error> {
                 Operation::Aggregate(values)
                 | Operation::Enum(_, values)
                 | Operation::Call(_, values)
+                | Operation::Spawn(_, values)
                 | Operation::CallIndirect(_, values, _)
                 | Operation::CallStorage {
                     arguments: values, ..

@@ -11,7 +11,31 @@ jobs:
       - run: rustup toolchain install 1.88.0 --profile minimal
       - run: rustup component add --toolchain stable rustfmt clippy
       - run: cargo +stable fmt --all -- --check
-      - run: cargo +stable clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo +stable clippy --locked --workspace --all-targets --all-features -- -D warnings
       - run: cargo +1.88.0 test --locked --workspace
+        env:
+          RUSTUP_TOOLCHAIN: 1.88.0
+      - run: cargo +1.88.0 test --locked -p clust-runtime --features legacy-tokio --test concurrency
+      - run: cargo +1.88.0 test --locked -p clust --features legacy-interop-tests --test commands mixed::
+      - run: cargo +1.88.0 test --locked -p clust --features legacy-interop-tests --test commands rust_adapters_allow_unsafe_calls_without_source_unsafe_and_unwind_through_clust
+  native-continuations-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - run: rustup component add --toolchain 1.88.0 clippy
+      - run: cargo +1.88.0 clippy --locked -p clust-runtime --all-targets --all-features -- -D warnings
+      - run: cargo +1.88.0 test --locked -p clust-runtime --no-default-features --lib --test native_continuations --test readiness
+      - name: Run real io_uring tests when permitted
+        run: |
+          backend=$(cargo +1.88.0 run --quiet --locked -p clust-runtime --no-default-features --example probe_io)
+          case "$backend" in
+            Uring) cargo +1.88.0 test --locked -p clust-runtime --no-default-features --test uring -- --ignored ;;
+            Epoll) echo "::notice::Real io_uring integration tests skipped: this runner selected the verified epoll fallback." ;;
+            *) echo "Unexpected Linux I/O backend: $backend"; exit 1 ;;
+          esac
+      - run: cargo +1.88.0 check --locked -p clust-runtime --example compare_tcp --features legacy-network-bench
+      - run: cargo +1.88.0 test --locked -p clust --test commands native_continuations
         env:
           RUSTUP_TOOLCHAIN: 1.88.0

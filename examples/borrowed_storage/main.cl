@@ -14,11 +14,11 @@ enum Choice {
     None,
 }
 
-fn relay<T>(value: T) -> T {
+fn relay<T>(value: T): T {
     return value;
 }
 
-fn main() -> i32 {
+fn main(): i32 {
     let owner = Resource.new(7);
     let ref view = owner;
     let holder = Holder.new(Resource.new(7));

@@ -21,6 +21,8 @@ pub enum TypeKind {
     },
     Function {
         unsafe_: bool,
+        async_effect: bool,
+        mutable_receiver: bool,
         parameters: Vec<(bool, Type)>,
         result: Box<Type>,
     },

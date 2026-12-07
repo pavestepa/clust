@@ -50,6 +50,10 @@ impl Loader<'_> {
             ("vec", include_str!("../../../../stdlib/vec.cl")),
             ("string", include_str!("../../../../stdlib/string.cl")),
             ("weak", include_str!("../../../../stdlib/weak.cl")),
+            ("fs", include_str!("../../../../stdlib/fs.cl")),
+            ("net", include_str!("../../../../stdlib/net.cl")),
+            ("math", include_str!("../../../../stdlib/math.cl")),
+            ("time", include_str!("../../../../stdlib/time.cl")),
         ]);
         let mut children = Symbols::new();
         loop {

@@ -111,6 +111,7 @@ pub fn uses(terminator: &Terminator) -> Locals {
                 | Operation::Aggregate(values)
                 | Operation::Enum(_, values)
                 | Operation::Call(_, values)
+                | Operation::Spawn(_, values)
                 | Operation::CallStorage {
                     arguments: values, ..
                 }

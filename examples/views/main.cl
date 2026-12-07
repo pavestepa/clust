@@ -1,4 +1,4 @@
-fn main() -> i32 {
+fn main(): i32 {
     var numbers = {1, 2};
     let {ref var first, ref second} = numbers;
     *first += second;

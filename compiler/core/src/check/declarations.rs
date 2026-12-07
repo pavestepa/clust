@@ -75,6 +75,7 @@ pub(super) fn check_declaration_modes(
 ) -> (Result<h::Function>, storage::Modes) {
     let mut checker = Checker {
         unsafe_depth: 0,
+        spawn_site: None,
         callable_parameters: Default::default(),
         member_owner: declaration
             .name
@@ -98,6 +99,8 @@ pub(super) fn check_declaration_modes(
             .map(uses::names)
             .unwrap_or_default(),
         scopes: vec![BTreeMap::new()],
+        promotions: Vec::new(),
+        promoted_locals: Default::default(),
         locals: Vec::new(),
         result: mono
             .borrow()
@@ -185,6 +188,9 @@ pub(super) fn check_declaration_modes(
             .as_ref()
             .ok_or_else(|| error(declaration.span, "E0300", "function body required"))?;
         let mut body = checker.block(source_body, None, false)?;
+        for id in &checker.promoted_locals {
+            checker.locals[*id].mutable = true;
+        }
         body.storage = (0..checker.locals.len()).collect();
         prelude.append(&mut body.statements);
         body.statements = prelude;
@@ -209,7 +215,9 @@ pub(super) fn check_declaration_modes(
             .clone()
             .unwrap_or_else(|| signature.result.clone());
         let function = h::Function {
-            rust_adapter: None,
+            async_effect: declaration.async_effect,
+            foreign_import: None,
+            c_export: None,
             storage_writes: Vec::new(),
             result_view: None,
             name: declaration.name.clone(),

@@ -9,7 +9,7 @@ class Holder {
     new(value: Resource) { self.value = value; }
 }
 
-fn main() -> i32 {
+fn main(): i32 {
     let first = Resource.new(7);
     let next = Resource.new(3);
     let ref view = next;

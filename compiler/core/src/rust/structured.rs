@@ -17,7 +17,7 @@ pub(super) fn candidates(p: &hir::Program, checks: OverflowChecks) -> BTreeSet<u
         .iter()
         .enumerate()
         .filter(|(_, f)| {
-            f.rust_adapter.is_none()
+            f.foreign_import.is_none()
                 && scalar(&f.result)
                 && f.locals.iter().all(|l| scalar(&l.ty) && l.view.is_none())
         })

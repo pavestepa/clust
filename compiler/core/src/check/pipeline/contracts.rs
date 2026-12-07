@@ -4,6 +4,12 @@ pub(super) fn verify(
     contracts: &ReturnContracts,
     mono: &std::cell::RefCell<generics::Monomorphization>,
 ) -> std::result::Result<Pass, Vec<Diagnostic>> {
+    let timings = std::env::var_os("CLUST_COMPILER_TIMINGS").is_some();
+    let report = |name: &str, started: std::time::Instant| {
+        if timings {
+            eprintln!("Clust compiler:   {name} {:?}", started.elapsed());
+        }
+    };
     let mut typed = contracts.clone();
     for (id, function) in program.functions.iter_mut().enumerate() {
         let signature = Signature {
@@ -48,7 +54,10 @@ pub(super) fn verify(
     {
         return Ok(Pass::Retry(typed));
     }
+    let started = std::time::Instant::now();
     let mir = crate::mir::lower(&program);
+    report("MIR lowering", started);
+    let started = std::time::Instant::now();
     let inferred = crate::mir::returns::infer(&mir).map_err(|e| {
         let mut diagnostic = error(program.functions[e.function].span, "E0395", e.message);
         if let Some(origin) = e.origin {
@@ -59,6 +68,8 @@ pub(super) fn verify(
         }
         vec![diagnostic]
     })?;
+    report("result loans", started);
+    let started = std::time::Instant::now();
     let storage = crate::mir::returns::infer_storage(&mir, &inferred).map_err(|e| {
         let mut diagnostic = error(program.functions[e.function].span, "E0395", e.message);
         if let Some(origin) = e.origin {
@@ -69,6 +80,8 @@ pub(super) fn verify(
         }
         vec![diagnostic]
     })?;
+    report("storage origins", started);
+    let started = std::time::Instant::now();
     let writes = crate::mir::storage_writes::infer(&mir).map_err(|e| {
         let mut diagnostic = error(program.functions[e.function].span, "E0396", e.message);
         if let Some(origin) = e.origin {
@@ -77,6 +90,7 @@ pub(super) fn verify(
         }
         vec![diagnostic]
     })?;
+    report("storage writes", started);
     let mut next = contracts.clone();
     for (id, ((function, contract), storage)) in program
         .functions
@@ -117,12 +131,20 @@ pub(super) fn verify(
     if &next != contracts {
         return Ok(Pass::Retry(next));
     }
+    let started = std::time::Instant::now();
     let mir = crate::mir::lower(&program);
     classes_init::validate(&mir).map_err(|e| vec![e])?;
+    report("initialization checks", started);
+    let started = std::time::Instant::now();
     let errors = crate::mir::coli::validate(&mir);
+    report("COLI", started);
     if errors.is_empty() {
+        let started = std::time::Instant::now();
         lifecycle::validate(&program).map_err(|e| vec![e])?;
         crate::mir::verify::verify(&mir).map_err(|e| vec![e])?;
+        crate::mir::suspension::validate(&mir, &crate::mir::suspension::infer(&mir))
+            .map_err(|e| vec![e])?;
+        report("final verified MIR", started);
         Ok(Pass::Ready(program))
     } else {
         Err(errors)

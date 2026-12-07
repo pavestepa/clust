@@ -38,11 +38,21 @@ impl Parser {
             } else if self.newline() {
                 let (saved, last) = (self.pos, self.last);
                 self.lines();
-                if !self.at(".") {
+                if !self.at(".") && !self.at(".*") {
                     self.pos = saved;
                     self.last = last;
                     break;
                 }
+            }
+            if minimum <= 13 && self.eat(".*") {
+                left = Expr {
+                    span: left.span.join(self.last),
+                    kind: ExprKind::Unary {
+                        operator: ".*",
+                        value: Box::new(left),
+                    },
+                };
+                continue;
             }
             if minimum <= 13 && self.eat(".") {
                 self.lines();

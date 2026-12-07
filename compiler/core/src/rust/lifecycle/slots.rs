@@ -10,9 +10,11 @@ impl Emitter {
             .filter(|(_, l)| l.view.is_none() && self.resource(&l.ty))
         {
             let t = self.type_id(&local.ty);
-            out.push_str(&format!("let mut state{id}=S{t}::VACANT;let s{id}=std::ptr::addr_of_mut!(state{id});let mut stamp{id}=0u64;\n"));
+            out.push_str(&format!("let mut state{id}=S{t}::VACANT;let s{id}=std::ptr::addr_of_mut!(state{id});let mut stamp_storage{id}=0u64;let stamp{id}=std::ptr::addr_of_mut!(stamp_storage{id});\n"));
             if f.parameters.contains(&id) {
-                out.push_str(&format!("s{id}.write(S{t}::LIVE);stamp{id}=ctx.stamp();\n"));
+                out.push_str(&format!(
+                    "s{id}.write(S{t}::LIVE);stamp{id}.write(ctx.stamp());\n"
+                ));
             }
         }
         out
@@ -28,7 +30,7 @@ impl Emitter {
                 continue;
             }
             {
-                out.push_str(&format!("let mut order=[{}];order.sort_unstable_by_key(|v|std::cmp::Reverse(v.0));for (_,id) in order {{match id {{\n",selected.iter().map(|id|format!("(stamp{id},{id}usize)")).collect::<Vec<_>>().join(",")));
+                out.push_str(&format!("let mut order=[{}];order.sort_unstable_by_key(|v|std::cmp::Reverse(v.0));for (_,id) in order {{match id {{\n",selected.iter().map(|id|format!("((*stamp{id}),{id}usize)")).collect::<Vec<_>>().join(",")));
                 for id in selected {
                     out.push_str(&format!("{id}=>{{{}}},", self.drop_local(id, f)));
                 }

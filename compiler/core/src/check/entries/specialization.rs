@@ -33,12 +33,19 @@ impl Checker<'_> {
                 "calling an unsafe function requires an explicit unsafe block",
             ));
         }
-        let mut modes = forced.map_or_else(|| signature.modes.clone(), |m| m.to_vec());
+        let spawning = self.spawn_site == Some(span);
+        let mut modes = if spawning {
+            vec![None; signature.parameters.len()]
+        } else {
+            forced.map_or_else(|| signature.modes.clone(), |m| m.to_vec())
+        };
         let mut prelude = Vec::new();
         let mut storage = Vec::new();
         if let Some(declaration) = &declaration {
             for (index, argument) in arguments.iter_mut().enumerate() {
-                if !argument.ty.copyable() && self.consuming_parameter(declaration, index) {
+                if !argument.ty.copyable()
+                    && (spawning || self.consuming_parameter(declaration, index))
+                {
                     if views::view_root(argument) {
                         // Keep inference running: the caller parameter may itself
                         // become consuming in the next whole-program pass.

@@ -49,7 +49,7 @@ impl Checker<'_> {
                     {
                         Some(ty)
                     }
-                    "*" => match ty {
+                    "*" | ".*" => match ty {
                         Type::Pointer { pointee, .. } => Some(*pointee),
                         other => Some(other),
                     },

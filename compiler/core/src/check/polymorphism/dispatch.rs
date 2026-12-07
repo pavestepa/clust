@@ -218,6 +218,8 @@ pub(in super::super) fn prepare(module: &a::Module) -> Result<a::Module> {
                             },
                             body: None,
                             c_abi: false,
+                            capture_mutability: None,
+                            async_effect: false,
                             unsafe_: false,
                             span,
                         },

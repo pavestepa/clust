@@ -102,10 +102,12 @@ pub(super) fn name_of(ty: &a::Type) -> String {
         a::TypeKind::Pointer { mutable, pointee } => format!("*{mutable}{}", name_of(pointee)),
         a::TypeKind::Function {
             unsafe_,
+            async_effect,
+            mutable_receiver,
             parameters,
             result,
         } => format!(
-            "fn{unsafe_}({})->{}",
+            "fn{unsafe_}:{async_effect}:{mutable_receiver}({})->{}",
             parameters
                 .iter()
                 .map(|(mutable, ty)| format!("{mutable}{}", name_of(ty)))

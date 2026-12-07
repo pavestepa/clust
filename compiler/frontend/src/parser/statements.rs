@@ -39,6 +39,23 @@ impl Parser {
                 self.bump();
             }
             let pattern = self.pattern()?;
+            if mutable && self.eat(";") {
+                let PatternKind::Binding {
+                    name,
+                    by_ref: false,
+                    mutable: false,
+                } = pattern.kind
+                else {
+                    return Err(self.error("owner promotion requires a single binding name"));
+                };
+                return Ok(Statement {
+                    kind: StatementKind::Promote(Expr {
+                        kind: ExprKind::Name(name),
+                        span: pattern.span,
+                    }),
+                    span: start.join(self.last),
+                });
+            }
             let ty = if self.eat(":") {
                 self.lines();
                 Some(self.ty()?)
@@ -73,9 +90,10 @@ impl Parser {
             self.statement_end()?;
             StatementKind::Continue
         } else if self.eat_word("unsafe") {
-            return Err(
-                self.error("Clust has no unsafe blocks; unsafe implementation belongs in Rust")
-            );
+            if !self.eat("*") {
+                return Err(self.error("use unsafe* { ... } for raw pointer operations"));
+            }
+            StatementKind::Unsafe(self.block()?)
         } else {
             let value = self.expr(0, false, false)?;
             if !matches!(

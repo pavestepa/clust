@@ -1,6 +1,8 @@
 # Rust interoperability implementation plan
 
-[Foundation specification, section 12](../SPEC.md#12-rust-interoperability) defines direct use, generated adaptation and an explicit native boundary. This plan extends the current scalar adapter without requiring third-party libraries to change. Each stage has an executable acceptance case.
+**Historical implementation record.** The [replacement plan](language-transition.md) retires application Rust imports, limits the bootstrap bridge to std and specifies foreign calls through FFI. The milestones and examples below describe the earlier direction.
+
+This historical plan described direct Rust use and generated adaptation. The current [FFI specification](../SPEC.md#12-foreign-function-interface) supersedes it for applications. Each historical stage had an executable acceptance case.
 
 | Stage | Compiler and build changes | Acceptance case |
 | --- | --- | --- |

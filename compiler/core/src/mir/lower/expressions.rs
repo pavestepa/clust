@@ -166,6 +166,18 @@ impl Builder {
             ExprKind::Binary(operator, left, right) if ["&&", "||"].contains(operator) => {
                 return self.short_circuit(expr, operator, left, right)
             }
+            ExprKind::Binary("task_spawn", entry, arguments) => {
+                let ExprKind::Value(Value::Integer(entry)) = &entry.kind else {
+                    unreachable!()
+                };
+                let ExprKind::Tuple(arguments) = &arguments.kind else {
+                    unreachable!()
+                };
+                Operation::Spawn(
+                    entry.bits() as usize,
+                    arguments.iter().map(|arg| self.expr(arg)).collect(),
+                )
+            }
             ExprKind::Binary(operator, left, right) => {
                 let a = self.expr(left);
                 let b = self.expr(right);

@@ -9,6 +9,9 @@ impl Engine<'_> {
     ) -> Result<Value> {
         let value = self.expr(value, frame)?;
         match (*operator, value) {
+            ("task_join" | "task_cancel", _) => Err(trap(TrapKind::ForeignFunction, span)),
+            ("task_yield", Value::Unit) | ("task_sleep", Value::Integer(_)) => Ok(Value::Unit),
+            ("tcp_accept", _) => Err(trap(TrapKind::ForeignFunction, span)),
             ("str_byte_len", Value::Str(value)) => Ok(Value::Integer(Integer::from_bits(
                 clust_semantics::IntegerType::Usize,
                 value.len() as u128,
@@ -51,6 +54,18 @@ impl Engine<'_> {
             return Ok(left);
         }
         let right = self.expr(right, frame)?;
+        if matches!(
+            *operator,
+            "file_read_block"
+                | "file_write_block"
+                | "socket_read_block"
+                | "socket_write_block"
+                | "tcp_listen"
+                | "tcp_connect"
+                | "task_spawn"
+        ) {
+            return Err(trap(TrapKind::ForeignFunction, span));
+        }
         binary(operator, left, right, self.checks).map_err(|kind| trap(kind, span))
     }
 }

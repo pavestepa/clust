@@ -9,7 +9,7 @@ fn check(source: &str) -> Result<hir::Program, Vec<clust_frontend::source::Diagn
 }
 #[test]
 fn foreign_calls_are_never_silently_evaluated_as_their_analysis_body() {
-    let program = check(include_str!("../../../examples/clust_rust/main.cl")).unwrap();
+    let program = check(include_str!("fixtures/rust_adapter.fixture")).unwrap();
     let result = interpret::execute(
         &program,
         program.main.unwrap(),
@@ -47,12 +47,12 @@ fn adapters_reject_ownership_crossings_and_code_injection() {
     ] {
         assert_eq!(check(source).unwrap_err()[0].code, "E0505", "{source}");
     }
-    let program = check(include_str!("../../../examples/clust_rust/main.cl")).unwrap();
+    let program = check(include_str!("fixtures/rust_adapter.fixture")).unwrap();
     let mut lowered = mir::lower(&program);
     let adapter = lowered
         .functions
         .iter_mut()
-        .find_map(|function| function.rust_adapter.as_mut())
+        .find_map(|function| function.foreign_import.as_mut())
         .unwrap();
     adapter.path = "std::cmp::max);panic!();//".into();
     assert!(mir::verify::verify(&lowered).is_err());

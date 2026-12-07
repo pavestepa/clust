@@ -6,8 +6,8 @@ use core.option.{Option};
 pub class Weak<T> {
     token: (usize, usize)
     new(target: T) { self.token = weak_create<T>(target); }
-    pub is_alive(self) -> bool { return weak_exists<T>(self.token); }
-    pub with<R: Copy>(self, callback: (T) => R) -> Option<R> {
+    pub is_alive(self): bool { return weak_exists<T>(self.token); }
+    pub with<R: Copy>(self, callback: (T) => R): Option<R> {
         return weak_read<T, R>(self.token, callback);
     }
 }

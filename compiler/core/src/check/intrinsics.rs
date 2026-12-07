@@ -11,6 +11,119 @@ impl Checker<'_> {
     ) -> Result<h::Expr> {
         if matches!(
             id,
+            Intrinsic::TcpListen | Intrinsic::TcpAccept | Intrinsic::TcpConnect
+        ) {
+            self.require_raw_unsafe(span)?;
+            let address = id != Intrinsic::TcpAccept;
+            if !types.is_empty() || args.len() != if address { 2 } else { 1 } {
+                return Err(error(span, "E0313", "invalid TCP request arguments"));
+            }
+            let fd = Type::Integer(I::I32);
+            let (kind, ty) = if address {
+                let address = self.expr(
+                    &args[0],
+                    Some(&Type::Array(Box::new(Type::Integer(I::U8)), 4)),
+                    true,
+                )?;
+                let port = self.expr(&args[1], Some(&Type::Integer(I::U16)), true)?;
+                (
+                    h::ExprKind::Binary(id.name(), Box::new(address), Box::new(port)),
+                    if id == Intrinsic::TcpListen {
+                        Type::Tuple(vec![fd, Type::Integer(I::U16)])
+                    } else {
+                        fd
+                    },
+                )
+            } else {
+                let value = self.expr(&args[0], Some(&fd), true)?;
+                (h::ExprKind::Unary("tcp_accept", Box::new(value)), fd)
+            };
+            if let Some(expected) = expected {
+                same(expected, &ty, span)?;
+            }
+            return Ok(h::Expr { kind, ty, span });
+        }
+        if matches!(id, Intrinsic::FileWriteBlock | Intrinsic::SocketWriteBlock) {
+            self.require_raw_unsafe(span)?;
+            let file = id == Intrinsic::FileWriteBlock;
+            if !types.is_empty() || args.len() != if file { 5 } else { 4 } {
+                return Err(error(
+                    span,
+                    "E0313",
+                    if file {
+                        "file write requires a descriptor, offset, buffer, start and count"
+                    } else {
+                        "socket send requires a descriptor, buffer, start and count"
+                    },
+                ));
+            }
+            let fd = self.expr(&args[0], Some(&Type::Integer(I::I32)), true)?;
+            let mut types = vec![
+                Type::Array(Box::new(Type::Integer(I::U8)), 4096),
+                Type::Integer(I::Usize),
+                Type::Integer(I::Usize),
+            ];
+            if file {
+                types.insert(0, Type::Integer(I::U64));
+            }
+            let values = args[1..]
+                .iter()
+                .zip(&types)
+                .map(|(arg, ty)| self.expr(arg, Some(ty), true))
+                .collect::<Result<Vec<_>>>()?;
+            let request = h::Expr {
+                kind: h::ExprKind::Tuple(values),
+                ty: Type::Tuple(types),
+                span,
+            };
+            let ty = Type::Integer(I::I32);
+            if let Some(expected) = expected {
+                same(expected, &ty, span)?;
+            }
+            return Ok(h::Expr {
+                kind: h::ExprKind::Binary(id.name(), Box::new(fd), Box::new(request)),
+                ty,
+                span,
+            });
+        }
+        if matches!(id, Intrinsic::FileReadBlock | Intrinsic::SocketReadBlock) {
+            self.require_raw_unsafe(span)?;
+            if !types.is_empty() || args.len() != 2 {
+                return Err(error(
+                    span,
+                    "E0313",
+                    if id == Intrinsic::FileReadBlock {
+                        "file read requires a descriptor and offset"
+                    } else {
+                        "socket receive requires a descriptor and count"
+                    },
+                ));
+            }
+            let fd = self.expr(&args[0], Some(&Type::Integer(I::I32)), true)?;
+            let offset = self.expr(
+                &args[1],
+                Some(&Type::Integer(if id == Intrinsic::FileReadBlock {
+                    I::U64
+                } else {
+                    I::Usize
+                })),
+                true,
+            )?;
+            let ty = Type::Tuple(vec![
+                Type::Integer(I::I32),
+                Type::Array(Box::new(Type::Integer(I::U8)), 4096),
+            ]);
+            if let Some(expected) = expected {
+                same(expected, &ty, span)?;
+            }
+            return Ok(h::Expr {
+                kind: h::ExprKind::Binary(id.name(), Box::new(fd), Box::new(offset)),
+                ty,
+                span,
+            });
+        }
+        if matches!(
+            id,
             Intrinsic::WeakIdentity | Intrinsic::WeakAlive | Intrinsic::WeakAccess
         ) {
             return self.weak_intrinsic(id, types, args, expected, span);

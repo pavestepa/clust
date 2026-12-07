@@ -18,6 +18,20 @@ pub(super) fn resolve_type_with(
 ) -> Result<Type> {
     let resolved = match &ty.kind {
         a::TypeKind::Named { path, arguments } if path.len() == 1 => {
+            if path[0] == "Task" {
+                let [a::TypeArgument::Type(result)] = arguments.as_slice() else {
+                    return Err(error(ty.span, "E0318", "Task requires one result type"));
+                };
+                let result = resolve_type_with(result, constants, nominals)?;
+                if !task_result_type(&result) {
+                    return Err(error(
+                        ty.span,
+                        "E0318",
+                        "task results currently require plain data without ownership or raw provenance",
+                    ));
+                }
+                return Ok(Type::Task(Box::new(result)));
+            }
             if !arguments.is_empty() {
                 return nominals.resolve(&path[0], arguments, constants, ty.span);
             }
@@ -65,6 +79,8 @@ pub(super) fn resolve_type_with(
         }
         a::TypeKind::Function {
             unsafe_,
+            async_effect,
+            mutable_receiver,
             parameters,
             result,
         } => {
@@ -75,6 +91,8 @@ pub(super) fn resolve_type_with(
             let result = resolve_type_with(result, constants, nominals)?;
             Type::Function {
                 unsafe_: *unsafe_,
+                async_effect: *async_effect,
+                mutable_receiver: *mutable_receiver,
                 parameters,
                 result: Box::new(result),
                 contract: None,
@@ -110,4 +128,8 @@ pub(super) fn resolve_type_with(
     };
     crate::layout::layout(&resolved).map_err(|message| error(ty.span, "E0318", message))?;
     Ok(resolved)
+}
+
+pub(super) fn task_result_type(ty: &Type) -> bool {
+    ty.task_payload()
 }

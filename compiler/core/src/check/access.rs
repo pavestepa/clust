@@ -6,7 +6,7 @@ impl Checker<'_> {
             Err(error(
                 span,
                 "E0500",
-                "raw operation requires an explicit unsafe block",
+                "raw operation requires an explicit unsafe block (unsafe* { ... })",
             ))
         } else {
             Ok(())
@@ -21,7 +21,12 @@ impl Checker<'_> {
         }
         match &place.kind {
             h::ExprKind::Unary("storage_view_mut", _) => Ok(()),
-            h::ExprKind::Local(id) if self.locals[*id].mutable => Ok(()),
+            h::ExprKind::Local(id)
+                if self.locals[*id].mutable
+                    || self.promotions.iter().any(|scope| scope.contains(id)) =>
+            {
+                Ok(())
+            }
             h::ExprKind::View(id)
                 if self.locals[*id].view == Some(crate::mir::loans::Access::Mutable) =>
             {

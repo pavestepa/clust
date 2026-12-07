@@ -6,6 +6,13 @@ pub(in super::super) fn compatible(
     constants: &crate::constants::Constants,
     nominals: &records::Nominals,
 ) -> Result<()> {
+    if actual.async_effect && !required.async_effect {
+        return Err(error(
+            actual.span,
+            "E0401",
+            "async implementation cannot satisfy a synchronous interface method",
+        ));
+    }
     if required.generics.len() != actual.generics.len() {
         return Err(error(
             actual.span,

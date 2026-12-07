@@ -6,7 +6,7 @@ class Resource<T: Copy> {
     }
 }
 
-fn main() -> i32 {
+fn main(): i32 {
     var first = Resource<i32>.new(1);
     let second = Resource<i32>.new(2);
     first = Resource<i32>.new(3);

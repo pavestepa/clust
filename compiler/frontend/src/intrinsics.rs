@@ -103,6 +103,13 @@ pub(crate) fn lower_trusted_declarations(module: &mut crate::ast::Module) {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Intrinsic {
+    FileReadBlock,
+    FileWriteBlock,
+    TcpListen,
+    TcpConnect,
+    TcpAccept,
+    SocketReadBlock,
+    SocketWriteBlock,
     WeakIdentity,
     WeakAlive,
     WeakAccess,
@@ -129,7 +136,14 @@ pub enum Intrinsic {
     Align,
 }
 impl Intrinsic {
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 31] = [
+        Self::FileReadBlock,
+        Self::FileWriteBlock,
+        Self::TcpListen,
+        Self::TcpConnect,
+        Self::TcpAccept,
+        Self::SocketReadBlock,
+        Self::SocketWriteBlock,
         Self::WeakIdentity,
         Self::WeakAlive,
         Self::WeakAccess,
@@ -157,6 +171,13 @@ impl Intrinsic {
     ];
     pub fn name(self) -> &'static str {
         match self {
+            Self::FileReadBlock => "file_read_block",
+            Self::FileWriteBlock => "file_write_block",
+            Self::TcpListen => "tcp_listen",
+            Self::TcpConnect => "tcp_connect",
+            Self::TcpAccept => "tcp_accept",
+            Self::SocketReadBlock => "socket_read_block",
+            Self::SocketWriteBlock => "socket_write_block",
             Self::WeakIdentity => "weak_identity",
             Self::WeakAlive => "weak_alive",
             Self::WeakAccess => "weak_access",
@@ -185,6 +206,13 @@ impl Intrinsic {
     }
     pub fn symbol(self) -> &'static str {
         match self {
+            Self::FileReadBlock => "$intrinsic.file_read_block",
+            Self::FileWriteBlock => "$intrinsic.file_write_block",
+            Self::TcpListen => "$intrinsic.tcp_listen",
+            Self::TcpConnect => "$intrinsic.tcp_connect",
+            Self::TcpAccept => "$intrinsic.tcp_accept",
+            Self::SocketReadBlock => "$intrinsic.socket_read_block",
+            Self::SocketWriteBlock => "$intrinsic.socket_write_block",
             Self::WeakIdentity => "$intrinsic.weak_identity",
             Self::WeakAlive => "$intrinsic.weak_alive",
             Self::WeakAccess => "$intrinsic.weak_access",

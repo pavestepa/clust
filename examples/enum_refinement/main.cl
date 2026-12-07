@@ -9,14 +9,14 @@ enum Choice {
     Empty,
 }
 
-fn read(choice: Choice, fallback: i32) -> i32 {
+fn read(choice: Choice, fallback: i32): i32 {
     return match choice {
         Choice.Item(value) => value.value,
         Choice.Empty => fallback,
     };
 }
 
-fn main() -> i32 {
+fn main(): i32 {
     var owner = Resource.new(7);
     let ref view = owner;
     var choice = Choice.Item(view);

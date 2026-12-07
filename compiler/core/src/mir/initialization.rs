@@ -1,7 +1,7 @@
 //! Sparse initialization facts for move paths, independent of ownership/access.
 //! A caller supplies all queried paths when joining control-flow alternatives.
 use super::{loans::overlaps, Place};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, ops::Bound};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
     Initialized,
@@ -14,10 +14,18 @@ pub struct State {
     clock: u64,
 }
 impl State {
+    /// Place ordering groups every projection by its base local. Unrelated
+    /// locals cannot cover or overlap a place, so never scan their facts.
+    fn local_facts(&self, local: usize) -> impl Iterator<Item = (&Place, &(u64, Status))> {
+        let upper = local
+            .checked_add(1)
+            .map_or(Bound::Unbounded, |next| Bound::Excluded(Place::local(next)));
+        self.facts
+            .range((Bound::Included(Place::local(local)), upper))
+    }
     pub fn status(&self, place: &Place) -> Status {
         let covering = self
-            .facts
-            .iter()
+            .local_facts(place.local)
             .filter(|(path, _)| covers(path, place))
             .max_by_key(|(_, fact)| fact.0);
         let (epoch, base) = covering
@@ -27,8 +35,7 @@ impl State {
             return Status::Maybe;
         }
         if self
-            .facts
-            .iter()
+            .local_facts(place.local)
             .any(|(path, (time, status))| *time > epoch && *status != base && overlaps(path, place))
         {
             Status::Maybe
@@ -49,7 +56,13 @@ impl State {
     }
     pub fn set(&mut self, place: Place, status: Status) {
         self.clock += 1;
-        self.facts.retain(|path, _| !covers(&place, path));
+        let stale = self
+            .local_facts(place.local)
+            .filter_map(|(path, _)| covers(&place, path).then_some(path.clone()))
+            .collect::<Vec<_>>();
+        for path in stale {
+            self.facts.remove(&path);
+        }
         self.facts.insert(place, (self.clock, status));
     }
     /// Join over the finite set of observable move paths. Root and prefix facts are

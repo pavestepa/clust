@@ -1,6 +1,6 @@
-# Native Rust imports
+# Historical native Rust imports
 
-The CLI calls `compile` to discover mixed modules and produce a Rust application.
+The opt-in historical runner calls `compile` to discover mixed modules and produce a Rust application. The regular Clust CLI rejects this integration.
 `modules` resolves file layouts and Cargo aliases, and `scalars` can supply
 virtual declarations to the full Clust checker. For richer imports, `tokens`
 preserves macro invocations, `lower` emits Rust expressions and `data` with

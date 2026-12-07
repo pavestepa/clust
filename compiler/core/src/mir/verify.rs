@@ -6,6 +6,19 @@ use clust_frontend::source::Diagnostic;
 use std::collections::BTreeSet;
 
 pub fn verify(program: &Program) -> Result<(), Diagnostic> {
+    let mut exported = BTreeSet::new();
+    let weak_registry = program.functions.iter().any(|function| {
+        function.blocks.iter().any(|block| {
+            matches!(
+                &block.terminator,
+                Terminator::Evaluate {
+                    operation: Operation::Unary("weak_identity" | "weak_alive", _)
+                        | Operation::Binary("weak_access", ..),
+                    ..
+                }
+            )
+        })
+    });
     for f in &program.functions {
         let fail = |message| Diagnostic::new("E0401", message, f.span);
         if f.entry >= f.blocks.len()
@@ -16,14 +29,27 @@ pub fn verify(program: &Program) -> Result<(), Diagnostic> {
             return Err(fail("invalid MIR entry or local index"));
         }
         let plan = &f.cleanup;
-        if let Some(adapter) = &f.rust_adapter {
+        if let Some(adapter) = &f.foreign_import {
             if !adapter.valid_path()
-                || !h::RustAdapter::scalar(&f.result)
+                || !adapter.valid_type(&f.result, true)
                 || f.parameters.iter().any(|id| {
-                    !h::RustAdapter::scalar(&f.locals[*id].ty) || f.locals[*id].view.is_some()
+                    !adapter.valid_type(&f.locals[*id].ty, false) || f.locals[*id].view.is_some()
                 })
             {
-                return Err(fail("invalid Rust adapter signature or path"));
+                return Err(fail("invalid foreign import signature or path"));
+            }
+        }
+        if let Some(symbol) = &f.c_export {
+            if f.foreign_import.is_some()
+                || !h::ForeignImport::valid_c_symbol(symbol)
+                || !exported.insert(symbol)
+                || !h::ForeignImport::c_value(&f.result, true)
+                || f.parameters.iter().any(|id| {
+                    !h::ForeignImport::c_value(&f.locals[*id].ty, false)
+                        || f.locals[*id].view.is_some()
+                })
+            {
+                return Err(fail("invalid or duplicate C export signature"));
             }
         }
         if plan.parents.first() != Some(&None)
@@ -88,6 +114,29 @@ pub fn verify(program: &Program) -> Result<(), Diagnostic> {
                         return Err(fail("MIR Copy duplicates a non-Copy owner"));
                     }
                 }
+                if let Operation::Spawn(target, args) = operation {
+                    let Some(target) = program.functions.get(*target) else {
+                        return Err(fail("invalid MIR spawn target"));
+                    };
+                    if args.len() != target.parameters.len()
+                        || target.result_view.is_some()
+                        || !target.result.task_payload()
+                        || program.destructors.plan(&target.result) != drop_plan::Plan::None
+                        || place_type(f, destination)
+                            != Some(Type::Task(Box::new(target.result.clone())))
+                        || target.parameters.iter().zip(args).any(|(id, arg)| {
+                            target.locals.get(*id).is_none_or(|parameter| {
+                                parameter.view.is_some()
+                                    || !parameter.ty.task_capture(&program.classes)
+                                    || (weak_registry && parameter.ty.owns_storage())
+                                    || matches!(arg,Operand::Local(local) if f.locals[*local].view.is_some())
+                                    || operands::operand_type(f, arg) != Some(parameter.ty.clone())
+                            })
+                        })
+                    {
+                        return Err(fail("invalid MIR spawn ownership or signature"));
+                    }
+                }
                 if let Some((callee, args)) = storage_writes::call(operation) {
                     let Some(target) = program.functions.get(callee) else {
                         return Err(fail("invalid MIR call target"));
@@ -134,13 +183,22 @@ pub fn verify(program: &Program) -> Result<(), Diagnostic> {
                         return Err(fail("invalid MIR storage origins"));
                     }
                 }
-                if let Operation::CallIndirect(_, _, contract) = operation {
+                if let Operation::CallIndirect(callee, _, contract) = operation {
                     if contract
                         .targets
                         .iter()
                         .any(|t| *t >= program.functions.len())
                     {
                         return Err(fail("invalid MIR indirect call target"));
+                    }
+                    if let Some(Type::Function { async_effect, .. }) =
+                        operands::operand_type(f, callee)
+                    {
+                        if async_effect != contract.async_effect {
+                            return Err(fail(
+                                "MIR indirect call effect differs from callable type",
+                            ));
+                        }
                     }
                 }
             }

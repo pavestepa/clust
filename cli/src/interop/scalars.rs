@@ -1,7 +1,7 @@
 //! Keep the full Clust language pipeline for local Rust scalar APIs. Expose
 //! compiler-generated declarations through the loader's existing overlay API.
 use super::{modules::module, tokens, Mixed};
-use clust_frontend::{modules::load_buffers, parser::parse};
+use clust_frontend::{modules::load_buffers_legacy, parser::parse};
 use clust_semantics::OverflowChecks;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -122,7 +122,7 @@ pub(super) fn compile(
     if !imports.collect(root.parent().unwrap(), text)? || imports.buffers.is_empty() {
         return Ok(None);
     }
-    let loaded = load_buffers(root, &imports.buffers, parse);
+    let loaded = load_buffers_legacy(root, &imports.buffers, parse);
     let Some(module) = loaded.module else {
         return Ok(None);
     };

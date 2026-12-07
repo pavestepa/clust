@@ -1,5 +1,7 @@
 # Types and Members
 
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](../language-transition.md) governs new language, std and runtime work.
+
 **Status:** defined core for the initial class and constructor example; partial type system.
 
 See [syntax](../syntax.md), [construction](construction.md), and foundation Sections 4–8 in [SPEC.md](../../SPEC.md).

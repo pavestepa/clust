@@ -44,6 +44,7 @@ struct Loader<'a> {
     units: BTreeMap<Vec<String>, Unit>,
     files: BTreeSet<PathBuf>,
     trusted: BTreeSet<Vec<String>>,
+    allow_legacy_rust: bool,
     diagnostics: Vec<Diagnostic>,
     parser: fn(SourceId, &str) -> crate::parser::Parsed,
 }
@@ -63,6 +64,24 @@ pub fn load_buffers(
     entry: &Path,
     buffers: &BTreeMap<PathBuf, String>,
     parser: fn(SourceId, &str) -> crate::parser::Parsed,
+) -> Loaded {
+    load_buffers_with_policy(entry, buffers, parser, false)
+}
+
+/// Used by the isolated historical mixed-interop test runner.
+pub fn load_buffers_legacy(
+    entry: &Path,
+    buffers: &BTreeMap<PathBuf, String>,
+    parser: fn(SourceId, &str) -> crate::parser::Parsed,
+) -> Loaded {
+    load_buffers_with_policy(entry, buffers, parser, true)
+}
+
+fn load_buffers_with_policy(
+    entry: &Path,
+    buffers: &BTreeMap<PathBuf, String>,
+    parser: fn(SourceId, &str) -> crate::parser::Parsed,
+    allow_legacy_rust: bool,
 ) -> Loaded {
     let entry = match entry.canonicalize().or_else(|err| {
         if buffers.contains_key(entry) {
@@ -95,6 +114,7 @@ pub fn load_buffers(
         units: BTreeMap::new(),
         files: BTreeSet::new(),
         trusted: BTreeSet::new(),
+        allow_legacy_rust,
         diagnostics: vec![],
         parser,
     };
@@ -180,18 +200,32 @@ impl Loader<'_> {
         self.sources.push(Source::new(source_name, text));
         self.diagnostics.extend(parsed.diagnostics);
         if let Some(mut module) = parsed.module {
+            if builtin.is_none() && !self.allow_legacy_rust {
+                if let Some(span) = module.application_rust_import() {
+                    self.diagnostics.push(Diagnostic::new(
+                        "E0505",
+                        "application Rust imports are retired; use extern C and FFI",
+                        span,
+                    ));
+                    return;
+                }
+            }
             match builtin {
                 Some("intrinsic") => {
                     self.trusted.insert(id.clone());
                     crate::intrinsics::lower_trusted_declarations(&mut module);
                 }
                 Some("storage") => crate::buffer::lower(&mut module),
+                Some("fs" | "net") => {
+                    self.trusted.insert(id.clone());
+                }
                 _ => {}
             }
             self.unit(id, directory, module);
         }
     }
-    fn unit(&mut self, id: Vec<String>, directory: PathBuf, module: Module) {
+    fn unit(&mut self, id: Vec<String>, directory: PathBuf, mut module: Module) {
+        module.flatten_extern_blocks();
         if id.len() > 32 {
             let span = module.items.first().map_or(
                 Span {
@@ -268,7 +302,15 @@ impl Loader<'_> {
                 _ => {
                     self.diagnostics.push(Diagnostic::new(
                         "E0501",
-                        format!("module file not found for '{name}'"),
+                        if directory.join(format!("{name}.rs")).is_file()
+                            || child_dir.join("mod.rs").is_file()
+                        {
+                            format!(
+                                "application Rust module '{name}' is retired; use extern C and FFI"
+                            )
+                        } else {
+                            format!("module file not found for '{name}'")
+                        },
                         item.span,
                     ));
                     continue;

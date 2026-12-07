@@ -9,11 +9,11 @@ pub class Vec<T> {
         self.buffer = OwnedBuffer<T>.make(4);
     }
 
-    pub len(self) -> usize {
+    pub len(self): usize {
         return self.buffer.len();
     }
 
-    pub capacity(self) -> usize {
+    pub capacity(self): usize {
         return self.buffer.capacity();
     }
 
@@ -32,18 +32,18 @@ pub class Vec<T> {
         };
     }
 
-    pub pop(var self) -> Option<T> {
+    pub pop(var self): Option<T> {
         return match self.buffer.pop() {
             BufferResult.Some(value) => Option.Some(value),
             BufferResult.None => Option.None,
         };
     }
 
-    pub at(self, index: usize) -> T {
+    pub at(self, index: usize): T {
         return self.buffer.at(index);
     }
 
-    pub at_mut(var self, index: usize) -> T {
+    pub at_mut(var self, index: usize): T {
         return self.buffer.at_mut(index);
     }
 

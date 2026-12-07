@@ -12,6 +12,9 @@ impl Engine<'_> {
         let value = |value: &Operand| operand(value, locals).map_err(|kind| Trap { kind, span });
         let values = |values: &[Operand]| values.iter().map(value).collect::<Result<Vec<_>, _>>();
         let result = match operation {
+            Operation::Spawn(..) | Operation::Unary("task_join" | "task_cancel", _) => {
+                Err(TrapKind::ForeignFunction)
+            }
             Operation::Unary("weak_identity", Operand::Address(place)) => {
                 let Value::Class(object) = resolve(place, views, locals)
                     .and_then(|place| place.read())
@@ -218,6 +221,8 @@ impl Engine<'_> {
                     .map(Value::Pointer)
             }
             Operation::Unary(operator, v) => match (*operator, value(v)?) {
+                ("task_yield", Value::Unit) | ("task_sleep", Value::Integer(_)) => Ok(Value::Unit),
+                ("tcp_accept", _) => Err(TrapKind::ForeignFunction),
                 ("str_byte_len", Value::Str(value)) => {
                     Ok(Value::Integer(clust_semantics::Integer::from_bits(
                         clust_semantics::IntegerType::Usize,
@@ -242,6 +247,12 @@ impl Engine<'_> {
                 ("-", Value::F64(v)) => Ok(Value::F64(-v)),
                 _ => Err(TrapKind::InvalidIr),
             },
+            Operation::Binary(
+                "file_read_block" | "file_write_block" | "socket_read_block" | "socket_write_block"
+                | "tcp_listen" | "tcp_connect",
+                _,
+                _,
+            ) => Err(TrapKind::ForeignFunction),
             Operation::Binary(op, a, b) => binary(op, value(a)?, value(b)?, self.checks),
             Operation::Cast(v, ty) => cast(value(v)?, ty).ok_or(TrapKind::InvalidIr),
             Operation::Aggregate(v) => Ok(Value::Aggregate(values(v)?)),

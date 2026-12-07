@@ -21,8 +21,8 @@ pub(super) fn get(id: &str) -> Option<Record> {
         },
         "record_85" => Record {
             name: "Set",
-            fields: &[field!("p", "*var i32", false)],
-            drops: &["if trusted_region() {*p=7}"],
+            fields: &[field!("p", "var *i32", false)],
+            drops: &["if trusted_region() {p.*=7}"],
             ..EMPTY
         },
         "record_86" => Record {

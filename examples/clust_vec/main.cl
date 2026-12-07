@@ -1,7 +1,7 @@
 use core.vec.{Vec};
 use core.option.{Option};
 
-fn main() -> i32 {
+fn main(): i32 {
     var values = Vec<i32>.new();
     var n = 0;
     while n < 10 {

@@ -1,6 +1,19 @@
 use super::*;
 
 #[test]
+fn colon_signatures_and_typed_lambda_expressions() {
+    module("interface I {read(self): i32;} class C: I {new() {} pub read(self): i32 {return 1;}} fn main(): i32 {let f=(value: i32) => i32 {return value + 1;}; let g=() => i32 {return 2;}; return f(g());}");
+    module("fn main(): i32 {let f=fn(value: i32): i32 {return value;}; return f((7));}");
+    let parsed=module("fn bytes(): async {u8;2} {return {3,4};} fn unit(): async {yieldNow();} fn main(): async {let f: () => async {u8;2} = () => async {u8;2} {return {1,2};};}");
+    assert!(
+        matches!(&parsed.items[0].kind, ItemKind::Function(function) if function.async_effect && matches!(function.result.kind, TypeKind::Array{..}))
+    );
+    assert!(
+        matches!(&parsed.items[1].kind, ItemKind::Function(function) if function.async_effect && matches!(&function.result.kind, TypeKind::Tuple(items) if items.is_empty()))
+    );
+}
+
+#[test]
 fn unsafe_declarations_are_limited_to_imports() {
     let parsed =
         module(r#"#[rust("i32.unchecked_add")] extern "Rust" unsafe fn add(a:i32,b:i32)->i32;"#);
@@ -116,7 +129,7 @@ pub class Box<T> : Read<T> {
 pub enum Result<T, E> { Ok(T), Err { error: E }, Empty, }
 const LENGTH: usize = 4;
 pub fn nested<const N: usize = 4>(value: Box<Box<i32>>) -> {i32; N} {
-    let pointer: *var i32 = raw();
+    let pointer: var *i32 = raw();
     let location = pointer + 1;
     return {1,2,3,4};
 }

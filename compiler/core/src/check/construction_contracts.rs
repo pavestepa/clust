@@ -106,7 +106,9 @@ impl Contract {
                     self.expr(value, state)?;
                     bind(pattern, &mut state.locals);
                 }
-                a::StatementKind::Expression(value) => self.expr(value, state)?,
+                a::StatementKind::Promote(value) | a::StatementKind::Expression(value) => {
+                    self.expr(value, state)?
+                }
                 a::StatementKind::Return(value) => {
                     if self.constructor {
                         return Err(error(

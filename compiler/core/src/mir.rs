@@ -18,6 +18,7 @@ mod lower;
 mod reachability;
 pub mod returns;
 pub mod storage_writes;
+pub mod suspension;
 pub mod verify;
 pub use lower::lower;
 pub type BlockId = usize;
@@ -31,7 +32,9 @@ pub struct Program {
 }
 #[derive(Clone, Debug)]
 pub struct Function {
-    pub rust_adapter: Option<h::RustAdapter>,
+    pub async_effect: bool,
+    pub foreign_import: Option<h::ForeignImport>,
+    pub c_export: Option<String>,
     pub drop_reads: std::collections::BTreeSet<LocalId>,
     pub storage_writes: std::sync::Arc<Vec<storage_writes::Contract>>,
     pub result_view: Option<returns::Contract>,
@@ -103,6 +106,7 @@ pub enum Operation {
     Tag(Operand),
     TagPlace(Place),
     Call(usize, Vec<Operand>),
+    Spawn(usize, Vec<Operand>),
     CallIndirect(Operand, Vec<Operand>, h::CallContract),
 }
 #[derive(Clone, Debug)]

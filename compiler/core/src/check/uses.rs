@@ -9,6 +9,7 @@ fn block(body: &a::Block, names: &mut BTreeMap<String, Vec<Span>>) {
     for statement in &body.statements {
         match &statement.kind {
             a::StatementKind::Binding { value, .. }
+            | a::StatementKind::Promote(value)
             | a::StatementKind::Expression(value)
             | a::StatementKind::Return(Some(value)) => expr(value, names),
             a::StatementKind::Unsafe(body) => block(body, names),

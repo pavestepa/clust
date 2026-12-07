@@ -25,7 +25,28 @@ impl Parser {
             return Err(self.error("C functions cannot be generic"));
         }
         let parameters = self.parameters(method)?;
-        let result = if self.eat("->") {
+        let colon = self.eat(":");
+        let arrow = !colon && self.eat("->");
+        if colon || arrow {
+            self.lines();
+        }
+        let async_effect = colon && self.eat_word("async");
+        if async_effect {
+            self.lines();
+        }
+        if async_effect && c_abi {
+            return Err(self.error("foreign functions cannot have an async effect"));
+        }
+        let array_result = if async_effect {
+            self.async_array_result(signature)
+        } else {
+            None
+        };
+        let result = if let Some(result) = array_result {
+            result
+        } else if (colon || arrow)
+            && !(async_effect && (self.at("{") || self.at(";") || self.at("}")))
+        {
             self.lines();
             self.ty()?
         } else {
@@ -34,7 +55,12 @@ impl Parser {
                 span: self.last,
             }
         };
-        let body = if (signature && !self.at("{")) || c_abi {
+        let declaration_only = if c_abi {
+            signature || !self.at("{")
+        } else {
+            signature && !self.at("{")
+        };
+        let body = if declaration_only {
             None
         } else {
             Some(self.block()?)
@@ -46,6 +72,8 @@ impl Parser {
             result,
             body,
             c_abi,
+            capture_mutability: None,
+            async_effect,
             unsafe_,
             span: start.join(self.last),
         })

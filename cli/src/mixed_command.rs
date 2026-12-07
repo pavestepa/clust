@@ -10,7 +10,7 @@ pub(super) fn execute(
     if command == "eval" {
         return Err("foreign Rust code requires native execution with clust run".into());
     }
-    if options.object {
+    if options.emit != async_command::Emit::Executable {
         return Err("mixed crates build a Cargo executable".into());
     }
     if command == "syntax" {

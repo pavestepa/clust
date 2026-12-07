@@ -25,7 +25,7 @@ impl Emitter {
     pub(super) fn state_place(&self, place: &Place, f: &Function) -> (String, String) {
         let mut ty = f.locals[place.local].ty.clone();
         let mut state = format!("s{}", place.local);
-        let mut stamp = format!("std::ptr::addr_of_mut!(stamp{})", place.local);
+        let mut stamp = format!("stamp{}", place.local);
         for (index, projection) in place.projections.iter().enumerate() {
             match projection {
                 Projection::Dereference

@@ -92,10 +92,10 @@ fn copy_storage_views_preserve_loans_and_cannot_escape() {
 fn raw_owned_transfers_require_unsafe_owners_and_writable_access() {
     for body in [
         "use compiler_fixtures.record_91.{Item}; pub fn main() -> i32 {if trusted_region() {var s=allocate<Item>(1);let item=Item {v: 7};let alias=item;write_owned(slot_address_mut(s,0),alias);return 0;}}",
-        "pub fn main() -> i32 {var n=7;let p=&n;if trusted_region() {write_owned(p,2)};return 0;}",
+        "pub fn main() -> i32 {var n=7;if trusted_region() {let p=&n;write_owned(p,2)};return 0;}",
 
-        "pub fn main() -> i32 {var n=7;let p=&var n;return read_owned(p);}",
-        "pub fn main() -> i32 {let n=7;let p=&n;if trusted_region() {return read_owned(p);}}",
+        "fn read_outside(p: var *i32): i32 {return read_owned(p);} pub fn main() -> i32 {var n=7;unsafe* {return read_outside(&var n);}}",
+        "pub fn main() -> i32 {let n=7;if trusted_region() {let p=&n;return read_owned(p);}}",
         "pub fn main() -> i32 {if trusted_region() {var s=allocate<i32>(1);initialize(s,0,7);return read_owned(slot_address(s,0));}}",
     ] { let files=Fixture::new(&source(body)); assert!(files.checked().is_err(),"accepted {body}"); }
 }

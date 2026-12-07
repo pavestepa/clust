@@ -201,7 +201,14 @@ pub unsafe fn slot_drop(panic: &mut Panic, opaque: *mut u8) -> bool {
         result(panic, unwinding, success)
     }
 }
-/// Tokio support embedded in standalone generated Rust applications.
+/// Historical source template for the opt-in legacy test runner.
+#[cfg(feature = "legacy-tokio")]
 pub const TOKIO_SUPPORT: &str = include_str!("tokio_support.rs");
 
+pub mod continuation;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub mod io;
+#[cfg(feature = "legacy-tokio")]
 pub mod tokio_support;
+#[cfg(target_os = "linux")]
+pub mod uring;

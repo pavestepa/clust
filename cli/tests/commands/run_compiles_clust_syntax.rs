@@ -1,6 +1,58 @@
 use super::*;
 
 #[test]
+fn application_rust_imports_are_retired_at_all_cli_entry_points() {
+    let project = Project::new("");
+    fs::write(project.0.join("device.rs"), "pub fn value() -> i32 { 7 }").unwrap();
+    fs::write(
+        project.0.join("bridge.cl"),
+        "#[rust(\"std.cmp.max\")] pub extern \"Rust\" fn maximum(a:i32,b:i32):i32;",
+    )
+    .unwrap();
+    for source in [
+        "mod device; fn main(): i32 { return device.value(); }",
+        "mod bridge; use bridge.maximum; fn main(): i32 { return maximum(1,7); }",
+        "#[rust(\"std.cmp.max\")] extern \"Rust\" fn maximum(a:i32,b:i32):i32; fn main(): i32 { return maximum(1,7); }",
+        "fn main(): i32 { return std.cmp.max(1,7); }",
+    ] {
+        fs::write(project.0.join("main.cl"), source).unwrap();
+        for command in ["syntax", "check", "eval", "emit-rust", "build", "run"] {
+            let result = project.run(&[command, "main.cl"]);
+            let diagnostic = String::from_utf8_lossy(&result.stderr);
+            assert!(!result.status.success() && diagnostic.contains("use extern C and FFI"), "{source}: {command}: {diagnostic}");
+        }
+    }
+    fs::write(project.0.join("main.cl"), "fn main(): i32 {return 7;}").unwrap();
+    fs::write(
+        project.0.join("Clust.toml"),
+        "[package]\nname='app'\nentry='main.cl'\n[dependencies]\nexample='1'\n",
+    )
+    .unwrap();
+    let result = project.run(&["check", "."]);
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("Cargo dependencies are retired"));
+    fs::write(
+        project.0.join("Clust.toml"),
+        "[package]\nname='app'\nentry='main.cl'\n[dependencies]\nexample={path='missing-rust-crate'}\n",
+    )
+    .unwrap();
+    let result = project.run(&["check", "."]);
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("Cargo dependencies are retired"));
+    let result = Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_METADATA_RUSTDOC", "missing-legacy-probe")
+        .args(["check", "main.cl"])
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+}
+
+#[test]
 fn run_compiles_clust_syntax_and_preserves_program_exit_codes() {
     let project = Project::new(include_str!("../../../examples/clust_counter/main.cl"));
     for options in [
@@ -54,20 +106,13 @@ fn run_failures_clean_temporary_outputs_and_do_not_execute_stale_programs() {
 }
 
 #[test]
-fn manifest_projects_build_with_cargo_and_resolve_local_dependencies() {
+fn manifest_projects_build_with_cargo() {
     let project = Project::new(include_str!("../../../examples/clust_counter/main.cl"));
-    fs::create_dir(project.0.join("rust support")).unwrap();
     fs::write(
-        project.0.join("rust support/Cargo.toml"),
-        "[package]\nname='support'\nversion='0.1.0'\nedition='2021'\n[lib]\npath='lib.rs'\n",
+        project.0.join("Clust.toml"),
+        "[package]\nname='counter'\nentry='main.cl'\n",
     )
     .unwrap();
-    fs::write(
-        project.0.join("rust support/lib.rs"),
-        "pub fn answer()->i32 {5}\n",
-    )
-    .unwrap();
-    fs::write(project.0.join("Clust.toml"),"[package]\nname='counter'\nentry='main.cl'\n[dependencies]\nsupport={path='rust support'}\n").unwrap();
     for args in [
         vec!["check"],
         vec!["build"],
@@ -142,7 +187,7 @@ fn approved_cli_rejects_unsafe_blocks_and_checks_release_overflow() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("Clust has no unsafe blocks"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("use unsafe*"));
 }
 
 #[test]

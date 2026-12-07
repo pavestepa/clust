@@ -1,6 +1,8 @@
-# CLI, Projects and Rust Integration
+# CLI, Projects and FFI
 
-The default source profile uses `.cl`, `new`, `self`, methods without `fn`, and arrow return types. Fields and declarations are private unless marked `pub`; constructors are always callable when their class is accessible. A private `fn main()` is a valid entry point. Every class requires one explicit constructor. Constructors cannot return early, and Clust source cannot contain unsafe blocks or locally implemented unsafe functions.
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+
+The default source profile uses `.cl`, `new`, `self`, methods without `fn`, and colon or legacy arrow return types. Fields and declarations are private unless marked `pub`; constructors are always callable when their class is accessible. A private `fn main()` is a valid entry point. Every class requires one explicit constructor. Constructors cannot return early, and raw pointer operations use `unsafe* { ... }`; local unsafe function declarations are unsupported.
 
 ## Commands
 
@@ -15,7 +17,9 @@ clust run src/main.cl -- argument1 argument2
 
 Debug and release both check integer overflow by default in the Clust profile. `--release` selects optimization; it does not silently change arithmetic. `--overflow-checks=off` is an explicit experimental policy override.
 
-`syntax` and bounded reference `eval` are development commands. Reference execution cannot run arbitrary imported Rust functions: it reports `ForeignFunction`, rather than substituting a fabricated result. Use native `run` for adapters.
+Set `CLUST_COMPILER_TIMINGS=1` to report preparation, each ownership/result-contract pass and final MIR verification times on standard error. This is a diagnostic aid and does not change code generation.
+
+`syntax` and bounded reference `eval` are development commands. Reference execution reports `ForeignFunction` for external calls. Use native `run` for FFI.
 
 ## Project Manifest
 
@@ -26,11 +30,11 @@ Create `Clust.toml`:
 name = "application"
 entry = "src/main.cl"
 
-[dependencies]
-support = { path = "rust-support" }
+[ffi]
+library_paths = ["native"]
 ```
 
-`entry` defaults to `src/main.cl`. Dependencies use Cargo's dependency syntax; relative dependency paths are resolved against the Clust project directory. Dependencies are Rust implementation dependencies, not automatic Clust imports. Unknown manifest sections and package keys are diagnosed.
+`entry` defaults to `src/main.cl`. The optional FFI directory list is resolved against the Clust project directory. Application Cargo dependency entries are retired. Unknown manifest sections and package keys are diagnosed.
 
 ```sh
 clust check
@@ -41,9 +45,13 @@ clust build path/to/project -o application
 
 With no input, the CLI reads `Clust.toml` in the current directory. A directory or an explicit `Clust.toml` path can also be supplied. Cargo builds use `--offline`, generate Rust and a Cargo manifest under `target/clust/generated`, retain Cargo's lockfile, and put executables under `target/clust/artifacts/debug` or `release`. Registry dependencies must already be cached. `CLUST_RUSTC` and `CLUST_CARGO` select the build tools. Object emission currently takes a source-file input rather than a manifest.
 
-## Explicit Rust adapters
+## Foreign calls
 
-Direct module and crate calls are documented in the [native Rust guide](rust-interop.md).
+Use `extern "C"` declarations and call them inside `unsafe* { ... }`. See the [FFI guide](ffi.md) for supported value types and linking.
+
+## Historical Rust adapters
+
+The following archived example is accepted only by the opt-in legacy test runner. It is not a supported application syntax. Direct module and crate calls are documented in the [historical native Rust guide](rust-interop.md).
 
 Declare an explicit Rust function path and its Clust signature. Clust paths use dots, including the `rust` attribute. The backend emits Rust path separators when generating the call.
 
@@ -74,6 +82,8 @@ use core.result.{Result, is_ok};
 
 `print(value)` and `println(value)` accept one scalar or string. `assert(condition)` accepts a bool and unwinds on false. Output errors also follow the unwind path. Owned String values also print their UTF-8 contents. Formatting arguments are not implemented.
 
+Experimental scalar and owned-resource programs may use `yieldNow()` and `sleepMillis(milliseconds)` inside ordinary functions and supported class methods. They select the main compiler's [native continuation path](native-continuations.md), not the legacy explicit async profile. Reference `eval` models these waits as immediate completion; native `run` executes the scheduler and timer. Resource cleanup remains explicit and destructors may not suspend.
+
 Interfaces support default method bodies and static shorthand parameters such as `fn read(value: Read)`. Each shorthand parameter becomes an independent inferred generic parameter. Explicit implementations take precedence over defaults; conflicting defaults require an explicit implementation. Default bodies are checked against the interface contract rather than concrete implementation fields. Dynamic interfaces and class-polymorphic values retain actual payloads and dispatch through their runtime type. See the implementation status for generic boundaries.
 
 
@@ -86,14 +96,32 @@ Use `use core.vec.Vec;`, `use core.string.String;` and `use core.weak.Weak;` to 
 
 Runnable fixtures include `clust_animals`, `clust_dynamic`, `clust_generic_inheritance`, `clust_generic_dynamic`, `clust_string`, `clust_iteration`, `clust_closures`, `clust_captures`, `clust_weak`, `clust_weak_identity` and `clust_weak_backedge`. Their nonzero exit codes are expected return values, not compiler failures.
 
-## Async applications
+## Native async applications
 
-An entry file containing an async function selects the scalar async backend. Use
+Use `fn main(): async` or `fn main(): async i32`. The native scheduler runs ordinary suspending calls and selects the platform I/O backend automatically. On Linux, io_uring is preferred with epoll fallback. On macOS, kqueue is preferred with poll fallback. Set `CLUST_IO_DIAGNOSTICS=1` to print the chosen backend and fallback reason. The environment variable `CLUST_IO_BACKEND` accepts `auto`, `poll`, and the supported platform-specific names. See [native continuations](native-continuations.md).
+
+```clust
+fn calculate(value: i32): async i32 {
+    sleepMillis(1);
+    return value * 2;
+}
+
+fn main(): async i32 {
+    let task = spawn(calculate(21));
+    return task.join();
+}
+```
+
+`spawn` transfers eligible owned arguments; `join()` and `cancel()` consume the handle without an await expression and wait for descendant cleanup. Task results are scalars or plain-data aggregates. `core.fs` provides owned file open/create, `read_at` and `write_at`; `core.net` provides owned IPv4 TCP listen/connect/accept and bounded receive/send. Both use the selected native driver. Proven scalar CPU tasks may run on a work-stealing pool (`CLUST_WORKERS`); resource and suspending frames stay pinned to their owner.
+
+## Historical Tokio applications
+
+The isolated historical test runner retains the former scalar async backend. Use
 `async fn main()` with a unit or i32 result. Call an async function to create a
 future and use `.await` to resume when it completes. The CLI supports syntax,
 check, emit-rust, build and run for these applications. Native execution uses
 Tokio's multithreaded scheduler. Cargo needs the Tokio dependency cached for
-offline builds. See `examples/clust_async/main.cl` for a complete program.
+offline builds. The historical program is preserved in [the test fixture](../cli/tests/fixtures/legacy_tokio.cl). Ordinary Clust applications reject the old async syntax.
 
 - `spawn(future)` schedules an owned Send future. `task.join().await` consumes
   its handle and returns its result or propagates task failure as a panic.

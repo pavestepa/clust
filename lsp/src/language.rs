@@ -1,12 +1,8 @@
-use clust_frontend::{
-    lexer::{lex, TokenKind},
-    parser::parse,
-    source::SourceId,
-};
+use clust_frontend::{lexer::lex, parser::parse, source::SourceId};
 use serde_json::{json, Value};
 
 pub fn completions() -> Value {
-    let words = "class interface enum fn pub new self var let if else while for in match return mod use extend dyn async await";
+    let words = "class interface enum fn pub new self var let if else while for in match return mod use extern dyn async unsafe*";
     Value::Array(
         words
             .split_whitespace()
@@ -39,22 +35,23 @@ fn position(text: &str, offset: usize) -> Value {
 pub fn diagnostics(text: &str) -> Vec<Value> {
     let id = SourceId(0);
     let lexed = lex(id, text);
-    // Async files have a separate compiler frontend. Only report lexical errors there.
-    let mut previous_async = false;
-    let async_file = lexed
-        .tokens
-        .iter()
-        .filter(|token| token.kind != TokenKind::Newline)
-        .any(|token| {
-            let found =
-                previous_async && matches!(&token.kind, TokenKind::Word(word) if word=="fn");
-            previous_async = matches!(&token.kind,TokenKind::Word(word) if word=="async");
-            found
-        });
-    let errors = if async_file || !lexed.diagnostics.is_empty() {
+    let errors = if !lexed.diagnostics.is_empty() {
         lexed.diagnostics
     } else {
-        parse(id, text).diagnostics
+        let parsed = parse(id, text);
+        let mut errors = parsed.diagnostics;
+        if let Some(span) = parsed
+            .module
+            .as_ref()
+            .and_then(|module| module.application_rust_import())
+        {
+            errors.push(clust_frontend::source::Diagnostic::new(
+                "E0505",
+                "application Rust imports are retired; use extern C and FFI",
+                span,
+            ));
+        }
+        errors
     };
     errors.into_iter().map(|error| json!({
         "severity":1,"source":"clust","code":error.code,"message":error.message,

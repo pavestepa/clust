@@ -14,9 +14,9 @@ impl Substitution {
                     self.expr(value);
                     self.pattern(pattern);
                 }
-                a::StatementKind::Expression(value) | a::StatementKind::Return(Some(value)) => {
-                    self.expr(value)
-                }
+                a::StatementKind::Promote(value)
+                | a::StatementKind::Expression(value)
+                | a::StatementKind::Return(Some(value)) => self.expr(value),
                 a::StatementKind::Unsafe(block) => self.block(block),
                 _ => (),
             }

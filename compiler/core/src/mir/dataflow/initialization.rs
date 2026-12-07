@@ -43,6 +43,7 @@ pub fn required_initialized(terminator: &Terminator) -> Vec<Place> {
             | Operation::Aggregate(values)
             | Operation::Enum(_, values)
             | Operation::Call(_, values)
+            | Operation::Spawn(_, values)
             | Operation::CallStorage {
                 arguments: values, ..
             }
@@ -191,12 +192,14 @@ pub fn consumed(function: &Function, operation: &Operation) -> Vec<Place> {
         Operation::Use(value)
         | Operation::CompleteClass(value)
         | Operation::Unary(
-            "raw_initialize" | "storage_initialize" | "storage_replace" | "storage_detach",
+            "raw_initialize" | "storage_initialize" | "storage_replace" | "storage_detach"
+            | "task_join" | "task_cancel",
             value,
         ) => operand(value),
         Operation::Aggregate(values)
         | Operation::Enum(_, values)
         | Operation::Call(_, values)
+        | Operation::Spawn(_, values)
         | Operation::CallIndirect(_, values, _)
         | Operation::CallStorage {
             arguments: values, ..

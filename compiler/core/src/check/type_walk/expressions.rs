@@ -13,9 +13,9 @@ pub(super) fn block(body: &a::Block, visit: &mut impl FnMut(&a::Type)) {
                 }
                 expression(expr, visit);
             }
-            a::StatementKind::Expression(value) | a::StatementKind::Return(Some(value)) => {
-                expression(value, visit)
-            }
+            a::StatementKind::Promote(value)
+            | a::StatementKind::Expression(value)
+            | a::StatementKind::Return(Some(value)) => expression(value, visit),
             a::StatementKind::Unsafe(body) => block(body, visit),
             _ => {}
         }

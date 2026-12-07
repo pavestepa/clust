@@ -18,8 +18,12 @@ pub enum Type {
     F32,
     F64,
     Str,
+    /// Unique source handle for one owner-local scheduled task.
+    Task(Box<Type>),
     Function {
         unsafe_: bool,
+        async_effect: bool,
+        mutable_receiver: bool,
         parameters: Vec<(bool, Type)>,
         result: Box<Type>,
         contract: Option<Box<FunctionContract>>,
@@ -55,6 +59,7 @@ pub struct FunctionContract {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct CallContract {
+    pub async_effect: bool,
     pub targets: Vec<FunctionId>,
     pub view: Option<crate::mir::returns::Contract>,
     pub storage: crate::mir::returns::StorageContract,

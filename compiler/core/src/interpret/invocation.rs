@@ -26,7 +26,7 @@ impl Engine<'_> {
             .functions
             .get(id)
             .ok_or_else(|| trap(TrapKind::InvalidIr, span))?;
-        if function.rust_adapter.is_some() {
+        if function.foreign_import.is_some() {
             return Err(trap(TrapKind::ForeignFunction, span));
         }
         if function.parameters.len() != arguments.len() {

@@ -1,0 +1,60 @@
+# Clust examples
+
+The first column illustrates the [target language](../docs/language-transition.md). The second contains runnable sources. The Rust examples have migrated to native Clust and a C ABI. The runnable async example uses native tasks; its target counterpart also shows planned channel and synchronization APIs.
+
+| Target example | Runnable profile |
+| --- | --- |
+| [arithmetic](../docs/target-examples/arithmetic.cl) | [Current compiler](arithmetic/main.cl) |
+| [ffi](../docs/target-examples/ffi.cl) | [Current compiler](ffi/main.cl) |
+| [file_read](../docs/target-examples/file_read.cl) | [Current compiler](file_read/main.cl) |
+| [file_write](../docs/target-examples/file_write.cl) | [Current compiler](file_write/main.cl) |
+| [tcp_echo](../docs/target-examples/tcp_echo.cl) | [Current compiler](tcp_echo/main.cl) |
+| [borrowed_callables](../docs/target-examples/borrowed_callables.cl) | [Current compiler](borrowed_callables/main.cl) |
+| [borrowed_classes](../docs/target-examples/borrowed_classes.cl) | [Current compiler](borrowed_classes/main.cl) |
+| [borrowed_results](../docs/target-examples/borrowed_results.cl) | [Current compiler](borrowed_results/main.cl) |
+| [borrowed_storage](../docs/target-examples/borrowed_storage.cl) | [Current compiler](borrowed_storage/main.cl) |
+| [borrowed_storage_write](../docs/target-examples/borrowed_storage_write.cl) | [Current compiler](borrowed_storage_write/main.cl) |
+| [classes](../docs/target-examples/classes.cl) | [Current compiler](classes/main.cl) |
+| [clust_animals](../docs/target-examples/clust_animals.cl) | [Current compiler](clust_animals/main.cl) |
+| [clust_async](../docs/target-examples/clust_async.cl) | [Current compiler](clust_async/main.cl) |
+| [clust_captures](../docs/target-examples/clust_captures.cl) | [Current compiler](clust_captures/main.cl) |
+| [clust_closures](../docs/target-examples/clust_closures.cl) | [Current compiler](clust_closures/main.cl) |
+| [clust_continuations](../docs/target-examples/clust_continuations.cl) | [Current compiler](clust_continuations/main.cl) |
+| [clust_continuations_resources](../docs/target-examples/clust_continuations_resources.cl) | [Current compiler](clust_continuations_resources/main.cl) |
+| [clust_counter](../docs/target-examples/clust_counter.cl) | [Current compiler](clust_counter/main.cl) |
+| [clust_defaults](../docs/target-examples/clust_defaults.cl) | [Current compiler](clust_defaults/main.cl) |
+| [clust_dynamic](../docs/target-examples/clust_dynamic.cl) | [Current compiler](clust_dynamic/main.cl) |
+| [clust_generic_dynamic](../docs/target-examples/clust_generic_dynamic.cl) | [Current compiler](clust_generic_dynamic/main.cl) |
+| [clust_generic_inheritance](../docs/target-examples/clust_generic_inheritance.cl) | [Current compiler](clust_generic_inheritance/main.cl) |
+| [clust_iteration](../docs/target-examples/clust_iteration.cl) | [Current compiler](clust_iteration/main.cl) |
+| [clust_results](../docs/target-examples/clust_results.cl) | [Current compiler](clust_results/main.cl) |
+| [clust_rust](../docs/target-examples/clust_rust.cl) | [Current compiler](clust_rust/main.cl) |
+| [clust_string](../docs/target-examples/clust_string.cl) | [Current compiler](clust_string/main.cl) |
+| [clust_vec](../docs/target-examples/clust_vec.cl) | [Current compiler](clust_vec/main.cl) |
+| [clust_weak](../docs/target-examples/clust_weak.cl) | [Current compiler](clust_weak/main.cl) |
+| [clust_weak_backedge](../docs/target-examples/clust_weak_backedge.cl) | [Current compiler](clust_weak_backedge/main.cl) |
+| [clust_weak_identity](../docs/target-examples/clust_weak_identity.cl) | [Current compiler](clust_weak_identity/main.cl) |
+| [destructors](../docs/target-examples/destructors.cl) | [Current compiler](destructors/main.cl) |
+| [enum_refinement](../docs/target-examples/enum_refinement.cl) | [Current compiler](enum_refinement/main.cl) |
+| [function_values](../docs/target-examples/function_values.cl) | [Current compiler](function_values/main.cl) |
+| [interfaces](../docs/target-examples/interfaces.cl) | [Current compiler](interfaces/main.cl) |
+| [mixed_rust](../docs/target-examples/mixed_rust.cl) | [Current compiler](mixed_rust/main.cl) |
+| [owned_buffer](../docs/target-examples/owned_buffer.cl) | [Current compiler](owned_buffer/main.cl) |
+| [private_members](../docs/target-examples/private_members.cl) | [Current compiler](private_members/main.cl) |
+| [scalar_buffer](../docs/target-examples/scalar_buffer.cl) | [Current compiler](scalar_buffer/main.cl) |
+| [storage_modes](../docs/target-examples/storage_modes.cl) | [Current compiler](storage_modes/main.cl) |
+| [unsafe](../docs/target-examples/unsafe.cl) | [Current compiler](unsafe/main.cl) |
+| [views](../docs/target-examples/views.cl) | [Current compiler](views/main.cl) |
+| [virtual_methods](../docs/target-examples/virtual_methods.cl) | [Current compiler](virtual_methods/main.cl) |
+
+## Performance workloads
+
+| Target workload | Benchmark input for the current compiler |
+| --- | --- |
+| [array_sum](../docs/target-examples/bench/array_sum.cl) | [Current compiler](../performance/bench/array_sum.cl) |
+| [class_alloc](../docs/target-examples/bench/class_alloc.cl) | [Current compiler](../performance/bench/class_alloc.cl) |
+| [class_alloc_elidable](../docs/target-examples/bench/class_alloc_elidable.cl) | [Current compiler](../performance/bench/class_alloc_elidable.cl) |
+| [collatz](../docs/target-examples/bench/collatz.cl) | [Current compiler](../performance/bench/collatz.cl) |
+| [fib](../docs/target-examples/bench/fib.cl) | [Current compiler](../performance/bench/fib.cl) |
+| [lcg](../docs/target-examples/bench/lcg.cl) | [Current compiler](../performance/bench/lcg.cl) |
+| [point_step](../docs/target-examples/bench/point_step.cl) | [Current compiler](../performance/bench/point_step.cl) |

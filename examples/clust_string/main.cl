@@ -1,6 +1,6 @@
 use core.string.{String};
 
-fn main() -> i32 {
+fn main(): i32 {
     var message = String.new("Hello");
     message.append(", ");
     message.push('🌍');

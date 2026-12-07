@@ -1,0 +1,102 @@
+# Language transition and delivery plan
+
+This amendment defines the target language. It takes precedence over conflicting Foundation 1.0 provisions, including the Rust compatibility hierarchy and the Tokio concurrency model. Existing compiler behavior is recorded in [implementation status](implementation-status.md). The Rust compiler implementation and Rust code generator may remain internal tools. Applications depend on Clust semantics and an explicit foreign ABI.
+
+## Function and callable contracts
+
+| Declaration or type | Meaning |
+| --- | --- |
+| `fn size(value: T): usize` | Synchronous named function |
+| `fn fetch(key: Key): async Value` | May suspend, returns a Value to its caller |
+| `fn main(): async` | May suspend, returns unit |
+| `(Key) => async Value` | Callable through read access |
+| `var (Key) => async Value` | Invocation requires exclusive access to mutable captured state |
+
+Use the same result position on free functions, methods, interface members and implementations. Use `: ()` for an explicit synchronous unit result. Construction and destruction retain their special forms. Lambda expressions use `(arg: T) => T { ... }` with optional leading `var` and optional result effect. A mutable binding and a mutable callable describe separate permissions. Override and callable assignment checks must preserve caller promises. A synchronous callable can satisfy a may-suspend contract.
+
+Calls execute in source order. An async call returns its logical result directly. There is no await operator and no implicit spawn. The checker propagates suspension through recursive call groups, specializations, interface dispatch and callable types. For this plan an omitted effect can be inferred in an implementation; display the effective signature in tooling. An explicitly synchronous interface or externally published synchronous contract cannot acquire a suspending implementation silently. Export inferred effects in module metadata and check dependent callers on change.
+
+```clust
+fn tick(value: i32): async i32 {
+    yieldNow();
+    return value + 1;
+}
+fn main(): async {
+    let value = tick(4);
+    var value;
+    var next: var (i32) => async i32 = var (step: i32) => async i32 {
+        yieldNow();
+        value += step;
+        return value;
+    };
+    assert(next(2) == 7);
+}
+```
+
+A structured spawn operation must receive deferred work. In target examples, `spawn(produce(...))` is a language-recognized task submission: it evaluates and checks captures in the parent, then starts the call in the child. Ordinary function argument evaluation would run the producer in the parent and can deadlock a bounded channel. Require a regression with a full channel, concurrent consumer, child failure and scope exit.
+
+Task scopes form a tree. A completing task cancels remaining descendants and waits for their terminal cleanup before publishing its result. `join()` consumes the handle and observes that drained completion; `cancel()` consumes the handle, requests subtree cancellation and waits. An abandoned handle requests cancellation, and the root drains pending cleanup. Per-request I/O cancellation follows the same scope tree, preserving unrelated requests and all kernel-visible resources until terminal completion. A completed write is not rolled back.
+
+## Owners, raw pointers and FFI
+
+`var value;` upgrades the existing read binding in place. Require a live, initialized owner on every incoming path. Reject a borrowed parameter, moved value or overlapping live exclusive loan. A live shared loan must retain its read guarantee: end it at its proven last use or reject the conflicting write. A capture, child task or pending I/O request can extend a loan. Report the owner, the conflicting use and the point at which access becomes available. Promotion neither clones nor moves the value.
+
+The two pointer forms are `*T` (read) and `var *T` (write). Dereference with the postfix operator `expr.*`: read with `out.*`, write with `out.* = value`, and follow successive pointers with `nested.*.*`. The binding's own mutability is independent. The explicitly unsafe scope is `unsafe* { ... }`. Require that scope for raw address formation, dereference, writes, pointer conversions and unchecked foreign calls. Mere pointer type declarations carry no permission to dereference. Check indirection and write permissions at each level. Unsafe code must establish provenance, live allocation, alignment, initialized reads, bounds and exclusivity. Raw aliases do not prove ownership or allow COLI promotion.
+
+```clust
+extern "C" fn device_probe(out: var *i32): i32;
+
+fn probe(): i32 {
+    var value = 0;
+    unsafe* {
+        // The callee writes one initialized i32 and retains no pointer.
+        let status = device_probe(&var value);
+        if status == 0 { return value; }
+    }
+    return -1;
+}
+```
+
+Start with the platform C ABI, fixed-width scalars, explicit layout records, opaque handles and pointer/length buffers. Require signatures to document nullable arguments, ownership transfer, buffer validity, callback lifetime/thread and the matching release function. Keep unwinding inside its originating language and translate failures to status/results. Keep generic classes, closures and Clust task frames internal. A Rust library can export this same ABI. During bootstrap, restrict existing Rust adapters to compiler-selected bundled std sources; a package name, path alias or re-export must not grant this privilege.
+
+## Implementation sequence and exit criteria
+
+| Phase | Work and dependencies | Demonstration required to close the phase |
+| --- | --- | --- |
+| 1. Freeze application Rust integration | Inventory mixed-source discovery, Cargo manifests, macros, explicit imports, generated adapters and std intrinsics. Classify each dependency by consumer. Disable direct application imports at check, build, run and editor entry points. Keep only std bootstrap allowances. | An application import, local Rust module and transitive Rust re-export each receive a migration diagnostic. Bundled std still builds. Keep historical tests isolated from default application resolution. |
+| 2. Syntax and effects | Update lexer, parser, AST, type printer, formatter and LSP together. Carry callable receiver mutability and async through checking, MIR, continuation lowering and module summaries. Migrate Tokio examples to ordinary calls. | Parse/format round trips for all signature forms; nested, recursive, indirect and virtual calls suspend correctly; synchronous contracts reject effect mismatches. Compile target examples through the regular CLI. |
+| 3. Access and FFI | Add owner promotion and last-use loan analysis, raw pointer types, unsafe scopes and C import/export lowering. Specify target layout and link declarations. Give std safe wrappers over audited boundaries. | Pass round trips with a small C library in both directions. Reject out-of-scope dereferences, writes through read pointers, invalid promotions and escaping callback loans. Verify layout and exactly-once release on failure. |
+| 4. Placement | Extend COLI with escape, alias, identity, lifetime, size, suspension and cross-worker summaries. Enumerate legal placements before costing them. | Force every placement in validation builds; compare values, identity and destruction order with reference execution, including early returns, panic and cancellation. |
+| 5. Task scheduling and I/O | Consume phase 2 effects and phase 4 mobility facts. Add structured task lifetime, work stealing, cancellation and platform driver selection. | Exercise stealing under contention, pinned loans, partial I/O, cancellation/completion races, descriptor reuse and shutdown on native hosts. |
+| 6. Standard library | Implement portable APIs, safe wrappers and conformance projects against phases 2–5. Inventory remaining Rust implementations by module. | Run the same application corpus across supported platforms and drivers; publish coverage, portability limits and performance results. |
+| 7. Remove bootstrap integrations | After std passes phase 6, port each Rust-backed std algorithm, container, async primitive and adapter to Clust. Keep necessary OS/library calls behind explicit FFI. Remove mixed application mode, importer and bridge dependencies once their last consumers migrate. | Clean build and run of std and the application corpus with Rust source interoperability disabled. Audit the dependency graph for residual adapters and require a documented ABI for every external symbol. |
+
+## Delivery status
+
+| Phase | Current implementation | Remaining gate |
+| --- | --- | --- |
+| 1 | Application entry points reject Rust integration; historical importer and dependencies are excluded from default builds. Bootstrap consumers are inventoried. | Continue regression and dependency audits as new std modules are added. |
+| 2 | Colon returns, typed closures, receiver mutability and native direct/indirect async effects. | Complete callable adaptation, virtual effects and target corpus coverage. |
+| 3 | Raw pointers, lexical owner promotion, scalar/pointer C imports and synchronous static-library exports. | Aggregate ABI, callback contracts and structured foreign failure handling. |
+| 4 | Independent stack allocations, bounded frame arenas and stable heap fallback. | General regions, task stacks, cost calibration and placement equivalence validation. |
+| 5 | Owner-local tasks, descendant draining, selective I/O cancellation, scalar work stealing and platform driver selection. | Resource results, explicit lexical task groups, phase mobility, IOCP and native ring validation. |
+| 6 | Existing core types plus bounded file reads/writes, IPv4 TCP sockets, integer math and timer wrappers. | Complete portable std APIs and application conformance projects. |
+| 7 | Application Rust examples migrated to Clust and C FFI. | Remove remaining bootstrap adapters only after the std release gate passes. |
+
+See [implementation status](implementation-status.md) for executable coverage and conservative restrictions. No phase is closed solely by compilation of its initial subset.
+
+## Placement and COLI scheduling contract
+
+Use an ordinary stack slot for bounded, nonescaping locals. Consider a newly allocated task stack for groups with nested synchronous lifetimes; account for stack creation, guard space and peak depth. Use an arena for many objects sharing a teardown point, a lexical or task region for a proven lifetime domain, and the heap for escaping or independently freed objects. A region may use arena storage. A suspended frame requires stable storage until resumption or cancellation. Retain destructor obligations even for bulk reclamation. Unknown foreign retention, recursion without a bound, observable address identity and cross-task loans constrain placement. Use a conservative stable heap allocation when a cheaper choice cannot be proved safe.
+
+Compare legal choices using estimated allocation count, bytes retained, residency, stack depth, cache locality and migration cost. Calibrate on collection growth, short-lived trees, recursive tasks and long-lived I/O buffers. Record throughput, peak memory, allocations and tail latency against a fixed baseline with identical inputs; publish distributions and hardware. Select a faster placement only with reproducible gains and equivalent cleanup.
+
+At every suspension point emit live captures, owner affinity, outstanding loans, drop obligations and mobility. A thief may claim a ready task only when its whole frame and reachable captures may move. Keep borrowed frames and driver-owned buffers with their owner until the corresponding loan/completion ends. Transfer queue ownership atomically and arrange exactly one resume or cancellation cleanup. Measure steal success, migrations, wake latency and queue contention with both CPU-bound and I/O-bound tasks.
+
+## Async driver selection
+
+Default Linux async I/O to io_uring after probing required operations and kernel permissions. Select epoll when unavailable or restricted. Use kqueue on supported BSD/macOS systems and IOCP on Windows. Provide explicit backend selection for tests and diagnostics. Expose the selected driver and fallback reason. Normalize completion and readiness behind one request contract; readiness must retry short operations and handle would-block. Use bounded worker dispatch for blocking file operations on readiness platforms. Keep buffers and descriptors live until the final completion, including cancellation. Validate each backend on its native OS, and exercise Linux with io_uring both available and denied.
+
+## Standard library release gate
+
+Track core types, strings/Unicode, collections and iteration, allocation, errors, formatting, time, filesystem and streams, networking, processes, synchronization, tasks, cancellation, testing and FFI wrappers. For each module publish its public Clust API, ownership/effect contracts, error semantics, portability matrix, tests and bootstrap dependency. The [migration inventory](stdlib-migration.md) records current consumers and removal gates. Build a command-line text processor, concurrent TCP service and filesystem pipeline using only public std APIs. Exercise EOF, invalid input, timeout, cancellation, resource exhaustion and cleanup. Replace bootstrap modules individually behind these tests and compare release performance before removing each adapter.

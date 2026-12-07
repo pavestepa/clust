@@ -39,6 +39,9 @@ impl<'a> Index<'a> {
                 }
                 let prev = d.word(i.wrapping_sub(1));
                 let next = d.word(i + 1);
+                if prev == "var" && next == ";" {
+                    continue;
+                }
                 let owner = owners.get(&w.scope).cloned().unwrap_or_else(String::new);
                 let kind = match prev {
                     "class" | "interface" | "enum" => 7,
@@ -79,7 +82,17 @@ impl<'a> Index<'a> {
                             match d.word(j) {
                                 "(" => level += 1,
                                 ")" => level -= 1,
-                                "->" if level == 0 => s.ty = d.word(j + 1).into(),
+                                "->" | ":" if level == 0 => {
+                                    if d.word(j + 1) == "async" {
+                                        s.ty = if j + 2 < end {
+                                            d.word(j + 2).into()
+                                        } else {
+                                            "()".into()
+                                        };
+                                    } else {
+                                        s.ty = d.word(j + 1).into();
+                                    }
+                                }
                                 ":" if level == 1 && j > 0 => {
                                     let param = d.word(j - 1);
                                     if ident(param) {

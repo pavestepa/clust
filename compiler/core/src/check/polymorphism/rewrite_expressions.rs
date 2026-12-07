@@ -9,9 +9,9 @@ pub(super) fn rewrite_block(block: &mut a::Block, roots: &BTreeSet<String>) {
                 }
                 rewrite_expr(value, roots);
             }
-            a::StatementKind::Expression(value) | a::StatementKind::Return(Some(value)) => {
-                rewrite_expr(value, roots)
-            }
+            a::StatementKind::Promote(value)
+            | a::StatementKind::Expression(value)
+            | a::StatementKind::Return(Some(value)) => rewrite_expr(value, roots),
             a::StatementKind::Unsafe(body) => rewrite_block(body, roots),
             _ => {}
         }

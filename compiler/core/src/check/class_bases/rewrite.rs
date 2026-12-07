@@ -10,6 +10,7 @@ pub(super) fn rewrite_block(
     for statement in &mut block.statements {
         match &mut statement.kind {
             a::StatementKind::Binding { value, .. }
+            | a::StatementKind::Promote(value)
             | a::StatementKind::Expression(value)
             | a::StatementKind::Return(Some(value)) => {
                 rewrite(value, owner, actual, classes, constructor)?

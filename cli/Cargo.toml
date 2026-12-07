@@ -4,11 +4,24 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+default-run = "clust"
+
+[features]
+legacy-interop-tests = ["dep:clust-runtime", "clust-runtime/legacy-tokio", "dep:serde_json", "dep:proc-macro2", "dep:syn", "dep:quote", "dep:rustix"]
+
+[[bin]]
+name = "clust"
+path = "src/main.rs"
+
+[[bin]]
+name = "clust-legacy-test"
+path = "src/legacy_test_main.rs"
+required-features = ["legacy-interop-tests"]
 
 [dependencies]
-serde_json = "1"
-proc-macro2 = { version = "1", features = ["span-locations"] }
-clust-runtime = { path = "../runtime" }
+serde_json = { version = "1", optional = true }
+proc-macro2 = { version = "1", features = ["span-locations"], optional = true }
+clust-runtime = { path = "../runtime", default-features = false, optional = true }
 clust-frontend = { path = "../compiler/frontend" }
 clust-core = { path = "../compiler/core" }
 clust-semantics = { path = "../compiler/semantics" }
@@ -20,9 +33,11 @@ workspace = true
 [dependencies.syn]
 version = "2"
 features = ["full", "visit", "visit-mut"]
+optional = true
 
 [dependencies.quote]
 version = "1"
+optional = true
 
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "1", features = ["fs"] }
+rustix = { version = "1", features = ["fs"], optional = true }
