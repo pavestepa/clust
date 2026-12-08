@@ -29,6 +29,7 @@ Start with the [native compiler direction](language-transition.md#native-compile
 | [Standard library migration inventory](stdlib-migration.md) | Existing APIs, bootstrap dependencies, and removal gates. |
 | [Compiler architecture](architecture.md) | Compiler boundaries and the module owning each feature. |
 | [Value and class semantics decision](decisions/value-and-class-semantics.md) | 8 December 2026: no views or dereference; value types copy, classes are reference-like; planned `Cell<T>` with an explicit `val` field. |
+| [Research: `var` rebinding and performance](research/var-rebinding.md) | 9 December 2026, non-normative: cost of promotion, rebinding and `var` parameters, with measurements and a recommended design. |
 
 ## Historical documents
 
