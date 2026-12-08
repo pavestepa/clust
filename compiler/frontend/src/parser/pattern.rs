@@ -1,6 +1,18 @@
 use super::*;
 
 impl Parser {
+    /// Consume a `ref` binding modifier, which application sources may not use.
+    fn eat_ref(&mut self) -> Result<bool> {
+        let start = self.current().span;
+        if !self.eat_word("ref") {
+            return Ok(false);
+        }
+        if self.strict {
+            return Err(Diagnostic::new(DEPRECATED_SYNTAX, NO_VIEWS, start));
+        }
+        Ok(true)
+    }
+
     pub(super) fn pattern(&mut self) -> Result<Pattern> {
         self.nested(|p| p.pattern_inner())
     }
@@ -25,7 +37,7 @@ impl Parser {
                 if negative {
                     return Err(self.error("expected numeric literal after '-' in pattern"));
                 }
-                let by_ref = self.eat_word("ref");
+                let by_ref = self.eat_ref()?;
                 let mutable = self.eat_word("var");
                 let name = self.path_segment()?;
                 if name == "_" {
@@ -56,7 +68,7 @@ impl Parser {
                                     rest = true;
                                 } else {
                                     let field_start = self.current().span;
-                                    let by_ref = self.eat_word("ref");
+                                    let by_ref = self.eat_ref()?;
                                     let mutable = self.eat_word("var");
                                     let name = self.name()?;
                                     let value = if self.eat(":") {

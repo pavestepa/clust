@@ -95,6 +95,13 @@ impl Parser {
             if !self.internal && operator == "&" {
                 return Err(self.error("raw pointers are unavailable in Clust applications"));
             }
+            if self.strict && operator == "*" {
+                return Err(Diagnostic::new(
+                    DEPRECATED_SYNTAX,
+                    NO_VIEWS,
+                    self.current().span,
+                ));
+            }
             self.bump();
             let operator = if operator == "&" && self.eat_word("var") {
                 "&var"

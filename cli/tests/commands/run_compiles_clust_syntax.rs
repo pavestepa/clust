@@ -225,6 +225,14 @@ fn application_entry_points_reject_retired_syntax() {
             "use core.weak.{Weak};\nfn main(): i32 { return 0; }",
             "use the `weak T` type qualifier",
         ),
+        (
+            "fn main(): i32 { var x = 1; let ref var y = x; return y; }",
+            "Clust has no views",
+        ),
+        (
+            "fn main(): i32 { var x = 1; *x = 2; return x; }",
+            "Clust has no views",
+        ),
     ] {
         fs::write(project.0.join("main.cl"), source).unwrap();
         for command in ["syntax", "check"] {

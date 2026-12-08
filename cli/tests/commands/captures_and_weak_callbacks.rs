@@ -7,15 +7,15 @@ fn owner_promotion_requires_live_ownership_and_respects_loans() {
     assert_eq!(result.status.code(), Some(7), "{:?}", result.stderr);
     for (source, code) in [
         (
-            "fn main(): i32 {let a=1;let ref view=a;var view;return view;}",
+            "class C {pub v:i32;new(v:i32){self.v=v;}} fn main(): i32 {let a=C.new(1);let alias=a;var alias;return alias.v;}",
             "E0317",
         ),
         (
-            "fn main(): i32 {let a=1;var a;let ref var view=a;var a;return view;}",
+            "class C {pub v:i32;new(v:i32){self.v=v;}} fn main(): i32 {let a=C.new(1);var a;var alias=a;var a;return alias.v;}",
             "E0381",
         ),
         (
-            "fn main(): i32 {let a=1;let ref view=a;var a;a=2;return view;}",
+            "class C {pub v:i32;new(v:i32){self.v=v;}} fn main(): i32 {let a=C.new(1);let alias=a;var a;a=C.new(2);return alias.v;}",
             "E0381",
         ),
         ("fn main(): i32 {let a=1;a=2;var a;return a;}", "E0317"),

@@ -22,6 +22,10 @@ pub use parse as parse_clust;
 /// Diagnostic code for retired syntax that application sources may no longer use.
 pub const DEPRECATED_SYNTAX: &str = "E0109";
 
+/// Message for retired view syntax (`ref` patterns and prefix `*`).
+const NO_VIEWS: &str =
+    "Clust has no views: use the value directly, a `var` parameter, or `Cell<T>`";
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
     /// Accepts retired forms such as `-> T` results; used by compiler tests.
@@ -38,7 +42,8 @@ pub fn parse(source: SourceId, text: &str) -> Parsed {
 }
 
 /// Parse an application source file. Retired forms (`-> T` results,
-/// `fn(...)` closures and `core.weak` imports) are rejected with
+/// `fn(...)` closures, `core.weak` imports, `ref` patterns and prefix `*`)
+/// are rejected with
 /// [`DEPRECATED_SYNTAX`].
 pub fn parse_application(source: SourceId, text: &str) -> Parsed {
     parse_mode(source, text, Mode::Application)

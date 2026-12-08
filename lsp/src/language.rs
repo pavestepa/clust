@@ -69,6 +69,8 @@ mod tests {
             "fn main() -> i32 { return 0; }",
             "fn main(): i32 { let f = fn(): i32 { return 0; }; return f(); }",
             "use core.weak.{Weak};\nfn main(): i32 { return 0; }",
+            "fn main(): i32 { let x = 1; let ref y = x; return y; }",
+            "fn main(): i32 { var x = 1; *x = 2; return x; }",
         ] {
             let errors = diagnostics(text);
             assert_eq!(errors.len(), 1, "{text}: {errors:?}");

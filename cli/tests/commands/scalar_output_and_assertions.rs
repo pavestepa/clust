@@ -249,7 +249,7 @@ fn approved_runtime_features_execute_in_both_native_profiles() {
 
 #[test]
 fn borrow_diagnostics_show_origin_creation_and_later_use() {
-    let project=Project::new("mod lib;use crate.lib.{Cell, id};\nfn main(): i32 {\nvar a=Cell.new(1);\nlet ref source=a;\nlet b=id(source);\na=Cell.new(2);\nreturn b.value;\n}");
+    let project=Project::new("mod lib;use crate.lib.{Cell, id};\nfn main(): i32 {\nvar a=Cell.new(1);\nlet source=a;\nlet b=id(source);\na=Cell.new(2);\nreturn b.value;\n}");
     fs::write(
         project.0.join("lib.cl"),
         "pub class Cell {pub value:i32;new(n:i32) {self.value=n;}}\npub fn id<T>(x:T): T {return x;}",

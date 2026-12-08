@@ -18,8 +18,8 @@ fn read(choice: Choice, fallback: i32): i32 {
 
 fn main(): i32 {
     var owner = Resource.new(7);
-    let ref view = owner;
-    var choice = Choice.Item(view);
+    let alias = owner;
+    var choice = Choice.Item(alias);
     choice = Choice.Empty;
     owner = Resource.new(3);
     return read(choice, owner.value);

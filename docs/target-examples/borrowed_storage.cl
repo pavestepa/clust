@@ -20,11 +20,11 @@ fn relay<T>(value: T): T {
 
 fn main(): i32 {
     let owner = Resource.new(7);
-    let ref view = owner;
+    let alias = owner;
     let holder = Holder.new(Resource.new(7));
-    let array = {view, view};
-    let tuple = (view, Resource.new(3));
-    let wrapped = Choice.Some(view);
+    let array = {alias, alias};
+    let tuple = (alias, Resource.new(3));
+    let wrapped = Choice.Some(alias);
     let choice = relay(wrapped);
     let extracted = match choice {
         Choice.Some(value) => value.value,

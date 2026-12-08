@@ -23,10 +23,10 @@ fn relay<T>(value: T): T {
 
 fn main(): i32 {
     var pair = Pair.new(Cell.new(5), Cell.new(9));
-    let ref var first = pair.first();
+    var first = pair.first();
     first.value += 2;
 
-    let ref source = pair.left;
+    let source = pair.left;
     let result = relay(source);
     return result.value + pair.right.value;
 }

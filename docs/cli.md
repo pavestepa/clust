@@ -2,7 +2,7 @@
 
 Normative sources, in order of precedence: [SPEC.md](../SPEC.md), the [language transition](language-transition.md); current plan and status: [native compiler checkpoints](native-compiler-checkpoints.md). This document refines them for its topic.
 
-The default source profile uses `.cl`, `new`, `self`, methods without `fn`, and colon result types (`: T`). The CLI rejects retired forms with `E0109`: `-> T` results, `fn(...)` closures and `core.weak` imports; the language server reports the same diagnostic. Only the historical `clust-legacy-test` runner still accepts them. Fields and declarations are private unless marked `pub`; constructors are always callable when their class is accessible. A private `fn main()` is a valid entry point. Every class requires one explicit constructor. Constructors cannot return early. Application source has no pointers; foreign calls are written inside `unsafe* { ... }`, and local unsafe function declarations are unsupported.
+The default source profile uses `.cl`, `new`, `self`, methods without `fn`, and colon result types (`: T`). The CLI rejects retired forms with `E0109`: `-> T` results, `fn(...)` closures, `core.weak` imports, `ref`/`ref var` patterns and prefix `*` dereference; the language server reports the same diagnostic. Only the historical `clust-legacy-test` runner still accepts them. Fields and declarations are private unless marked `pub`; constructors are always callable when their class is accessible. A private `fn main()` is a valid entry point. Every class requires one explicit constructor. Constructors cannot return early. Application source has no pointers; foreign calls are written inside `unsafe* { ... }`, and local unsafe function declarations are unsupported.
 
 ## Commands
 

@@ -6,7 +6,7 @@ Normative sources: [SPEC.md](../../SPEC.md) Sections 9.3–9.6 and invariant 39,
 
 ## Decision
 
-1. **No views or dereference in application source.** Application code has no `ref` or `ref var` patterns, no prefix `*` dereference and no view rebinding. The current compiler still accepts these forms; they are scheduled for removal.
+1. **No views or dereference in application source.** Application code has no `ref` or `ref var` patterns, no prefix `*` dereference and no view rebinding. The CLI and the language server reject these forms with `E0109`.
 2. **Value types copy.** Integers, floating-point numbers, `bool`, `char`, and tuples, fixed arrays and plain-data enums whose components are all value types are copied on assignment and argument passing.
 3. **Classes are reference-like.** Assigning or passing a class value never copies the object. COLI infers whether each use borrows the object or transfers ownership. A tuple, array or enum that contains a class value is not implicitly copied; its class parts follow the class rule.
 4. **`var` parameters update the caller.** A `var x: T` parameter lets the callee change the caller's value, for value types too. For a class this means mutating the object; replacing the caller's object through the parameter remains rejected. A `var self` receiver mutates the object. The call site needs no marker.

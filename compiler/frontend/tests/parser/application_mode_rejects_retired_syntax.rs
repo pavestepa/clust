@@ -37,6 +37,27 @@ fn application_mode_rejects_retired_syntax() {
             "use core.{vec.Vec, weak.*};",
             "use the `weak T` type qualifier",
         ),
+        (
+            "fn f(): i32 { let x = 1; let ref y = x; return y; }",
+            "Clust has no views",
+        ),
+        (
+            "fn f(): i32 { var x = 1; let ref var y = x; return y; }",
+            "Clust has no views",
+        ),
+        (
+            "fn f(): i32 { let p = (1, 2); let (ref a, b) = p; return a + b; }",
+            "Clust has no views",
+        ),
+        (
+            "fn f(c: C): i32 { return match c { C.Item { ref value } => 1, C.Empty => 0 }; }",
+            "Clust has no views",
+        ),
+        (
+            "fn f(): i32 { var x = 1; *x = 2; return x; }",
+            "Clust has no views",
+        ),
+        ("fn f(x: i32): i32 { return *x + 1; }", "Clust has no views"),
     ] {
         let (code, diagnostic) = application_failure(text);
         assert_eq!(code, DEPRECATED_SYNTAX, "{text}: {diagnostic}");
@@ -53,6 +74,8 @@ fn application_mode_accepts_current_syntax() {
         "fn f(): i32 { var n = 0; let g = var () => i32 { n += 1; return n; }; return g(); }",
         "class Item { new() {} }\nfn f(item: Item): weak Item { return item; }",
         "use core.vec.{Vec};\nuse core.time.{sleep, yield_now};",
+        "fn f(a: i32, b: i32): i32 { return a * b; }",
+        "fn f(): i32 { var numbers = {1, 2}; numbers[0] += numbers[1]; return numbers[0]; }",
     ] {
         let parsed = parse_application(SourceId(0), text);
         assert!(
@@ -69,4 +92,6 @@ fn lenient_mode_still_accepts_retired_syntax() {
     module("class C { new() {} pub value(self) -> i32 { return 1; } }");
     module("fn f(): i32 { let g = fn() -> i32 { return 1; }; return g(); }");
     module("use core.weak.{Weak};");
+    module("fn f(): i32 { var x = 1; let ref var y = x; *y = 2; return x; }");
+    module("fn f(c: C): i32 { return match c { C.Item { ref value } => 1, C.Empty => 0 }; }");
 }

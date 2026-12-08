@@ -13,8 +13,8 @@ class Holder<T> {
 
 fn main(): i32 {
     let item = Item.new(7);
-    let ref view = item;
-    let holder = Holder<Item>.new(view);
+    let alias = item;
+    let holder = Holder<Item>.new(alias);
     let result = holder.get();
     return item.value + result.value;
 }

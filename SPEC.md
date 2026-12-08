@@ -734,7 +734,7 @@ in ordinary safe Clust code.
 
 The compiler determines the corresponding ownership operations itself. Explicit low-level application operations use Clust's unsafe and foreign ABI facilities.
 
-Application source also has no view bindings: no `ref` or `ref var` patterns, no prefix `*` dereference and no rebinding of a view to another place. The current compiler still accepts these forms during migration; they are scheduled for removal. See the [value and class semantics decision](docs/decisions/value-and-class-semantics.md).
+Application source also has no view bindings: no `ref` or `ref var` patterns, no prefix `*` dereference and no rebinding of a view to another place. The CLI and the language server reject them with diagnostic `E0109`; only internal compiler tests still parse them. See the [value and class semantics decision](docs/decisions/value-and-class-semantics.md).
 
 ## 9.4. Semantics of T
 

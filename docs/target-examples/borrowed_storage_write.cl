@@ -17,9 +17,9 @@ fn set<T>(var holder: Holder<T>, source: T): () {
 fn main(): i32 {
     let first = Resource.new(7);
     let second = Resource.new(3);
-    let ref second_view = second;
+    let second_alias = second;
     var holder = Holder<Resource>.new(first);
     let old_value = holder.value.value;
-    set(holder, second_view);
+    set(holder, second_alias);
     return old_value + holder.value.value;
 }

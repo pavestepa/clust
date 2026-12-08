@@ -24,7 +24,7 @@ fn owner_local_tasks_defer_calls_and_consume_join_handles() {
     assert_eq!(String::from_utf8_lossy(&output.stdout), "132");
     for source in [
         "fn work():i32 {return 1;} fn main():async i32 {let t=spawn(work());let n=t.join();return n+t.join();}",
-        "class C {pub value:i32;new(){self.value=1;}} fn bump(var c:C):i32 {c.value+=1;return c.value;} fn main():async i32 {var c=C.new();let ref var alias=c;let t=spawn(bump(alias));return t.join();}",
+        "class C {pub value:i32;new(){self.value=1;}} fn bump(var c:C):i32 {c.value+=1;return c.value;} fn main():async i32 {var c=C.new();var alias=c;let t=spawn(bump(alias));return t.join();}",
     ] {
         fs::write(project.0.join("main.cl"), source).unwrap();
         assert!(!project.run(&["check", "main.cl"]).status.success(), "{source}");
@@ -571,9 +571,9 @@ fn sequential_wait_operands_are_evaluated_once_and_in_order() {
 }
 
 #[test]
-fn scalar_borrowed_frames_keep_the_owner_stable() {
+fn class_aliases_keep_the_owner_stable_across_suspension() {
     let project =
-        Project::new("fn main(): i32 {var x=0;let ref var alias=x;yieldNow();*alias=9;return x;}");
+        Project::new("class C {pub v:i32;new(v:i32){self.v=v;}} fn main(): i32 {var c=C.new(0);var alias=c;yieldNow();alias.v=9;return c.v;}");
     let run = project.run(&["run", "main.cl"]);
     assert_eq!(run.status.code(), Some(9), "{:?}", run.stderr);
 }

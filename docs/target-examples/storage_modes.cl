@@ -12,9 +12,9 @@ class Holder {
 fn main(): i32 {
     let first = Resource.new(7);
     let next = Resource.new(3);
-    let ref view = next;
+    let alias = next;
     var holder = Holder.new(first);
-    holder.value = view;
+    holder.value = alias;
     let third = Resource.new(5);
     let array = {third, holder.value};
     return holder.value.value + array[0].value + array[1].value;
