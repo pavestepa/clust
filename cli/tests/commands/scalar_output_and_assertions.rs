@@ -272,6 +272,23 @@ fn borrow_diagnostics_show_origin_creation_and_later_use() {
 }
 
 #[test]
+fn var_parameters_reject_temporary_arguments() {
+    let project =
+        Project::new("fn bump(var n: i32) { n += 1; }\nfn main(): i32 {\nbump(4);\nreturn 0;\n}");
+    let output = project.run(&["check", "main.cl"]);
+    assert!(!output.status.success());
+    let message = String::from_utf8_lossy(&output.stderr);
+    for expected in [
+        "error[E0317]",
+        "main.cl:3:",
+        "a `var` parameter needs a mutable argument",
+        "var t = ...; bump(t);",
+    ] {
+        assert!(message.contains(expected), "missing {expected}: {message}");
+    }
+}
+
+#[test]
 fn var_value_parameters_update_the_caller_in_both_native_backends() {
     let project = Project::new(
         "class C { pub v: i32; new(v: i32) { self.v = v; } }

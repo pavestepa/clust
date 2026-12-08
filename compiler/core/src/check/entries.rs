@@ -42,6 +42,17 @@ impl Checker<'_> {
         storage: &mut Vec<usize>,
     ) -> Result<()> {
         if !views::place(argument) {
+            if access == Access::Mutable {
+                return Err(error(
+                    argument.span,
+                    "E0317",
+                    "a `var` parameter needs a mutable argument",
+                )
+                .with_note(
+                    argument.span,
+                    "this temporary would be discarded after the call; store it first, as in `var t = ...; bump(t);`",
+                ));
+            }
             let id = self.locals.len();
             self.locals.push(h::Local {
                 view: None,
@@ -57,7 +68,7 @@ impl Checker<'_> {
         if access == Access::Mutable {
             self.mutable_place(argument).map_err(|mut diagnostic| {
                 if diagnostic.code == "E0317" {
-                    diagnostic.message = "a `var` parameter or receiver needs a mutable argument".into();
+                    diagnostic.message = "a `var` parameter needs a mutable argument".into();
                     diagnostic = diagnostic.with_note(
                         argument.span,
                         "declare this binding with `var`, or promote it with `var name;` before the call",

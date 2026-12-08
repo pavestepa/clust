@@ -19,7 +19,6 @@ fn main(): i32 {
     bump(c.v);
     var z = 0;
     set(z);
-    bump(4);
     return x * 10000 + y * 1000 + numbers[1] * 100 + c.v * 10 + z;
 }";
 
@@ -127,4 +126,18 @@ fn immutable_var_arguments_suggest_var_or_promotion() {
     )
     .unwrap();
     assert_eq!(integer(value), 2);
+}
+
+#[test]
+fn var_arguments_reject_temporaries() {
+    for text in [
+        "fn bump(var n: i32) { n += 1; } fn main(): i32 { bump(4); return 0; }",
+        "fn compute(): i32 { return 4; } fn bump(var n: i32) { n += 1; } fn main(): i32 { bump(compute()); return 0; }",
+        "class C { pub v: i32; new(v: i32) { self.v = v; } pub grow(var self) { self.v += 1; } } fn main(): i32 { C.new(1).grow(); return 0; }",
+    ] {
+        let errors = program(text).unwrap_err();
+        assert!(errors.contains("E0317"), "{text}: {errors}");
+        assert!(errors.contains("needs a mutable argument"), "{text}: {errors}");
+        assert!(errors.contains("var t = ...; bump(t);"), "{text}: {errors}");
+    }
 }
