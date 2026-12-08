@@ -44,6 +44,8 @@ These source-level changes follow accepted decisions. They are independent of th
 
 Compile time is a product requirement, not only a measurement. Every checkpoint that adds analysis (interface summaries, specialization, representation planning) must record `CLUST_COMPILER_TIMINGS` for the example corpus before and after the change and must not regress it without an explicit note. Specialization must have a budget: a bounded number of instances per generic function, after which the compiler uses the uniform representation and reports it in diagnostics. The final gate compares clean and incremental build times with equivalent Rust projects. Learned plan selection is evaluated only after the deterministic rule-based planner meets these budgets.
 
+Tracked open item, **large array literals compile slowly**: the [`var` rebinding research](research/var-rebinding.md#compile-time) found that a 1,024-element array literal takes about 2.5 s in contract pass 3 and two such literals take about 10 s, so the cost grows faster than linearly with literal size. To close it, profile pass 3 on `performance/var-rebinding/array_sum_readonly.cl` and remove the per-element work that does not scale. Evidence: `CLUST_COMPILER_TIMINGS` reports pass 3 for a 1,024-element literal in milliseconds, and doubling the literal size at most doubles that time.
+
 ## Toolchain dependency
 
 The backend emits textual LLVM IR and invokes an external Clang (`CLUST_CLANG`) to optimize and link. This is the accepted dependency for the first release. Linking LLVM as a library, to remove the separate Clang requirement and the textual IR round trip, is a later goal and is not part of these checkpoints.
