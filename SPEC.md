@@ -244,6 +244,8 @@ A class is a concrete type that may contain:
 - A single base class.
 - Interface implementations.
 
+A *cell class* `class T(A);` is a short class form that wraps exactly one value of type `A`. It has an implicit public constructor `T.new(value: A)` and no other fields. It has class semantics: passing or assigning a cell shares it. Wherever an `A` is expected, or an operator or method of `A` is applied, the cell yields its current inner value, and assigning an `A` to a cell place writes that value. Cell classes are accepted but not implemented; their rules are in the [value and class semantics decision](docs/decisions/value-and-class-semantics.md#cell-classes).
+
 A class is not required to have a virtual table.
 
 A class is not required to be a reference type in the sense of mandatory heap allocation.
@@ -333,6 +335,8 @@ The constructor form `new(...)` is an exception to explicit receiver syntax: it 
 A declared `new` constructor is always public, even when `pub` is omitted. Writing `pub new(...)` is permitted and has the same visibility. This does not make an otherwise inaccessible class public.
 
 The constructor has no explicit receiver or result annotation. Its implicit `self` denotes the instance being initialized, and successful completion yields that instance. Field initialization does not require `var self` in the constructor signature.
+
+A cell class (Section 5.1) is the one exception to an explicit declaration: it has an implicit, always-public `new(value: A)` and cannot declare its own constructor.
 
 Constructor calls use `ClassName.new(...)`. Constructors are not inherited and do not participate in class-polymorphic method overriding.
 
@@ -744,7 +748,7 @@ Value types are copied on assignment and argument passing. They are integers, fl
 
 Classes are reference-like: assigning or passing a class value never copies the object, and COLI infers whether the use borrows it or transfers ownership. An aggregate that contains a class value is not implicitly copied; its class parts follow this rule. More generally, for non-Copy types, using a variable must not automatically imply copying the entire object.
 
-Shared mutable state that must outlive a single call, or be reachable from several places, is held by a class. The standard library is planned to provide a generic single-field container `Ref<T>` for this purpose.
+Shared mutable state that must outlive a single call, or be reachable from several places, is held by a class. The standard library is planned to provide the generic cell class `Ref<T>` (Section 5.1) for this purpose.
 
 At the same time, the compiler may store the value as a fully owned inline value.
 
@@ -1651,8 +1655,8 @@ The following must be defined:
 - Representation of types with nonstandard layouts.
 - The final syntax of base-qualified calls and metadata for inherited APIs, within the semantics fixed by Section 5.8.
 - Implicit constructor generation, constructor overload resolution, and fallible construction, within the guarantees fixed by Section 5.6.
-- A short class form such as `class Number(i32)`.
-- `Cell`: a reserved name for a shared-state abstraction whose synchronization form the compiler selects from its usage.
+- Cell classes (Section 5.1): whether `class T: A (A);` is a valid spelling, whether a cell method may share a name with a method of `A`, and whether a cell may wrap a class type.
+- Whether a cell of value type may be written through one alias while other aliases remain live within a task, and the synchronization boundary for cells shared between tasks for concurrent writes.
 
 ## 22.3. Foreign ABI Interoperability
 

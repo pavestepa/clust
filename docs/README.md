@@ -28,7 +28,7 @@ Start with the [native compiler direction](language-transition.md#native-compile
 | [CLI and project manifests](cli.md) | Executable commands, backends, FFI link paths and bundled library modules. |
 | [Standard library migration inventory](stdlib-migration.md) | Existing APIs, bootstrap dependencies, and removal gates. |
 | [Compiler architecture](architecture.md) | Compiler boundaries and the module owning each feature. |
-| [Value and class semantics decision](decisions/value-and-class-semantics.md) | 8 December 2026: no views or dereference; value types copy, classes are reference-like; planned `Ref<T>`. |
+| [Value and class semantics decision](decisions/value-and-class-semantics.md) | 8 December 2026: no views or dereference; value types copy, classes are reference-like; cell classes `class T(A);` and planned `Ref<T>`. |
 
 ## Historical documents
 

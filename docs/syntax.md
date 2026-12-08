@@ -49,9 +49,31 @@ fn main(): i32 {
 
 Free functions require `fn`; methods omit it. Results use `: T`; omitted results mean unit. The former `-> T` spelling is retired: the CLI and the language server reject it with `E0109`, and only internal compiler tests still parse it. Declare the suspension effect with `: async T` or `: async` for unit. Ordinary calls propagate the effect without an await operator. Value returns are explicit. A read-only receiver is `self`, a mutable receiver is `var self`. Associated methods omit the receiver and are called through the class name. A mutable ordinary parameter is `var value: T`; call sites have no mutation marker.
 
-Every class requires exactly one explicit `new`. It is always public, including when `pub` is omitted. Constructors have implicit initialization receivers/results and cannot declare a receiver, result annotation or early return. `super.new` initializes the direct base exactly once before accessing the derived receiver. Constructor overloads, synthesized constructors and field defaults are excluded. `drop()` is a special implicit-receiver hook, not a manually callable method.
+Every class except a [cell class](#cell-classes-accepted-not-implemented) requires exactly one explicit `new`. It is always public, including when `pub` is omitted. Constructors have implicit initialization receivers/results and cannot declare a receiver, result annotation or early return. `super.new` initializes the direct base exactly once before accessing the derived receiver. Constructor overloads, synthesized constructors and field defaults are excluded. `drop()` is a special implicit-receiver hook, not a manually callable method.
 
 Classes use single inheritance. Public instance methods override compatible base methods implicitly. Private fields/methods use lexical class access. Constructors and destructors are not virtual. Ordinary class subtyping needs no `dyn` keyword: Cat can be passed, stored or returned where Animal is expected.
+
+### Cell classes (accepted, not implemented)
+
+A cell class wraps exactly one value. Using a cell yields that value with all of its methods and operators.
+
+```clust
+class Counter(i32) {
+    pub reset(var self) { self = 0; }
+}
+
+pub class Ref<T>(T);
+
+fn main(): i32 {
+    var counter = Counter.new(1);   // implicit public constructor
+    counter += 1;                   // writes the inner i32
+    let total: i32 = counter + 10;  // reads the inner i32: 12
+    counter.reset();
+    return total + counter.abs();   // methods of i32 apply too
+}
+```
+
+A cell cannot declare `new` or additional fields. It is a class, so passing or assigning it shares it. Its placement is still chosen by the compiler. Assigning an `A` to a cell place writes the inner value; assigning another cell to a `var` binding rebinds the binding. Inside the cell's methods, `self` reads the inner value and `self = x` writes it. A cell is not implicitly created from an `A`. See [cell classes](decisions/value-and-class-semantics.md#cell-classes) for the full rules and open questions.
 
 ## Bindings, Expressions and Control Flow
 
@@ -62,7 +84,7 @@ while total < 3 { total += 1; }
 if answer > total { println(answer); } else { println(total); }
 ```
 
-`let` provides read access; `var` additionally requires write permission and exclusivity. Local mutable bindings can be reassigned. Tuple values use `(a, b)`, fixed arrays use `{a, b}` and array types use `{T; N}`. Indexing uses `value[index]`. Value types (numbers, `bool`, `char`, and tuples, fixed arrays and plain-data enums of value types) are copied on assignment and argument passing; class values are reference-like and never copied implicitly. A `var x: T` parameter updates the caller's value without a call-site marker. Clust has no views and no dereference: the `ref name` and `ref var name` patterns, the prefix `*view` form and view rebinding are scheduled for removal, although the current compiler still accepts them. Update array elements directly, as in `numbers[0] += numbers[1];`, and hold shared mutable state in a class (a planned `Ref<T>` container covers the common case). See the [value and class semantics decision](decisions/value-and-class-semantics.md).
+`let` provides read access; `var` additionally requires write permission and exclusivity. Local mutable bindings can be reassigned. Tuple values use `(a, b)`, fixed arrays use `{a, b}` and array types use `{T; N}`. Indexing uses `value[index]`. Value types (numbers, `bool`, `char`, and tuples, fixed arrays and plain-data enums of value types) are copied on assignment and argument passing; class values are reference-like and never copied implicitly. A `var x: T` parameter updates the caller's value without a call-site marker. Clust has no views and no dereference: the `ref name` and `ref var name` patterns, the prefix `*view` form and view rebinding are scheduled for removal, although the current compiler still accepts them. Update array elements directly, as in `numbers[0] += numbers[1];`, and hold shared mutable state in a class (the planned cell class `Ref<T>` covers the common case). See the [value and class semantics decision](decisions/value-and-class-semantics.md).
 
 Supported control flow includes if/else, while, loop, break, continue, return and exhaustive match. Conditions are bool. `&&` and `||` short-circuit. `for item in collection { ... }` evaluates its source once and iterates read-only through `len()` and `at(index)`. Vec and String provide this protocol; String iteration yields UTF-8 bytes. The element binding has iteration scope. `continue` advances to the next element; `break` leaves the loop. Mutable iteration and ranges are not implemented.
 

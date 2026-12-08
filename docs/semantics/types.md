@@ -30,6 +30,22 @@ Class types do not prescribe stack or heap storage. [COLI](ownership.md) chooses
 
 Class values are reference-like: assignment and argument passing never copy the object. Value types (numbers, `bool`, `char`, and tuples, fixed arrays and plain-data enums of value types) are copied. See [value and class semantics](ownership.md#value-and-class-semantics).
 
+## 1a. Cell Classes
+
+**Status:** accepted, not implemented. A cell class `class T(A);` is a distinct nominal class type with exactly one stored value of type `A` and no other fields. Its typing rules are:
+
+| Use | Rule |
+| --- | --- |
+| `T.new(a)` | The implicit, always-public constructor. `a` must have type `A`. A cell cannot declare `new`. |
+| A `T` where an `A` is expected | Reads the current inner value. This is the only implicit conversion, and it goes from `T` to `A`. |
+| An operator or method of `A` applied to a `T` | Applies to the current inner value. |
+| `place = a` or a compound assignment, with `place: T` and `a: A` | Writes the inner value; requires mutable access to the cell. |
+| `binding = other`, with `binding` and `other` of type `T` | Rebinds a `var` binding to the other cell, as for any class. |
+| An `A` where a `T` is expected | Rejected; construct the cell with `T.new(a)`. |
+| `self` inside the cell's methods | Reads the inner value; `self = a` writes it. |
+
+Passing or assigning a `T` shares the cell, as for every class. See [cell classes](../decisions/value-and-class-semantics.md#cell-classes) for open questions.
+
 ## 2. Primitive Values in the Example
 
 | Type | Value range |
