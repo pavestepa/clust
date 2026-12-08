@@ -244,8 +244,6 @@ A class is a concrete type that may contain:
 - A single base class.
 - Interface implementations.
 
-A *cell class* `class T(A);` is a short class form that wraps exactly one value of type `A`. It has an implicit public constructor `T.new(value: A)` and no other fields. It has class semantics: passing or assigning a cell shares it. Wherever an `A` is expected, or an operator or method of `A` is applied, the cell yields its current inner value, and assigning an `A` to a cell place writes that value. Cell classes are accepted but not implemented; their rules are in the [value and class semantics decision](docs/decisions/value-and-class-semantics.md#cell-classes).
-
 A class is not required to have a virtual table.
 
 A class is not required to be a reference type in the sense of mandatory heap allocation.
@@ -335,8 +333,6 @@ The constructor form `new(...)` is an exception to explicit receiver syntax: it 
 A declared `new` constructor is always public, even when `pub` is omitted. Writing `pub new(...)` is permitted and has the same visibility. This does not make an otherwise inaccessible class public.
 
 The constructor has no explicit receiver or result annotation. Its implicit `self` denotes the instance being initialized, and successful completion yields that instance. Field initialization does not require `var self` in the constructor signature.
-
-A cell class (Section 5.1) is the one exception to an explicit declaration: it has an implicit, always-public `new(value: A)` and cannot declare its own constructor.
 
 Constructor calls use `ClassName.new(...)`. Constructors are not inherited and do not participate in class-polymorphic method overriding.
 
@@ -748,7 +744,7 @@ Value types are copied on assignment and argument passing. They are integers, fl
 
 Classes are reference-like: assigning or passing a class value never copies the object, and COLI infers whether the use borrows it or transfers ownership. An aggregate that contains a class value is not implicitly copied; its class parts follow this rule. More generally, for non-Copy types, using a variable must not automatically imply copying the entire object.
 
-Shared mutable state that must outlive a single call, or be reachable from several places, is held by a class. The standard library is planned to provide the generic cell class `Ref<T>` (Section 5.1) for this purpose.
+Shared mutable state that must outlive a single call, or be reachable from several places, is held by a class. The standard library is planned to provide the generic class `Cell<T>` in `core.cell`, with one public field `val: T`, for this purpose.
 
 At the same time, the compiler may store the value as a fully owned inline value.
 
@@ -798,7 +794,7 @@ The compiler may split access to independent fields when it can prove the absenc
 
 Because application source has no views (Section 9.3), two simultaneous mutable aliases to elements of a value array are not expressible. An update that reads one element and writes another is written directly, for example `numbers[0] += numbers[1];`.
 
-Cell classes whose inner type is a value type are the one exception to exclusive mutable access. Within one task, such a cell may be written through any alias while other aliases to it remain live; the write still needs a mutable path to its own alias. This is sound because reading a cell copies the inner value and no reference into the cell can be formed. Ordinary classes, and cells of class type, keep the exclusivity rules above. Writes to one cell from several tasks require an explicit synchronization boundary, which is not yet specified.
+The standard `Cell<T>` with a value-type `T` is the one exception to exclusive mutable access. Within one task, its `val` field may be written through any alias while other aliases to the cell remain live; the writer still needs a `var` path to its own reference. This is sound because reading `val` copies the value and no reference into the cell can be formed. Ordinary classes, and `Cell<T>` with a class-type `T`, keep the exclusivity rules above. Writes to one cell from several tasks require an explicit synchronization boundary, which is not yet specified.
 
 ## 9.7. Ownership Inference
 
@@ -1657,8 +1653,8 @@ The following must be defined:
 - Representation of types with nonstandard layouts.
 - The final syntax of base-qualified calls and metadata for inherited APIs, within the semantics fixed by Section 5.8.
 - Implicit constructor generation, constructor overload resolution, and fallible construction, within the guarantees fixed by Section 5.6.
-- Cell classes (Section 5.1): whether `class T: A (A);` is a valid spelling, whether a cell method may share a name with a method of `A`, and whether a cell may wrap a class type and, if so, whether shared writes extend to it.
-- The synchronization boundary for cells written from several tasks.
+- Whether the shared-write exception for `Cell<T>` (Section 9.6) extends to a class-type `T`.
+- The synchronization boundary for a `Cell<T>` written from several tasks.
 
 ## 22.3. Foreign ABI Interoperability
 
