@@ -6,6 +6,7 @@ mod borrow_check;
 pub(crate) use borrow_check::provenance;
 pub mod cleanup;
 pub mod coli;
+pub mod copy_in_out;
 pub mod dataflow;
 mod drop_borrows;
 pub mod drop_plan;

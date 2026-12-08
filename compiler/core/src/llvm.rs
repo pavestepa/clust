@@ -217,6 +217,48 @@ fn borrowed_roots(operation: &Operation) -> Vec<usize> {
         .collect()
 }
 
+/// Whether another alias may write memory reachable from a value of this
+/// type while a borrow of it is live: weak-registry state and the planned
+/// `core.cell` types. Such borrows get no `noalias` or `readonly`.
+fn shared_writes(
+    ty: &Type,
+    classes: &crate::hir::Classes,
+    weak: &weak::Targets,
+    depth: usize,
+) -> bool {
+    if depth > 16 {
+        return true;
+    }
+    match ty {
+        Type::Class { .. } => {
+            let key = ty.class_key();
+            weak.contains_key(&key)
+                || key.starts_with("core.cell.")
+                || key.contains("$core_cell")
+                || classes.get(&key).is_none_or(|class| {
+                    class
+                        .fields
+                        .iter()
+                        .any(|field| shared_writes(&field.ty, classes, weak, depth + 1))
+                })
+        }
+        Type::Tuple(fields) => fields
+            .iter()
+            .any(|t| shared_writes(t, classes, weak, depth + 1)),
+        Type::Array(element, _) => shared_writes(element, classes, weak, depth + 1),
+        Type::Record { fields, .. } => fields
+            .iter()
+            .any(|field| shared_writes(&field.ty, classes, weak, depth + 1)),
+        Type::Enum { variants, .. } => variants.iter().any(|v| {
+            v.fields
+                .iter()
+                .any(|t| shared_writes(t, classes, weak, depth + 1))
+        }),
+        Type::Pointer { .. } | Type::StoredView(_) | Type::Function { .. } => true,
+        _ => false,
+    }
+}
+
 fn plain_field(ty: &Type) -> bool {
     match ty {
         Type::Enum { variants, .. } => variants.iter().all(|v| v.fields.iter().all(plain_field)),
@@ -266,6 +308,7 @@ pub fn emit_module(
     checks: OverflowChecks,
     sources: &[clust_frontend::source::Source],
 ) -> Result<Module, String> {
+    let program = &mir::copy_in_out::apply(program);
     let effects = mir::suspension::infer(program);
     let mut runtime = false;
     let mut libraries = std::collections::BTreeSet::new();
@@ -442,7 +485,17 @@ pub fn emit_module(
                 Some(bytes) => args.push(format!(
                     "ptr noalias readonly dereferenceable({bytes}) %a{p}"
                 )),
-                None => args.push(format!("{} %a{p}", slot_type(local)?)),
+                None => {
+                    // COLI gives a `var` borrow exclusive access and keeps a
+                    // read-only borrow free of writes for the whole call.
+                    let attributes = match local.view {
+                        _ if shared_writes(&local.ty, &f.classes, &weak_targets, 0) => "",
+                        Some(mir::loans::Access::Mutable) => " noalias",
+                        Some(mir::loans::Access::Readonly) => " noalias readonly",
+                        None => "",
+                    };
+                    args.push(format!("{}{attributes} %a{p}", slot_type(local)?));
+                }
             }
         }
         if let Some(symbol) = &f.c_export {
@@ -469,7 +522,7 @@ pub fn emit_module(
                 writeln!(module,"define {ret} @{symbol}({args}) {{\n  {begin}\n  %r = call {ret} @clust.f{id}({call_args})\n  {check}\n  ret {ret} %r\n}}").unwrap();
             }
         }
-        args.insert(0, "ptr %fault".into());
+        args.insert(0, "ptr noalias %fault".into());
         let mut b = Body {
             f,
             functions: &program.functions,

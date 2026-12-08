@@ -94,6 +94,14 @@ fn scalar(ty: &Type) -> bool {
     )
 }
 
+/// Scalars and tuples of them, such as copy-in/copy-out results.
+fn plain(ty: &Type) -> bool {
+    match ty {
+        Type::Tuple(fields) => fields.iter().all(plain),
+        ty => scalar(ty),
+    }
+}
+
 pub fn scalar_abi(program: &Program) -> bool {
     program.functions.iter().all(|function| {
         scalar(&function.result)
@@ -115,12 +123,18 @@ pub fn movable_tasks(program: &Program, effects: &[bool]) -> Vec<bool> {
             !effects[id]
                 && function.foreign_import.is_none()
                 && function.c_export.is_none()
-                && scalar(&function.result)
+                && plain(&function.result)
                 && function.result_view.is_none()
+                // Borrows of the function's own locals stay on the worker's
+                // stack; only borrowed parameters point into another frame.
                 && function
                     .locals
                     .iter()
-                    .all(|local| local.view.is_none() && scalar(&local.ty))
+                    .all(|local| plain(&local.ty))
+                && function
+                    .parameters
+                    .iter()
+                    .all(|p| function.locals[*p].view.is_none())
                 && function.blocks.iter().all(|block| {
                     !matches!(
                         &block.terminator,
@@ -128,6 +142,7 @@ pub fn movable_tasks(program: &Program, effects: &[bool]) -> Vec<bool> {
                             operation: Operation::CallIndirect(..)
                                 | Operation::CallStorage { .. }
                                 | Operation::CallView { .. }
+                                | Operation::StorageView { .. }
                                 | Operation::Unary("io_print" | "io_println" | "write_byte", _),
                             ..
                         }

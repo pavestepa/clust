@@ -404,3 +404,56 @@ fn large_read_only_values_agree_in_all_backends() {
         "{ir}"
     );
 }
+
+#[test]
+fn borrowed_parameters_are_marked_noalias() {
+    let project = Project::new(
+        "class C { pub v: {i64; 4}; new() { self.v = {1, 2, 3, 4}; } }
+         fn grow(var c: C, r: C) { c.v[0] += r.v[1]; }
+         fn scale(var xs: {i64; 4}) { xs[0] *= 2; }
+         fn main(): i32 { var c = C.new(); let r = C.new(); grow(c, r); scale(c.v); return c.v[0] as i32; }",
+    );
+    agree_in_all_backends(&project, 6);
+    let ir = project.run(&["emit-llvm", "main.cl"]);
+    let ir = String::from_utf8_lossy(&ir.stdout);
+    for expected in [
+        "ptr noalias %fault",
+        "ptr noalias %a",
+        "ptr noalias readonly %a",
+    ] {
+        assert!(ir.contains(expected), "missing {expected}: {ir}");
+    }
+}
+
+#[test]
+fn a_fault_leaves_a_copied_in_argument_unchanged_in_native_backends() {
+    // The destructor runs while the fault propagates and checks that the
+    // caller's place still holds the value from before the call.
+    let project = Project::new(
+        "class Guard { pub v: i32; new(v: i32) { self.v = v; } drop() { assert(self.v == 1); print(7); } }
+         fn set_then_fail(var n: i32) { n = 5; assert(n == 0); }
+         fn main(): i32 { var g = Guard.new(1); set_then_fail(g.v); return g.v; }",
+    );
+    let llvm = Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .env("CLUST_CARGO", project.0.join("missing-cargo"))
+        .args(["run", "main.cl"])
+        .output()
+        .unwrap();
+    assert_eq!(String::from_utf8_lossy(&llvm.stdout), "7");
+    assert_eq!(llvm.status.code(), Some(101));
+    let source = project.run(&["emit-rust", "main.cl"]);
+    assert!(source.status.success());
+    fs::write(project.0.join("fallback.rs"), &source.stdout).unwrap();
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
+    let compiled = Command::new(rustc)
+        .current_dir(&project.0)
+        .args(["--edition", "2021", "-O", "fallback.rs", "-o", "fallback"])
+        .output()
+        .unwrap();
+    assert!(compiled.status.success());
+    let fallback = Command::new(project.0.join("fallback")).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&fallback.stdout), "7");
+    assert_eq!(fallback.status.code(), Some(101));
+}

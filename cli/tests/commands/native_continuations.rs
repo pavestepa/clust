@@ -750,3 +750,32 @@ fn promoted_parameters_keep_worker_phases() {
         String::from_utf8_lossy(&output.stderr)
     );
 }
+
+#[test]
+fn var_parameters_keep_worker_phases() {
+    let project = Project::new(
+        "use core.time.{yield_now};
+         fn spin(var n: u64): u64 { var s: u64 = 0; while n > 0 { s += n; n -= 1; } return s; }
+         fn job(): async u64 { yield_now(); var t: u64 = 1000; let r = spin(t); return r + t; }
+         fn main(): async i32 { let a = spawn(job()); return (a.join() % 251) as i32; }",
+    );
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_WORKERS", "2")
+        .env("CLUST_TASK_DIAGNOSTICS", "1")
+        .args(["run", "main.cl"])
+        .output()
+        .unwrap();
+    // spin returns 500500 and leaves t at 0.
+    assert_eq!(
+        output.status.code(),
+        Some(500_500 % 251),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("submitted=1"),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}

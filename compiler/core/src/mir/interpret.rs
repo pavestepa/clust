@@ -26,6 +26,7 @@ pub fn execute_traced(
     checks: OverflowChecks,
     fuel: u64,
 ) -> (Result<Value, Trap>, Vec<DropEvent>) {
+    let program = &super::copy_in_out::apply(program);
     let span = program
         .functions
         .get(entry)

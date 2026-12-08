@@ -212,3 +212,53 @@ fn large_read_only_values_are_callee_copies() {
     );
     assert_eq!(value, 7_213_637);
 }
+
+const FAULT: &str = "
+class Guard { pub v: i32; new(v: i32) { self.v = v; } drop() { assert(self.v == 1); } }
+fn set_then_fail(var n: i32) { n = 5; assert(n == 0); }
+fn main(): i32 { var g = Guard.new(1); set_then_fail(g.v); return g.v; }";
+
+#[test]
+fn a_fault_in_the_callee_leaves_a_copied_in_value_unchanged() {
+    // The guard's destructor runs while the fault propagates. It sees the value
+    // from before the call, so the fault stays a single assertion failure.
+    let program = program(FAULT).unwrap();
+    let hir = interpret::execute(
+        &program,
+        program.main.unwrap(),
+        Vec::new(),
+        OverflowChecks::Checked,
+        100_000,
+    )
+    .unwrap_err();
+    let lowered = mir::lower(&program);
+    let mir = mir::interpret::execute(
+        &lowered,
+        lowered.main.unwrap(),
+        Vec::new(),
+        OverflowChecks::Checked,
+        100_000,
+    )
+    .unwrap_err();
+    assert_eq!(hir.kind, interpret::TrapKind::Assertion, "{hir:?}");
+    assert_eq!(mir.kind, interpret::TrapKind::Assertion, "{mir:?}");
+}
+
+#[test]
+fn small_var_parameters_are_copied_in_and_out() {
+    let program = program(SOURCE).unwrap();
+    let lowered = mir::copy_in_out::apply(&mir::lower(&program));
+    let swap = lowered.functions.iter().find(|f| f.name == "swap").unwrap();
+    assert!(swap
+        .parameters
+        .iter()
+        .all(|p| swap.locals[*p].view.is_none()));
+    let effects = mir::suspension::infer(&lowered);
+    let movable = mir::suspension::movable_tasks(&lowered, &effects);
+    let id = lowered
+        .functions
+        .iter()
+        .position(|f| f.name == "bump")
+        .unwrap();
+    assert!(movable[id]);
+}
