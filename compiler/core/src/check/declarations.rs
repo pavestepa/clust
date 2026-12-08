@@ -101,6 +101,7 @@ pub(super) fn check_declaration_modes(
         scopes: vec![BTreeMap::new()],
         promotions: Vec::new(),
         promoted_locals: Default::default(),
+        parameter_views: Default::default(),
         locals: Vec::new(),
         result: mono
             .borrow()
@@ -177,6 +178,12 @@ pub(super) fn check_declaration_modes(
             if parameter.mutable {
                 for local in &mut checker.locals[first..] {
                     local.mutable = true;
+                }
+                // A value-type `var` parameter writes through to the caller.
+                // A class parameter keeps class semantics: assigning another
+                // object rebinds the parameter name.
+                if mode.is_some() && ty.copyable() {
+                    checker.parameter_views.extend(first..checker.locals.len());
                 }
             }
             if checker.locals.len() == first + 1 {

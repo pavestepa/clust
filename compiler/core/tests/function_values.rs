@@ -17,7 +17,7 @@ fn function_values_use_fixed_entries_and_propagate_panics() {
         ("use compiler_fixtures.record_8.{Handler}; pub fn add(n:i32) -> i32 {return n+2;} pub fn main() -> i32 {let h=Handler {run: add};return h.invoke();}",Some(6)),
         ("pub fn add(n:i32) -> i32 {return n+2;} pub fn main() -> i32 {let f:(i32)=>i32=add;return f(3);}",Some(5)),
         ("pub fn one() -> i32 {return 1;} pub fn two() -> i32 {return 2;} pub fn choose(b:bool) -> ()=>i32 {return if b {one} else {two};} pub fn main() -> i32 {return choose(false)();}",Some(2)),
-        ("pub fn bump(var n:i32) -> i32 {n+=1;return n;} pub fn apply(f:(var i32)=>i32,n:i32) -> i32 {return f(n);} pub fn main() -> i32 {let n=3;return apply(bump,n)+n;}",Some(7)),
+        ("pub fn bump(var n:i32) -> i32 {n+=1;return n;} pub fn apply(f:(var i32)=>i32,n:i32) -> i32 {var m=n;return f(m);} pub fn main() -> i32 {let n=3;return apply(bump,n)+n;}",Some(7)),
         ("pub fn one() -> i32 {return 1;} pub fn two() -> i32 {return 2;} pub fn main() -> i32 {var f=one;let copy=f;f=two;return f()*10+copy();}",Some(21)),
         ("use compiler_fixtures.record_9.{Handler}; pub fn add(n:i32) -> i32 {return n+2;} pub fn main() -> i32 {let h=Handler {run: add};return h.run(3);}",Some(5)),
         ("pub fn add(n:i32) -> i32 {return n+2;} pub fn apply<T:Copy>(f:(T)=>T,n:T) -> T {return f(n);} pub fn main() -> i32 {return apply(add,3);}",Some(5)),

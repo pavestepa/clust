@@ -134,6 +134,9 @@ struct Checker<'a> {
     scopes: Vec<BTreeMap<String, usize>>,
     promotions: Vec<std::collections::BTreeSet<usize>>,
     promoted_locals: std::collections::BTreeSet<usize>,
+    /// Name bindings of value-type `var` parameters. Assigning to one writes
+    /// the caller's place; such a parameter is never rebound.
+    parameter_views: std::collections::BTreeSet<usize>,
     locals: Vec<h::Local>,
     result: Type,
     actual_result: Option<Type>,

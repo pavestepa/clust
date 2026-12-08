@@ -66,7 +66,7 @@ fn irrefutable_bindings_and_parameters_destructure_copy_values() {
 }
 #[test]
 fn guards_can_call_checked_value_functions_without_mutating_inputs() {
-    let p=check(&program("pub fn predicate(var x:i32) -> bool {x+=1;return x==4;} pub fn main() -> i32 {let n=3;return match n {x if predicate(x)=>x,_=>0};} ")).unwrap();
+    let p=check(&program("pub fn predicate(x:i32) -> bool {var y=x;y+=1;return y==4;} pub fn main() -> i32 {let n=3;return match n {x if predicate(x)=>x,_=>0};} ")).unwrap();
     let Value::Integer(value) =
         execute(&p, p.main.unwrap(), vec![], OverflowChecks::Checked, 10000).unwrap()
     else {

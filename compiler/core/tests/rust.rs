@@ -54,7 +54,7 @@ fn rust_accepts_recursive_control_flow_and_aggregate_values() {
     for code in [
         include_str!("../../../examples/arithmetic/main.cl"),
         "use compiler_fixtures.record_16.{Box}; pub fn main() -> i32 {let boxed=Box<i32>.create(17);return Box.extract(boxed);}",
-        "pub fn predicate(var x:i32) -> bool {x+=1;return x==4;} pub fn main() -> i32 {let n=3;return match n {x if predicate(x)=>x,_=>0};}",
+        "pub fn predicate(x:i32) -> bool {var y=x;y+=1;return y==4;} pub fn main() -> i32 {let n=3;return match n {x if predicate(x)=>x,_=>0};}",
 
         "#[Copy] pub enum Option<T> {None,Some(T)} pub fn unwrap<T:Copy>(value:Option<T>,fallback:T) -> T {return match value {Option.Some(x)=>x,Option.None=>fallback};} pub fn main() -> i32 {let value=Option<i32>.Some(8);return unwrap(value,1);}",
 
@@ -104,7 +104,7 @@ fn rust_accepts_fixed_entry_function_values() {
         "use compiler_fixtures.record_8.{Handler}; pub fn add(n:i32) -> i32 {return n+2;} pub fn main() -> i32 {let h=Handler {run: add};return h.invoke();}",
         "pub fn add(n:i32) -> i32 {return n+2;} pub fn main() -> i32 {let f:(i32)=>i32=add;return f(3);}",
         "pub fn one() -> i32 {return 1;} pub fn two() -> i32 {return 2;} pub fn choose(b:bool) -> ()=>i32 {return if b {one} else {two};} pub fn main() -> i32 {return choose(false)();}",
-        "pub fn bump(var n:i32) -> i32 {n+=1;return n;} pub fn apply(f:(var i32)=>i32,n:i32) -> i32 {return f(n);} pub fn main() -> i32 {let n=3;return apply(bump,n)+n;}",
+        "pub fn bump(var n:i32) -> i32 {n+=1;return n;} pub fn apply(f:(var i32)=>i32,n:i32) -> i32 {var m=n;return f(m);} pub fn main() -> i32 {let n=3;return apply(bump,n)+n;}",
         "pub fn one() -> i32 {return 1;} pub fn two() -> i32 {return 2;} pub fn main() -> i32 {var f=one;let copy=f;f=two;return f()*10+copy();}",
         "use compiler_fixtures.record_9.{Handler}; pub fn add(n:i32) -> i32 {return n+2;} pub fn main() -> i32 {let h=Handler {run: add};return h.run(3);}",
         "pub fn add(n:i32) -> i32 {return n+2;} pub fn apply<T:Copy>(f:(T)=>T,n:T) -> T {return f(n);} pub fn main() -> i32 {return apply(add,3);}",

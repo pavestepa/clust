@@ -199,14 +199,17 @@ impl Checker<'_> {
                 let a::ExprKind::Assign { place: source, .. } = &source.kind else {
                     unreachable!()
                 };
-                if explicit(source) && matches!(place.ty, Type::Class { .. }) {
+                // A `var` parameter has no rebinding form: assignment writes
+                // the caller's place, exactly like the explicit dereference.
+                let write_through = explicit(source) || self.parameter_views.contains(&local);
+                if write_through && matches!(place.ty, Type::Class { .. }) {
                     return Err(error(
                         span,
                         "E0394",
                         "class view cannot replace its owning slot",
                     ));
                 }
-                if !explicit(source) {
+                if !write_through {
                     if !self.locals[local].mutable {
                         return Err(error(
                             span,

@@ -22,7 +22,7 @@ Normative sources: [SPEC.md](../../SPEC.md) Sections 9.3–9.6 and invariant 39,
 
 - Two simultaneous mutable aliases to elements of a value array are not expressible. Write `numbers[0] += numbers[1];` directly instead of binding views to both elements.
 - To share a mutable value between places, put it in a class or a `Cell<T>`.
-- Today a `var` parameter of value type does not propagate its changes to the caller. Point 4 is therefore a behavior change, and it is tracked with the removal of views.
+- Point 4 changed earlier behavior, in which a value-type `var` parameter updated only the callee's copy. The compiler now passes such an argument as a mutable borrow of the caller's place, in both native backends and both reference interpreters. The argument must be a mutable place or a temporary; a temporary's update is discarded. An immutable binding is rejected.
 - Examples that use `ref` patterns or `*view` must be rewritten: `views`, `borrowed_classes`, `borrowed_results`, `borrowed_storage`, `borrowed_storage_write`, `enum_refinement` and `storage_modes`. The target [views](../target-examples/views.cl) example already follows this decision.
 - Compiler-internal views remain: COLI still represents borrows, base-class views and closure captures internally. The decision concerns only source syntax and observable semantics.
 

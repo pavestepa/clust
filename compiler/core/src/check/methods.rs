@@ -109,7 +109,8 @@ pub(super) fn resolved_static_call(
 }
 
 /// NMM §11: a non-Copy parameter is a borrow of the caller's value (R, or W for
-/// `var`); receivers always borrow. Copy values are passed by value. Owned
+/// `var`); receivers always borrow. A `var` Copy parameter is a mutable borrow
+/// of the caller's place; other Copy values are passed by value. Owned
 /// entries of consuming parameters are selected per call (see `entries`).
 pub(super) fn parameter_modes(
     function: &a::Function,
@@ -120,7 +121,10 @@ pub(super) fn parameter_modes(
         .iter()
         .enumerate()
         .map(|(index, p)| {
-            let borrowed = p.receiver || types.get(index).is_some_and(|ty| !ty.copyable());
+            // A `var` parameter of a copyable value type also borrows the
+            // caller's place, so the callee's writes update the caller.
+            let borrowed =
+                p.receiver || p.mutable || types.get(index).is_some_and(|ty| !ty.copyable());
             borrowed.then_some(if p.mutable {
                 crate::mir::loans::Access::Mutable
             } else {

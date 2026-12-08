@@ -270,3 +270,51 @@ fn borrow_diagnostics_show_origin_creation_and_later_use() {
         assert!(message.contains(expected), "missing {expected}: {message}");
     }
 }
+
+#[test]
+fn var_value_parameters_update_the_caller_in_both_native_backends() {
+    let project = Project::new(
+        "class C { pub v: i32; new(v: i32) { self.v = v; } }
+         fn swap(var a: i32, var b: i32) { let t = a; a = b; b = t; }
+         fn bump(var n: i32) { n += 1; }
+         fn main(): i32 {
+             var x = 1; var y = 2; swap(x, y);
+             var numbers = {1, 2}; bump(numbers[1]);
+             var c = C.new(5); bump(c.v);
+             return x * 1000 + y * 100 + numbers[1] * 10 + c.v;
+         }",
+    );
+    // 2136 truncated to the 8-bit process exit status.
+    let expected = 2136 % 256;
+    let llvm = Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .env("CLUST_CARGO", project.0.join("missing-cargo"))
+        .args(["run", "main.cl"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        llvm.status.code(),
+        Some(expected),
+        "{}",
+        String::from_utf8_lossy(&llvm.stderr)
+    );
+    let eval = project.run(&["eval", "main.cl"]);
+    assert!(String::from_utf8_lossy(&eval.stdout).contains("raw: 2136"));
+    let source = project.run(&["emit-rust", "main.cl"]);
+    assert!(source.status.success());
+    fs::write(project.0.join("fallback.rs"), &source.stdout).unwrap();
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
+    let compiled = Command::new(rustc)
+        .current_dir(&project.0)
+        .args(["--edition", "2021", "-O", "fallback.rs", "-o", "fallback"])
+        .output()
+        .unwrap();
+    assert!(
+        compiled.status.success(),
+        "{}",
+        String::from_utf8_lossy(&compiled.stderr)
+    );
+    let fallback = Command::new(project.0.join("fallback")).output().unwrap();
+    assert_eq!(fallback.status.code(), Some(expected));
+}
