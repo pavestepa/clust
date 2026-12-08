@@ -17,7 +17,11 @@ pub(super) fn execute(
     if command == "syntax" {
         let text = fs::read_to_string(input).map_err(|e| format!("{}: {e}", input.display()))?;
         let source = Source::new(input.to_string_lossy(), text);
-        let parsed = parse(SourceId(0), &source.text);
+        let parsed = if env!("CARGO_BIN_NAME") == "clust-legacy-test" {
+            parse(SourceId(0), &source.text)
+        } else {
+            parse_application(SourceId(0), &source.text)
+        };
         if !parsed.diagnostics.is_empty() {
             return Err(render(&[source], &parsed.diagnostics));
         }
@@ -27,7 +31,7 @@ pub(super) fn execute(
     let loaded = if env!("CARGO_BIN_NAME") == "clust-legacy-test" {
         clust_frontend::modules::load_buffers_legacy(input, &Default::default(), parse)
     } else {
-        load(input, package)
+        load_application(input, package)
     };
     if !loaded.diagnostics.is_empty() {
         return Err(render(&loaded.sources, &loaded.diagnostics));

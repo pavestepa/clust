@@ -1,7 +1,7 @@
 use crate::document::{self, Document};
 use clust_frontend::{
     modules::load_buffers,
-    parser::parse,
+    parser::parse_application,
     source::{Diagnostic, SourceId, Span},
 };
 use serde_json::{json, Value};
@@ -72,7 +72,7 @@ impl Analysis {
             if !done.insert(root.clone()) {
                 continue;
             }
-            let loaded = load_buffers(&root, &buffers, parse);
+            let loaded = load_buffers(&root, &buffers, parse_application);
             let mut ids = vec![];
             let mut group = BTreeSet::new();
             for source in &loaded.sources {

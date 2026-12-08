@@ -27,6 +27,13 @@ impl Parser {
         let parameters = self.parameters(method)?;
         let colon = self.eat(":");
         let arrow = !colon && self.eat("->");
+        if arrow && self.strict {
+            return Err(Diagnostic::new(
+                DEPRECATED_SYNTAX,
+                "use `: T` for result types; `->` is no longer supported",
+                self.last,
+            ));
+        }
         if colon || arrow {
             self.lines();
         }

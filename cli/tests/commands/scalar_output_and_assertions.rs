@@ -221,7 +221,7 @@ fn approved_runtime_features_execute_in_both_native_profiles() {
         (include_str!("../../../examples/clust_iteration/main.cl").to_owned(),16,"8\n9\n".to_owned()),
         (include_str!("../../../examples/clust_weak_identity/main.cl").to_owned(),14,"1\n9\n".to_owned()),
         (include_str!("../../../examples/clust_weak_backedge/main.cl").to_owned(),7,"1\n2\n".to_owned()),
-        ("use core.vec.{Vec};use core.option.{Option};class Item {pub value:i32;new(n:i32) {self.value=n;} drop() {println(self.value);}} fn main()->i32 {var items=Vec<Item>.new();var n=0;while n<10 {items.push(Item.new(n));n+=1;} items.reserve(32);return match items.pop() {Option.Some(last)=>last.value,Option.None=>0};}".to_owned(),9,"9\n0\n1\n2\n3\n4\n5\n6\n7\n8\n".to_owned()),
+        ("use core.vec.{Vec};use core.option.{Option};class Item {pub value:i32;new(n:i32) {self.value=n;} drop() {println(self.value);}} fn main(): i32 {var items=Vec<Item>.new();var n=0;while n<10 {items.push(Item.new(n));n+=1;} items.reserve(32);return match items.pop() {Option.Some(last)=>last.value,Option.None=>0};}".to_owned(),9,"9\n0\n1\n2\n3\n4\n5\n6\n7\n8\n".to_owned()),
     ] {
         let project=Project::new(&source);
         for release in [false,true] {
@@ -233,7 +233,7 @@ fn approved_runtime_features_execute_in_both_native_profiles() {
             assert_eq!(String::from_utf8_lossy(&result.stdout),output);
         }
     }
-    let project=Project::new("use core.vec.{Vec};class Item {pub value:i32;new(n:i32) {self.value=n;}} fn main()->i32 {var items=Vec<Item>.new();items.push(Item.new(7));let borrowed=items.at(0);items.push(Item.new(8));return borrowed.value;}");
+    let project=Project::new("use core.vec.{Vec};class Item {pub value:i32;new(n:i32) {self.value=n;}} fn main(): i32 {var items=Vec<Item>.new();items.push(Item.new(7));let borrowed=items.at(0);items.push(Item.new(8));return borrowed.value;}");
     let result = Command::new(env!("CARGO_BIN_EXE_clust"))
         .current_dir(&project.0)
         .args(["check", "main.cl"])
@@ -249,10 +249,10 @@ fn approved_runtime_features_execute_in_both_native_profiles() {
 
 #[test]
 fn borrow_diagnostics_show_origin_creation_and_later_use() {
-    let project=Project::new("mod lib;use crate.lib.{Cell, id};\nfn main()->i32 {\nvar a=Cell.new(1);\nlet ref source=a;\nlet b=id(source);\na=Cell.new(2);\nreturn b.value;\n}");
+    let project=Project::new("mod lib;use crate.lib.{Cell, id};\nfn main(): i32 {\nvar a=Cell.new(1);\nlet ref source=a;\nlet b=id(source);\na=Cell.new(2);\nreturn b.value;\n}");
     fs::write(
         project.0.join("lib.cl"),
-        "pub class Cell {pub value:i32;new(n:i32) {self.value=n;}}\npub fn id<T>(x:T)->T {return x;}",
+        "pub class Cell {pub value:i32;new(n:i32) {self.value=n;}}\npub fn id<T>(x:T): T {return x;}",
     )
     .unwrap();
     let output = project.run(&["check", "main.cl"]);

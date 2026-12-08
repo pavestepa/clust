@@ -2,7 +2,7 @@
 
 Normative sources, in order of precedence: [SPEC.md](../SPEC.md), the [language transition](language-transition.md); current plan and status: [native compiler checkpoints](native-compiler-checkpoints.md). This document refines them for its topic.
 
-The default source profile uses `.cl`, `new`, `self`, methods without `fn`, and colon result types (`: T`; the legacy `-> T` spelling is deprecated). Fields and declarations are private unless marked `pub`; constructors are always callable when their class is accessible. A private `fn main()` is a valid entry point. Every class requires one explicit constructor. Constructors cannot return early. Application source has no pointers; foreign calls are written inside `unsafe* { ... }`, and local unsafe function declarations are unsupported.
+The default source profile uses `.cl`, `new`, `self`, methods without `fn`, and colon result types (`: T`). The CLI rejects retired forms with `E0109`: `-> T` results, `fn(...)` closures and `core.weak` imports; the language server reports the same diagnostic. Only the historical `clust-legacy-test` runner still accepts them. Fields and declarations are private unless marked `pub`; constructors are always callable when their class is accessible. A private `fn main()` is a valid entry point. Every class requires one explicit constructor. Constructors cannot return early. Application source has no pointers; foreign calls are written inside `unsafe* { ... }`, and local unsafe function declarations are unsupported.
 
 ## Commands
 
@@ -70,7 +70,7 @@ Use `use core.vec.Vec;` and `use core.string.String;` to access the bundled coll
 - `Vec<T>`: `new`, `len`, `capacity`, `reserve`, `push`, `pop` (Option), `at`, `at_mut`, `set` and `clear`. Index reads use `at`; indexed assignment uses `set` and destroys the replaced element. Growth moves elements without cloning. Live element borrows prevent invalidating growth/replacement.
 - `String`: `new(str)`, byte `len`, `char_count`, `byte_at`/`at`, `append(str)`, `append_string(String)`, `push(char)`, `equals(String)`, `is_empty`, `clear` and `write`. The byte buffer remains private to preserve valid UTF-8.
 - `for value in collection` performs read-only iteration with `len` and `at`. String elements are bytes.
-- `weak T`: created implicitly from an owner where `weak T` is expected; supports `is_alive` and `with<R>(callback)`. The deprecated `Weak<T>.new(target)` form remains during migration. See [weak semantics](semantics/closures-and-weak.md).
+- `weak T`: created implicitly from an owner where `weak T` is expected; supports `is_alive` and `with<R>(callback)`. The `core.weak` import and the `Weak<T>.new(target)` form are retired in application source. See [weak semantics](semantics/closures-and-weak.md).
 
 Runnable fixtures include `clust_animals`, `clust_dynamic`, `clust_generic_inheritance`, `clust_generic_dynamic`, `clust_string`, `clust_iteration`, `clust_closures`, `clust_captures`, `clust_weak`, `clust_weak_identity` and `clust_weak_backedge`. Their nonzero exit codes are expected return values, not compiler failures.
 

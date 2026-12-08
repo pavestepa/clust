@@ -82,7 +82,7 @@ fn run_compiles_clust_syntax_and_preserves_program_exit_codes() {
 
 #[test]
 fn run_failures_clean_temporary_outputs_and_do_not_execute_stale_programs() {
-    let project = Project::new("fn main()->i32 {return 0;}");
+    let project = Project::new("fn main(): i32 {return 0;}");
     let child = Command::new(env!("CARGO_BIN_EXE_clust"))
         .current_dir(&project.0)
         .args(["run", "main.cl"])
@@ -167,7 +167,7 @@ fn manifest_projects_build_plain_classes_with_llvm() {
 
 #[test]
 fn approved_cli_rejects_unsafe_blocks_and_checks_release_overflow() {
-    let project = Project::new("fn main()->i32 {let x:i8=127;return (x+1) as i32;}");
+    let project = Project::new("fn main(): i32 {let x:i8=127;return (x+1) as i32;}");
     for args in [
         vec!["eval", "main.cl"],
         vec!["eval", "main.cl", "--release"],
@@ -195,8 +195,8 @@ fn standard_library_examples_execute() {
     for source in [
         include_str!("../../../examples/clust_results/main.cl"),
         include_str!("../../../examples/clust_defaults/main.cl"),
-        "use core.option.{Option,unwrap_or,is_some};fn main()->i32 {let value:Option<i32>=Option.None;if is_some(value) {return 1;} return unwrap_or(value,7);}",
-        "use core.result.{Result,is_ok};fn main()->i32 {let value:Result<i32,i32>=Result.Err(7);if is_ok(value) {return 1;} return match value {Result.Ok(n)=>n,Result.Err(e)=>e};}",
+        "use core.option.{Option,unwrap_or,is_some};fn main(): i32 {let value:Option<i32>=Option.None;if is_some(value) {return 1;} return unwrap_or(value,7);}",
+        "use core.result.{Result,is_ok};fn main(): i32 {let value:Result<i32,i32>=Result.Err(7);if is_ok(value) {return 1;} return match value {Result.Ok(n)=>n,Result.Err(e)=>e};}",
     ] {
         let project=Project::new(source);
         for release in [false,true] {
@@ -205,6 +205,37 @@ fn standard_library_examples_execute() {
             if release {command.arg("--release");}
             let output=command.output().unwrap();
             assert_eq!(output.status.code(),Some(7),"{source}: {}",String::from_utf8_lossy(&output.stderr));
+        }
+    }
+}
+
+#[test]
+fn application_entry_points_reject_retired_syntax() {
+    let project = Project::new("");
+    for (source, message) in [
+        (
+            "fn main() -> i32 { return 0; }",
+            "use `: T` for result types",
+        ),
+        (
+            "fn main(): i32 { let f = fn(): i32 { return 0; }; return f(); }",
+            "use `(x: T) => R { ... }`",
+        ),
+        (
+            "use core.weak.{Weak};\nfn main(): i32 { return 0; }",
+            "use the `weak T` type qualifier",
+        ),
+    ] {
+        fs::write(project.0.join("main.cl"), source).unwrap();
+        for command in ["syntax", "check"] {
+            let result = project.run(&[command, "main.cl"]);
+            let diagnostic = String::from_utf8_lossy(&result.stderr);
+            assert!(
+                !result.status.success()
+                    && diagnostic.contains("E0109")
+                    && diagnostic.contains(message),
+                "{source}: {command}: {diagnostic}"
+            );
         }
     }
 }

@@ -1,3 +1,4 @@
+use core.time.{sleep};
 use core.net.{listen, connect, TcpSocket};
 use core.result.Result;
 
@@ -33,7 +34,7 @@ fn main(): async i32 {
     };
     assert(initial.0 == 0);
     assert(match connection.send_all(initial.1, 1) { Result.Ok(_) => true, Result.Err(_) => false });
-    sleepMillis(5);
+    sleep(5);
     assert(match connection.send_all(initial.1, 1) { Result.Ok(_) => true, Result.Err(_) => false });
     assert(match connection.receive_exact(2) { Result.Ok(value) => value[0] == 0 && value[1] == 0, Result.Err(_) => false });
     return task.join();

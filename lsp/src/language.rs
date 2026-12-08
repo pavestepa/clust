@@ -1,4 +1,4 @@
-use clust_frontend::{lexer::lex, parser::parse, source::SourceId};
+use clust_frontend::{lexer::lex, parser::parse_application, source::SourceId};
 use serde_json::{json, Value};
 
 pub fn completions() -> Value {
@@ -38,7 +38,7 @@ pub fn diagnostics(text: &str) -> Vec<Value> {
     let errors = if !lexed.diagnostics.is_empty() {
         lexed.diagnostics
     } else {
-        let parsed = parse(id, text);
+        let parsed = parse_application(id, text);
         let mut errors = parsed.diagnostics;
         if let Some(span) = parsed
             .module
@@ -57,4 +57,23 @@ pub fn diagnostics(text: &str) -> Vec<Value> {
         "severity":1,"source":"clust","code":error.code,"message":error.message,
         "range":{"start":position(text,error.span.start),"end":position(text,error.span.end)}
     })).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn editor_diagnostics_reject_retired_syntax() {
+        for text in [
+            "fn main() -> i32 { return 0; }",
+            "fn main(): i32 { let f = fn(): i32 { return 0; }; return f(); }",
+            "use core.weak.{Weak};\nfn main(): i32 { return 0; }",
+        ] {
+            let errors = diagnostics(text);
+            assert_eq!(errors.len(), 1, "{text}: {errors:?}");
+            assert_eq!(errors[0]["code"], "E0109", "{text}: {errors:?}");
+        }
+        assert!(diagnostics("fn main(): i32 { return 0; }").is_empty());
+    }
 }

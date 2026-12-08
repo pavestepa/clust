@@ -32,6 +32,13 @@ impl Parser {
         self.unsupported()?;
         let start = self.current().span;
         let named_closure = self.eat_word("fn");
+        if named_closure && self.strict {
+            return Err(Diagnostic::new(
+                DEPRECATED_SYNTAX,
+                "`fn(...)` closures are no longer supported; use `(x: T) => R { ... }`",
+                start,
+            ));
+        }
         let mutable_lambda = !named_closure && self.eat_word("var");
         let lambda = !named_closure && self.at("(") && self.lambda_signature();
         if mutable_lambda && !lambda {

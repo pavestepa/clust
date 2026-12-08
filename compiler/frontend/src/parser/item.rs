@@ -169,7 +169,19 @@ impl Parser {
             ItemKind::Module { name, body }
         } else if self.eat_word("use") {
             let mut bindings = Vec::new();
+            let use_start = self.last;
             self.use_tree(Vec::new(), &mut bindings)?;
+            if self.strict
+                && bindings
+                    .iter()
+                    .any(|binding| binding.path.starts_with(&["core".into(), "weak".into()]))
+            {
+                return Err(Diagnostic::new(
+                    DEPRECATED_SYNTAX,
+                    "`core.weak` imports are no longer supported; use the `weak T` type qualifier",
+                    use_start.join(self.last),
+                ));
+            }
             self.expect(";")?;
             ItemKind::Use(bindings)
         } else if self.eat_word("extern") {

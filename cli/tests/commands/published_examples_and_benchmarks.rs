@@ -41,10 +41,10 @@ fn obsolete_source_syntax_has_no_cli_mode() {
 #[test]
 fn commands_load_imports_and_report_original_locations() {
     let project =
-        Project::new("mod lib;use crate.lib.{answer};\nfn main()->i32 {return answer();}");
+        Project::new("mod lib;use crate.lib.{answer};\nfn main(): i32 {return answer();}");
     fs::write(
         project.0.join("lib.cl"),
-        "pub fn answer()->i32 {return 42;}",
+        "pub fn answer(): i32 {return 42;}",
     )
     .unwrap();
     assert!(project.run(&["check", "main.cl"]).status.success());
@@ -53,7 +53,7 @@ fn commands_load_imports_and_report_original_locations() {
     assert!(String::from_utf8_lossy(&result.stdout).contains("42"));
     fs::write(
         project.0.join("lib.cl"),
-        "pub fn answer()->i32 {\nreturn true;\n}",
+        "pub fn answer(): i32 {\nreturn true;\n}",
     )
     .unwrap();
     let result = project.run(&["check", "main.cl"]);
@@ -64,10 +64,10 @@ fn commands_load_imports_and_report_original_locations() {
 #[test]
 fn build_emits_host_object_without_overwriting_imported_sources() {
     let project =
-        Project::new("mod lib;use crate.lib.{answer};\nfn main()->i32 {return answer();}");
+        Project::new("mod lib;use crate.lib.{answer};\nfn main(): i32 {return answer();}");
     fs::write(
         project.0.join("lib.cl"),
-        "pub fn answer()->i32 {return 42;}",
+        "pub fn answer(): i32 {return 42;}",
     )
     .unwrap();
     let result = project.run(&["build", "main.cl", "--emit=object", "-o", "main.o"]);
@@ -86,7 +86,7 @@ fn build_emits_host_object_without_overwriting_imported_sources() {
 
 #[test]
 fn release_overflow_policy_can_be_overridden() {
-    let project = Project::new("fn main()->i32 {let x:i8=127;return (x+1) as i32;}");
+    let project = Project::new("fn main(): i32 {let x:i8=127;return (x+1) as i32;}");
     assert!(!project.run(&["eval", "main.cl"]).status.success());
     assert!(project
         .run(&["eval", "main.cl", "--release", "--overflow-checks=off"])
@@ -100,7 +100,7 @@ fn release_overflow_policy_can_be_overridden() {
 
 #[test]
 fn scalar_llvm_emission_and_native_builds_respect_overflow_modes() {
-    let project = Project::new("fn main()->i32 {let x:i8=127;return (x+1) as i32;}");
+    let project = Project::new("fn main(): i32 {let x:i8=127;return (x+1) as i32;}");
     let source = project.run(&["emit-rust", "main.cl"]);
     assert!(source.status.success());
     assert!(String::from_utf8_lossy(&source.stdout).contains("fn main()"));
@@ -143,7 +143,7 @@ fn scalar_llvm_emission_and_native_builds_respect_overflow_modes() {
 
 #[test]
 fn failed_llvm_compilation_preserves_existing_output() {
-    let project = Project::new("fn main()->i32 {return 0;}");
+    let project = Project::new("fn main(): i32 {return 0;}");
     fs::write(project.0.join("program"), "previous output").unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_clust"))
         .current_dir(&project.0)

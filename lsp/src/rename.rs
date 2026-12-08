@@ -2,7 +2,7 @@ use crate::{
     analysis::{entry, Documents},
     document::path,
 };
-use clust_frontend::{modules::load_buffers, parser::parse};
+use clust_frontend::{modules::load_buffers, parser::parse_application};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
@@ -30,7 +30,7 @@ pub fn checked(
         }
         buffers.insert(path, text);
     }
-    let loaded = load_buffers(&root, &buffers, parse);
+    let loaded = load_buffers(&root, &buffers, parse_application);
     let module = loaded
         .module
         .ok_or("Rename would leave an invalid module")?;

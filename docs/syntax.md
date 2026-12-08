@@ -47,7 +47,7 @@ fn main(): i32 {
 }
 ```
 
-Free functions require `fn`; methods omit it. Results use `: T`; omitted results mean unit. The former `-> T` spelling is deprecated: the parser still accepts it during migration, but new code and documentation use only `: T`. Declare the suspension effect with `: async T` or `: async` for unit. Ordinary calls propagate the effect without an await operator. Value returns are explicit. A read-only receiver is `self`, a mutable receiver is `var self`. Associated methods omit the receiver and are called through the class name. A mutable ordinary parameter is `var value: T`; call sites have no mutation marker.
+Free functions require `fn`; methods omit it. Results use `: T`; omitted results mean unit. The former `-> T` spelling is retired: the CLI and the language server reject it with `E0109`, and only internal compiler tests still parse it. Declare the suspension effect with `: async T` or `: async` for unit. Ordinary calls propagate the effect without an await operator. Value returns are explicit. A read-only receiver is `self`, a mutable receiver is `var self`. Associated methods omit the receiver and are called through the class name. A mutable ordinary parameter is `var value: T`; call sites have no mutation marker.
 
 Every class requires exactly one explicit `new`. It is always public, including when `pub` is omitted. Constructors have implicit initialization receivers/results and cannot declare a receiver, result annotation or early return. `super.new` initializes the direct base exactly once before accessing the derived receiver. Constructor overloads, synthesized constructors and field defaults are excluded. `drop()` is a special implicit-receiver hook, not a manually callable method.
 
@@ -107,7 +107,7 @@ Enums use `enum Name<T> { None, Some(T) }`, including named payload forms. Patte
 
 ## Closures and Weak References
 
-A lambda uses `(value: i32) => i32 { return value + offset; }`. A lambda that may mutate captured state uses `var (value: i32) => i32 { ... }` and a mutable binding for invocation. Noncapturing function types use `(i32) => i32`. Capturing objects can implement a compatible single-method `call` interface. The old `fn(...) -> T { ... }` closure form is deprecated; the parser still accepts it during migration, but new code uses only the `=>` form. See [capture semantics](semantics/closures-and-weak.md) for lifetime and higher-order restrictions.
+A lambda uses `(value: i32) => i32 { return value + offset; }`. A lambda that may mutate captured state uses `var (value: i32) => i32 { ... }` and a mutable binding for invocation. Noncapturing function types use `(i32) => i32`. Capturing objects can implement a compatible single-method `call` interface. The old `fn(...) -> T { ... }` closure form is retired: the CLI and the language server reject it with `E0109`. See [capture semantics](semantics/closures-and-weak.md) for lifetime and higher-order restrictions.
 
 Async result types can also be fixed arrays, for example `fn bytes(): async {u8; 2} { return {1, 2}; }` and `() => async {u8; 2}` for a callable type. An omitted result immediately before the body, as in `fn main(): async { ... }`, denotes unit.
 

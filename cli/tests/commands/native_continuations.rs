@@ -487,13 +487,13 @@ fn standard_file_writes_preserve_offsets_counts_and_owned_buffers() {
 fn ordinary_calls_suspend_and_resume_through_recursive_frames() {
     let project = Project::new(
         r#"
-fn direct(n:i32) -> i32 {return n*2;}
-fn count(n:i32) -> i32 {
+fn direct(n:i32): i32 {return n*2;}
+fn count(n:i32): i32 {
     if n==0 {sleepMillis(1); return 0;}
     yieldNow();
     return count(n-1)+1;
 }
-fn main() -> i32 {
+fn main(): i32 {
     var i=0;
     while i<3 {i+=1;yieldNow();}
     return direct(count(18))+i+3;
@@ -525,7 +525,7 @@ fn main() -> i32 {
 #[test]
 fn suspension_failure_uses_original_panic_edge() {
     let project = Project::new(
-        "fn fail() -> i32 {yieldNow();assert(false);return 0;} fn main() -> i32 {return fail();}",
+        "fn fail(): i32 {yieldNow();assert(false);return 0;} fn main(): i32 {return fail();}",
     );
     let run = project.run(&["run", "main.cl"]);
     assert_eq!(
@@ -539,7 +539,7 @@ fn suspension_failure_uses_original_panic_edge() {
 
 #[test]
 fn synchronous_programs_keep_the_direct_backend() {
-    let project = Project::new("fn main() -> i32 {return 42;}");
+    let project = Project::new("fn main(): i32 {return 42;}");
     let emitted = project.run(&["emit-rust", "main.cl"]);
     assert!(emitted.status.success());
     assert!(!String::from_utf8_lossy(&emitted.stdout).contains("clust_native"));
@@ -547,7 +547,7 @@ fn synchronous_programs_keep_the_direct_backend() {
 
 #[test]
 fn specialized_generic_calls_propagate_suspension() {
-    let project = Project::new("fn pause<T>(value:T) -> T {yieldNow();return value;} fn main() -> i32 {assert(pause(true));return pause(42);}");
+    let project = Project::new("fn pause<T>(value:T): T {yieldNow();return value;} fn main(): i32 {assert(pause(true));return pause(42);}");
     let run = project.run(&["run", "main.cl", "--release"]);
     assert_eq!(
         run.status.code(),
@@ -559,7 +559,7 @@ fn specialized_generic_calls_propagate_suspension() {
 
 #[test]
 fn sequential_wait_operands_are_evaluated_once_and_in_order() {
-    let project = Project::new("fn wait(n:i32) -> i32 {print(n);yieldNow();print(n+1);return n;} fn main() -> i32 {return wait(1)+wait(3);}");
+    let project = Project::new("fn wait(n:i32): i32 {print(n);yieldNow();print(n+1);return n;} fn main(): i32 {return wait(1)+wait(3);}");
     let run = project.run(&["run", "main.cl"]);
     assert_eq!(
         run.status.code(),
@@ -572,9 +572,8 @@ fn sequential_wait_operands_are_evaluated_once_and_in_order() {
 
 #[test]
 fn scalar_borrowed_frames_keep_the_owner_stable() {
-    let project = Project::new(
-        "fn main() -> i32 {var x=0;let ref var alias=x;yieldNow();*alias=9;return x;}",
-    );
+    let project =
+        Project::new("fn main(): i32 {var x=0;let ref var alias=x;yieldNow();*alias=9;return x;}");
     let run = project.run(&["run", "main.cl"]);
     assert_eq!(run.status.code(), Some(9), "{:?}", run.stderr);
 }
@@ -600,12 +599,12 @@ use core.vec.Vec;
 class Item {
     pub value:i32;
     new(n:i32) {self.value=n;}
-    pub increment(var self) -> i32 {yieldNow();self.value+=1;return self.value;}
+    pub increment(var self): i32 {yieldNow();self.value+=1;return self.value;}
     drop() {print(self.value);}
 }
-fn makeItem() -> Item {let item=Item.new(40);sleepMillis(1);return item;}
-fn consumeItem(item:Item) -> i32 {var values=Vec<Item>.new();values.push(item);yieldNow();return values.at(0).value;}
-fn main() -> i32 {
+fn makeItem(): Item {let item=Item.new(40);sleepMillis(1);return item;}
+fn consumeItem(item:Item): i32 {var values=Vec<Item>.new();values.push(item);yieldNow();return values.at(0).value;}
+fn main(): i32 {
     var item=makeItem();
     item.increment();
     item.increment();
@@ -650,8 +649,8 @@ fn owned_library_storage_survives_suspension_and_replacement() {
         r#"
 use core.vec.Vec;
 class Item {pub value:i32;new(n:i32){self.value=n;}drop(){print(self.value);}}
-fn build() -> Vec<Item> {var values=Vec<Item>.new();values.push(Item.new(1));yieldNow();values.push(Item.new(2));return values;}
-fn main() -> i32 {var values=build();sleepMillis(1);values.set(0,Item.new(3));return values.at(0).value+values.at(1).value;}
+fn build(): Vec<Item> {var values=Vec<Item>.new();values.push(Item.new(1));yieldNow();values.push(Item.new(2));return values;}
+fn main(): i32 {var values=build();sleepMillis(1);values.set(0,Item.new(3));return values.at(0).value+values.at(1).value;}
 "#,
     );
     let run = project.run(&["run", "main.cl"]);

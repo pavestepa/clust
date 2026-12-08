@@ -1,7 +1,7 @@
 //! Rust-style module declarations and imports, with dot-separated paths.
 use crate::{
     ast::*,
-    parser::parse,
+    parser::{parse, parse_application},
     source::{Diagnostic, Source, SourceId, Span},
 };
 use std::{
@@ -51,6 +51,12 @@ struct Loader<'a> {
 
 pub fn load(entry: &Path, package: &str) -> Loaded {
     load_with_parser(entry, package, parse)
+}
+
+/// Load an application package with the strict application grammar, which
+/// rejects retired syntax. Bundled `core` modules keep the internal grammar.
+pub fn load_application(entry: &Path, package: &str) -> Loaded {
+    load_with_parser(entry, package, parse_application)
 }
 pub(crate) fn load_with_parser(
     entry: &Path,

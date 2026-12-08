@@ -22,6 +22,8 @@ fn failure(text: &str) -> String {
     parsed.diagnostics[0].code.into()
 }
 
+#[path = "parser/application_mode_rejects_retired_syntax.rs"]
+mod application_mode_rejects_retired_syntax;
 #[path = "parser/unsafe_declarations_are_limited.rs"]
 mod unsafe_declarations_are_limited;
 #[path = "parser/unsupported_syntax_is_rejected.rs"]

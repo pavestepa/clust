@@ -19,17 +19,37 @@ pub struct Parsed {
 
 pub use parse as parse_clust;
 
-/// Parse a Clust source file.
+/// Diagnostic code for retired syntax that application sources may no longer use.
+pub const DEPRECATED_SYNTAX: &str = "E0109";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    /// Accepts retired forms such as `-> T` results; used by compiler tests.
+    Lenient,
+    /// Internal grammar for compiler-selected bundled modules and backend fixtures.
+    Internal,
+    /// Application grammar used by the CLI and the language server.
+    Application,
+}
+
+/// Parse a Clust source file, still accepting retired syntax.
 pub fn parse(source: SourceId, text: &str) -> Parsed {
-    parse_mode(source, text, false)
+    parse_mode(source, text, Mode::Lenient)
+}
+
+/// Parse an application source file. Retired forms (`-> T` results,
+/// `fn(...)` closures and `core.weak` imports) are rejected with
+/// [`DEPRECATED_SYNTAX`].
+pub fn parse_application(source: SourceId, text: &str) -> Parsed {
+    parse_mode(source, text, Mode::Application)
 }
 
 /// Internal grammar for compiler-selected bundled modules and backend fixtures.
 pub(crate) fn parse_internal(source: SourceId, text: &str) -> Parsed {
-    parse_mode(source, text, true)
+    parse_mode(source, text, Mode::Internal)
 }
 
-fn parse_mode(source: SourceId, text: &str, internal: bool) -> Parsed {
+fn parse_mode(source: SourceId, text: &str, mode: Mode) -> Parsed {
     let lexed = lex(source, text);
     if !lexed.diagnostics.is_empty() {
         return Parsed {
@@ -45,7 +65,8 @@ fn parse_mode(source: SourceId, text: &str, internal: bool) -> Parsed {
         last,
         edits: Vec::new(),
         constructor: false,
-        internal,
+        internal: mode == Mode::Internal,
+        strict: mode == Mode::Application,
     };
     match parser.module() {
         Ok(module) => Parsed {
@@ -61,6 +82,8 @@ fn parse_mode(source: SourceId, text: &str, internal: bool) -> Parsed {
 
 struct Parser {
     internal: bool,
+    /// Rejects retired syntax in application sources.
+    strict: bool,
     constructor: bool,
     tokens: Vec<Token>,
     pos: usize,

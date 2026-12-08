@@ -2,8 +2,8 @@
 use clust::async_program;
 use clust::project;
 use clust_frontend::{
-    modules::load,
-    parser::parse,
+    modules::load_application,
+    parser::{parse, parse_application},
     source::{Diagnostic, Source, SourceId},
 };
 mod async_command;

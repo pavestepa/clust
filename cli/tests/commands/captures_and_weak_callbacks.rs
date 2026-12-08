@@ -54,11 +54,11 @@ fn typed_lambda_capture_permissions() {
 #[test]
 fn captures_and_weak_callbacks_enforce_access_and_escape_rules() {
     for (source, expected) in [
-        ("fn main()->i32 {var count=0;var next=fn()->i32 {count+=1;return count;};count+=10;return next();}", "E0381"),
-        ("fn main()->i32 {let count=0;let next=fn()->i32 {count+=1;return count;};return next();}", "E0405"),
-        ("interface Read {call(self)->i32;} class Item {value:i32;new() {self.value=1;} pub read(self)->i32 {return self.value;}} fn make(item:Item)->Read {return fn()->i32 {return item.read();};} fn main()->i32 {let item=Item.new();let callback=make(item);return callback()+item.read();}", "E038"),
-        ("use core.weak.{Weak};use core.vec.{Vec};class Item {new() {}} fn consume(value:Item)->i32 {var values=Vec<Item>.new();values.push(value);return 1;} fn main()->i32 {let item=Item.new();let handle=Weak<Item>.new(item);handle.with<i32>(consume);return 0;}", "E0404"),
-        ("use core.weak.{Weak};class Item {pub value:i32;new() {self.value=0;}} fn change(var value:Item)->i32 {value.value+=1;return value.value;} fn main()->i32 {let item=Item.new();let handle=Weak<Item>.new(item);handle.with<i32>(change);return 0;}", "E0320"),
+        ("fn main(): i32 {var count=0;var next=var () => i32 {count+=1;return count;};count+=10;return next();}", "E0381"),
+        ("fn main(): i32 {let count=0;let next=var () => i32 {count+=1;return count;};return next();}", "E0405"),
+        ("interface Read {call(self): i32;} class Item {value:i32;new() {self.value=1;} pub read(self): i32 {return self.value;}} fn make(item:Item): Read {return () => i32 {return item.read();};} fn main(): i32 {let item=Item.new();let callback=make(item);return callback()+item.read();}", "E038"),
+        ("use core.vec.{Vec};class Item {new() {}} fn consume(value:Item): i32 {var values=Vec<Item>.new();values.push(value);return 1;} fn main(): i32 {let item=Item.new();let handle: weak Item=item;handle.with<i32>(consume);return 0;}", "E0404"),
+        ("class Item {pub value:i32;new() {self.value=0;}} fn change(var value:Item): i32 {value.value+=1;return value.value;} fn main(): i32 {let item=Item.new();let handle: weak Item=item;handle.with<i32>(change);return 0;}", "E0320"),
     ] {
         let project = Project::new(source);
         let result = Command::new(env!("CARGO_BIN_EXE_clust"))
