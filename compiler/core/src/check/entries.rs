@@ -55,7 +55,16 @@ impl Checker<'_> {
             argument.kind = h::ExprKind::Local(id);
         }
         if access == Access::Mutable {
-            self.mutable_place(argument)?;
+            self.mutable_place(argument).map_err(|mut diagnostic| {
+                if diagnostic.code == "E0317" {
+                    diagnostic.message = "a `var` parameter or receiver needs a mutable argument".into();
+                    diagnostic = diagnostic.with_note(
+                        argument.span,
+                        "declare this binding with `var`, or promote it with `var name;` before the call",
+                    );
+                }
+                diagnostic
+            })?;
         }
         *argument = h::Expr {
             ty: argument.ty.clone(),

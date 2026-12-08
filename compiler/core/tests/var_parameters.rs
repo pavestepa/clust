@@ -106,3 +106,25 @@ fn var_value_parameters_update_the_caller_through_function_values() {
     .unwrap();
     assert_eq!(integer(mir), 44);
 }
+
+#[test]
+fn immutable_var_arguments_suggest_var_or_promotion() {
+    let errors =
+        program("fn bump(var n: i32) { n += 1; } fn main(): i32 { let x = 1; bump(x); return x; }")
+            .unwrap_err();
+    assert!(errors.contains("needs a mutable argument"), "{errors}");
+    assert!(errors.contains("promote it with `var name;`"), "{errors}");
+    let promoted = program(
+        "fn bump(var n: i32) { n += 1; } fn main(): i32 { let x = 1; var x; bump(x); return x; }",
+    )
+    .unwrap();
+    let value = interpret::execute(
+        &promoted,
+        promoted.main.unwrap(),
+        Vec::new(),
+        OverflowChecks::Checked,
+        100_000,
+    )
+    .unwrap();
+    assert_eq!(integer(value), 2);
+}
