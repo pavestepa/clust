@@ -264,8 +264,8 @@ fn borrow_diagnostics_show_origin_creation_and_later_use() {
         "main.cl:5:",
         "main.cl:7:",
         "borrowed target 'a' originates here",
-        "this view is created here",
-        "this later use keeps the view live",
+        "the borrow is created here",
+        "this later use keeps the borrow live",
     ] {
         assert!(message.contains(expected), "missing {expected}: {message}");
     }

@@ -24,7 +24,7 @@ pub const DEPRECATED_SYNTAX: &str = "E0109";
 
 /// Message for retired view syntax (`ref` patterns and prefix `*`).
 const NO_VIEWS: &str =
-    "Clust has no views: use the value directly, a `var` parameter, or `Cell<T>`";
+    "`ref` and `*` are not part of Clust: use the value directly, a `var` parameter, or `Cell<T>`";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {

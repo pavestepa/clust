@@ -39,25 +39,28 @@ fn application_mode_rejects_retired_syntax() {
         ),
         (
             "fn f(): i32 { let x = 1; let ref y = x; return y; }",
-            "Clust has no views",
+            "`ref` and `*` are not part of Clust",
         ),
         (
             "fn f(): i32 { var x = 1; let ref var y = x; return y; }",
-            "Clust has no views",
+            "`ref` and `*` are not part of Clust",
         ),
         (
             "fn f(): i32 { let p = (1, 2); let (ref a, b) = p; return a + b; }",
-            "Clust has no views",
+            "`ref` and `*` are not part of Clust",
         ),
         (
             "fn f(c: C): i32 { return match c { C.Item { ref value } => 1, C.Empty => 0 }; }",
-            "Clust has no views",
+            "`ref` and `*` are not part of Clust",
         ),
         (
             "fn f(): i32 { var x = 1; *x = 2; return x; }",
-            "Clust has no views",
+            "`ref` and `*` are not part of Clust",
         ),
-        ("fn f(x: i32): i32 { return *x + 1; }", "Clust has no views"),
+        (
+            "fn f(x: i32): i32 { return *x + 1; }",
+            "`ref` and `*` are not part of Clust",
+        ),
     ] {
         let (code, diagnostic) = application_failure(text);
         assert_eq!(code, DEPRECATED_SYNTAX, "{text}: {diagnostic}");

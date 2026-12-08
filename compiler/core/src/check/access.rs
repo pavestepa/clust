@@ -54,11 +54,11 @@ impl Checker<'_> {
                 if let h::ExprKind::View(id) = place.kind {
                     diagnostic = diagnostic.with_note(
                         self.locals[id].span,
-                        "this view only grants readonly access",
+                        "this binding only grants readonly access",
                     );
                 } else if matches!(place.kind, h::ExprKind::BorrowedCall { .. }) {
                     diagnostic =
-                        diagnostic.with_note(place.span, "this call returns a readonly view");
+                        diagnostic.with_note(place.span, "this call returns a readonly borrow");
                 }
                 Err(diagnostic)
             }

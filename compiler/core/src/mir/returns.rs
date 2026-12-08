@@ -82,7 +82,7 @@ pub fn infer_storage(
                     let Some(parameter) = parameter.filter(|_| f.locals[origin.local].view.is_some()
                         || origin.projections.contains(&Projection::Dereference)) else {
                         return Err(Error {origin:f.locals.get(origin.local).map(|l| l.span),function:id,
-                            message:"returned aggregate contains a view of an owner destroyed by this function"});
+                            message:"returned aggregate contains a borrow of an owner destroyed by this function"});
                     };
                     for path in concrete_paths(&f.result, &path, &f.classes) {
                         components.entry(path).or_default().insert(Origin {parameter,path:origin.projections.clone()});

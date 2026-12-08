@@ -82,7 +82,7 @@ pub fn check(function: &Function) -> Vec<Error> {
                     errors.push(Error {
                         loan: Some(*loan),
                         block: id,
-                        message: "view outlives its local target",
+                        message: "borrow outlives its local target",
                     });
                 }
             }
@@ -93,7 +93,7 @@ pub fn check(function: &Function) -> Vec<Error> {
                 errors.push(Error {
                     loan: None,
                     block: id,
-                    message: "view has no initialized origin",
+                    message: "borrow has no initialized origin",
                 });
                 return;
             }
@@ -149,7 +149,7 @@ pub fn check(function: &Function) -> Vec<Error> {
                     errors.push(Error {
                         loan: Some(*loan),
                         block: id,
-                        message: "access conflicts with a view that is used later",
+                        message: "access conflicts with a borrow that is used later",
                     });
                     break;
                 }
@@ -192,7 +192,7 @@ pub fn check(function: &Function) -> Vec<Error> {
                 errors.push(Error {
                     loan: None,
                     block: id,
-                    message: "cannot move ownership out of a borrowed view",
+                    message: "cannot move ownership out of a borrowed value",
                 });
             }
             let owns_operand = |operand: &Operand| matches!(operand, Operand::Local(local) if function.locals[*local].view.is_some());
@@ -250,7 +250,7 @@ pub fn check(function: &Function) -> Vec<Error> {
                         errors.push(Error {
                             loan: Some(*loan),
                             block: id,
-                            message: "replacement conflicts with a view that is used later",
+                            message: "replacement conflicts with a borrow that is used later",
                         });
                         break;
                     }
@@ -263,7 +263,7 @@ pub fn check(function: &Function) -> Vec<Error> {
                     errors.push(Error {
                         loan: None,
                         block: id,
-                        message: "cannot write through a readonly view",
+                        message: "cannot write through a readonly borrow",
                     });
                 }
             }

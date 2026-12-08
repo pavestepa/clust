@@ -171,7 +171,7 @@ impl Checker<'_> {
                     return Err(error(
                         span,
                         "E0396",
-                        "stored readonly view only supports rebinding",
+                        "stored readonly borrow only supports rebinding",
                     ));
                 }
                 self.mutable_place(slot)?;
@@ -206,7 +206,7 @@ impl Checker<'_> {
                     return Err(error(
                         span,
                         "E0394",
-                        "class view cannot replace its owning slot",
+                        "cannot replace the owner's object through a borrowed class value",
                     ));
                 }
                 if !write_through {
@@ -214,14 +214,14 @@ impl Checker<'_> {
                         return Err(error(
                             span,
                             "E0382",
-                            "rebinding requires a mutable view binding",
+                            "rebinding an alias requires a `var` binding",
                         ));
                     }
                     if *operator != "=" {
                         return Err(error(
                             span,
                             "E0382",
-                            "use *view for compound assignment to the target",
+                            "compound assignment through an alias is not supported; update the original place",
                         ));
                     }
                     let value = self.expr(value, Some(&place.ty), true)?;
@@ -230,7 +230,7 @@ impl Checker<'_> {
                         return Err(error(
                             span,
                             "E0382",
-                            "view rebinding requires an existing place",
+                            "rebinding an alias requires an existing place",
                         ));
                     }
                     if self.locals[local].view == Some(crate::mir::loans::Access::Mutable) {

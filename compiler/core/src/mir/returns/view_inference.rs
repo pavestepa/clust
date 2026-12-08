@@ -24,7 +24,7 @@ pub fn infer(program: &Program) -> Result<Vec<Option<Contract>>, Error> {
                             origin: None,
                             function: id,
                             message:
-                                "one entry cannot return both an owned value and a borrowed view",
+                                "one entry cannot return both an owned value and a borrowed value",
                         });
                     }
                     let mut origins = BTreeSet::new();
@@ -43,7 +43,7 @@ pub fn infer(program: &Program) -> Result<Vec<Option<Contract>>, Error> {
                                 origin: f.locals.get(local).map(|l| l.span),
                                 function: id,
                                 message:
-                                    "returned view depends on an owner destroyed by this function",
+                                    "returned borrow depends on an owner destroyed by this function",
                             });
                         };
                         origins.insert(Origin {

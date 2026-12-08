@@ -25,7 +25,7 @@ pub fn diagnostic(
         );
     }
     if let Some(block) = provenance.sites[loan].and_then(|site| function.blocks.get(site)) {
-        result = result.with_note(block.span, "this view is created here");
+        result = result.with_note(block.span, "the borrow is created here");
     }
     let mut queue = VecDeque::from(function.blocks[error.block].terminator.successors());
     let mut seen = BTreeSet::from([error.block]);
@@ -48,7 +48,7 @@ pub fn diagnostic(
             {
                 result = result.with_note(
                     function.blocks[id].span,
-                    "this later use keeps the view live",
+                    "this later use keeps the borrow live",
                 );
                 break;
             }

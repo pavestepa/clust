@@ -78,7 +78,7 @@ fn infer_function(id: usize, f: &Function) -> Result<Contract, returns::Error> {
                             || origin.projections.contains(&Projection::Dereference)
                     }) else {
                         return Err(returns::Error { function:id, origin:Some(f.locals[origin.local].span),
-                                message:"mutable parameter storage contains a view of an owner destroyed by this function" });
+                                message:"mutable parameter storage contains a borrow of an owner destroyed by this function" });
                     };
                     if path.len() > 32 || origin.projections.len() > 32 {
                         return Err(returns::Error {
