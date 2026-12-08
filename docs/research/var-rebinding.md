@@ -280,3 +280,35 @@ python3 ir_variants.py /tmp/var-rebinding-ir 11
 ```
 
 The async programs are in `performance/var-rebinding/async` and are built with `clust build --release --overflow-checks=off`.
+
+## After implementation
+
+The recommendations landed in four commits on `compiler/strict-application-syntax`: the language rules (a)–(c) in SPEC 9.5 and the decision record; promotion of a copyable owner without the internal borrow; read-only values larger than 16 bytes passed as `ptr noalias readonly dereferenceable(N)` with a copy only in functions that promote; and copy-in/copy-out for `var` parameters of at most 16 bytes on direct calls, with `noalias` on the remaining borrowed parameters (`noalias readonly` for read-only classes) except types that reach `Cell<T>`, a weak target or a raw pointer. A copied-in value is not written back when the callee faults; tests cover this in both interpreters and both native backends.
+
+Same machine and toolchain as above, release build, medians of 7 alternating runs. "Not inlined" is the `noinline` variant of `ir_variants.py`, which models a callee that is too large to inline; the compiler now emits the `noalias` attributes itself, so its `noalias` variant no longer differs. Rust is the closest hand-written equivalent from the same run.
+
+| Benchmark | Before | After | Rust |
+| --- | ---: | ---: | ---: |
+| `array_sum_readonly`, not inlined | 214.7 ms | 24.2 ms | 25.1 ms (by value, `#[inline(never)]`) |
+| `array_sum_readonly`, inlined | 58.3 ms | 56.9 ms | 58.3 ms (by value) |
+| `axpy_readonly`, not inlined | 303.9 ms | 111.4 ms | 114.0 ms (by value) |
+| `axpy_readonly`, inlined | 148.9 ms | 141.7 ms | 148.1 ms (by value) |
+| `axpy_var`, not inlined | 130.0 ms | 113.0 ms | 112.8 ms (`&mut`, `&`) |
+| `promote_param` (`xs: {..}` + `var xs;`), not inlined | 214.6 ms | 95.0 ms | 59.7 ms (`mut xs`) |
+| `promote_param`, inlined | 82.0 ms | 60.0 ms | 59.0 ms |
+| `scalar_writeback` (`var n: u64`) | 339.5 ms | 333.9 ms | 336.1 ms (`&mut u64`) |
+| `class_alias_rebind` | 19.2 ms | 19.0 ms | 19.2 ms |
+| Async, 1 task, `var n;` promotion | 1038.9 ms | 165.9 ms | — |
+| Async, 1 task, `var n: u64` parameter | 1372.2 ms | 1321.2 ms | — |
+| Async, 1 task, `var m = n;` shadowing | 162.9 ms | 163.6 ms | — |
+| Async, 4 tasks, `var n;` promotion | 5552.8 ms | 180.2 ms | — |
+| Async, 4 tasks, `var n: u64` parameter | 5514.6 ms | 1458.6 ms | — |
+| Async, 4 tasks, `var m = n;` shadowing | 183.9 ms | 179.8 ms | — |
+
+All variants keep their exit codes. With `CLUST_TASK_DIAGNOSTICS=1` every async variant now reports one worker submission per task.
+
+Remaining gaps:
+
+- **Promotion of a large parameter, not inlined (95 ms vs 60 ms).** The callee copies the parameter into its own local, but LLVM does not merge that copy with the caller's argument, so the 8 KiB array is copied twice per call. Rust passes the array by hidden pointer to a callee that owns it. Closing the gap needs a by-value ABI for functions that promote a large parameter, where the caller passes a pointer to a temporary that the callee may modify.
+- **A `var` scalar parameter in an async program (1321 ms vs 164 ms).** The task is now movable and runs on a worker; four tasks run in parallel (5514.6 → 1458.6 ms). The loop itself is still slow because async programs use the Rust fallback, whose structured emitter accepts only functions without borrowed locals in HIR, so `spin` is emitted as a program-counter loop. The LLVM backend compiles the same function as fast as the other forms (`scalar_writeback`). This closes once async programs build through LLVM (checkpoint 6) or the structured emitter learns the copy-in/copy-out form.
+- **The Rust fallback** passes large read-only values as Rust arrays by value; rustc already lowers them to a hidden pointer, so no separate change was made there.
