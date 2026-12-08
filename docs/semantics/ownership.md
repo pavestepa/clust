@@ -1,10 +1,10 @@
 # Ownership, Access, and Lifetimes
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](../language-transition.md) governs new language, std and runtime work.
+Normative sources, in order of precedence: [SPEC.md](../../SPEC.md), the [language transition](../language-transition.md); current plan and status: [native compiler checkpoints](../native-compiler-checkpoints.md). This document refines them for its topic.
 
 ## Target owner promotion and placement
 
-The new `var owner;` statement requires initialized ownership and compatible live loans at the promotion point. At suspension, COLI also determines which captures may migrate and which storage must remain stable. See the [access rules](../language-transition.md#owners-raw-pointers-and-ffi) and [placement criteria](../language-transition.md#placement-and-coli-scheduling-contract).
+The new `var owner;` statement requires initialized ownership and compatible live loans at the promotion point. At suspension, COLI also determines which captures may migrate and which storage must remain stable. See the [access rules](../language-transition.md#owners-and-ffi) and [placement criteria](../language-transition.md#placement-and-coli-scheduling-contract).
 
 In the target planner, ownership and effect analysis establish which representations are legal. A cost model may rank those choices. Borrowing a slice across suspension retains its backing storage, so the planner must account for the full buffer and the foreign call’s retention contract. [Representation planning example](../language-transition.md#native-compiler-direction)
 

@@ -1,6 +1,6 @@
 # stdlib
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](../docs/language-transition.md) governs new language, std and runtime work.
+Normative sources, in order of precedence: [SPEC.md](../SPEC.md), the [language transition](../docs/language-transition.md); current plan and status: [native compiler checkpoints](../docs/native-compiler-checkpoints.md). This document refines them for its topic.
 
 ## Migration contract
 

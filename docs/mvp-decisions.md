@@ -1,6 +1,6 @@
 # Approved MVP Decisions
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+> **Historical document.** Kept as a record; it is not normative. Where it conflicts with [SPEC.md](../SPEC.md), the [language transition](language-transition.md) or the [native compiler checkpoints](native-compiler-checkpoints.md), those documents win.
 
 **Date:** November 19, 2026. **Status:** Q01–Q10 answered; Q11–Q22 remain pending except where their contents are already settled by these answers.
 
@@ -16,7 +16,7 @@ This record captures the user's answers to the numbered questions in the convers
 | Q04 | `let` gives read access; `var` needs write permission and exclusive access. Mutable parameters mutate objects without replacing caller bindings. Local `var` bindings can be reassigned. |
 | Q05 | Destruction at ownership-scope exit; locals in reverse initialization order; replacement cleans up the replaced value. Partial construction cleanup reverses successful initialization. Complete objects retain the documented own destructor, own fields in declaration order, then base order. Last use may end a borrow without destroying its owner. |
 | Q06 | Necessary owning polymorphic containers and dispatch metadata are allowed; no blanket Rc/Arc. Prefer a safe Rust lowering and inline concrete values where practical. Any unsafe support requires explicit invariants and validation. No fixed performance target yet. |
-| Q07 | Free functions require `fn`; methods omit `fn`. Results use `->`; omitted result means unit; value returns use explicit `return`. Bindings use `let`/`var` with optional annotations; mutable parameters use `var name: T`; call sites need no mutation marker. Statements use semicolons and fields retain optional trailing commas. |
+| Q07 | *(Result syntax superseded: results now use `: T`; `->` is deprecated.)* Free functions require `fn`; methods omit `fn`. Results use `->`; omitted result means unit; value returns use explicit `return`. Bindings use `let`/`var` with optional annotations; mutable parameters use `var name: T`; call sites need no mutation marker. Statements use semicolons and fields retain optional trailing commas. |
 | Q08 | One explicit always-public `new` per class; explicit `super.new` for a derived constructor. No constructor overloads, defaults, implicit generation or early return in MVP. Ordinary named factories returning Result handle recoverable validation before infallible construction. |
 | Q09 | Rust-style `mod` declarations and `use` bindings with dot-separated paths, inline/file modules, aliases, re-exports and module visibility. Multiple modules form one application compilation unit with cross-module inheritance. External Clust inheritance ABI and separately distributed Clust libraries are deferred. |
 | Q10 | Apple Silicon macOS first; tested stable Rust minimum before release. Commands: `clust check`, `build`, `run`, `emit-rust`; debug/release profiles, artifact paths, minimal manifest and Cargo-backed builds. Compiler tests required; source-language test runner deferred. |
@@ -85,6 +85,8 @@ Before implementing the entire MVP, extend the semantic and acceptance corpus to
 This decision record alone is not evidence of execution. The current acceptance mapping and restrictions are in [implementation status](implementation-status.md); historical Stage 1 questions must be read alongside that implementation record.
 
 ## 5. Unsafe Interoperability Decision
+
+> **Superseded.** Clust now has a single `unsafe* { ... }` scope for foreign calls (see [FFI](ffi.md)); application source still has no pointers or other unsafe operations. Imported Rust functions are retired.
 
 Clust source has no unsafe blocks. Imported Rust unsafe functions may nevertheless be invoked using ordinary call syntax. Unsafe implementation and the required emitted unsafe call region remain on the Rust side. Unverified safety preconditions remain the caller's responsibility; imported documentation and tooling must preserve them. A safe wrapper is optional, not a prerequisite for every such call.
 

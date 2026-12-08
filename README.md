@@ -4,7 +4,7 @@
 
 [![Clust code showing Cat and Dog inheriting from Animal and used together in a vector](docs/clust-generic-inheritance.png)](examples/clust_generic_inheritance/main.cl)
 
-Clust is an experimental native application language with classes, methods and automatic memory cleanup. Its first priority is runtime performance while preserving the ease of writing Clust. Hand-optimized Rust is the execution benchmark. Competitive build times are a secondary goal. The current compiler lowers supported synchronous programs and owner-local continuations directly to LLVM. Other programs still use generated Rust.
+Clust is an experimental native application language with classes, methods and automatic memory cleanup. Its first priority is runtime performance while preserving the ease of writing Clust. Hand-optimized Rust is the execution benchmark. Competitive build times are a secondary goal. The current compiler lowers supported synchronous programs and owner-local continuations directly to LLVM IR and builds them with Clang. Other programs still fall back to generated Rust, which needs rustc and Cargo. [Current plan and status](docs/native-compiler-checkpoints.md)
 
 ## Language direction
 
@@ -37,7 +37,7 @@ fn main(): i32 {
 
 Read `i32` as a 32-bit integer and `self` as the current object. The difference between the two methods is visible at the call boundary. `read(self)` can inspect the counter. `add(var self, ...)` can change it. The compiler checks who may change a value and infers when a call can borrow it. When the counter's owner goes out of scope, cleanup happens automatically, without a garbage collector or a manual call to free memory.
 
-The commands below use the current-compiler version of the example. From this checkout, build the compiler and its continuation runtime together. Use Rust 1.88 or newer. The primary development target is Apple Silicon macOS.
+The commands below use the current-compiler version of the example. From this checkout, build the compiler and its continuation runtime together. Use Rust 1.88 or newer to build the compiler. Building Clust programs also requires Clang on `PATH` (or `CLUST_CLANG`). The primary development target is Apple Silicon macOS.
 
 ```sh
 cargo build --release --locked -p clust -p clust-runtime
@@ -49,7 +49,7 @@ The evaluator returns `5`. To build and execute the native version, use `clust r
 
 ## What does native performance look like?
 
-We ran the same integer loop in Clust and handwritten Rust. Each run performed two million updates. Both versions used the same Rust compiler (1.100.0), optimization level 3 and wrapping arithmetic on arm64 macOS. The benchmark alternates run order, checks that both results match and reports the median of nine runs. It times only the loop call.
+We ran the same integer loop in Clust and handwritten Rust. Each run performed two million updates. Both versions used the same Rust compiler (1.100.0), optimization level 3 and wrapping arithmetic on arm64 macOS. Clust checks integer overflow by default in both debug and release; this comparison disables the checks on both sides (`--overflow-checks=off`) to measure the same arithmetic. The benchmark alternates run order, checks that both results match and reports the median of nine runs. It times only the loop call.
 
 ```mermaid
 xychart-beta

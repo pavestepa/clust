@@ -1,6 +1,6 @@
 # Inheritance and Class Polymorphism
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](../language-transition.md) governs new language, std and runtime work.
+Normative sources, in order of precedence: [SPEC.md](../../SPEC.md), the [language transition](../language-transition.md); current plan and status: [native compiler checkpoints](../native-compiler-checkpoints.md). This document refines them for its topic.
 
 **Status:** defined class-substitution and dispatch contracts; partial formalization of generic and Rust-adapted cases.
 
@@ -62,7 +62,7 @@ Copying only the `Animal` fields is object slicing and is not an implementation 
 
 A borrowed base-class view must not outlive the complete owner. An owning `Animal` value holding a `Cat` owns the complete `Cat`; releasing it must perform the complete derived-to-base destruction sequence.
 
-Converting through an `Animal` contract to an inherited `dyn Interface` must retain the actual class's interface implementation rather than switch to the implementation of an independent `Animal` object.
+Converting through an `Animal` contract to an inherited interface value must retain the actual class's interface implementation rather than switch to the implementation of an independent `Animal` object.
 
 ## 5. Mutable Views and Containers
 
@@ -75,6 +75,8 @@ Class subtyping does not automatically lift through mutable generic containers. 
 Similarly, no subtype conversion may erase Send/Sync, lifetime, or Pin requirements. A base-class view does not expose derived-only members or authorize an unchecked downcast.
 
 ## 6. Rust Representation Obligations
+
+> Applies to the bootstrap Rust emitter, which is removed at the final [checkpoint](../native-compiler-checkpoints.md). The LLVM backend must meet the same semantic obligations with native dispatch records and generated cleanup code.
 
 The compiler may represent base storage through embedded Rust fields and class contracts through generated Rust traits, dispatch adapters, borrowed trait objects, or owning erased representations.
 

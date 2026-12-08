@@ -1,6 +1,6 @@
 # Compiler MVP Assessment
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+> **Historical document.** Kept as a record; it is not normative. Where it conflicts with [SPEC.md](../SPEC.md), the [language transition](language-transition.md) or the [native compiler checkpoints](native-compiler-checkpoints.md), those documents win.
 
 **Date:** November 19, 2026. **Status:** repository audit and proposed delivery boundary, not an approved expansion or reduction of SPEC.md.
 

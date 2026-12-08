@@ -1,6 +1,6 @@
 # Implementation Status
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+Normative sources, in order of precedence: [SPEC.md](../SPEC.md), the [language transition](language-transition.md); current plan and status: [native compiler checkpoints](native-compiler-checkpoints.md). This document refines them for its topic.
 
 ## Native compiler status
 
@@ -10,7 +10,7 @@ An empty `Vec<T>` has zero element capacity. Its first push reserves four slots 
 
 ## Transition baseline
 
-Application source rejects raw pointer types, raw address formation and raw dereference even inside a foreign-call scope. Trusted bundled modules retain internal pointer operations. Named functions and methods accept colon result types. [Scoped mutation example](../examples/unsafe/main.cl).
+Application source has no pointers: the parser rejects pointer types, address formation and dereference even inside a foreign-call scope. Trusted bundled modules retain internal pointer operations. Named functions and methods accept colon result types. [Scoped mutation example](../examples/unsafe/main.cl).
 
 The colon result form supports explicit `: async T` and `: async` effects, propagated by MIR suspension analysis. Typed lambdas, explicit `var` capture access and higher-order callable effects are implemented for the verified native dispatch subset. Local owners can be promoted with `var owner;`; promotion is lexical and overlapping live exclusive loans are rejected by COLI. Later writes also respect shared loans.
 
@@ -18,7 +18,7 @@ The application CLI and editor reject direct Rust imports, mixed Rust modules, C
 
 Generated async programs select io_uring/epoll on Linux and kqueue/poll on macOS, with an explicit selection and diagnostic option. `core.fs` provides owned file handles with bounded offset reads and writes; `core.net` provides owned IPv4 TCP listeners and streams with cancellable accept, connect, receive and send. Native `spawn`, consuming `Task.join()` and cooperative `Task.cancel()` support plain-data results and eligible owned arguments. Task completion drains its descendant scopes before publishing the result. A work-stealing pool executes proven synchronous scalar-only tasks; resource and suspending frames remain owner-local. The frame placement analysis chooses stack slots, bounded frame arenas or heap storage for eligible classes. General lexical task groups, resource task results, phase mobility and additional placement classes remain pending.
 
-The [delivery gates](language-transition.md#implementation-sequence-and-exit-criteria) define the remaining work. The target example corpus is tracked [separately from executable regression inputs](../examples/README.md); target-only APIs are not validated by passing the runnable corpus.
+The [native compiler checkpoints](native-compiler-checkpoints.md) define the remaining work. The target example corpus is tracked [separately from executable regression inputs](../examples/README.md); target-only APIs are not validated by passing the runnable corpus.
 
 The workspace contains `clust-frontend`, `clust-semantics`, `clust-core`, `clust` and `clust-runtime`. It builds independently from this checkout. The CLI accepts the syntax described in [Clust syntax](syntax.md).
 
@@ -49,7 +49,7 @@ The synchronous compiler implements each required MVP feature category above. It
 - Generic inheritance forwards every class parameter in order to the base, including renamed type and const parameters. Specialized/reordered base arguments are rejected with E0412.
 - Dynamic interfaces require concrete interface arguments and nongeneric instance methods. Generic implementers can forward their class parameters to the interface. More general parameter mappings and generic virtual methods are not implemented.
 - Closures with scoped mutable captures support local direct calls. Passing or storing those closures, general FnOnce extraction, and broader capture-type inference remain unimplemented. Borrowing and owning escaping closures have narrower checked support.
-- Weak access uses the documented `Weak<T>.with` callback API. General weak upgrade, borrowed-field targets and the old `weak` field modifier are not implemented.
+- Weak access uses the `weak T` type qualifier and its `with` callback API (`Weak<T>.new` is deprecated). General weak upgrade and borrowed-field targets are not implemented.
 - `for` uses read-only `len`/`at` collection iteration. Mutable iteration, general iterator traits and range syntax are not implemented. Vec compound indexed assignment requires an explicit read followed by `set`.
 - The public foreign boundary is [C FFI](ffi.md). The old mixed profile and adapters are historical regression fixtures, not a supported application interface.
 

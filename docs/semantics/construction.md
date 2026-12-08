@@ -1,6 +1,6 @@
 # Construction and Definite Initialization
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](../language-transition.md) governs new language, std and runtime work.
+Normative sources, in order of precedence: [SPEC.md](../../SPEC.md), the [language transition](../language-transition.md); current plan and status: [native compiler checkpoints](../native-compiler-checkpoints.md). This document refines them for its topic.
 
 **Status:** defined core for explicit, synchronous `new` constructors and `super.new`; general failure and control-flow details remain partial.
 
@@ -109,6 +109,8 @@ For a successfully constructed object, normal destruction follows the foundation
 Partial construction cleanup runs in reverse successful initialization order under the approved MVP. Panic modes, failure propagation details, cancellation outside the synchronous MVP, and user-defined destructor syntax still require specification. The absence of those details must not weaken the initialization and exactly-once cleanup requirements above.
 
 ## 7. Illustrative Rust Lowering
+
+> Illustrates the bootstrap Rust emitter only. The LLVM backend implements the same initialization and cleanup contract natively; see [native compiler checkpoints](../native-compiler-checkpoints.md).
 
 For these concrete, non-polymorphic construction calls, the initialization may be expressed using safe Rust values:
 

@@ -1,34 +1,44 @@
 # Clust Language Documentation
 
-[Native compiler migration checkpoints](native-compiler-checkpoints.md) covers implemented behavior, remaining work and acceptance tests.
+## Document precedence
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+1. [SPEC.md](../SPEC.md) is the primary normative specification.
+2. The [language transition](language-transition.md) is a normative amendment describing the target language; it supersedes conflicting Foundation 1.0 provisions.
+3. [Native compiler checkpoints](native-compiler-checkpoints.md) is the single current delivery plan and status record.
+4. The current documents below refine these sources for one topic each. Historical documents are kept as records and are not normative.
 
-## Target language
+Start with the [native compiler direction](language-transition.md#native-compiler-direction), the [application benchmark design](language-transition.md#application-performance-experiment) and the [target example index](../examples/README.md).
 
-Start with the [native compiler direction](language-transition.md#native-compiler-direction), the [application benchmark design](language-transition.md#application-performance-experiment), the [normative amendment and delivery gates](language-transition.md) and the [target example index](../examples/README.md). The guides below distinguish current native functionality from historical transition records.
-
-These documents describe the language foundation, the implemented synchronous compiler and remaining delivery boundaries. [Implementation status](implementation-status.md) distinguishes tested behavior from broader specification requirements.
+## Current documents
 
 | Document | Purpose |
 | --- | --- |
+| [Native compiler checkpoints](native-compiler-checkpoints.md) | Current plan: implemented behavior, remaining checkpoints, build-time budget and acceptance tests. |
+| [Implementation status](implementation-status.md) | Tested behavior and conservative restrictions of the current compiler. |
 | [Syntax](syntax.md) | Source syntax, core forms and supported boundaries. |
 | [Types and members](semantics/types.md) | Nominal types, field typing, member visibility, and constructor signatures. |
 | [Construction](semantics/construction.md) | Always-public `new`, base initialization, definite initialization, and cleanup obligations. |
 | [Inheritance and polymorphism](semantics/inheritance.md) | Class subtyping, actual-class dispatch, base calls, and complete-object preservation. |
 | [Ownership and lifetimes](semantics/ownership.md) | COLI obligations for reading, mutation, ownership transfer, lifetimes, and placement. |
-| [Stage 1 checklist](stage-1.md) | Current coverage, unresolved decisions, validation cases, and the completion criteria. |
-| [Implementation status](implementation-status.md) | Integrated compiler components and remaining differences from the approved language. |
-| [Closures and weak references](semantics/closures-and-weak.md) | Capture, escape, exclusive access and weak identity contracts. |
-| [Runtime invariants](runtime-invariants.md) | Generated Rust storage, dispatch, cleanup and weak-access safety obligations. |
-| [Native continuation runtime](native-continuations.md) | Experimental implicit suspension, current boundaries and comparison with legacy Tokio. |
-| [Foreign function interface](ffi.md) | Explicit C ABI, raw pointers and linked libraries. |
+| [Closures and weak references](semantics/closures-and-weak.md) | Capture, escape, exclusive access and `weak T` identity contracts. |
+| [Runtime invariants](runtime-invariants.md) | Storage, dispatch, cleanup and weak-access safety obligations of generated code. |
+| [Native continuation runtime](native-continuations.md) | Implicit suspension, task lifecycle, I/O drivers and current boundaries. |
+| [Runtime optimizations](runtime-optimizations.md) | Frame reuse, worker selection and batched ring submission. |
+| [Foreign function interface](ffi.md) | C ABI imports and exports, `unsafe*` call scope and linked libraries. |
+| [CLI and project manifests](cli.md) | Executable commands, backends, FFI link paths and bundled library modules. |
 | [Standard library migration inventory](stdlib-migration.md) | Existing APIs, bootstrap dependencies, and removal gates. |
-| [Historical Rust integration](rust-interop.md) | Isolated legacy implementation record. |
-| [CLI and project manifests](cli.md) | Executable commands, FFI link paths and bundled library modules. |
-| [MVP assessment](mvp-assessment.md) | Verified implementation state, semantic gaps, reuse limits, and proposed delivery gates. |
-| [Approved MVP decisions](mvp-decisions.md) | Accepted Q01–Q10 answers, required closures and weak references, and remaining decisions. |
-| [MVP questions](mvp-questions.md) | Prioritized user decisions with recommended defaults and an answer template. |
+| [Compiler architecture](architecture.md) | Compiler boundaries and the module owning each feature. |
+
+## Historical documents
+
+| Document | What it records |
+| --- | --- |
+| [Native compiler plan](native-compiler-plan.md) | Original seven-step LLVM migration plan, superseded by the checkpoints. |
+| [Stage 1 checklist](stage-1.md) | Early formalization checklist. |
+| [Approved MVP decisions](mvp-decisions.md) | Q01–Q10 answers; result syntax and the unsafe policy are superseded. |
+| [MVP questions](mvp-questions.md) | Original questionnaire. |
+| [MVP assessment](mvp-assessment.md) | Early implementation assessment. |
+| [Rust integration](rust-interop.md) and [plan](rust-interop-plan.md) | Retired Rust import mechanism and archived CLI profiles. |
 
 ## Reading the Status
 

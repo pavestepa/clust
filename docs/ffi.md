@@ -42,8 +42,8 @@ See the [opaque-handle example](../examples/mixed_rust/README.md) for a
 static-library build.
 
 Synchronous foreign calls are supported from native async programs. They
-execute on the current worker and may block it; raw pointers cannot remain
-live across suspension. Asynchronous I/O uses the native driver once the
+execute on the current worker and may block it; pointers used inside trusted
+adapters cannot remain live across suspension. Asynchronous I/O uses the native driver once the
 standard-library APIs are available.
 
 ## Exporting Clust functions

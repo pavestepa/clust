@@ -1,4 +1,6 @@
-# Native compiler implementation plan
+# Native compiler implementation plan (historical)
+
+> **Historical document.** This plan is superseded by [native compiler checkpoints](native-compiler-checkpoints.md), which is the single current plan and status record. Mapping: steps 1 and 7 → checkpoints 1 and 7; step 2 → checkpoint 4; steps 3–4 → checkpoint 3 (the `weak T` qualifier and rejection of application pointers are implemented); step 5 → checkpoints 2 and 5; step 6 → checkpoints 6 and 7.
 
 The target is a systems language with application-level convenience. Prioritize application runtime performance while preserving safety and readable source. Compare clean and incremental build cost separately. This plan records the requested changes to the current language and proposes implementation steps. Examples on this page describe target behavior.
 

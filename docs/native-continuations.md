@@ -1,15 +1,17 @@
 # Experimental native continuations
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+Normative sources, in order of precedence: [SPEC.md](../SPEC.md), the [language transition](language-transition.md); current plan and status: [native compiler checkpoints](native-compiler-checkpoints.md). This document refines them for its topic.
 
 The native continuation execution path is the default async backend of the main compiler. Legacy Tokio source syntax is restricted to the historical test runner.
 
 ## Supported source
 
 ```clust
+use core.time.{sleep, yield_now};
+
 fn compute(value: i32): async i32 {
-    sleepMillis(1);
-    yieldNow();
+    sleep(1);
+    yield_now();
     return value * 2;
 }
 
@@ -19,7 +21,7 @@ fn main(): async i32 {
 }
 ```
 
-`yieldNow()` queues the current continuation at the end of the ready queue. `sleepMillis(milliseconds: u64)` parks it until a monotonic timer deadline. Calls remain sequential. The reference interpreters model both operations as immediate completion because they are single-task semantic oracles, not wall-clock runtime simulators.
+`yield_now()` queues the current continuation at the end of the ready queue. `sleep(milliseconds: u64)` parks it until a monotonic timer deadline. Both are `core.time` wrappers over the compiler intrinsics `yieldNow` and `sleepMillis`, which applications should not call directly. Calls remain sequential. The reference interpreters model both operations as immediate completion because they are single-task semantic oracles, not wall-clock runtime simulators.
 
 The compiler infers suspension transitively over selected MIR call entries, including recursive calls and specialized generic functions. Checked scalar frames hold typed initialized slots; local references are not retained. Dead values are cleared before suspension using success and panic edge liveness. Nested calls return results through typed single-consumption continuations without recursively running the native executor. A non-suspending call retains its ordinary Rust ABI. The worker sleeps only if no phase is ready.
 

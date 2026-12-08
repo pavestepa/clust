@@ -1,27 +1,26 @@
-use core.weak.{Weak};
 use core.option.{Option};
 
 class Item {
     pub value: i32
     new(value: i32) {
         self.value = value;
-        let during_construction = Weak<Item>.new(self);
+        let during_construction: weak Item = self;
         assert(during_construction.is_alive());
     }
     drop() {
-        let during_destruction = Weak<Item>.new(self);
+        let during_destruction: weak Item = self;
         assert(!during_destruction.is_alive());
         println(self.value);
     }
 }
 fn read(item: Item): i32 { return item.value; }
-fn expired(): Weak<Item> {
+fn expired(): weak Item {
     let item = Item.new(9);
-    return Weak<Item>.new(item);
+    return item;
 }
 fn main(): i32 {
     let item = Item.new(7);
-    let handle = Weak<Item>.new(item);
+    let handle: weak Item = item;
     assert(handle.is_alive());
     let value = match handle.with<i32>(read) {
         Option.Some(value) => value,

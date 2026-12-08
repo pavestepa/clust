@@ -1,12 +1,12 @@
 # CLUST — Foundation Specification
 
-**Normative amendment, December 2026.** The [language transition](docs/language-transition.md) supersedes conflicting requirements and examples below. Foundation 1.0 remains the baseline for unaffected semantics.
+**Document precedence.** This specification is the primary normative source. The [language transition](docs/language-transition.md) is a normative amendment that refines the target language and supersedes conflicting Foundation 1.0 provisions. [Native compiler checkpoints](docs/native-compiler-checkpoints.md) is the single current delivery plan and status record. Other documents in `docs/` refine or record these sources; documents marked *historical* are not normative.
 
 **Status:** foundational architecture specification  
 **Version:** Foundation 2.0 transition<br>
 **Date:** December 8, 2026<br>
 **Compiler implementation language:** Rust  
-**Current implementation backend:** Rust<br>
+**Current implementation backend:** LLVM IR compiled and linked with Clang; temporary Rust emission for programs outside LLVM coverage<br>
 **Production backend:** LLVM IR optimization and native code generation<br>
 **Source file extension:** `.cl`
 
@@ -223,7 +223,7 @@ Its role is fulfilled by `class`.
 
 This does not mean that class objects must be allocated on the heap.
 
-The compiler may translate a Clust class into an ordinary Rust struct.
+The compiler may represent a Clust class as a plain native record with no header.
 
 The word `class` itself defines a type category, not an allocation strategy.
 
@@ -320,9 +320,9 @@ The instance receiver is denoted by `self`.
 
 A mutable receiver is denoted by `var self`.
 
-These constructs specify instance access semantics rather than Rust reference syntax directly.
+These constructs specify instance access semantics, not a physical reference representation.
 
-The compiler infers the corresponding Rust mechanism.
+The compiler infers the corresponding representation.
 
 The constructor form `new(...)` is an exception to explicit receiver syntax: it has an implicit initialization receiver, as defined in Section 5.6.
 
@@ -338,15 +338,17 @@ Constructor calls use `ClassName.new(...)`. Constructors are not inherited and d
 
 In a derived constructor, `super.new(...)` statically selects a direct base constructor and initializes the base subobject exactly once before derived fields are initialized. It does not create an unrelated base object or dispatch to a derived override.
 
-Every required field MUST be initialized on every successful completion path. Reading uninitialized fields, exposing incomplete `self`, and treating an uninitialized value as a valid Rust reference are prohibited. The precise initialization-state rules are defined in [construction semantics](docs/semantics/construction.md).
+Every required field MUST be initialized on every successful completion path. Reading uninitialized fields, exposing incomplete `self`, and treating an uninitialized value as a valid initialized reference are prohibited. The precise initialization-state rules are defined in [construction semantics](docs/semantics/construction.md).
 
-This syntax does not require a special runtime constructor mechanism. It may lower to ordinary Rust functions and valid staged initialization. Other named factory methods remain ordinary associated operations. Additional creation forms, implicit constructors, constructor overloads, and fallible construction require separate definition.
+This syntax does not require a special runtime constructor mechanism. It may lower to ordinary native functions and valid staged initialization. Other named factory methods remain ordinary associated operations. Additional creation forms, implicit constructors, constructor overloads, and fallible construction require separate definition.
 
 Placement of the created object is determined by Clust's memory model.
 
 Construction of a derived object must also satisfy the base initialization rules in Section 5.8.6.
 
 ## 5.7. Class Extensions
+
+**Status:** deferred. The current grammar has no extension declaration; methods and interface implementations are written inside the class.
 
 Methods and interface implementations may be separated from the class definition.
 
@@ -479,13 +481,15 @@ Upcasting preserves dispatch information but does not grant access to members de
 
 Construction MUST initialize a valid base subobject before initializing the derived class's own fields, and MUST initialize all required fields before exposing a complete derived instance. In constructor syntax, `super.new(...)` performs base initialization under Section 5.6. A base constructor or factory is not an inherited derived constructor.
 
-Failure during initialization MUST release successfully initialized resources according to Rust's cleanup semantics. Uninitialized state MUST NOT be exposed or destroyed as an initialized value.
+Failure during initialization MUST release successfully initialized resources according to the cleanup order defined in this section. Uninitialized state MUST NOT be exposed or destroyed as an initialized value.
 
 When a complete derived object is destroyed, its own destructor, if any, runs first, followed by its declared fields in declaration order, followed by destruction of the direct base subobject under the same rules. Every initialized resource MUST be destroyed exactly once on cleanup paths that run destructors.
 
 Dispatch during initialization and destruction MUST NOT target state that is not yet initialized or has already been destroyed. While a base subobject is being initialized or destroyed, class method calls are limited to that class and its live ancestors; they MUST NOT enter derived overrides. An ordinary borrowed base-class view does not acquire independent responsibility for destruction. An owning base-class value retains responsibility for the complete actual object.
 
-### 5.8.7. Rust Representation and Compatibility
+### 5.8.7. Backend Representation and Compatibility
+
+**Note.** This section was written for the bootstrap Rust emitter. Its requirements remain binding for that emitter. For the LLVM backend, read "Rust trait object", "Rust struct" and "drop glue" as the equivalent native dispatch record, plain record and generated cleanup code; the semantic obligations (complete-object identity, no slicing, no layout assumptions, exactly-once cleanup) are backend-independent.
 
 The normal lowering represents inherited state through embedded Rust fields. Class-polymorphic operations additionally require a representation that preserves the complete concrete receiver and its method dispatch. Generated Rust traits, dispatch adapters, borrowed trait objects, and owning erased representations MAY provide this behavior. Generic inheritance lowers to ordinary Rust generic types and constraints.
 
@@ -618,7 +622,7 @@ Complex Rust constraints are not required to have a direct syntactic equivalent 
 
 ## 7.4. Generic Fields and Classes
 
-A field declared using an interface without `dyn` has statically polymorphic semantics.
+A field declared using an interface type has statically polymorphic semantics when its concrete type can be inferred from type flow.
 
 The compiler must translate this into parameterization of the containing type when necessary.
 
@@ -630,11 +634,11 @@ A field declared with a class type, such as `Animal`, instead follows class-subt
 
 ## 7.5. Generic Results
 
-A return value of an interface type without `dyn` does not mean an arbitrary runtime type.
+A return value of an interface type does not by itself mean an arbitrary runtime type.
 
 The compiler must prove that a valid static representation of the result exists.
 
-If a function can return different concrete types and they cannot be represented by a single static type, it must use an appropriate explicitly dynamic or algebraic type.
+If a function can return different concrete types selected at runtime, the compiler must choose a tagged or uniform dispatch representation as described in Section 8. There is no `dyn` keyword.
 
 A class return type already provides the class-polymorphic contract defined in Section 5.8.5. A function returning `Animal` may return either `Dog` or `Cat` without an additional `dyn` marker or an enum.
 
@@ -669,7 +673,7 @@ The Clust compiler must not force dynamic dispatch in place of supported static 
 
 ## 8.1. Inferred interface dispatch
 
-Write the interface name in parameters, fields, results and type arguments. The compiler infers constrained generic parameters and propagates concrete types across callers when possible. A result selected at runtime or an element in a heterogeneous collection can require a tagged or indirect representation. Each call must invoke the implementation of its actual receiver.
+Clust has no `dyn` keyword. Write the interface name in parameters, fields, results and type arguments. The compiler infers constrained generic parameters and propagates concrete types across callers when possible. A result selected at runtime or an element in a heterogeneous collection can require a tagged or indirect representation. Each call must invoke the implementation of its actual receiver.
 
 ## 8.2. Representation and eligibility
 
@@ -736,7 +740,7 @@ Ordinary access to a value of type `T` provides read access.
 
 For non-Copy types, Clust's user-facing model is reference-like: using a variable must not automatically imply copying the entire object.
 
-At the same time, the compiler may store the value as a fully owned Rust value.
+At the same time, the compiler may store the value as a fully owned inline value.
 
 The concept of a logical reference in Clust does not have to correspond to a physical pointer in machine memory.
 
@@ -748,7 +752,7 @@ Two accesses to the same object may refer to the same logical entity even if, af
 
 For an argument or method receiver, `var` means that exclusive mutable access is required.
 
-The compiler may represent such access through Rust's `&mut T`.
+The compiler may represent such access through a unique internal reference.
 
 For an ordinary local variable, `var` also denotes permission to change the corresponding value or binding within the language's rules.
 
@@ -884,37 +888,25 @@ Particular attention is required for:
 
 Escape analysis must not assume that every escape from a local scope automatically requires heap allocation.
 
-In some cases, Rust can safely pass the value itself onward without an additional allocation.
+In some cases, the compiler can safely pass the value itself onward without an additional allocation.
 
-## 9.12. Explicit heap
+## 9.12. No placement syntax
 
-Clust retains the `heap` keyword.
+Clust has no `heap` keyword and no source syntax for choosing stack, heap, arena or region storage. Placement is decided by COLI alone.
 
-Its purpose is to let developers explicitly require the corresponding heap placement when it is necessary for semantic reasons or compatibility with a particular API.
+Heap placement is an internal representation choice. It must not imply reference counting, sharing between threads or a change of ownership.
 
-`heap` must not mean automatic reference counting.
+## 9.13. Owning indirection
 
-`heap` must not automatically make an object shareable between threads.
+Clust has no user-facing `Box` type. COLI may introduce an owning indirection (for example, for recursive types or polymorphic owning values) when necessary and consistent with the specified semantics.
 
-An object's heap placement is not the same as its ownership.
-
-The exact syntax is defined by a separate specification.
-
-## 9.13. Box
-
-`Box` is a possible standard-library type for explicit control over data representation; it is not required for interoperability with Rust.
-
-Ordinary Clust application code must not require pervasive use of Box.
-
-COLI may generate Rust Box when necessary and consistent with the specified semantics.
-
-An FFI allocation must instead use the allocator and release contract specified by the foreign interface.
+When a foreign interface requires a particular allocation, the trusted adapter that implements the binding uses the allocator and release contract specified by that interface.
 
 ## 9.14. Shared Ownership
 
-When shared ownership is necessary, COLI may use safe Rust mechanisms.
+When shared ownership is semantically necessary, COLI may introduce an internal shared-ownership representation.
 
-Possible options include Rc and Arc.
+Possible options include single-threaded and atomic reference counting.
 
 However:
 
@@ -1001,7 +993,7 @@ COLI must not perform an optimization if it violates:
 
 ## 10.1. Functions
 
-Free function declarations require the `fn` keyword. Class methods omit `fn`. Result types use `-> T`; an omitted result means unit, and ordinary value returns use explicit `return`.
+Free function declarations require the `fn` keyword. Class methods omit `fn`. Result types use `: T` (`: async T` for a suspending function); an omitted result means unit, and ordinary value returns use explicit `return`. The former `-> T` spelling is deprecated.
 
 Clust functions have statically determined argument and result types.
 
@@ -1032,7 +1024,9 @@ COLI automatically determines:
 - The lifetime of captured data.
 - Whether a closure may escape the current scope.
 
-The compiler may choose the corresponding Rust Fn, FnMut, or FnOnce representation.
+Closures are written `(x: T) => R { ... }`; a closure that mutates captured state is written `var (x: T) => R { ... }`. The former `fn(...) -> T { ... }` closure form is deprecated.
+
+The compiler chooses the corresponding read-only, mutable or consuming callable representation.
 
 ## 10.3. Mutable Closures
 
@@ -1060,9 +1054,9 @@ The compiler must prevent:
 
 `const` represents a constant value that must satisfy the corresponding constant evaluation constraints.
 
-The semantics must be compatible with Rust const wherever Clust maps directly to Rust.
-
 ## 11.2. Static
+
+**Status:** deferred. The current grammar has no `static` declaration.
 
 `static` is a separate construct.
 
@@ -1075,6 +1069,8 @@ The distinction between a constant value and a static object is fundamental.
 Access to mutable static state must comply with Clust's ownership and thread-safety requirements.
 
 ## 11.3. Type
+
+**Status:** deferred. The current grammar has no `type` alias declaration.
 
 `type` defines a type alias.
 
@@ -1139,8 +1135,10 @@ The [standard library release gate](docs/language-transition.md#standard-library
 Async is a function result effect. Named functions and methods declare results with `: T`, `: async T` or `: async` for unit. A lambda type uses `(T) => async R`; `var (T) => async R` requires exclusive invocation access to mutable captured state.
 
 ```clust
+use core.time.{sleep};
+
 fn compute(value: i32): async i32 {
-    sleepMillis(1);
+    sleep(1);
     return value * 2;
 }
 
@@ -1344,7 +1342,7 @@ COLI must not be built solely on local syntactic analysis of individual expressi
 
 ## 16.6. Code generation
 
-The production backend lowers verified operations and concrete representations to LLVM IR. It uses LLVM optimization passes and target code generation to produce native object files. The bootstrap emitter produces Rust and must satisfy the Rust toolchain's constraints.
+The production backend lowers verified operations and concrete representations to LLVM IR. The current implementation emits textual LLVM IR and uses an external Clang to optimize, generate native objects and link. Embedding LLVM as a library is a later goal. The bootstrap emitter produces Rust for programs outside LLVM coverage and must satisfy the Rust toolchain's constraints; it is removed at the final checkpoint.
 
 ## 16.7. Result validation
 
@@ -1669,15 +1667,7 @@ Solutions to these questions must comply with the fundamental invariants.
 
 # 23. Development Strategy
 
-Clust development proceeds through the [language transition delivery gates](docs/language-transition.md#implementation-sequence-and-exit-criteria).
-
-1. Freeze application Rust integration and isolate the legacy test profile.
-2. Finalize result signatures, lambdas and async effects.
-3. Complete scoped access, owner promotion and typed foreign adapters.
-4. Improve COLI and automatic storage placement using verified escape, identity and lifetime facts.
-5. Integrate task mobility, cancellation and native platform I/O.
-6. Deliver and validate the standard library against representative applications.
-7. Port temporary Rust-backed std components to Clust and remove the bootstrap bridge.
+Clust development follows a single plan: the [native compiler checkpoints](docs/native-compiler-checkpoints.md). It records what is implemented, the remaining checkpoints and the evidence required to close each one. Earlier phase lists in the [language transition](docs/language-transition.md) and the [native compiler plan](docs/native-compiler-plan.md) are historical.
 
 Alongside the migration, demonstrate direct native compilation on the [HTTP and database workload](docs/language-transition.md#application-performance-experiment). Establish a rules-based baseline before evaluating learned plan selection.
 
@@ -1786,7 +1776,7 @@ The project can be considered to be achieving its primary goal if a developer ca
 
 # 26. Final Architectural Statement
 
-Clust defines its own language semantics, standard library and runtime. The current Rust backend provides implementation infrastructure and a baseline for performance comparisons.
+Clust defines its own language semantics, standard library and runtime. Rust is the compiler's implementation language and the baseline for performance comparisons; the production backend is LLVM.
 
 Clust provides:
 

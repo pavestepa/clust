@@ -10,7 +10,7 @@ COLI must first establish which representations preserve observable behavior, in
 
 The proposed architecture keeps string and collection operations visible in semantic IR until planning, then lowers the chosen representation to concrete loops, buffers and task frames. Unified `String` and `Array<T>` are proposed library abstractions. Fast rules and cached function summaries provide a baseline plan. A proposed release-mode planner ranks verified alternatives using a small CPU model trained offline on measured programs. Bound inference work, retain the rules-based fallback, and reproduce the same plan for identical inputs, target, weights and options.
 
-LLVM is the selected production backend. Clust lowers the verified plan to LLVM IR, runs LLVM optimization passes and uses LLVM target code generation to emit native objects. COLI owns decisions that depend on Clust semantics, including buffer retention across suspension. LLVM handles optimizations on the resulting operations, including inlining, scalar replacement and loop vectorization where legal.
+LLVM is the selected production backend. Clust lowers the verified plan to LLVM IR, runs LLVM optimization passes and uses LLVM target code generation to emit native objects. The current implementation emits textual IR and invokes an external Clang (`CLUST_CLANG`); embedding LLVM as a library is a later goal. COLI owns decisions that depend on Clust semantics, including buffer retention across suspension. LLVM handles optimizations on the resulting operations, including inlining, scalar replacement and loop vectorization where legal.
 
 ## Application performance experiment
 
@@ -33,15 +33,17 @@ Use the same result position on free functions, methods, interface members and i
 Calls execute in source order. An async call returns its logical result directly. There is no await operator and no implicit spawn. The checker propagates suspension through recursive call groups, specializations, interface dispatch and callable types. For this plan an omitted effect can be inferred in an implementation; display the effective signature in tooling. An explicitly synchronous interface or externally published synchronous contract cannot acquire a suspending implementation silently. Export inferred effects in module metadata and check dependent callers on change.
 
 ```clust
+use core.time.{yield_now};
+
 fn tick(value: i32): async i32 {
-    yieldNow();
+    yield_now();
     return value + 1;
 }
 fn main(): async {
     let value = tick(4);
     var value;
     var next: var (i32) => async i32 = var (step: i32) => async i32 {
-        yieldNow();
+        yield_now();
         value += step;
         return value;
     };
@@ -53,29 +55,30 @@ A structured spawn operation must receive deferred work. In target examples, `sp
 
 Task scopes form a tree. A completing task cancels remaining descendants and waits for their terminal cleanup before publishing its result. `join()` consumes the handle and observes that drained completion; `cancel()` consumes the handle, requests subtree cancellation and waits. An abandoned handle requests cancellation, and the root drains pending cleanup. Per-request I/O cancellation follows the same scope tree, preserving unrelated requests and all kernel-visible resources until terminal completion. A completed write is not rolled back.
 
-## Owners, raw pointers and FFI
+## Owners and FFI
 
 `var value;` upgrades the existing read binding in place. Require a live, initialized owner on every incoming path. Reject a borrowed parameter, moved value or overlapping live exclusive loan. A live shared loan must retain its read guarantee: end it at its proven last use or reject the conflicting write. A capture, child task or pending I/O request can extend a loan. Report the owner, the conflicting use and the point at which access becomes available. Promotion neither clones nor moves the value.
 
-The two pointer forms are `*T` (read) and `var *T` (write). Dereference with the postfix operator `expr.*`: read with `out.*`, write with `out.* = value`, and follow successive pointers with `nested.*.*`. The binding's own mutability is independent. The explicitly unsafe scope is `unsafe* { ... }`. Require that scope for raw address formation, dereference, writes, pointer conversions and unchecked foreign calls. Mere pointer type declarations carry no permission to dereference. Check indirection and write permissions at each level. Unsafe code must establish provenance, live allocation, alignment, initialized reads, bounds and exclusivity. Raw aliases do not prove ownership or allow COLI promotion.
+Clust application source has no pointers of any kind: no pointer types, no address formation and no dereference operator. Address operations exist only inside the compiler, the runtime and trusted bundled adapters. A foreign call is written inside an `unsafe* { ... }` scope, which marks that the caller upholds the foreign contract; it grants no pointer operations. A foreign function that needs memory receives it through a trusted adapter that exposes a typed handle or a bounded buffer with explicit ownership and retention rules.
 
 ```clust
-extern "C" fn device_probe(out: var *i32): i32;
+#[link("device")]
+extern "C" fn device_probe(): i32;
 
 fn probe(): i32 {
-    var value = 0;
     unsafe* {
-        // The callee writes one initialized i32 and retains no pointer.
-        let status = device_probe(&var value);
-        if status == 0 { return value; }
+        let status = device_probe();
+        if status >= 0 { return status; }
     }
     return -1;
 }
 ```
 
-Start with the platform C ABI, fixed-width scalars, explicit layout records, opaque handles and pointer/length buffers. Require signatures to document nullable arguments, ownership transfer, buffer validity, callback lifetime/thread and the matching release function. Keep unwinding inside its originating language and translate failures to status/results. Keep generic classes, closures and Clust task frames internal. A Rust library can export this same ABI. During bootstrap, restrict existing Rust adapters to compiler-selected bundled std sources; a package name, path alias or re-export must not grant this privilege.
+Start with the platform C ABI, fixed-width scalars, explicit layout records, opaque handles and pointer/length buffers on the C side of trusted adapters. Require signatures to document nullable arguments, ownership transfer, buffer validity, callback lifetime/thread and the matching release function. Keep unwinding inside its originating language and translate failures to status/results. Keep generic classes, closures and Clust task frames internal. A Rust library can export this same ABI. During bootstrap, restrict existing Rust adapters to compiler-selected bundled std sources; a package name, path alias or re-export must not grant this privilege.
 
-## Implementation sequence and exit criteria
+## Implementation sequence (historical)
+
+The delivery plan and current status are maintained in a single document: [native compiler checkpoints](native-compiler-checkpoints.md). The phase tables below record the original sequence and are kept for history; they are not updated.
 
 | Phase | Work and dependencies | Demonstration required to close the phase |
 | --- | --- | --- |
@@ -87,7 +90,7 @@ Start with the platform C ABI, fixed-width scalars, explicit layout records, opa
 | 6. Standard library | Implement portable APIs, safe wrappers and conformance projects against phases 2–5. Inventory remaining Rust implementations by module. | Run the same application corpus across supported platforms and drivers; publish coverage, portability limits and performance results. |
 | 7. Remove bootstrap integrations | After std passes phase 6, port each Rust-backed std algorithm, container, async primitive and adapter to Clust. Keep necessary OS/library calls behind explicit FFI. Remove mixed application mode, importer and bridge dependencies once their last consumers migrate. | Clean build and run of std and the application corpus with Rust source interoperability disabled. Audit the dependency graph for residual adapters and require a documented ABI for every external symbol. |
 
-## Delivery status
+## Delivery status (historical)
 
 | Phase | Current implementation | Remaining gate |
 | --- | --- | --- |

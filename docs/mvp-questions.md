@@ -1,6 +1,6 @@
 # Compiler MVP Decision Questions
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+> **Historical document.** Kept as a record; it is not normative. Where it conflicts with [SPEC.md](../SPEC.md), the [language transition](language-transition.md) or the [native compiler checkpoints](native-compiler-checkpoints.md), those documents win.
 
 **Status:** Q01–Q10 answered on November 19, 2026; see [approved decisions](mvp-decisions.md). Q11–Q22 remain pending except for portions already settled by those answers. The recommendations below are historical proposals, not the current decision record.
 

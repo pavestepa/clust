@@ -1,6 +1,6 @@
 # Native Runtime Invariants
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+Normative sources, in order of precedence: [SPEC.md](../SPEC.md), the [language transition](language-transition.md); current plan and status: [native compiler checkpoints](native-compiler-checkpoints.md). This document refines them for its topic.
 
 The Rust backend emits a synchronous application with explicit ownership state and cleanup. Its internal unsafe Rust does not introduce unsafe blocks into Clust source. The compiler-crate `unsafe_code = forbid` lint does not validate generated code; native execution tests and the invariants below cover that separate boundary.
 

@@ -1,10 +1,12 @@
 # Native compiler migration checkpoints
 
+**This is the single current delivery plan and status record.** SPEC.md and the [language transition](language-transition.md) define the target language; the earlier [native compiler plan](native-compiler-plan.md) and the phase tables in the language transition are historical.
+
 Working-tree snapshot, 8 December 2026. The priority is application runtime performance with Clust's existing source-level convenience. The compiler and runtime are built with Rust. The migration target is a prebuilt toolchain that can compile every supported Clust application directly through LLVM without invoking Cargo or rustc during the application build.
 
 ## What happens when Clust builds a program today
 
-The frontend resolves modules and types. COLI establishes ownership, borrow and return contracts. The compiler lowers the checked program to MIR, including success and unwind edges. The LLVM emitter verifies MIR and generates textual IR for the operations it understands. Clang optimizes and links that IR. File and manifest builds can also produce objects and static archives. Programs that exceed backend coverage still go through the application Rust emitter. Consequently a successful ordinary build alone cannot establish LLVM coverage. [CLI selection](../cli/src/sync_command.rs) · [LLVM emitter](../compiler/core/src/llvm.rs)
+The frontend resolves modules and types. COLI establishes ownership, borrow and return contracts. The compiler lowers the checked program to MIR, including success and unwind edges. The LLVM emitter verifies MIR and generates textual IR for the operations it understands. Clang optimizes and links that IR. File and manifest builds can also produce objects and static archives. Programs that exceed backend coverage still go through the application Rust emitter. This fallback is currently silent: it is not reported, it requires rustc and Cargo on the build machine, and the resulting program can have different performance. Consequently a successful ordinary build alone cannot establish LLVM coverage. Until checkpoint 7 removes the fallback, the CLI should report which backend built each program and provide an option that fails instead of falling back. [CLI selection](../cli/src/sync_command.rs) · [LLVM emitter](../compiler/core/src/llvm.rs)
 
 | Area | Current implementation | Remaining boundary |
 | --- | --- | --- |
@@ -28,6 +30,14 @@ Implementation entry points: [interface summaries](../compiler/core/src/check/in
 | 5. Finish standalone COLI representation planning | Enumerate legal borrowed and owned representations using escape, identity, mutation, foreign retention and suspend liveness. Keep a conservative owned choice. Account for a small view retaining a large allocation. | Force each legal alternative on the same inputs and compare output and cleanup. Reject incompatible mutation while a view is live. Measure allocations and retained bytes across suspension and expose the chosen plan in diagnostics. |
 | 6. Connect the remaining runtime operations | Extend the LLVM/runtime ABI for spawning, consuming a join handle, cancellation and I/O completion. Use existing owner-affinity and worker-transfer proofs. Preserve the failure edge and drain child scopes before publishing completion. | Run the existing task, worker and file-I/O suites with the application Rust tools unavailable. Verify cancellation while waiting, exactly-once resource release, propagation of worker faults and allocation reuse across repeated yields. Reserve socket checks for the final network gate. |
 | 7. Retire Rust generation and run final acceptance | Once the corpus passes directly through LLVM, remove automatic Rust fallback and generated Cargo projects. Exercise the packaged compiler, runtime archive and Clang through normal CLI entry points. Run the network comparison last. | Build and run files and manifests, link a C host, and run the full suite with a recorded final revision. Then compare equivalent HTTP → JSON → PostgreSQL → JSON services against Rust at equal concurrency, queries and inputs. Record throughput, p99, allocations, retained memory, binary size and clean/incremental build times. |
+
+## Build-time and code-size budget
+
+Compile time is a product requirement, not only a measurement. Every checkpoint that adds analysis (interface summaries, specialization, representation planning) must record `CLUST_COMPILER_TIMINGS` for the example corpus before and after the change and must not regress it without an explicit note. Specialization must have a budget: a bounded number of instances per generic function, after which the compiler uses the uniform representation and reports it in diagnostics. The final gate compares clean and incremental build times with equivalent Rust projects. Learned plan selection is evaluated only after the deterministic rule-based planner meets these budgets.
+
+## Toolchain dependency
+
+The backend emits textual LLVM IR and invokes an external Clang (`CLUST_CLANG`) to optimize and link. This is the accepted dependency for the first release. Linking LLVM as a library, to remove the separate Clang requirement and the textual IR round trip, is a later goal and is not part of these checkpoints.
 
 ## Verification already performed
 

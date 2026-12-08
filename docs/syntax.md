@@ -1,6 +1,6 @@
 # Clust Syntax
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
+Normative sources, in order of precedence: [SPEC.md](../SPEC.md), the [language transition](language-transition.md); current plan and status: [native compiler checkpoints](native-compiler-checkpoints.md). This document refines them for its topic.
 
 ## Target grammar
 
@@ -47,7 +47,7 @@ fn main(): i32 {
 }
 ```
 
-Free functions require `fn`; methods omit it. Results use `: T`; omitted results mean unit. The former arrow spelling remains accepted during migration. Declare the suspension effect with `: async T` or `: async` for unit. Ordinary calls propagate the effect without an await operator. Value returns are explicit. A read-only receiver is `self`, a mutable receiver is `var self`. Associated methods omit the receiver and are called through the class name. A mutable ordinary parameter is `var value: T`; call sites have no mutation marker.
+Free functions require `fn`; methods omit it. Results use `: T`; omitted results mean unit. The former `-> T` spelling is deprecated: the parser still accepts it during migration, but new code and documentation use only `: T`. Declare the suspension effect with `: async T` or `: async` for unit. Ordinary calls propagate the effect without an await operator. Value returns are explicit. A read-only receiver is `self`, a mutable receiver is `var self`. Associated methods omit the receiver and are called through the class name. A mutable ordinary parameter is `var value: T`; call sites have no mutation marker.
 
 Every class requires exactly one explicit `new`. It is always public, including when `pub` is omitted. Constructors have implicit initialization receivers/results and cannot declare a receiver, result annotation or early return. `super.new` initializes the direct base exactly once before accessing the derived receiver. Constructor overloads, synthesized constructors and field defaults are excluded. `drop()` is a special implicit-receiver hook, not a manually callable method.
 
@@ -62,7 +62,7 @@ while total < 3 { total += 1; }
 if answer > total { println(answer); } else { println(total); }
 ```
 
-`let` provides read access; `var` additionally requires write permission and exclusivity. Local mutable bindings can be reassigned. Tuple values use `(a, b)`, fixed arrays use `{a, b}` and array types use `{T; N}`. Indexing uses `value[index]`. An explicit local view pattern can use `ref name` or `ref var name`; ordinary class parameters usually infer their view without such syntax.
+`let` provides read access; `var` additionally requires write permission and exclusivity. Local mutable bindings can be reassigned. Tuple values use `(a, b)`, fixed arrays use `{a, b}` and array types use `{T; N}`. Indexing uses `value[index]`. An explicit local view pattern can use `ref name` or `ref var name`; ordinary class parameters usually infer their view without such syntax. A view is used by its name like any other binding. The prefix `*view` form seen in older examples is deprecated and will be removed: Clust has no dereference operator. Prefer plain bindings and let COLI infer the view; `ref` patterns remain only where inference cannot express the intent.
 
 Supported control flow includes if/else, while, loop, break, continue, return and exhaustive match. Conditions are bool. `&&` and `||` short-circuit. `for item in collection { ... }` evaluates its source once and iterates read-only through `len()` and `at(index)`. Vec and String provide this protocol; String iteration yields UTF-8 bytes. The element binding has iteration scope. `continue` advances to the next element; `break` leaves the loop. Mutable iteration and ranges are not implemented.
 
@@ -107,7 +107,7 @@ Enums use `enum Name<T> { None, Some(T) }`, including named payload forms. Patte
 
 ## Closures and Weak References
 
-A lambda uses `(value: i32) => i32 { return value + offset; }`. A lambda that may mutate captured state uses `var (value: i32) => i32 { ... }` and a mutable binding for invocation. Noncapturing function types use `(i32) => i32`. Capturing objects can implement a compatible single-method `call` interface. The old `fn(...) -> T` closure form still infers capture permissions during migration. See [capture semantics](semantics/closures-and-weak.md) for lifetime and higher-order restrictions.
+A lambda uses `(value: i32) => i32 { return value + offset; }`. A lambda that may mutate captured state uses `var (value: i32) => i32 { ... }` and a mutable binding for invocation. Noncapturing function types use `(i32) => i32`. Capturing objects can implement a compatible single-method `call` interface. The old `fn(...) -> T { ... }` closure form is deprecated; the parser still accepts it during migration, but new code uses only the `=>` form. See [capture semantics](semantics/closures-and-weak.md) for lifetime and higher-order restrictions.
 
 Async result types can also be fixed arrays, for example `fn bytes(): async {u8; 2} { return {1, 2}; }` and `() => async {u8; 2}` for a callable type. An omitted result immediately before the body, as in `fn main(): async { ... }`, denotes unit.
 
@@ -144,4 +144,4 @@ fn main(): i32 {
 }
 ```
 
-A foreign call requires `unsafe* { ... }`. The initial C ABI supports scalar arguments and results. The caller must uphold the foreign ownership and lifetime contract. Manifest `[ffi]` library search paths and ABI details are described in the [CLI guide](cli.md).
+A foreign call requires `unsafe* { ... }`. The scope marks that the caller upholds the foreign contract; it does not enable pointer types, address formation or dereference, which application source never has. The initial C ABI supports scalar arguments and results. The caller must uphold the foreign ownership and lifetime contract. Manifest `[ffi]` library search paths and ABI details are described in the [CLI guide](cli.md).

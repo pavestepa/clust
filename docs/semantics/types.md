@@ -1,6 +1,6 @@
 # Types and Members
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](../language-transition.md) governs new language, std and runtime work.
+Normative sources, in order of precedence: [SPEC.md](../../SPEC.md), the [language transition](../language-transition.md); current plan and status: [native compiler checkpoints](../native-compiler-checkpoints.md). This document refines them for its topic.
 
 **Status:** defined core for the initial class and constructor example; partial type system.
 
@@ -76,8 +76,8 @@ For source-level type checking, a `new` declaration in class `C` has an associat
 For the starting example:
 
 ```text
-Animal.new: () -> Animal
-Cat.new: (color: u8) -> Cat
+Animal.new: () => Animal
+Cat.new: (color: u8) => Cat
 ```
 
 There is no virtual constructor lookup. `Cat.new` constructs a `Cat`; the presence of `Animal.new` alone does not supply an inherited `Cat.new`.
@@ -89,8 +89,7 @@ An ordinary method named differently may be a factory, but it does not acquire c
 The foundation already requires these distinctions:
 
 - A class type such as `Animal` accepts its subclasses while preserving class-polymorphic behavior.
-- An interface type without `dyn` denotes a static generic contract.
-- `dyn Interface` denotes dynamic interface dispatch.
+- An interface type denotes a contract. The compiler infers from type flow whether each use is statically specialized or needs runtime dispatch; there is no `dyn` keyword (see SPEC Section 8).
 - A class implementing an interface must provide compatible public implementations of required methods.
 
 This document does not yet define full generic inference, associated types, conflict resolution, interface composition, or substitutions involving complex Rust bounds. Stage 1 must choose a formal core and describe any deferred boundaries explicitly.
