@@ -23,3 +23,5 @@ One poll borrows the submission queue once, fills available entries within the o
 - On a Linux host permitting io_uring, run `cargo test --locked -p clust-runtime --test uring -- --ignored`. Cancellation coverage includes a two-entry ring and an 80-request workload on a 64-entry ring. Both check buffer ownership and exactly-once completion through shutdown.
 
 On December 7, 2026, the seven-round release probe on macOS ARM64 (rustc 1.100.0) measured 0.475 ms median for native reusable frames, 3.043 ms for Tokio current-thread and 3.520 ms for the single-worker Tokio multi-thread executor. Development checks were also running. The probe exercises ready-queue throughput; it excludes task scope creation, sockets, file I/O and cross-worker transfers.
+
+The proposed [application experiment](language-transition.md#application-performance-experiment) holds the scheduler fixed to isolate the contribution of COLI.

@@ -129,12 +129,12 @@ pub class Box<T> : Read<T> {
 pub enum Result<T, E> { Ok(T), Err { error: E }, Empty, }
 const LENGTH: usize = 4;
 pub fn nested<const N: usize = 4>(value: Box<Box<i32>>) -> {i32; N} {
-    let pointer: var *i32 = raw();
-    let location = pointer + 1;
+    let indices: {i32;2} = {1,2};
+    let location = indices[0] + 1;
     return {1,2,3,4};
 }
 #[link("c")]
-extern "C" { fn puts(data: *u8) -> i32 }
+extern "C" { fn putchar(data: i32) -> i32 }
 extern "C" fn callback(value: i32) -> i32;
 "#;
     assert_eq!(module(input).items.len(), 10);
@@ -190,4 +190,14 @@ fn patterns_guards_and_branch_results_preserve_binding_modes() {
     ));
     module("pub fn f() -> () { let (var x,y) = (1,2); let {a,..} = {1,2,3};}");
     failure("pub fn f() -> () { let {..,..} = {1,2,3} }");
+}
+
+#[test]
+fn application_pointer_operations_are_rejected_inside_foreign_scopes() {
+    for source in [
+        "fn main(p:*i32) {}",
+        "fn main() {unsafe* {let p=&var x;}}",
+        "fn main() {unsafe* {let p=&x;}}",
+        "fn main() {unsafe* {let x=p.*;}}",
+    ] { failure(source); }
 }

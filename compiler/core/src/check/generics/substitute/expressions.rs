@@ -1,7 +1,7 @@
 use super::*;
 
 impl Substitution {
-    pub(super) fn block(&mut self, block: &mut a::Block) {
+    pub(in crate::check) fn block(&mut self, block: &mut a::Block) {
         self.shadowed.push(Default::default());
         for statement in &mut block.statements {
             match &mut statement.kind {

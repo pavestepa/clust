@@ -2,7 +2,7 @@ use clust_frontend::{lexer::lex, parser::parse, source::SourceId};
 use serde_json::{json, Value};
 
 pub fn completions() -> Value {
-    let words = "class interface enum fn pub new self var let if else while for in match return mod use extern dyn async unsafe*";
+    let words = "class interface enum fn pub new self var let if else while for in match return mod use extern weak async unsafe*";
     Value::Array(
         words
             .split_whitespace()

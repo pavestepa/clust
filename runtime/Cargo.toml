@@ -37,3 +37,6 @@ required-features = ["legacy-network-bench"]
 [[test]]
 name = "concurrency"
 required-features = ["legacy-tokio"]
+
+[lib]
+crate-type = ["rlib", "staticlib"]

@@ -46,6 +46,78 @@ pub(super) fn build(
     emit: async_command::Emit,
     release: bool,
 ) -> Result<(), String> {
+    let compiler = env::var_os("CLUST_RUSTC").unwrap_or_else(|| "rustc".into());
+    let mut command = Command::new(compiler);
+    command
+        .args([
+            "--edition=2021",
+            "--crate-name=clust_generated",
+            "-C",
+            if release {
+                "opt-level=3"
+            } else {
+                "opt-level=0"
+            },
+        ])
+        .args(match emit {
+            async_command::Emit::Executable => vec![],
+            async_command::Emit::Object => vec!["--crate-type=lib", "--emit=obj"],
+            async_command::Emit::StaticLibrary => vec!["--crate-type=staticlib"],
+        });
+    compile(command, "Rust compiler", source, output, &[])
+}
+
+pub(super) fn build_llvm(
+    ir: &str,
+    output: &Path,
+    release: bool,
+    object: bool,
+    link_args: &[std::ffi::OsString],
+) -> Result<(), String> {
+    let mut command = Command::new(env::var_os("CLUST_CLANG").unwrap_or_else(|| "clang".into()));
+    command.args(["-x", "ir", if release { "-O3" } else { "-O0" }]);
+    if object {
+        command.arg("-c");
+    }
+    compile(
+        command,
+        "LLVM compiler driver",
+        ir,
+        output,
+        if object { &[] } else { link_args },
+    )
+}
+
+pub(super) fn archive_llvm(ir: &str, output: &Path, release: bool) -> Result<(), String> {
+    let parent = output
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let dir = parent.join(format!(".clust-archive-{}", std::process::id()));
+    fs::create_dir(&dir).map_err(|e| e.to_string())?;
+    let dir = RunDirectory(dir);
+    let object = dir.0.join("module.o");
+    build_llvm(ir, &object, release, true, &[])?;
+    let archive = dir.0.join("module.a");
+    let status = Command::new(env::var_os("CLUST_AR").unwrap_or_else(|| "ar".into()))
+        .arg("rcs")
+        .arg(&archive)
+        .arg(&object)
+        .output()
+        .map_err(|e| format!("cannot start archiver: {e}"))?;
+    if !status.status.success() {
+        return Err(String::from_utf8_lossy(&status.stderr).into_owned());
+    }
+    fs::rename(archive, output).map_err(|e| e.to_string())
+}
+
+fn compile(
+    mut command: Command,
+    tool: &str,
+    source: &str,
+    output: &Path,
+    link_args: &[std::ffi::OsString],
+) -> Result<(), String> {
     let parent = output
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -57,35 +129,21 @@ pub(super) fn build(
         .open(&temporary)
         .map_err(|e| e.to_string())?;
     let result = (|| {
-        let compiler = env::var_os("CLUST_RUSTC").unwrap_or_else(|| "rustc".into());
-        let mut process = Command::new(compiler)
-            .args([
-                "--edition=2021",
-                "--crate-name=clust_generated",
-                "-C",
-                if release {
-                    "opt-level=3"
-                } else {
-                    "opt-level=0"
-                },
-            ])
-            .args(match emit {
-                async_command::Emit::Executable => vec![],
-                async_command::Emit::Object => vec!["--crate-type=lib", "--emit=obj"],
-                async_command::Emit::StaticLibrary => vec!["--crate-type=staticlib"],
-            })
-            .args(["-", "-o"])
+        let mut process = command
+            .arg("-")
+            .args(link_args)
+            .arg("-o")
             .arg(&temporary)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| format!("cannot start Rust compiler: {e}"))?;
+            .map_err(|e| format!("cannot start {tool}: {e}"))?;
         let write = process.stdin.take().unwrap().write_all(source.as_bytes());
         let result = process.wait_with_output().map_err(|e| e.to_string())?;
         if !result.status.success() {
             return Err(format!(
-                "Rust compilation failed: {}",
+                "{tool} failed: {}",
                 String::from_utf8_lossy(&result.stderr)
             ));
         }
@@ -94,4 +152,23 @@ pub(super) fn build(
     })();
     let _ = fs::remove_file(&temporary);
     result
+}
+
+pub(super) fn runtime_link_args() -> Result<Vec<std::ffi::OsString>, String> {
+    let archive = if let Some(path) = env::var_os("CLUST_RUNTIME_LIB") {
+        PathBuf::from(path)
+    } else {
+        env::current_exe()
+            .map_err(|e| e.to_string())?
+            .with_file_name("libclust_runtime.a")
+    };
+    if !archive.is_file() {
+        return Err(format!("missing prebuilt continuation runtime at {}; install libclust_runtime.a beside clust or set CLUST_RUNTIME_LIB",archive.display()));
+    }
+    let mut args = vec!["-x".into(), "none".into(), archive.into_os_string()];
+    #[cfg(unix)]
+    args.extend(["-lpthread", "-ldl", "-lm"].map(Into::into));
+    #[cfg(target_os = "macos")]
+    args.push("-liconv".into());
+    Ok(args)
 }

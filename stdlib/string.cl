@@ -1,29 +1,62 @@
 use core.vec.{Vec};
+use core.option.{Option};
 
 // An owned UTF-8 string. Only validated str and Unicode scalar inputs can
 // extend its private byte buffer; read access never grants mutable bytes.
 pub class String {
-    bytes: Vec<u8>
+    // Source str values have static storage. Keep that prefix in place and
+    // allocate a suffix only when a nonempty append needs writable bytes.
+    prefix: str
+    suffix: Option<Vec<u8>>
 
     new(text: str) {
-        self.bytes = Vec<u8>.new();
-        var index: usize = 0;
-        while index < str_byte_len(text) {
-            self.bytes.push(str_byte_at(text, index));
-            index += 1;
-        }
+        self.prefix = text;
+        self.suffix = Option.None;
     }
 
-    pub len(self): usize { return self.bytes.len(); }
-    pub is_empty(self): bool { return self.bytes.len() == 0; }
-    pub byte_at(self, index: usize): u8 { return self.bytes.at(index); }
-    pub at(self, index: usize): u8 { return self.bytes.at(index); }
-    pub clear(var self) { self.bytes.clear(); }
+    // Native code releases owned byte storage at this lifecycle hook.
+    drop() {}
+
+    pub len(self): usize {
+        return str_byte_len(self.prefix) + match self.suffix {
+            Option.None => 0,
+            Option.Some(bytes) => bytes.len(),
+        };
+    }
+
+    pub is_empty(self): bool { return self.len() == 0; }
+
+    pub byte_at(self, index: usize): u8 {
+        let prefix_len = str_byte_len(self.prefix);
+        if index < prefix_len { return str_byte_at(self.prefix, index); }
+        return match self.suffix {
+            Option.Some(bytes) => bytes.at(index - prefix_len) + 0,
+            Option.None => { assert(false); 0 },
+        };
+    }
+
+    pub at(self, index: usize): u8 { return self.byte_at(index); }
+
+    pub clear(var self) {
+        self.prefix = "";
+        self.suffix = Option.None;
+    }
+
+    append_byte(var self, byte: u8) {
+        match self.suffix {
+            Option.Some(ref var bytes) => { bytes.push(byte); },
+            Option.None => {
+                var bytes = Vec<u8>.new();
+                bytes.push(byte);
+                self.suffix = Option.Some(bytes);
+            },
+        };
+    }
 
     pub append(var self, text: str) {
         var index: usize = 0;
         while index < str_byte_len(text) {
-            self.bytes.push(str_byte_at(text, index));
+            self.append_byte(str_byte_at(text, index));
             index += 1;
         }
     }
@@ -31,41 +64,50 @@ pub class String {
     pub append_string(var self, text: String) {
         var index: usize = 0;
         while index < text.len() {
-            self.bytes.push(text.byte_at(index));
+            self.append_byte(text.byte_at(index));
             index += 1;
         }
     }
 
     pub push(var self, value: char) {
         let code = value as u32;
-        // Reserve the complete scalar before modifying the buffer.
-        let capacity = self.bytes.len() + 4;
-        if capacity > self.bytes.capacity() {
-            let grown = self.bytes.capacity() * 2;
-            self.bytes.reserve(if grown > capacity { grown } else { capacity });
-        }
+        // Finish any fallible growth before writing a multibyte scalar.
+        match self.suffix {
+            Option.Some(ref var bytes) => {
+                let capacity = bytes.len() + 4;
+                if capacity > bytes.capacity() {
+                    let grown = bytes.capacity() * 2;
+                    bytes.reserve(if grown > capacity { grown } else { capacity });
+                }
+            },
+            Option.None => {
+                var bytes = Vec<u8>.new();
+                bytes.reserve(4);
+                self.suffix = Option.Some(bytes);
+            },
+        };
         if code < 128 {
-            self.bytes.push(code as u8);
+            self.append_byte(code as u8);
         } else if code < 2048 {
-            self.bytes.push(((code >> 6) | 192) as u8);
-            self.bytes.push(((code & 63) | 128) as u8);
+            self.append_byte(((code >> 6) | 192) as u8);
+            self.append_byte(((code & 63) | 128) as u8);
         } else if code < 65536 {
-            self.bytes.push(((code >> 12) | 224) as u8);
-            self.bytes.push((((code >> 6) & 63) | 128) as u8);
-            self.bytes.push(((code & 63) | 128) as u8);
+            self.append_byte(((code >> 12) | 224) as u8);
+            self.append_byte((((code >> 6) & 63) | 128) as u8);
+            self.append_byte(((code & 63) | 128) as u8);
         } else {
-            self.bytes.push(((code >> 18) | 240) as u8);
-            self.bytes.push((((code >> 12) & 63) | 128) as u8);
-            self.bytes.push((((code >> 6) & 63) | 128) as u8);
-            self.bytes.push(((code & 63) | 128) as u8);
+            self.append_byte(((code >> 18) | 240) as u8);
+            self.append_byte((((code >> 12) & 63) | 128) as u8);
+            self.append_byte((((code >> 6) & 63) | 128) as u8);
+            self.append_byte(((code & 63) | 128) as u8);
         }
     }
 
     pub char_count(self): usize {
         var count: usize = 0;
         var index: usize = 0;
-        while index < self.bytes.len() {
-            if (self.bytes.at(index) & 192) != 128 { count += 1; }
+        while index < self.len() {
+            if (self.byte_at(index) & 192) != 128 { count += 1; }
             index += 1;
         }
         return count;
@@ -83,8 +125,8 @@ pub class String {
 
     pub write(self) {
         var index: usize = 0;
-        while index < self.bytes.len() {
-            write_byte(self.bytes.at(index));
+        while index < self.len() {
+            write_byte(self.byte_at(index));
             index += 1;
         }
     }

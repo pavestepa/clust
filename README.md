@@ -4,9 +4,11 @@
 
 [![Clust code showing Cat and Dog inheriting from Animal and used together in a vector](docs/clust-generic-inheritance.png)](examples/clust_generic_inheritance/main.cl)
 
-Clust is an experimental language for writing native applications with classes, methods and automatic memory cleanup. You write Clust, the compiler generates Rust, and the Rust toolchain builds an executable for your machine. You can start with Clust syntax and inspect the generated Rust whenever you want to see how a program works.
+Clust is an experimental native application language with classes, methods and automatic memory cleanup. Its first priority is runtime performance while preserving the ease of writing Clust. Hand-optimized Rust is the execution benchmark. Competitive build times are a secondary goal. The current compiler lowers supported synchronous programs and owner-local continuations directly to LLVM. Other programs still use generated Rust.
 
 ## Language direction
+
+The production compiler will lower checked Clust programs to LLVM IR and use LLVM to optimize them and generate native code. COLI will use ownership, effects and lifetimes to select data representations. A compact model trained offline is proposed to rank legal choices within a fixed compilation budget. The first planned application benchmark follows an HTTP request through JSON and PostgreSQL. [Native compiler direction and evaluation plan](docs/language-transition.md#native-compiler-direction)
 
 Clust applications use explicit FFI for foreign libraries. Async result effects, lexical owner promotion and initial COLI-guided placement are implemented. The historical Rust importer is excluded from default builds under the [language transition plan](docs/language-transition.md). Compare [target and runnable examples](examples/README.md).
 
@@ -35,14 +37,15 @@ fn main(): i32 {
 
 Read `i32` as a 32-bit integer and `self` as the current object. The difference between the two methods is visible at the call boundary. `read(self)` can inspect the counter. `add(var self, ...)` can change it. The compiler checks who may change a value and infers when a call can borrow it. When the counter's owner goes out of scope, cleanup happens automatically, without a garbage collector or a manual call to free memory.
 
-The commands below use the current-compiler version of the example. From this checkout, install Clust with Cargo, the build tool included with Rust. Use Rust 1.88 or newer. The primary development target is Apple Silicon macOS.
+The commands below use the current-compiler version of the example. From this checkout, build the compiler and its continuation runtime together. Use Rust 1.88 or newer. The primary development target is Apple Silicon macOS.
 
 ```sh
-cargo install --path cli --locked
+cargo build --release --locked -p clust -p clust-runtime
+export PATH="$PWD/target/release:$PATH"
 clust eval examples/clust_counter/main.cl
 ```
 
-The evaluator returns `5`. To build and execute the native version, use `clust run examples/clust_counter/main.cl`. The example communicates its result through process exit code `5`. Use `clust emit-rust examples/clust_counter/main.cl` to inspect the generated code. [CLI guide](docs/cli.md)
+The evaluator returns `5`. To build and execute the native version, use `clust run examples/clust_counter/main.cl`. The example communicates its result through process exit code `5`. Use `clust emit-llvm examples/clust_counter/main.cl` to inspect the generated LLVM IR. [CLI guide](docs/cli.md)
 
 ## What does native performance look like?
 

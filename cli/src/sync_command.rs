@@ -41,6 +41,10 @@ pub(super) fn execute(
         &clust_core::mir::suspension::infer(&mir),
     );
     match command {
+        "emit-llvm" => print!(
+            "{}",
+            clust_core::llvm::emit_module(&mir, checks, &loaded.sources)?.ir
+        ),
         "check" => println!("type check passed"),
         "eval" => {
             let main = program.main.ok_or("no main function")?;
@@ -59,8 +63,30 @@ pub(super) fn execute(
             println!("{value:?}");
         }
         command => {
-            let ir = clust_core::rust::emit_with_sources(&program, checks, &loaded.sources)
-                .map_err(|d| render(&loaded.sources, &[d]))?;
+            let llvm = if matches!(command, "build" | "run") {
+                clust_core::mir::verify::verify(&mir).map_err(|d| render(&loaded.sources, &[d]))?;
+                clust_core::llvm::emit_module(&mir, checks, &loaded.sources).ok()
+            } else {
+                None
+            };
+            let use_llvm = llvm.is_some();
+            let mut link_args: Vec<std::ffi::OsString> = Vec::new();
+            let ir = if let Some(module) = llvm {
+                if let Some(project) = project {
+                    for path in project.library_paths() {
+                        link_args.push("-L".into());
+                        link_args.push(path.into());
+                    }
+                }
+                if module.runtime {
+                    link_args.extend(native::runtime_link_args()?);
+                }
+                link_args.extend(module.libraries.iter().map(|lib| format!("-l{lib}").into()));
+                module.ir
+            } else {
+                clust_core::rust::emit_with_sources(&program, checks, &loaded.sources)
+                    .map_err(|d| render(&loaded.sources, &[d]))?
+            };
             if command == "emit-rust" {
                 print!("{ir}");
             } else if command == "run" {
@@ -68,17 +94,34 @@ pub(super) fn execute(
                     return Err("executable requires main".into());
                 }
                 return if let Some(project) = project {
-                    let artifact = if native_io {
+                    let artifact = if use_llvm {
+                        build_llvm_project(project, &ir, release, emit, &link_args)?
+                    } else if emit != async_command::Emit::Executable {
+                        return Err(
+                            "project library emission requires LLVM support for this program"
+                                .into(),
+                        );
+                    } else if native_io {
                         project.build_native_io(&ir, release)?
                     } else {
                         project.build(&ir, release)?
                     };
                     execute_binary(&artifact, program_arguments)
-                } else if native_io {
+                } else if native_io && !use_llvm {
                     let (_directory, project) = temporary_native_project(input)?;
                     execute_binary(&project.build_native_io(&ir, release)?, program_arguments)
                 } else {
-                    execute_native(&ir, release, program_arguments)
+                    if use_llvm {
+                        let directory =
+                            env::temp_dir().join(format!("clust-run-{}", std::process::id()));
+                        fs::create_dir(&directory).map_err(|e| e.to_string())?;
+                        let directory = RunDirectory(directory);
+                        let executable = directory.0.join("program");
+                        native::build_llvm(&ir, &executable, release, false, &link_args)?;
+                        execute_binary(&executable, program_arguments)
+                    } else {
+                        execute_native(&ir, release, program_arguments)
+                    }
                 };
             } else {
                 if emit == async_command::Emit::Executable && program.main.is_none() {
@@ -107,7 +150,14 @@ pub(super) fn execute(
                     return Err("output would overwrite source".into());
                 }
                 if let Some(project) = project {
-                    let artifact = if native_io {
+                    let artifact = if use_llvm {
+                        build_llvm_project(project, &ir, release, emit, &link_args)?
+                    } else if emit != async_command::Emit::Executable {
+                        return Err(
+                            "project library emission requires LLVM support for this program"
+                                .into(),
+                        );
+                    } else if native_io {
                         project.build_native_io(&ir, release)?
                     } else {
                         project.build(&ir, release)?
@@ -122,12 +172,24 @@ pub(super) fn execute(
                         println!("built {}", artifact.display());
                     }
                 } else {
-                    if native_io {
+                    if native_io && !use_llvm {
                         let (_directory, project) = temporary_native_project(input)?;
                         fs::copy(project.build_native_io(&ir, release)?, &output)
                             .map_err(|e| format!("{}: {e}", output.display()))?;
                     } else {
-                        build(&ir, &output, emit, release)?;
+                        if use_llvm && emit == async_command::Emit::StaticLibrary {
+                            native::archive_llvm(&ir, &output, release)?;
+                        } else if use_llvm {
+                            native::build_llvm(
+                                &ir,
+                                &output,
+                                release,
+                                emit == async_command::Emit::Object,
+                                &link_args,
+                            )?;
+                        } else {
+                            build(&ir, &output, emit, release)?;
+                        }
                     }
                     println!("built {}", output.display());
                 }
@@ -135,6 +197,37 @@ pub(super) fn execute(
         }
     }
     Ok(ExitCode::SUCCESS)
+}
+
+fn build_llvm_project(
+    project: &project::Project,
+    ir: &str,
+    release: bool,
+    emit: async_command::Emit,
+    link_args: &[std::ffi::OsString],
+) -> Result<PathBuf, String> {
+    let directory = project
+        .root
+        .join("target/clust/artifacts")
+        .join(if release { "release" } else { "debug" });
+    fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+    let output = directory.join(match emit {
+        async_command::Emit::Executable => format!("{}{}", project.name, env::consts::EXE_SUFFIX),
+        async_command::Emit::Object => format!("{}.o", project.name),
+        async_command::Emit::StaticLibrary => format!("lib{}.a", project.name),
+    });
+    if emit == async_command::Emit::StaticLibrary {
+        native::archive_llvm(ir, &output, release)?;
+    } else {
+        native::build_llvm(
+            ir,
+            &output,
+            release,
+            emit == async_command::Emit::Object,
+            link_args,
+        )?;
+    }
+    Ok(output)
 }
 
 fn temporary_native_project(input: &Path) -> Result<(RunDirectory, project::Project), String> {

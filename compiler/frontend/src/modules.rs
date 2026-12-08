@@ -189,7 +189,7 @@ impl Loader<'_> {
         }
         let source_id = SourceId(self.sources.len());
         let parsed = if builtin.is_some() {
-            parse(source_id, &text)
+            crate::parser::parse_internal(source_id, &text)
         } else {
             (self.parser)(source_id, &text)
         };

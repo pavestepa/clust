@@ -21,6 +21,15 @@ pub use parse as parse_clust;
 
 /// Parse a Clust source file.
 pub fn parse(source: SourceId, text: &str) -> Parsed {
+    parse_mode(source, text, false)
+}
+
+/// Internal grammar for compiler-selected bundled modules and backend fixtures.
+pub(crate) fn parse_internal(source: SourceId, text: &str) -> Parsed {
+    parse_mode(source, text, true)
+}
+
+fn parse_mode(source: SourceId, text: &str, internal: bool) -> Parsed {
     let lexed = lex(source, text);
     if !lexed.diagnostics.is_empty() {
         return Parsed {
@@ -36,6 +45,7 @@ pub fn parse(source: SourceId, text: &str) -> Parsed {
         last,
         edits: Vec::new(),
         constructor: false,
+        internal,
     };
     match parser.module() {
         Ok(module) => Parsed {
@@ -50,6 +60,7 @@ pub fn parse(source: SourceId, text: &str) -> Parsed {
 }
 
 struct Parser {
+    internal: bool,
     constructor: bool,
     tokens: Vec<Token>,
     pos: usize,

@@ -1,6 +1,22 @@
 # Language transition and delivery plan
 
-This amendment defines the target language. It takes precedence over conflicting Foundation 1.0 provisions, including the Rust compatibility hierarchy and the Tokio concurrency model. Existing compiler behavior is recorded in [implementation status](implementation-status.md). The Rust compiler implementation and Rust code generator may remain internal tools. Applications depend on Clust semantics and an explicit foreign ABI.
+This amendment defines the target language. It takes precedence over conflicting Foundation 1.0 provisions, including the Rust compatibility hierarchy and the Tokio concurrency model. Existing compiler behavior is recorded in [implementation status](implementation-status.md). The compiler may continue to be written in Rust. The current Rust emitter is a bootstrap backend. The production target is direct native compilation without generating Rust or invoking rustc to compile application code. Applications depend on Clust semantics and an explicit foreign ABI.
+
+## Native compiler direction
+
+The first priority is maximum runtime performance while preserving the existing source-level convenience for people and AI. When release-build speed and execution speed conflict for equivalent safe implementations, favor the faster application. Clean and incremental builds at or below equivalent Rust build times remain a secondary target. Classes, interfaces, extensions, closures, read and mutable access, async effects and task handles remain source-level concepts. The same program specifies types, control flow, errors and effects regardless of its author. The compiler uses these facts to optimize across function boundaries.
+
+COLI must first establish which representations preserve observable behavior, including aliasing, identity, destruction order, foreign retention and cancellation. It can then choose among legal representations by cost. For example, when a database encoder consumes a trimmed title immediately, the compiler could pass a slice and release the request buffer before suspension. When the driver retains the title until I/O completes, copying 20 bytes could release a 1 MiB buffer earlier. Such a copy is legal only for a representation whose value semantics permit it. Unknown foreign retention cannot justify early release.
+
+The proposed architecture keeps string and collection operations visible in semantic IR until planning, then lowers the chosen representation to concrete loops, buffers and task frames. Unified `String` and `Array<T>` are proposed library abstractions. Fast rules and cached function summaries provide a baseline plan. A proposed release-mode planner ranks verified alternatives using a small CPU model trained offline on measured programs. Bound inference work, retain the rules-based fallback, and reproduce the same plan for identical inputs, target, weights and options.
+
+LLVM is the selected production backend. Clust lowers the verified plan to LLVM IR, runs LLVM optimization passes and uses LLVM target code generation to emit native objects. COLI owns decisions that depend on Clust semantics, including buffer retention across suspension. LLVM handles optimizations on the resulting operations, including inlining, scalar replacement and loop vectorization where legal.
+
+## Application performance experiment
+
+Start with strings, arrays, one driver behind a C ABI and one async HTTP → JSON → PostgreSQL → JSON route. Run equivalent Clust and hand-optimized Rust handlers with the same validation, responses, database, query, workload, concurrency and hardware. Measure clean release builds and incremental rebuilds after changing one handler. Record allocations per request, retained bytes with a delayed database response, throughput and p99 latency.
+
+Within Clust, hold the LLVM version, target CPU, optimization pipeline and runtime fixed. Compare a conservative legal plan, rule-based COLI optimization and learned selection, keeping ownership verification enabled in every run. Repeat after extracting parsing and formatting into helper functions. The goal is to retain Rust-level application performance and build time across that refactoring. Scheduler and arithmetic microbenchmarks measure separate components. This experiment is a delivery target.
 
 ## Function and callable contracts
 

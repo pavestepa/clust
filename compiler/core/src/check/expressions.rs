@@ -15,6 +15,20 @@ impl Checker<'_> {
         expected: Option<&Type>,
         value_context: bool,
     ) -> Result<h::Expr> {
+        if let Some(weak @ Type::Class { name, .. }) = expected {
+            if self.nominals.origin(name) == "$core_weak"
+                && matches!(&source.kind, a::ExprKind::Name(_) | a::ExprKind::Member {..} | a::ExprKind::Index {..} | a::ExprKind::Group(_))
+            {
+                if let (Some(actual), [records::Argument::Type(target)]) =
+                    (self.known_type(source), self.nominals.arguments(name).as_slice())
+                {
+                    if actual.logical() == target.logical() || self.class_subtype(target, &actual) {
+                        let ty = generics::substitute::ast_type(weak, source.span);
+                        return self.new_class(&ty, std::slice::from_ref(source), expected, source.span);
+                    }
+                }
+            }
+        }
         if let Some(expected) = expected.filter(|ty| polymorphism::is_polymorphic(ty)) {
             if !matches!(
                 source.kind,

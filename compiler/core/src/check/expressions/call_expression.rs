@@ -40,7 +40,7 @@ impl Checker<'_> {
                     true,
                 )?;
                 if !assertion
-                    && matches!(&value.ty, Type::Class {name,..} if self.nominals.origin(name).rsplit("::").next()==Some("String"))
+                    && matches!(&value.ty, Type::Class {name,..} if matches!(self.nominals.origin(name).rsplit("::").next(), Some("String" | "$core_string")))
                 {
                     let callee = a::Expr {
                         kind: a::ExprKind::Member {

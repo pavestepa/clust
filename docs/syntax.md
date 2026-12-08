@@ -8,9 +8,9 @@ Use `fn f(arg: T): R` and `fn f(arg: T): async R`. A mutating lambda has type `v
 
 This document describes the implemented synchronous source profile. [Implementation status](implementation-status.md) lists unsupported combinations; [MVP decisions](mvp-decisions.md) records the approved scope.
 
-## Implemented raw pointer syntax
+## Scoped access
 
-A read pointer is `*T`. A writable pointer is `var *T`. Inside `unsafe* { ... }`, read a pointee with `p.*`, assign with `p.* = value`, and follow two pointers with `p.*.*`. Taking a read address with `&value` or a writable address with `&var value` also requires this scope. Pointer type declarations do not require an unsafe scope. See the [executable example](../examples/unsafe/main.cl).
+Clust infers access to an owner from its use. Applications cannot declare raw pointers, take raw addresses or dereference them. The [mutable cell example](../examples/unsafe/main.cl) updates an owner through a method.
 
 ## Lexical Forms
 
@@ -86,7 +86,7 @@ fn identity<T>(value: T): T { return value; }
 
 Generic parameters can have interface bounds, defaults and const parameters such as `const N: usize`. Type arguments use `<...>`. The compiler monomorphizes functions and nominal types. An interface can contain default method bodies; explicit implementations win and ambiguous defaults require an explicit method.
 
-An interface in a parameter position supplies static generic semantics. `dyn Interface` requests an owning or borrowed dynamic interface value. Dynamic methods must have dispatchable nongeneric instance signatures. Parameterized interfaces can use concrete arguments, for example `dyn Read<i32>`.
+Use the interface name in parameters, results and collection element types. A plain parameter introduces an inferred constrained type parameter. A transparent forwarding function can retain that concrete type through its result. A runtime-selected result or heterogeneous collection uses checked dispatch for nongeneric instance methods.
 
 Uniform generic inheritance forwards every class parameter, in order, to the base: `class Cat<U: Copy>: Animal<U>`. Renaming parameters does not change their meaning. Specialized or reordered inheritance arguments are outside the current lowering.
 
@@ -111,7 +111,7 @@ A lambda uses `(value: i32) => i32 { return value + offset; }`. A lambda that ma
 
 Async result types can also be fixed arrays, for example `fn bytes(): async {u8; 2} { return {1, 2}; }` and `() => async {u8; 2}` for a callable type. An omitted result immediately before the body, as in `fn main(): async { ... }`, denotes unit.
 
-Use `Weak<T>` from `core.weak`, `Weak<T>.new(target)`, `is_alive()` and `with<R>(callback)`. Access returns Option and cannot yield an escaping class borrow. The weak field modifier is unimplemented.
+Use `weak Node` in a type annotation. An initialized local class owner can supply the handle implicitly in a typed binding, function argument or return. For example, `let observer: weak Node = node;` requires no import. The handle supports `is_alive()` and `with<R>(callback)`. Access returns Option and cannot yield an escaping class borrow. The weak field modifier is unimplemented.
 
 ## Modules and Rust Calls
 
@@ -144,4 +144,4 @@ fn main(): i32 {
 }
 ```
 
-A foreign call requires `unsafe* { ... }`. The initial C ABI supports scalars and raw pointers to supported scalars or other pointers. The caller must uphold the foreign ownership and lifetime contract. Manifest `[ffi]` library search paths and ABI details are described in the [CLI guide](cli.md).
+A foreign call requires `unsafe* { ... }`. The initial C ABI supports scalar arguments and results. The caller must uphold the foreign ownership and lifetime contract. Manifest `[ffi]` library search paths and ABI details are described in the [CLI guide](cli.md).

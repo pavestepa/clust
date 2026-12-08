@@ -87,7 +87,8 @@ fn unsafe_callable_annotation_and_loop_parse_without_erasing_safety() {
 
 #[test]
 fn dynamic_types_and_collection_iteration_are_supported_syntax() {
-    module("pub fn f(x: dyn Thing) -> () {}");
+    failure("pub fn f(x: dyn Thing) -> () {}");
+    module("pub fn dyn(x: Thing) -> () {}");
     let body =
         body("pub fn f() -> () { for x in values { if x == 1 {continue;} if x == 2 {break;} } }");
     assert!(matches!(

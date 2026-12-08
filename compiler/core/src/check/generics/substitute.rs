@@ -1,6 +1,7 @@
 use super::*;
 #[derive(Clone, Default)]
 pub(in crate::check) struct Substitution {
+    pub interfaces: std::collections::BTreeSet<String>,
     pub types: BTreeMap<String, Type>,
     pub constants: BTreeMap<String, u64>,
     shadowed: Vec<std::collections::BTreeSet<String>>,
@@ -8,6 +9,16 @@ pub(in crate::check) struct Substitution {
 impl Substitution {
     pub fn ty(&mut self, ty: &mut a::Type) {
         if let a::TypeKind::Named { path, arguments } = &ty.kind {
+            if !self.interfaces.is_empty() && path == &["$dyn"] {
+                return;
+            }
+            if self.interfaces.contains(&path.join("::")) {
+                ty.kind = a::TypeKind::Named {
+                    path: vec!["$dyn".into()],
+                    arguments: vec![a::TypeArgument::Type(ty.clone())],
+                };
+                return;
+            }
             if path.len() == 1 && arguments.is_empty() {
                 if let Some(value) = self.types.get(&path[0]) {
                     *ty = ast_type(value, ty.span);

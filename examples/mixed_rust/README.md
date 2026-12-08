@@ -1,8 +1,6 @@
 # Opaque handles through C FFI
 
-The provider allocates the handle and retains its private layout. A successful
-make call returns one owned handle, and close consumes it. The caller checks
-for allocation failure and uses a read pointer for the size operation.
+The C provider allocates, uses and releases its private device in a single adapter call. Clust receives the scalar result.
 
 On macOS or Linux, build the static library and then run Clust from this directory.
 

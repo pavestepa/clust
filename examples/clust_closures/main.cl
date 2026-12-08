@@ -1,7 +1,7 @@
 interface Read {
     call(self): i32;
 }
-fn make(value: i32): dyn Read {
+fn make(value: i32): Read {
     return () => i32 { return value; };
 }
 fn main(): i32 {

@@ -2,6 +2,8 @@
 
 This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
 
+The table maps the current implementation. The [production design](language-transition.md#native-compiler-direction) adds representation planning before concrete lowering and selects LLVM for direct native compilation. After COLI chooses storage and establishes cleanup, the backend emits LLVM IR with explicit lifetimes and alias information only where Clust can prove the corresponding guarantees. LLVM optimizes that IR and emits target object files for linking. Release pipeline choices prioritize measured application performance while keeping the same Clust source.
+
 | Boundary | Input and result | Implementation guide |
 | --- | --- | --- |
 | Frontend | Source text and reachable modules → AST with resolved names and original spans | [Frontend](../compiler/frontend/src/README.md) |

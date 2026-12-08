@@ -32,3 +32,13 @@ void device_close(uint8_t *handle) {
 size_t device_released(void) {
     return released;
 }
+
+// Own the device for the entire operation across the scalar ABI boundary.
+int32_t device_run(void) {
+    uint8_t *handle = device_make();
+    if (handle == NULL) return 1;
+    device_append(handle);
+    size_t size = device_size(handle);
+    device_close(handle);
+    return (int32_t)(size + device_released());
+}

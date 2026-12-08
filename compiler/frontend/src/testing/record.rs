@@ -22,7 +22,7 @@ pub struct Record {
     pub private: bool,
 }
 fn parse(text: &str, span: Span) -> Module {
-    let parsed = parser::parse(span.source, text);
+    let parsed = parser::parse_internal(span.source, text);
     assert!(
         parsed.diagnostics.is_empty(),
         "invalid Rust AST fixture snippet {text}: {:?}",

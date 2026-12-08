@@ -62,15 +62,13 @@ impl Parser {
     }
 
     fn type_inner(&mut self) -> Result<Type> {
-        if !matches!(&self.current().kind,TokenKind::Word(word) if word=="dyn") {
-            self.unsupported()?;
-        }
+        self.unsupported()?;
         let start = self.current().span;
-        let kind = if self.eat_word("dyn") {
-            let interface = self.ty()?;
+        let kind = if self.eat_word("weak") {
+            let target = self.ty()?;
             TypeKind::Named {
-                path: vec!["$dyn".into()],
-                arguments: vec![TypeArgument::Type(interface)],
+                path: vec!["$core_weak".into()],
+                arguments: vec![TypeArgument::Type(target)],
             }
         } else if self.eat_word("unsafe") {
             let mut ty = self.ty()?;
@@ -93,6 +91,7 @@ impl Parser {
             ty.span = start.join(self.last);
             return Ok(ty);
         } else if self.at("*") || self.word("var") {
+                if !self.internal { return Err(self.error("raw pointers are unavailable in Clust applications")); }
             let mutable = self.eat_word("var");
             self.expect("*")?;
             self.lines();

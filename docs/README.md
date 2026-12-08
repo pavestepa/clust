@@ -1,10 +1,12 @@
 # Clust Language Documentation
 
+[Native compiler migration checkpoints](native-compiler-checkpoints.md) covers implemented behavior, remaining work and acceptance tests.
+
 This document describes the Foundation 1.0 profile or its implementation. The [language transition](language-transition.md) governs new language, std and runtime work.
 
 ## Target language
 
-Start with the [normative amendment and delivery gates](language-transition.md) and the [target example index](../examples/README.md). The guides below distinguish current native functionality from historical transition records.
+Start with the [native compiler direction](language-transition.md#native-compiler-direction), the [application benchmark design](language-transition.md#application-performance-experiment), the [normative amendment and delivery gates](language-transition.md) and the [target example index](../examples/README.md). The guides below distinguish current native functionality from historical transition records.
 
 These documents describe the language foundation, the implemented synchronous compiler and remaining delivery boundaries. [Implementation status](implementation-status.md) distinguishes tested behavior from broader specification requirements.
 

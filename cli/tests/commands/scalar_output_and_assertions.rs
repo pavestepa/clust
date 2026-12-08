@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn c_abi_requires_an_explicit_unsafe_scope_and_preserves_pointer_access() {
+fn scalar_c_abi_requires_an_explicit_unsafe_scope() {
     let project = Project::new(include_str!("../../../examples/ffi/main.cl"));
     let result = project.run(&["run", "main.cl"]);
     assert_eq!(result.status.code(), Some(7), "{:?}", result.stderr);
@@ -30,16 +30,16 @@ fn c_abi_requires_an_explicit_unsafe_scope_and_preserves_pointer_access() {
 #[test]
 fn c_abi_links_a_project_library_and_imports_nested_modules() {
     let project = Project::new(
-        "mod device; fn main(): i32 {var value=2;unsafe* {device.bump(&var value);} return value;}",
+        "mod device; fn main(): i32 {unsafe* {return device.bump(2);}}",
     );
     fs::write(
         project.0.join("device.cl"),
-        "#[link(\"device\")] pub extern \"C\" { fn bump(value: var *i32): (); }",
+        "#[link(\"device\")] pub extern \"C\" { fn bump(value:i32):i32; }",
     )
     .unwrap();
     fs::write(
         project.0.join("device.c"),
-        "#include <stdint.h>\nvoid bump(int32_t *value) { *value += 5; }\n",
+        "#include <stdint.h>\nint32_t bump(int32_t value) { return value + 5; }\n",
     )
     .unwrap();
     fs::write(
@@ -65,7 +65,7 @@ fn c_abi_links_a_project_library_and_imports_nested_modules() {
 #[cfg(unix)]
 #[test]
 fn c_host_calls_exported_clust_static_library() {
-    let project = Project::new("pub extern \"C\" fn increment(value: var *i32): i32 {unsafe* {value.*+=5; return value.*;}}");
+    let project = Project::new("pub extern \"C\" fn increment(value:i32):i32 {return value+5;}");
     let built = project.run(&[
         "build",
         "main.cl",
@@ -74,7 +74,7 @@ fn c_host_calls_exported_clust_static_library() {
         "libclust_example.a",
     ]);
     assert!(built.status.success(), "{:?}", built.stderr);
-    fs::write(project.0.join("host.c"), "#include <stdint.h>\nextern int32_t increment(int32_t *value);\nint main(void) { int32_t value=2; return increment(&value)==7 && value==7 ? 0 : 1; }").unwrap();
+    fs::write(project.0.join("host.c"), "#include <stdint.h>\nextern int32_t increment(int32_t value);\nint main(void) { return increment(2)==7 ? 0 : 1; }").unwrap();
     let mut command = Command::new("cc");
     command.current_dir(&project.0).args([
         "host.c",
@@ -213,6 +213,7 @@ fn approved_runtime_features_execute_in_both_native_profiles() {
         (include_str!("../../../examples/clust_vec/main.cl").to_owned(),9,String::new()),
         (include_str!("../../../examples/clust_animals/main.cl").to_owned(),5,"20\n10\n30\n10\n".to_owned()),
         (include_str!("../../../examples/clust_dynamic/main.cl").to_owned(),14,String::new()),
+        ("use core.string.{String};fn main():i32 {var s=String.new(\"é\");assert(s.byte_at(1)==169);s.push('🌍');assert(s.len()==6);assert(s.char_count()==2);s.clear();assert(s.is_empty());s.append(\"ok\");return s.len() as i32;}".to_owned(),2,String::new()),
         (include_str!("../../../examples/clust_string/main.cl").to_owned(),0,"Hello, 🌍\n".to_owned()),
         (include_str!("../../../examples/clust_weak/main.cl").to_owned(),7,"9\n7\n".to_owned()),
         (include_str!("../../../examples/clust_closures/main.cl").to_owned(),7,String::new()),

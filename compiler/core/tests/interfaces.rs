@@ -12,6 +12,11 @@ fn checked(source: &str) -> Result<hir::Program, Vec<clust_frontend::source::Dia
     check(&parsed.module.unwrap())
 }
 const CASES:&[(&str,i32)]=&[
+    (r#"interface Read {read(self):i32;}
+class Item: Read {new() {} pub read(self):i32 {return 7;}}
+fn relay(value:Read,n:i32):Read {let alias=value;return if n==0 {alias} else {relay(alias,n-1)};}
+fn main():i32 {let item=Item.new();return relay(item,3).read();}"#,7),
+    ("pub interface Read {read(self)->i32;} pub class A:Read {new() {} pub read(self)->i32 {return 7;}} pub fn relay(r:Read)->Read {return forward(r);} pub fn forward(r:Read)->Read {return r;} pub fn main()->i32 {let a=A.new();return relay(a).read();}",7),
     ("pub interface Read {read(self)->i32;} pub class A:Read {new() {} pub read(self)->i32 {return 3;}} pub class B:Read {new() {} pub read(self)->i32 {return 4;}} pub fn sum(a:Read,b:Read)->i32 {return a.read()+b.read();} pub fn main()->i32 {let a=A.new();let b=B.new();return sum(a,b);}",7),
     ("pub interface Count {add(var self);read(self)->i32;} pub class C:Count {pub value:i32;new() {self.value=6;} pub add(var self) {self.value+=1;} pub read(self)->i32 {return self.value;}} pub fn advance(var c:Count)->i32 {c.add();return c.read();} pub fn main()->i32 {var c=C.new();return advance(c);}",7),
     ("pub interface Get<T> {get(self)->T;} pub class C:Get<i32> {new() {} pub get(self)->i32 {return 7;}} pub fn read(c:Get<i32>)->i32 {return c.get();} pub fn main()->i32 {let c=C.new();return read(c);}",7),

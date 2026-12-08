@@ -13,7 +13,7 @@ clust build src/main.cl -o application
 clust run src/main.cl -- argument1 argument2
 ```
 
-`check` performs the implemented type, ownership and cleanup checks. `emit-rust` writes generated Rust to stdout. `build` creates an executable. `run` inherits the working directory and standard streams, forwards arguments after `--`, and returns the executable's exit code. File-based runs remove their temporary build directories after execution or compilation failure. The library does not yet provide a program-argument access API.
+`check` performs the implemented type, ownership and cleanup checks. `emit-llvm` prints verified-program LLVM IR for supported synchronous programs and owner-local resumable functions. File and manifest builds and runs use Clang directly for this subset. Set `CLUST_CLANG` to select its executable. LLVM continuations link the prebuilt `libclust_runtime.a` beside the compiler. Set `CLUST_RUNTIME_LIB` to select another archive for the same host ABI. Build both components with `cargo build --release --locked -p clust -p clust-runtime`. Other programs still use the Rust backend during migration. `emit-rust` writes generated Rust to stdout. `build` creates an executable. `run` inherits the working directory and standard streams, forwards arguments after `--`, and returns the executable's exit code. File-based runs remove their temporary build directories after execution or compilation failure. The library does not yet provide a program-argument access API.
 
 Debug and release both check integer overflow by default in the Clust profile. `--release` selects optimization; it does not silently change arithmetic. `--overflow-checks=off` is an explicit experimental policy override.
 

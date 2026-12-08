@@ -99,12 +99,12 @@ fn release_overflow_policy_can_be_overridden() {
 }
 
 #[test]
-fn rust_source_and_host_executables_are_available_without_clang() {
+fn scalar_llvm_emission_and_native_builds_respect_overflow_modes() {
     let project = Project::new("fn main()->i32 {let x:i8=127;return (x+1) as i32;}");
     let source = project.run(&["emit-rust", "main.cl"]);
     assert!(source.status.success());
     assert!(String::from_utf8_lossy(&source.stdout).contains("fn main()"));
-    assert!(!project.run(&["emit-llvm", "main.cl"]).status.success());
+    assert!(project.run(&["emit-llvm", "main.cl"]).status.success());
     for (options, expected) in [
         (vec!["build", "main.cl", "-o", "program"], 101),
         (
@@ -142,17 +142,17 @@ fn rust_source_and_host_executables_are_available_without_clang() {
 }
 
 #[test]
-fn failed_rust_compilation_preserves_existing_output() {
+fn failed_llvm_compilation_preserves_existing_output() {
     let project = Project::new("fn main()->i32 {return 0;}");
     fs::write(project.0.join("program"), "previous output").unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_clust"))
         .current_dir(&project.0)
         .args(["build", "main.cl", "-o", "program"])
-        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .env("CLUST_CLANG", project.0.join("missing-clang"))
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("cannot start Rust compiler"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("cannot start LLVM compiler driver"));
     assert_eq!(
         fs::read_to_string(project.0.join("program")).unwrap(),
         "previous output"
@@ -162,4 +162,198 @@ fn failed_rust_compilation_preserves_existing_output() {
         .file_name()
         .to_string_lossy()
         .starts_with(".clust-")));
+}
+
+#[test]
+fn c_host_links_llvm_archive_without_rustc() {
+    let project = Project::new("pub extern \"C\" fn twice(n:i32):i32 {return n+n;}");
+    let build = Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .args(["build", "main.cl", "--emit=staticlib", "-o", "libclust.a"])
+        .output().unwrap();
+    assert!(build.status.success(), "{}", String::from_utf8_lossy(&build.stderr));
+    fs::write(project.0.join("host.c"), "extern int twice(int); int main(void){ return twice(21); }").unwrap();
+    let link = Command::new("cc").current_dir(&project.0)
+        .args(["host.c","libclust.a","-o","host"]).output().unwrap();
+    assert!(link.status.success(), "{}", String::from_utf8_lossy(&link.stderr));
+    assert_eq!(Command::new(project.0.join("host")).status().unwrap().code(), Some(42));
+}
+
+#[test]
+fn readonly_string_uses_static_bytes_through_a_function_call() {
+    let project = Project::new(
+        "use core.string.{String};
+         fn read(value:String):i32 {return (value.at(0) as i32)+(value.len() as i32);}
+         fn main():i32 {let value=String.new(\"abc\");return read(value);}",
+    );
+    let run = Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .args(["run", "main.cl"])
+        .output().unwrap();
+    assert_eq!(run.status.code(),Some(100),"{}",String::from_utf8_lossy(&run.stderr));
+}
+
+#[test]
+fn llvm_drops_a_moved_resource_on_early_return_and_nested_failure() {
+    for (input, expected) in [(1, 7), (i32::MAX, 101)] {
+        let source = format!(
+            "class Item {{n:u8; new() {{self.n=65;}} drop() {{write_byte(self.n);}}}}
+             fn add(n:i32):i32 {{return n+1;}}
+             fn main():i32 {{let x=Item.new();let y=x;let n=add({input});if n==2 {{return 7;}}return 1;}}"
+        );
+        let project = Project::new(&source);
+        let result = Command::new(env!("CARGO_BIN_EXE_clust"))
+            .current_dir(&project.0)
+            .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+            .args(["run", "main.cl"])
+            .output().unwrap();
+        assert_eq!(result.status.code(), Some(expected), "{}", String::from_utf8_lossy(&result.stderr));
+        assert_eq!(result.stdout, b"A");
+    }
+}
+
+#[test]
+fn llvm_reuses_resource_storage_after_each_loop_iteration() {
+    let project = Project::new(
+        "class Item {n:u8; new() {self.n=65;} drop() {write_byte(self.n);}}
+         fn main():i32 {var n=0;while n<3 {let item=Item.new();n=n+1;}return n;}",
+    );
+    let result = Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .args(["run", "main.cl"])
+        .output().unwrap();
+    assert_eq!(result.status.code(), Some(3), "{}", String::from_utf8_lossy(&result.stderr));
+    assert_eq!(result.stdout, b"AAA");
+}
+
+#[test]
+fn llvm_transfers_resource_through_factory_returns() {
+    let project = Project::new(
+        "class Item {n:u8; new() {self.n=65;} drop() {write_byte(self.n);}}
+         fn relay():Item {return Item.new();}
+         fn make():Item {return relay();}
+         fn main():i32 {let x=make();return 7;}",
+    );
+    let result = Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .args(["run", "main.cl"])
+        .output().unwrap();
+    assert_eq!(result.status.code(), Some(7), "{}", String::from_utf8_lossy(&result.stderr));
+    assert_eq!(result.stdout, b"A");
+}
+
+#[test]
+fn llvm_projects_nested_tuple_and_array_values() {
+    let project = Project::new(
+        "fn pair(x:i32):(i32,{i32;2}) {return (x,{x,x+1});}
+         fn main():i32 {var p=pair(20);p.1[0]+=2;return p.0+p.1[0];}",
+    );
+    let result = Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .args(["run", "main.cl"])
+        .output().unwrap();
+    assert_eq!(result.status.code(), Some(42), "{}", String::from_utf8_lossy(&result.stderr));
+}
+
+#[test]
+fn llvm_forwards_a_borrowed_class_result() {
+    let project = Project::new(
+        "class Item {pub n:i32; new(n:i32) {self.n=n;}}
+         fn relay(value:Item):Item {return value;}
+         fn forward(value:Item):Item {return relay(value);}
+         fn main():i32 {let item=Item.new(42);return forward(item).n;}",
+    );
+    let result = Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .args(["run", "main.cl"])
+        .output().unwrap();
+    assert_eq!(result.status.code(), Some(42), "{}", String::from_utf8_lossy(&result.stderr));
+}
+
+#[test]
+fn llvm_drops_multiple_resources_in_scope_and_initialization_order() {
+    for (exit, expected) in [("return 7;", 7), ("return 1/0;", 101)] {
+        let source = format!(
+            "class Item {{n:u8; new(n:u8) {{self.n=n;}} drop() {{write_byte(self.n);}}}}
+             fn main():i32 {{let a=Item.new(65);let b=Item.new(66);
+                 if true {{let c=Item.new(67);{exit}}}return 0;}}"
+        );
+        let project = Project::new(&source);
+        let result = Command::new(env!("CARGO_BIN_EXE_clust"))
+            .current_dir(&project.0)
+            .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+            .args(["run", "main.cl"])
+            .output().unwrap();
+        assert_eq!(result.status.code(), Some(expected), "{}", String::from_utf8_lossy(&result.stderr));
+        assert_eq!(result.stdout, b"CBA");
+    }
+}
+
+#[test]
+fn llvm_finishes_cleanup_after_one_destructor_faults() {
+    let project = Project::new(
+        "class Item {n:u8; new(n:u8) {self.n=n;}
+            drop() {write_byte(self.n);if self.n==66 {let failure=1/0;}}}
+         fn main():i32 {let a=Item.new(65);if true {let b=Item.new(66);}return 0;}",
+    );
+    for command in ["eval", "run"] {
+        let result = Command::new(env!("CARGO_BIN_EXE_clust"))
+            .current_dir(&project.0)
+            .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+            .args([command, "main.cl"])
+            .output().unwrap();
+        assert!(!result.status.success());
+        assert_eq!(result.stdout, b"BA", "{}", String::from_utf8_lossy(&result.stderr));
+    }
+}
+
+#[test]
+fn llvm_replacement_matches_mir_when_the_old_resource_faults() {
+    for (old, status, bytes) in [(65, 7, b"ACB"), (70, 101, b"FCB")] {
+        let project = Project::new(&format!(
+            "class Item {{n:u8; new(n:u8) {{self.n=n;}} drop() {{write_byte(self.n);if self.n==70 {{let failure=1/0;}}}}}}
+             fn main():i32 {{var a=Item.new({old});let b=Item.new(66);a=Item.new(67);return 7;}}"
+        ));
+        for command in ["eval", "run"] {
+            let result = Command::new(env!("CARGO_BIN_EXE_clust"))
+                .current_dir(&project.0)
+                .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+                .args([command, "main.cl"])
+                .output().unwrap();
+            if command == "run" { assert_eq!(result.status.code(), Some(status), "{}", String::from_utf8_lossy(&result.stderr)); }
+            let output = if command == "eval" && status == 7 {result.stdout.strip_suffix(b"Integer(Integer { ty: I32, raw: 7 })\n").unwrap()} else {&result.stdout};
+            assert_eq!(output, bytes, "{}", String::from_utf8_lossy(&result.stderr));
+        }
+    }
+}
+
+#[test]
+fn llvm_runs_function_values_plain_enums_and_class_identity_examples() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../examples");
+    for (example, expected) in [
+        ("function_values", 7),
+        ("borrowed_callables", 14),
+        ("borrowed_storage_write", 10),
+        ("clust_results", 7),
+        ("classes", 18),
+        ("ffi", 7),
+        ("destructors", 0),
+        ("clust_vec", 9),
+        ("clust_string", 0),
+        ("clust_weak", 7),
+        ("clust_generic_dynamic", 10),
+        ("clust_closures", 7),
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_clust"))
+            .env("CLUST_RUSTC", root.join("missing-rustc"))
+            .arg("run").arg(root.join(example).join("main.cl"))
+            .output().unwrap();
+        assert_eq!(result.status.code(), Some(expected), "{example}: {}", String::from_utf8_lossy(&result.stderr));
+    }
 }

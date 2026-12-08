@@ -44,7 +44,7 @@ impl Parser {
         let (code, feature) = match &self.current().kind {
             TokenKind::Word(s) => match s.as_str() {
                 "async" | "await" | "task_scope" | "transfer" => ("E0100", "concurrency"),
-                "dyn" | "virtual" | "override" => ("E0102", "runtime polymorphism or inheritance"),
+                "virtual" | "override" => ("E0102", "runtime polymorphism or inheritance"),
 
                 "owns" | "type" => ("E0106", "ownership annotations or associated types"),
                 _ => return Ok(()),

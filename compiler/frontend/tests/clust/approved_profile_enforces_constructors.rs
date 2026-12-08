@@ -37,6 +37,7 @@ fn approved_profile_enforces_constructors_privacy_and_unsafe_syntax() {
         "fn main()->i32 { return 1 }",
         "class C {new() {} change(var this) {}}",
         "#[Copy] public class C {new() {}}",
+        "fn types(p: (var *i32, *i32), cb: (var *i32) => *i32) {}",
         "fn f(p: *var i32) {}",
         "fn main() {unsafe {}}",
         "unsafe fn main() {}",
@@ -48,7 +49,6 @@ fn approved_profile_enforces_constructors_privacy_and_unsafe_syntax() {
     for source in [
         include_str!("../../../../examples/clust_counter/main.cl"),
         include_str!("../../../../examples/unsafe/main.cl"),
-        "fn types(p: (var *i32, *i32), cb: (var *i32) => *i32) {}",
         "class C {pub new() {}}",
         "extern \"C\" {unsafe fn external(x:i32)->i32;} fn main()->i32 {return external(1);}",
         "fn main() {let text=\"unsafe { this constructor }\";}",

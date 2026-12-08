@@ -44,7 +44,7 @@ pub mod record;
 mod records;
 
 fn parse_records(source: SourceId, text: &str) -> parser::Parsed {
-    let mut parsed = parser::parse(source, text);
+    let mut parsed = parser::parse_internal(source, text);
     if let Some(module) = &mut parsed.module {
         let mut result = Vec::new();
         for item in std::mem::take(&mut module.items) {

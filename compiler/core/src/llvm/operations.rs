@@ -1,0 +1,391 @@
+use super::*;
+
+impl Body<'_> {
+    pub(super) fn operation(
+        &mut self,
+        op: &Operation,
+        checks: OverflowChecks,
+        ty: &str,
+        unwind: usize,
+        destination: &mir::Place,
+    ) -> Result<String, String> {
+        match op {
+            Operation::Identity(left, right) => {
+                let tracked =
+                    mir::verify::place_type(self.f, left).is_some_and(|ty| self.tracked(&ty));
+                let (_, mut left) = self.place(left, unwind)?;
+                let (_, mut right) = self.place(right, unwind)?;
+                if tracked {
+                    left = self.tmp(format!("load ptr, ptr {left}"));
+                    right = self.tmp(format!("load ptr, ptr {right}"));
+                }
+                Ok(self.tmp(format!("icmp eq ptr {left}, {right}")))
+            }
+            Operation::Unary("weak_identity", Operand::Address(place)) => {
+                let (_, slot) = self.place(place, unwind)?;
+                let object = self.tmp(format!("load ptr, ptr {slot}"));
+                Ok(self.tmp(format!(
+                    "call {{ i64, i64 }} @clust.weak.token(ptr {object})"
+                )))
+            }
+            Operation::Unary("weak_alive", token) => {
+                let (_, token) = self.operand(token)?;
+                let object = self.tmp(format!(
+                    "call ptr @clust.weak.lookup({{ i64, i64 }} {token})"
+                ));
+                Ok(self.tmp(format!("icmp ne ptr {object}, null")))
+            }
+            Operation::Binary("weak_access", token, callback) => {
+                self.weak_access(token, callback, ty, unwind)
+            }
+            Operation::AllocateClass(_) if self.tracked(&self.f.locals[destination.local].ty) => {
+                let size = self.tmp(format!(
+                    "ptrtoint ptr getelementptr ({ty}.payload, ptr null, i64 1) to i64"
+                ));
+                let object = self.tmp(format!("call ptr @calloc(i64 1, i64 {size})"));
+                let null = self.tmp(format!("icmp eq ptr {object}, null"));
+                writeln!(
+                    self.out,
+                    "  br i1 {null}, label %b{unwind}, label %allocated{}\nallocated{}:",
+                    self.serial, self.serial
+                )
+                .unwrap();
+                Ok(self.tmp(format!("insertvalue {ty} zeroinitializer, ptr {object}, 0")))
+            }
+            Operation::AllocateClass(_) => Ok("zeroinitializer".into()),
+            Operation::CompleteClass(value) => {
+                let (_, v) = self.operand(value)?;
+                if self.tracked(&self.f.locals[destination.local].ty) {
+                    let object = self.tmp(format!("extractvalue {ty} {v}, 0"));
+                    let phase = self.tmp(format!(
+                        "getelementptr %weak.header, ptr {object}, i32 0, i32 2"
+                    ));
+                    writeln!(self.out, "  store i8 1, ptr {phase}").unwrap();
+                }
+                Ok(v)
+            }
+            Operation::Borrow(p) | Operation::CapturePlace(p) | Operation::StoreView(p) => {
+                Ok(self.place(p, unwind)?.1)
+            }
+            Operation::Use(a) => Ok(self.operand(a)?.1),
+            Operation::LoadView(p) | Operation::Copy(p) | Operation::Move(p) => {
+                let (ty, ptr) = self.place(p, unwind)?;
+                Ok(self.tmp(format!("load {ty}, ptr {ptr}")))
+            }
+            Operation::Tag(value) => {
+                let (ty, v) = self.operand(value)?;
+                Ok(self.tmp(format!("extractvalue {ty} {v}, 0")))
+            }
+            Operation::TagPlace(place) => {
+                let (_, ptr) = self.place(place, unwind)?;
+                Ok(self.tmp(format!("load i32, ptr {ptr}")))
+            }
+            Operation::Enum(index, fields) => {
+                let mut result =
+                    self.tmp(format!("insertvalue {ty} zeroinitializer, i32 {index}, 0"));
+                for (field, value) in fields.iter().enumerate() {
+                    let (t, v) = self.operand(value)?;
+                    result = self.tmp(format!(
+                        "insertvalue {ty} {result}, {t} {v}, {}, {field}",
+                        index + 1
+                    ));
+                }
+                Ok(result)
+            }
+            Operation::Aggregate(elements) => {
+                let mut aggregate = "zeroinitializer".to_owned();
+                for (index, element) in elements.iter().enumerate() {
+                    let (element_ty, value) = self.operand(element)?;
+                    aggregate = self.tmp(format!(
+                        "insertvalue {ty} {aggregate}, {element_ty} {value}, {index}"
+                    ));
+                }
+                Ok(aggregate)
+            }
+            Operation::Unary(name @ ("io_print" | "io_println"), value) => {
+                self.print(value, *name == "io_println", unwind)
+            }
+            Operation::Unary("assert", value) => {
+                let (_, v) = self.operand(value)?;
+                self.serial += 1;
+                writeln!(
+                    self.out,
+                    "  br i1 {v}, label %assert_ok{}, label %b{unwind}\nassert_ok{}:",
+                    self.serial, self.serial
+                )
+                .unwrap();
+                Ok("0".into())
+            }
+            Operation::Unary("-", value) => {
+                let (ty, v) = self.operand(value)?;
+                if matches!(ty.as_str(), "float" | "double") {
+                    return Ok(self.tmp(format!("fneg {ty} {v}")));
+                }
+                if checks == OverflowChecks::Checked {
+                    let width: u32 = ty
+                        .trim_start_matches('i')
+                        .parse()
+                        .map_err(|_| "invalid negation width")?;
+                    let failed = self.tmp(format!("icmp eq {ty} {v}, {}", 1u128 << (width - 1)));
+                    writeln!(
+                        self.out,
+                        "  br i1 {failed}, label %b{unwind}, label %neg_ok{}\nneg_ok{}:",
+                        self.serial, self.serial
+                    )
+                    .unwrap();
+                }
+                Ok(self.tmp(format!("sub {ty} 0, {v}")))
+            }
+            Operation::Unary("!" | "~", value) => {
+                let (ty, v) = self.operand(value)?;
+                Ok(self.tmp(format!("xor {ty} {v}, -1")))
+            }
+            Operation::Unary("write_byte", value) => {
+                let (_, byte) = self.operand(value)?;
+                self.declarations.insert("declare i32 @putchar(i32)".into());
+                let arg = self.tmp(format!("zext i8 {byte} to i32"));
+                let result = self.tmp(format!("call i32 @putchar(i32 {arg})"));
+                let failed = self.tmp(format!("icmp slt i32 {result}, 0"));
+                let label = format!("write_ok{}", self.serial);
+                writeln!(
+                    self.out,
+                    "  br i1 {failed}, label %b{unwind}, label %{label}\n{label}:"
+                )
+                .unwrap();
+                Ok("0".into())
+            }
+            Operation::Unary("str_byte_len", value) => {
+                let (ty, value) = self.operand(value)?;
+                Ok(self.tmp(format!("extractvalue {ty} {value}, 1")))
+            }
+            Operation::Binary("str_byte_at", text, index) => {
+                let (ty, text) = self.operand(text)?;
+                let (_, index) = self.operand(index)?;
+                let length = self.tmp(format!("extractvalue {ty} {text}, 1"));
+                let valid = self.tmp(format!("icmp ult i64 {index}, {length}"));
+                let label = format!("byte_ok{}", self.serial);
+                writeln!(
+                    self.out,
+                    "  br i1 {valid}, label %{label}, label %b{unwind}\n{label}:"
+                )
+                .unwrap();
+                let data = self.tmp(format!("extractvalue {ty} {text}, 0"));
+                let ptr = self.tmp(format!("getelementptr i8, ptr {data}, i64 {index}"));
+                Ok(self.tmp(format!("load i8, ptr {ptr}")))
+            }
+            Operation::Binary(operator, a, b) => {
+                let (lhs_ty, lhs) = self.operand(a)?;
+                if matches!(lhs_ty.as_str(), "float" | "double") {
+                    let (_, rhs) = self.operand(b)?;
+                    let opcode = match *operator {
+                        "+" => "fadd",
+                        "-" => "fsub",
+                        "*" => "fmul",
+                        "/" => "fdiv",
+                        "%" => "frem",
+                        "==" => "fcmp oeq",
+                        "!=" => "fcmp une",
+                        "<" => "fcmp olt",
+                        "<=" => "fcmp ole",
+                        ">" => "fcmp ogt",
+                        ">=" => "fcmp oge",
+                        _ => return Err("unsupported LLVM floating-point operation".into()),
+                    };
+                    return Ok(self.tmp(format!("{opcode} {lhs_ty} {lhs}, {rhs}")));
+                }
+                if !lhs_ty.starts_with('i') {
+                    return Err("unsupported LLVM aggregate binary operation".into());
+                }
+                let (rhs_ty, rhs) = self.operand(b)?;
+                let signed = match a {
+                    Operand::Local(id) => {
+                        matches!(&self.f.locals[*id].ty, Type::Integer(t) if t.is_signed())
+                    }
+                    Operand::Constant(Value::Integer(i)) => i.ty().is_signed(),
+                    _ => false,
+                };
+                let opcode = match *operator {
+                    "+" | "-" | "*" if checks == OverflowChecks::Checked => {
+                        let operation = match *operator {
+                            "+" => "add",
+                            "-" => "sub",
+                            _ => "mul",
+                        };
+                        let prefix = if signed { "s" } else { "u" };
+                        let name = format!("@llvm.{prefix}{operation}.with.overflow.{lhs_ty}");
+                        let pair = format!("{{ {lhs_ty}, i1 }}");
+                        self.declarations
+                            .insert(format!("declare {pair} {name}({lhs_ty}, {lhs_ty})"));
+                        let tuple = self.tmp(format!(
+                            "call {pair} {name}({lhs_ty} {lhs}, {lhs_ty} {rhs})"
+                        ));
+                        let failed = self.tmp(format!("extractvalue {pair} {tuple}, 1"));
+                        let ok = format!("arith_ok{}", self.serial);
+                        writeln!(
+                            self.out,
+                            "  br i1 {failed}, label %b{unwind}, label %{ok}\n{ok}:"
+                        )
+                        .unwrap();
+                        return Ok(self.tmp(format!("extractvalue {pair} {tuple}, 0")));
+                    }
+                    "<<" | ">>" => {
+                        let width: u32 = lhs_ty[1..].parse().map_err(|_| "invalid shift width")?;
+                        let count_width: u32 = rhs_ty[1..]
+                            .parse()
+                            .map_err(|_| "invalid shift count width")?;
+                        if checks == OverflowChecks::Checked {
+                            let invalid = self.tmp(format!("icmp uge {rhs_ty} {rhs}, {width}"));
+                            writeln!(self.out,"  br i1 {invalid}, label %b{unwind}, label %shift_ok{}\nshift_ok{}:",self.serial,self.serial).unwrap();
+                        }
+                        let count = self.tmp(format!("and {rhs_ty} {rhs}, {}", width - 1));
+                        let count = match count_width.cmp(&width) {
+                            std::cmp::Ordering::Less => {
+                                self.tmp(format!("zext {rhs_ty} {count} to {lhs_ty}"))
+                            }
+                            std::cmp::Ordering::Greater => {
+                                self.tmp(format!("trunc {rhs_ty} {count} to {lhs_ty}"))
+                            }
+                            std::cmp::Ordering::Equal => count,
+                        };
+                        let opcode = if *operator == "<<" {
+                            "shl"
+                        } else if signed {
+                            "ashr"
+                        } else {
+                            "lshr"
+                        };
+                        return Ok(self.tmp(format!("{opcode} {lhs_ty} {lhs}, {count}")));
+                    }
+                    "/" | "%" => {
+                        let zero = self.tmp(format!("icmp eq {lhs_ty} {rhs}, 0"));
+                        let invalid = if signed {
+                            let width: u32 =
+                                lhs_ty[1..].parse().map_err(|_| "invalid division width")?;
+                            let min = 1u128 << (width - 1);
+                            let is_min = self.tmp(format!("icmp eq {lhs_ty} {lhs}, {min}"));
+                            let neg_one = self.tmp(format!("icmp eq {lhs_ty} {rhs}, -1"));
+                            let overflow = self.tmp(format!("and i1 {is_min}, {neg_one}"));
+                            self.tmp(format!("or i1 {zero}, {overflow}"))
+                        } else {
+                            zero
+                        };
+                        let label = format!("div_ok{}", self.serial);
+                        writeln!(
+                            self.out,
+                            "  br i1 {invalid}, label %b{unwind}, label %{label}\n{label}:"
+                        )
+                        .unwrap();
+                        match (*operator, signed) {
+                            ("/", true) => "sdiv",
+                            ("/", false) => "udiv",
+                            (_, true) => "srem",
+                            _ => "urem",
+                        }
+                    }
+                    "&" => "and",
+                    "|" => "or",
+                    "^" => "xor",
+                    "+" => "add",
+                    "-" => "sub",
+                    "*" => "mul",
+                    "<" => {
+                        if signed {
+                            "icmp slt"
+                        } else {
+                            "icmp ult"
+                        }
+                    }
+                    "<=" => {
+                        if signed {
+                            "icmp sle"
+                        } else {
+                            "icmp ule"
+                        }
+                    }
+                    ">" => {
+                        if signed {
+                            "icmp sgt"
+                        } else {
+                            "icmp ugt"
+                        }
+                    }
+                    ">=" => {
+                        if signed {
+                            "icmp sge"
+                        } else {
+                            "icmp uge"
+                        }
+                    }
+                    "==" => "icmp eq",
+                    "!=" => "icmp ne",
+                    _ => return Err(format!("LLVM binary operation {operator} is unsupported")),
+                };
+                Ok(self.tmp(format!("{opcode} {lhs_ty} {lhs}, {rhs}")))
+            }
+            Operation::Cast(a, Type::Integer(target)) => {
+                let source = match a {
+                    Operand::Local(id) => match self.f.locals[*id].ty {
+                        Type::Integer(t) => t,
+                        Type::Char => clust_semantics::IntegerType::U32,
+                        _ => return Err("unsupported LLVM cast source".into()),
+                    },
+                    Operand::Constant(Value::Integer(i)) => i.ty(),
+                    Operand::Constant(Value::Char(_)) => clust_semantics::IntegerType::U32,
+                    _ => return Err("unsupported LLVM cast operand".into()),
+                };
+                let (from, value) = self.operand(a)?;
+                if source.bits() == target.bits() {
+                    return Ok(value);
+                }
+                let opcode = if source.bits() > target.bits() {
+                    "trunc"
+                } else if source.is_signed() {
+                    "sext"
+                } else {
+                    "zext"
+                };
+                Ok(self.tmp(format!("{opcode} {from} {value} to {ty}")))
+            }
+            Operation::Call(..)
+            | Operation::CallView { .. }
+            | Operation::CallStorage { .. }
+            | Operation::CallIndirect(..) => {
+                let (target, ops) = match op {
+                    Operation::Call(id, ops)
+                    | Operation::CallStorage {
+                        function: id,
+                        arguments: ops,
+                        ..
+                    }
+                    | Operation::CallView {
+                        function: id,
+                        arguments: ops,
+                        ..
+                    } => (format!("@clust.f{id}"), ops),
+                    Operation::CallIndirect(callee, ops, _) => (self.operand(callee)?.1, ops),
+                    _ => unreachable!(),
+                };
+                let mut args = vec!["ptr %fault".to_owned()];
+                for op in ops {
+                    let (t, v) = if let Operand::Address(place) = op {
+                        ("ptr".into(), self.place(place, unwind)?.1)
+                    } else {
+                        self.operand(op)?
+                    };
+                    args.push(format!("{t} {v}"));
+                }
+                self.forget_consumed(op);
+                let result = self.tmp(format!("call {ty} {target}({})", args.join(", ")));
+                let failed = self.tmp("load i1, ptr %fault".into());
+                let ok = format!("call_ok{}", self.serial);
+                writeln!(
+                    self.out,
+                    "  br i1 {failed}, label %b{unwind}, label %{ok}\n{ok}:"
+                )
+                .unwrap();
+                Ok(result)
+            }
+            _ => Err(format!("unsupported LLVM operation {op:?}")),
+        }
+    }
+}

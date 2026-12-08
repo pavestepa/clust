@@ -1,5 +1,5 @@
 use clust_core::{check::check_clust, hir, interpret, mir};
-use clust_frontend::{parser::parse_clust, source::SourceId};
+use clust_frontend::{source::SourceId, testing::parse as parse_clust};
 use clust_semantics::OverflowChecks;
 
 fn check(source: &str) -> Result<hir::Program, Vec<clust_frontend::source::Diagnostic>> {

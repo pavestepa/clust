@@ -145,7 +145,7 @@ fn tasks_return_plain_aggregate_results_without_shared_ownership() {
     .unwrap();
     let checked = project.run(&["check", "main.cl"]);
     assert!(!checked.status.success());
-    assert!(String::from_utf8_lossy(&checked.stderr).contains("plain data"));
+    assert!(String::from_utf8_lossy(&checked.stderr).contains("raw pointers are unavailable"));
     fs::write(project.0.join("main.cl"), "class Guard {new(){} drop(){print(9);}} fn make():Guard {return Guard.new();} fn main():async {let task=spawn(make());}").unwrap();
     let checked = project.run(&["check", "main.cl"]);
     assert!(!checked.status.success());
@@ -698,4 +698,21 @@ fn main(){let pair=Pair.new();}
         String::from_utf8_lossy(&run.stderr)
     );
     assert_eq!(String::from_utf8_lossy(&run.stdout), "1");
+}
+
+#[test]
+fn llvm_continuations_return_resources_without_application_rust() {
+    let project = Project::new(
+        "class Item {pub n:u8;new(n:u8) {self.n=n;}drop() {write_byte(self.n);}}
+         fn make(n:u8):async Item {let item=Item.new(n);yieldNow();return item;}
+         fn main():async i32 {var a=make(65);a=make(66);return 7;}",
+    );
+    let result = std::process::Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_CARGO", project.0.join("missing-cargo"))
+        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .args(["run", "main.cl"])
+        .output().unwrap();
+    assert_eq!(result.status.code(), Some(7), "{}", String::from_utf8_lossy(&result.stderr));
+    assert_eq!(result.stdout, b"AB");
 }

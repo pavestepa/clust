@@ -51,7 +51,7 @@ fn run() -> Result<ExitCode, String> {
         cfg!(feature = "legacy-interop-tests") && env!("CARGO_BIN_NAME") == "clust-legacy-test";
     let mut args: Vec<_> = env::args().skip(1).collect();
     if args.is_empty() || args == ["--help"] {
-        println!("Clust 0.1 development\nUsage: clust <syntax|check|eval|emit-rust|build|run> [file.cl|project-directory|Clust.toml] [options]\nOptions: --release --overflow-checks=on|off --package-name=app\nBuild: --emit=object | --emit=staticlib -o <output>\nRun: [-- <program arguments>]\nThe default input is the current project's Clust.toml.\nsyntax checks grammar only; eval is bounded reference execution.\nTarget: host (64-bit); set CLUST_RUSTC or CLUST_CARGO to select build tools.");
+        println!("Clust 0.1 development\nUsage: clust <syntax|check|eval|emit-llvm|emit-rust|build|run> [file.cl|project-directory|Clust.toml] [options]\nOptions: --release --overflow-checks=on|off --package-name=app\nBuild: --emit=object | --emit=staticlib -o <output>\nRun: [-- <program arguments>]\nThe default input is the current project's Clust.toml.\nsyntax checks grammar only; eval is bounded reference execution.\nTarget: host (64-bit); set CLUST_RUSTC or CLUST_CARGO to select build tools.");
         return Ok(ExitCode::SUCCESS);
     }
     if args == ["--version"] {
@@ -62,7 +62,7 @@ fn run() -> Result<ExitCode, String> {
         args.insert(1, ".".into());
     }
     if args.len() < 2
-        || !["syntax", "check", "eval", "emit-rust", "build", "run"].contains(&args[0].as_str())
+        || !["syntax", "check", "eval", "emit-llvm", "emit-rust", "build", "run"].contains(&args[0].as_str())
     {
         return Err("invalid command; use --help".into());
     }
@@ -115,7 +115,7 @@ fn run() -> Result<ExitCode, String> {
         if !explicit_package {
             package = project.name.clone();
         }
-        if emit != async_command::Emit::Executable {
+        if legacy_test && emit != async_command::Emit::Executable {
             return Err("library emission requires a source file input".into());
         }
     }

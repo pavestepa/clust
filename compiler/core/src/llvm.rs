@@ -1,0 +1,696 @@
+//! Direct LLVM emission for synchronous scalar MIR.
+mod body;
+mod cleanup;
+mod foreign;
+mod frame;
+mod layout;
+mod operations;
+mod output;
+mod string;
+mod vector;
+mod weak;
+use crate::hir::{Local, Type, Value};
+use crate::mir::{self, Function, Operand, Operation, Terminator};
+use body::Body;
+use clust_semantics::OverflowChecks;
+use std::fmt::Write;
+
+fn llvm_type(ty: &Type) -> Result<String, String> {
+    match ty {
+        Type::StoredView(_) => Ok("ptr".into()),
+        Type::Array(element, count) => Ok(format!("[{count} x {}]", llvm_type(element)?)),
+        Type::Enum { variants, .. } => {
+            let mut fields = vec!["i32".to_owned()];
+            for variant in variants {
+                fields.push(llvm_type(&Type::Tuple(variant.fields.clone()))?);
+            }
+            Ok(format!("{{ {} }}", fields.join(", ")))
+        }
+        Type::Record { fields, .. } => {
+            let fields = fields
+                .iter()
+                .map(|f| llvm_type(&f.ty))
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(format!("{{ {} }}", fields.join(", ")))
+        }
+        Type::Tuple(fields) => {
+            let fields = fields
+                .iter()
+                .map(llvm_type)
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(format!("{{ {} }}", fields.join(", ")))
+        }
+        Type::Integer(i) => Ok(format!("i{}", i.bits())),
+        ty if vector::is_vector(ty) => Ok(vector::LAYOUT.into()),
+        ty if string::is_string(ty) => Ok("{ ptr, i64 }".into()),
+        Type::Class { .. } => Ok(format!(
+            "%class.{}",
+            ty.class_key()
+                .bytes()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>()
+        )),
+        Type::Function { .. } => Ok("ptr".into()),
+        Type::Str => Ok("{ ptr, i64 }".into()),
+        Type::Bool => Ok("i1".into()),
+        Type::Char => Ok("i32".into()),
+        Type::F32 => Ok("float".into()),
+        Type::F64 => Ok("double".into()),
+        Type::Unit => Ok("i8".into()),
+        _ => Err(format!("LLVM scalar lowering cannot represent {ty:?}")),
+    }
+}
+
+fn plain_field(ty: &Type) -> bool {
+    match ty {
+        Type::Enum { variants, .. } => variants.iter().all(|v| v.fields.iter().all(plain_field)),
+        Type::Tuple(fields) => fields.iter().all(plain_field),
+        Type::Array(element, _) => plain_field(element),
+        Type::StoredView(_)
+        | Type::Integer(_)
+        | Type::Bool
+        | Type::Char
+        | Type::Str
+        | Type::Unit
+        | Type::F32
+        | Type::F64 => true,
+        _ => false,
+    }
+}
+
+fn zero_sized_field(ty: &Type) -> bool {
+    match ty {
+        Type::Tuple(fields) => fields.iter().all(zero_sized_field),
+        Type::Array(element, count) => *count == 0 || zero_sized_field(element),
+        _ => false,
+    }
+}
+
+fn slot_type(local: &Local) -> Result<String, String> {
+    let ty = llvm_type(&local.ty)?;
+    Ok(if local.view.is_some() {
+        "ptr".into()
+    } else {
+        ty
+    })
+}
+
+pub fn emit(program: &mir::Program, checks: OverflowChecks) -> Result<String, String> {
+    Ok(emit_module(program, checks, &[])?.ir)
+}
+
+pub struct Module {
+    pub ir: String,
+    pub runtime: bool,
+    pub libraries: std::collections::BTreeSet<String>,
+}
+
+pub fn emit_module(
+    program: &mir::Program,
+    checks: OverflowChecks,
+    sources: &[clust_frontend::source::Source],
+) -> Result<Module, String> {
+    let effects = mir::suspension::infer(program);
+    let mut runtime = false;
+    let mut libraries = std::collections::BTreeSet::new();
+    mir::verify::verify(program).map_err(|d| format!("{}: {}", d.code, d.message))?;
+    let exports = program.functions.iter().any(|f| f.c_export.is_some());
+    if exports && program.main.is_some() {
+        return Err("combined executable and C exports require separate fault conventions".into());
+    }
+    let mut module = String::from("declare void @abort() noreturn\n");
+    module.push_str(
+        "@clust.last_fault = internal thread_local global { ptr, i64 } zeroinitializer\n",
+    );
+    let weak_targets = weak::targets(program);
+    let mut weak_destructors = std::collections::BTreeSet::new();
+    if !weak_targets.is_empty() {
+        module.push_str(include_str!("llvm/weak_registry.ll"));
+    }
+    let mut declarations = std::collections::BTreeSet::new();
+    let mut literals = std::collections::BTreeMap::new();
+    let mut pending: Vec<_> = program
+        .main
+        .into_iter()
+        .chain(
+            program
+                .functions
+                .iter()
+                .enumerate()
+                .filter_map(|(id, f)| f.c_export.is_some().then_some(id)),
+        )
+        .collect();
+    if pending.is_empty() {
+        pending.extend(0..program.functions.len());
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    while let Some(id) = pending.pop() {
+        if !seen.insert(id) {
+            continue;
+        }
+
+        let f = &program.functions[id];
+        if f.name.starts_with("$core_vec.") {
+            module.push_str(&vector::method(f, id, &mut declarations)?);
+            continue;
+        }
+        if let Some(method) = string::method(f) {
+            module.push_str(&string::definition(method, id, &mut declarations));
+            continue;
+        }
+        pending.extend(
+            program.functions[id]
+                .locals
+                .iter()
+                .filter_map(|l| program.destructors.entry(&l.ty)),
+        );
+        for block in &program.functions[id].blocks {
+            if let Terminator::Evaluate {
+                operation:
+                    Operation::Call(callee, _)
+                    | Operation::CallView {
+                        function: callee, ..
+                    }
+                    | Operation::CallStorage {
+                        function: callee, ..
+                    },
+                ..
+            } = &block.terminator
+            {
+                pending.push(*callee);
+            }
+        }
+
+        if f.name.starts_with("$core_string.")
+            && !matches!(
+                f.name.as_str(),
+                "$core_string.char_count" | "$core_string.equals" | "$core_string.write"
+            )
+        {
+            return Err("reachable String operations require owned storage".into());
+        }
+        if let Some(import) = &f.foreign_import {
+            if let crate::hir::ForeignAbi::C { library: Some(lib) } = &import.abi {
+                libraries.insert(lib.clone());
+            }
+            module.push_str(&foreign::wrapper(id, f, import, &mut declarations)?);
+            continue;
+        }
+        let resumable = effects[id];
+        if resumable {
+            if (program.main == Some(id) && !f.parameters.is_empty())
+                || f.result_view.is_some()
+                || f.c_export.is_some()
+            {
+                return Err("unsupported root frame ABI".into());
+            }
+            runtime = true;
+            declarations.insert("declare void @clust_runtime_root_v1(ptr, ptr, ptr, ptr)".into());
+        }
+        let owners = cleanup::owners(program, f, &weak_targets)?;
+        for local in &f.locals {
+            if string::is_string(&local.ty) || vector::is_vector(&local.ty) {
+                if weak_targets.contains_key(&local.ty.class_key()) {
+                    return Err(
+                        "weak identity of a native collection requires a stable collection owner"
+                            .into(),
+                    );
+                }
+                continue;
+            }
+            if let Type::Class { .. } = &local.ty {
+                let fields = &f.classes[&local.ty.class_key()].fields;
+                let mut types = Vec::new();
+                for field in fields {
+                    layout::plain_nested(
+                        &field.ty,
+                        program,
+                        &weak_targets,
+                        &mut Default::default(),
+                        &mut declarations,
+                    )?;
+                    types.push(llvm_type(&field.ty)?);
+                }
+                if let Some(&drop) = weak_targets.get(&local.ty.class_key()) {
+                    if !matches!(&local.ty, Type::Class { copy: false, .. }) {
+                        return Err("weak owner requires native identity".into());
+                    }
+                    let nominal = llvm_type(&local.ty)?;
+                    types.insert(0, "%weak.header".into());
+                    declarations.insert(format!(
+                        "{nominal}.payload = type {{ {} }}",
+                        types.join(", ")
+                    ));
+                    declarations.insert(format!("{nominal} = type {{ ptr }}"));
+                    declarations.insert("declare ptr @calloc(i64, i64)".into());
+                    declarations.insert("declare void @free(ptr)".into());
+                    if weak_destructors.insert(drop) {
+                        module.push_str(&weak::destructor(
+                            drop,
+                            program.destructors.entry(&local.ty),
+                        ));
+                    }
+                    continue;
+                }
+                if fields.iter().all(|field| zero_sized_field(&field.ty)) {
+                    // LLVM may give zero-sized allocas the same address.
+                    types.push("i8".into());
+                }
+                declarations.insert(format!(
+                    "{} = type {{ {} }}",
+                    llvm_type(&local.ty)?,
+                    types.join(", ")
+                ));
+            } else if matches!(
+                local.ty,
+                Type::Array(..) | Type::Record { .. } | Type::Enum { .. } | Type::Tuple(..)
+            ) {
+                layout::plain_nested(
+                    &local.ty,
+                    program,
+                    &weak_targets,
+                    &mut Default::default(),
+                    &mut declarations,
+                )?;
+            }
+        }
+        let ret = if f.result_view.is_some() {
+            "ptr".to_owned()
+        } else {
+            llvm_type(&f.result)?
+        };
+        let mut args = Vec::new();
+        for p in &f.parameters {
+            args.push(format!("{} %a{p}", slot_type(&f.locals[*p])?));
+        }
+        if let Some(symbol) = &f.c_export {
+            let supported = |ty: &Type| matches!(ty,Type::Integer(i) if matches!(i.bits(),32|64));
+            if f.result_view.is_some()
+                || symbol == "abort"
+                || !(supported(&f.result) || f.result == Type::Unit)
+                || f.parameters
+                    .iter()
+                    .any(|p| f.locals[*p].view.is_some() || !supported(&f.locals[*p].ty))
+            {
+                return Err("unsupported LLVM C export signature".into());
+            }
+            let call_args = std::iter::once("ptr %fault".to_string())
+                .chain(args.iter().cloned())
+                .collect::<Vec<_>>()
+                .join(", ");
+            let args = args.join(", ");
+            let begin = "%fault = alloca i1\n  store i1 false, ptr %fault";
+            let check = "%failed = load i1, ptr %fault\n  br i1 %failed, label %panic, label %ok\npanic:\n  call void @abort()\n  unreachable\nok:";
+            if f.result == Type::Unit {
+                writeln!(module,"define void @{symbol}({args}) {{\n  {begin}\n  call {ret} @clust.f{id}({call_args})\n  {check}\n  ret void\n}}").unwrap();
+            } else {
+                writeln!(module,"define {ret} @{symbol}({args}) {{\n  {begin}\n  %r = call {ret} @clust.f{id}({call_args})\n  {check}\n  ret {ret} %r\n}}").unwrap();
+            }
+        }
+        args.insert(0, "ptr %fault".into());
+        let mut b = Body {
+            f,
+            weak_targets: &weak_targets,
+            effects: &effects,
+            owners: &owners,
+            pending: &mut pending,
+            out: if resumable {
+                frame::header(
+                    f,
+                    id,
+                    &ret,
+                    program.main == Some(id),
+                    &mut declarations,
+                    &owners,
+                )?
+            } else {
+                format!(
+                    "define internal {ret} @clust.f{id}({}) {{\nentry:\n",
+                    args.join(", ")
+                )
+            },
+            serial: 0,
+            declarations: &mut declarations,
+            literals: &mut literals,
+        };
+        if f.blocks.iter().any(|b| {
+            matches!(
+                b.terminator,
+                Terminator::Evaluate {
+                    operation: Operation::Binary("weak_access", ..),
+                    ..
+                }
+            )
+        }) {
+            b.out.push_str("  %weak_receiver = alloca ptr\n");
+        }
+        if !owners.is_empty() {
+            b.out.push_str("  %drop_fault = alloca i1\n");
+            if resumable {
+                writeln!(
+                    b.out,
+                    "  %clock = getelementptr %frame{id}, ptr %frame, i32 0, i32 2"
+                )
+                .unwrap();
+            } else {
+                b.out
+                    .push_str("  %clock = alloca i64\n  store i64 0, ptr %clock\n");
+            }
+            for (index, (local, _)) in owners.iter().enumerate() {
+                if resumable {
+                    writeln!(
+                        b.out,
+                        "  %stamp{local} = getelementptr %frame{id}, ptr %frame, i32 0, i32 {}",
+                        3 + f.locals.len() + index
+                    )
+                    .unwrap();
+                } else {
+                    writeln!(
+                        b.out,
+                        "  %stamp{local} = alloca i64\n  store i64 0, ptr %stamp{local}"
+                    )
+                    .unwrap();
+                }
+            }
+        }
+        for (n, l) in f.locals.iter().enumerate() {
+            if resumable {
+                writeln!(
+                    b.out,
+                    "  %l{n} = getelementptr %frame{id}, ptr %frame, i32 0, i32 {}",
+                    n + 3
+                )
+                .unwrap();
+            } else {
+                writeln!(b.out, "  %l{n} = alloca {}", slot_type(l)?).unwrap();
+            }
+        }
+        if !resumable {
+            for p in &f.parameters {
+                writeln!(
+                    b.out,
+                    "  store {} %a{p}, ptr %l{p}",
+                    slot_type(&f.locals[*p])?
+                )
+                .unwrap();
+            }
+            for id in &f.parameters {
+                if owners.iter().any(|(owner, _)| owner == id) {
+                    b.initialize(*id);
+                }
+            }
+        }
+        if resumable {
+            frame::dispatch(&mut b, id);
+        } else {
+            writeln!(b.out, "  br label %b{}", f.entry).unwrap();
+        }
+        for (n, block) in f.blocks.iter().enumerate() {
+            writeln!(b.out, "b{n}:").unwrap();
+            match &block.terminator {
+                Terminator::Evaluate {
+                    operation,
+                    destination,
+                    next,
+                    unwind: _,
+                } => {
+                    let unwind = &(f.blocks.len() + n);
+                    let (ty, ptr) = b.place(destination, *unwind)?;
+                    if resumable {
+                        if let Operation::Unary(wait @ ("task_yield" | "task_sleep"), arg) =
+                            operation
+                        {
+                            let sleeping = *wait == "task_sleep";
+                            if sleeping {
+                                let (t, ms) = b.operand(arg)?;
+                                if t != "i64" {
+                                    return Err("invalid native timer duration".into());
+                                }
+                                writeln!(b.out, "  store i64 {ms}, ptr %delay").unwrap();
+                            }
+                            writeln!(b.out,"  store i8 0, ptr {ptr}\n  store i32 {next}, ptr %frame\n  store i32 {unwind}, ptr %error_pc\n  ret i32 {}",if sleeping {2} else {1}).unwrap();
+                            continue;
+                        }
+                        if let Operation::Call(callee, args) = operation {
+                            if effects[*callee] {
+                                let child = &program.functions[*callee];
+                                if child.result_view.is_some() {
+                                    return Err(
+                                        "suspending view return needs a verified frame origin"
+                                            .into(),
+                                    );
+                                }
+                                let (result_ptr, success) = if destination.projections.is_empty() {
+                                    match owners
+                                        .iter()
+                                        .position(|(owner, _)| *owner == destination.local)
+                                    {
+                                        Some(index) => (
+                                            frame::result_slot(&mut b, id, index),
+                                            2 * f.blocks.len() + n,
+                                        ),
+                                        None => (ptr.clone(), *next),
+                                    }
+                                } else {
+                                    (ptr.clone(), *next)
+                                };
+                                let child_owners = cleanup::owners(program, child, &weak_targets)?;
+                                frame::child(
+                                    &mut b,
+                                    child,
+                                    *callee,
+                                    args,
+                                    operation,
+                                    &result_ptr,
+                                    success,
+                                    *unwind,
+                                    &child_owners,
+                                )?;
+                                continue;
+                            }
+                        }
+                        if let Operation::CallIndirect(callee, args, contract) = operation {
+                            if mir::suspension::suspends(operation, &effects) {
+                                if contract.targets.is_empty() {
+                                    return Err("missing indirect continuation targets".into());
+                                }
+                                let target = b.operand(callee)?.1;
+                                for &id in &contract.targets {
+                                    let child = &program.functions[id];
+                                    if !plain_field(&child.result) || child.result_view.is_some() {
+                                        return Err(
+                                            "indirect continuation result needs managed storage"
+                                                .into(),
+                                        );
+                                    }
+                                    b.pending.push(id);
+                                    let callee = if effects[id] {
+                                        format!("@clust.resume{id}")
+                                    } else {
+                                        format!("@clust.f{id}")
+                                    };
+                                    let selected = b.tmp(format!("icmp eq ptr {target}, {callee}"));
+                                    let label = b.serial;
+                                    writeln!(b.out,"  br i1 {selected}, label %target{label}, label %other{label}\ntarget{label}:").unwrap();
+                                    if effects[id] {
+                                        let child_owners =
+                                            cleanup::owners(program, child, &weak_targets)?;
+                                        frame::child(
+                                            &mut b,
+                                            child,
+                                            id,
+                                            args,
+                                            operation,
+                                            &ptr,
+                                            *next,
+                                            *unwind,
+                                            &child_owners,
+                                        )?;
+                                    } else {
+                                        let value = b.operation(
+                                            &Operation::Call(id, args.clone()),
+                                            checks,
+                                            &ty,
+                                            *unwind,
+                                            destination,
+                                        )?;
+                                        writeln!(
+                                            b.out,
+                                            "  store {ty} {value}, ptr {ptr}\n  br label %b{next}"
+                                        )
+                                        .unwrap();
+                                    }
+                                    writeln!(b.out, "other{label}:").unwrap();
+                                }
+                                b.out.push_str("  unreachable\n");
+                                continue;
+                            }
+                        }
+                        if mir::suspension::suspends(operation, &effects) {
+                            return Err(
+                                "child suspension requires a nested continuation frame".into()
+                            );
+                        }
+                    }
+                    let value = b.operation(operation, checks, &ty, *unwind, destination)?;
+                    if destination.projections.is_empty() {
+                        if let Some(&(_, drop)) =
+                            owners.iter().find(|(id, _)| *id == destination.local)
+                        {
+                            b.forget_consumed(operation);
+                            b.replace_owner(
+                                destination.local,
+                                drop,
+                                &ty,
+                                &value,
+                                !matches!(operation, Operation::AllocateClass(_))
+                                    || b.tracked(&f.locals[destination.local].ty),
+                                *unwind,
+                            );
+                        }
+                    }
+                    writeln!(
+                        b.out,
+                        "  store {ty} {value}, ptr {ptr}\n  br label %b{next}"
+                    )
+                    .unwrap();
+                }
+                Terminator::Return(op) => {
+                    let v = match op {
+                        Operand::Address(place)
+                            if place.projections == [mir::Projection::Dereference]
+                                && f.locals[place.local].view.is_some() =>
+                        {
+                            b.operand(&Operand::Local(place.local))?.1
+                        }
+                        _ => b.operand(op)?.1,
+                    };
+                    if resumable {
+                        writeln!(b.out, "  store {ret} {v}, ptr %result\n  ret i32 0").unwrap();
+                    } else {
+                        writeln!(b.out, "  ret {ret} {v}").unwrap();
+                    }
+                }
+                Terminator::Branch { condition, yes, no } => {
+                    let (_, v) = b.operand(condition)?;
+                    writeln!(b.out, "  br i1 {v}, label %b{yes}, label %b{no}").unwrap();
+                }
+                Terminator::CheckPlace {
+                    place,
+                    next,
+                    unwind: _,
+                } => {
+                    b.place(place, f.blocks.len() + n)?;
+                    writeln!(b.out, "  br label %b{next}").unwrap()
+                }
+                Terminator::EndStorage { locals, next } => {
+                    b.end_storage(locals, *next)?;
+                }
+                Terminator::Goto(next) => writeln!(b.out, "  br label %b{next}").unwrap(),
+                Terminator::ResumePanic if resumable => {
+                    b.out.push_str("  store i1 true, ptr %fault\n  ret i32 0\n")
+                }
+                Terminator::ResumePanic => writeln!(
+                    b.out,
+                    "  store i1 true, ptr %fault\n  ret {ret} zeroinitializer"
+                )
+                .unwrap(),
+                Terminator::Unreachable => b.out.push_str("  unreachable\n"),
+            }
+        }
+        if resumable {
+            frame::commit_results(&mut b, id)?;
+        }
+        for (n, block) in f.blocks.iter().enumerate() {
+            let unwind = match &block.terminator {
+                Terminator::Evaluate { unwind, .. } | Terminator::CheckPlace { unwind, .. } => {
+                    unwind
+                }
+                _ => continue,
+            };
+            writeln!(b.out, "b{}:", f.blocks.len() + n).unwrap();
+            let span = block.span.source_origin();
+            let message = sources
+                .get(span.source.0)
+                .and_then(|source| {
+                    source
+                        .location(span.start)
+                        .map(|(line, col)| format!("{}:{line}:{col}: Clust panic\n", source.name))
+                })
+                .unwrap_or_else(|| "Clust panic\n".into());
+            let (_, site) = b.operand(&Operand::Constant(Value::Str(message)))?;
+            let old = b.tmp("load {ptr,i64}, ptr @clust.last_fault".into());
+            let address = b.tmp(format!("extractvalue {{ptr,i64}} {old}, 0"));
+            let first = b.tmp(format!("icmp eq ptr {address}, null"));
+            let site = b.tmp(format!(
+                "select i1 {first}, {{ptr,i64}} {site}, {{ptr,i64}} {old}"
+            ));
+            writeln!(
+                b.out,
+                "  store {{ptr,i64}} {site}, ptr @clust.last_fault\n  br label %b{unwind}"
+            )
+            .unwrap();
+        }
+        module.push_str(&b.out);
+        module.push_str("}\n");
+    }
+    if let Some(id) = program.main {
+        declarations.insert("declare i64 @write(i32, ptr, i64)".into());
+        let main = &program.functions[id];
+        if !main.parameters.is_empty() {
+            return Err("LLVM main requires zero parameters".into());
+        }
+        let ty = llvm_type(&main.result)?;
+        let result = match (&main.result, ty.as_str()) {
+            (Type::Unit, _) => "0",
+            (_, "i32") => "%r",
+            _ => return Err("LLVM entry requires an i32 or unit result".into()),
+        };
+        writeln!(
+            module,
+            "define i32 @main() {{\n  %fault = alloca i1\n  store i1 false, ptr %fault\n  %r = call {ty} @clust.f{id}(ptr %fault)\n  %failed = load i1, ptr %fault\n  br i1 %failed, label %panic, label %success\npanic:\n  %site = load {{ptr,i64}}, ptr @clust.last_fault\n  %data = extractvalue {{ptr,i64}} %site, 0\n  %length = extractvalue {{ptr,i64}} %site, 1\n  call i64 @write(i32 2, ptr %data, i64 %length)\n  ret i32 101\nsuccess:\n  ret i32 {result}\n}}"
+        )
+        .unwrap();
+    }
+    for (text, id) in literals {
+        let mut bytes = String::new();
+        for byte in text.as_bytes() {
+            write!(bytes, "\\{byte:02X}").unwrap();
+        }
+        writeln!(
+            module,
+            "@str.{id} = private unnamed_addr constant [{} x i8] c\"{bytes}\"",
+            text.len()
+        )
+        .unwrap();
+    }
+    let mut prelude = String::new();
+    for declaration in declarations {
+        writeln!(prelude, "{declaration}").unwrap();
+    }
+    prelude.push_str(&module);
+    Ok(Module {
+        ir: prelude,
+        runtime,
+        libraries,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clust_frontend::{parser::parse, source::SourceId};
+
+    #[test]
+    fn checked_and_wrapping_multiplication_have_different_control_flow() {
+        let parsed = parse(SourceId(0), "fn main(): i32 { return 2147483647 * 2; }");
+        let checked = crate::check::check_clust(&parsed.module.unwrap()).unwrap();
+        let program = mir::lower(&checked);
+        let ir = emit(&program, OverflowChecks::Checked).unwrap();
+        assert!(ir.contains("@llvm.smul.with.overflow.i32"));
+        assert!(ir.contains("br i1"));
+        let wrapping = emit(&program, OverflowChecks::Wrapping).unwrap();
+        assert!(wrapping.contains("mul i32"));
+        assert!(!wrapping.contains("with.overflow"));
+    }
+}

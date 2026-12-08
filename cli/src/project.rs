@@ -18,6 +18,8 @@ pub struct Project {
     async_overflow: Option<bool>,
 }
 impl Project {
+    pub fn library_paths(&self) -> &[PathBuf] { &self.library_paths }
+
     pub fn resolve(path: &Path) -> Result<Option<Self>, String> {
         Self::resolve_profile(path, false)
     }

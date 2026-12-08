@@ -1,10 +1,12 @@
+// The mutating access is scoped to the call by COLI.
+class Cell {
+    pub value: i32
+    new(value: i32) { self.value = value; }
+    pub set(var self, value: i32) { self.value = value; }
+}
+
 fn main(): i32 {
-    var value = 3;
-    unsafe* {
-        let out: var *i32 = &var value;
-        out.* = 7;
-        let view: *i32 = &value;
-        let nested: **i32 = &view;
-        return nested.*.*;
-    }
+    var cell = Cell.new(3);
+    cell.set(7);
+    return cell.value;
 }

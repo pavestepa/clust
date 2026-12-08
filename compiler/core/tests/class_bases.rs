@@ -19,7 +19,7 @@ const CASES: &[(&str, i128)] = &[
     ("class Animal {\n    pub age:i32\n    new() {self.age=3;}\n    pub read(self)->i32 {return self.age;}\n    pub twice(self)->i32 {return self.read()+self.read();}\n    pub add(var self) {self.age+=1;}\n}\nclass Cat:Animal {\n    pub color:i32\n    new() {super.new();self.color=7;}\n    pub read(self)->i32 {return super.read()+self.color;}\n}\nfn listen(animal:Animal)->i32 {return animal.twice();}\nfn make()->Animal {return Cat.new();}\nfn main()->i32 {\n    var cat=make();\n    cat.add();\n    return listen(cat);\n}\n",22),
     ("class Animal {\n    pub age:i32\n    new() {self.age=3;}\n    pub read(self)->i32 {return self.age;}\n    pub twice(self)->i32 {return self.read()+self.read();}\n    pub add(var self) {self.age+=1;}\n}\nclass Cat:Animal {\n    pub color:i32\n    new() {super.new();self.color=7;}\n    pub read(self)->i32 {return super.read()+self.color;}\n}\nfn listen(animal:Animal)->i32 {return animal.twice();}\nclass Home {pub animal:Animal;new(a:Animal) {self.animal=a;}}\nfn main()->i32 {\n    let h=Home.new(Cat.new());return h.animal.twice();\n}\n",20),
     ("class Animal {\n    pub age:i32\n    new() {self.age=3;}\n    pub read(self)->i32 {return self.age;}\n    pub twice(self)->i32 {return self.read()+self.read();}\n    pub add(var self) {self.age+=1;}\n}\nclass Cat:Animal {\n    pub color:i32\n    new() {super.new();self.color=7;}\n    pub read(self)->i32 {return super.read()+self.color;}\n}\nfn listen(animal:Animal)->i32 {return animal.twice();}\nfn make()->Animal {return Cat.new();}\nfn main()->i32 {\n    var cat=make();\n    cat.age += 2;\n    return cat.age+listen(cat);\n}\n",29),
-    ("interface Read {read(self)->i32;twice(self)->i32 {return self.read()+self.read();}} class A:Read {new() {} pub read(self)->i32 {return 3;}} class B:Read {new() {} pub read(self)->i32 {return 4;}} fn make(first:bool)->dyn Read {return if first {A.new()} else {B.new()};} fn main()->i32 {let a=make(true);let b=make(false);return a.twice()+b.twice();}",14),
+    ("interface Read {read(self)->i32;twice(self)->i32 {return self.read()+self.read();}} class A:Read {new() {} pub read(self)->i32 {return 3;}} class B:Read {new() {} pub read(self)->i32 {return 4;}} fn make(first:bool)->Read {return if first {A.new()} else {B.new()};} fn main()->i32 {let a=make(true);let b=make(false);return a.twice()+b.twice();}",14),
 
 ];
 
@@ -71,7 +71,7 @@ fn inherited_private_fields_remain_private() {
 #[test]
 fn generic_dispatch_preserves_bounds_and_reports_unsupported_base_mappings() {
     for (source, code) in [
-        ("interface Read<T:Copy> {read(self)->T;} class Item {new() {}} fn invalid(value:dyn Read<Item>) {} fn main()->i32 {return 0;}", "E0373"),
+        ("interface Read<T:Copy> {read(self)->T;} class Item {new() {}} fn invalid():Read<Item> {return Item.new();} fn main()->i32 {return 0;}", "E0373"),
         ("class A<T,U> {new() {}} class B<T,U>:A<U,T> {new() {super.new();}} fn main()->i32 {return 0;}", "E0412"),
     ] {
         let errors = checked(source).expect_err("invalid generic declaration accepted");

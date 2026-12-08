@@ -45,6 +45,7 @@ impl Parser {
                 }
             }
             if minimum <= 13 && self.eat(".*") {
+                if !self.internal { return Err(self.error("raw pointers are unavailable in Clust applications")); }
                 left = Expr {
                     span: left.span.join(self.last),
                     kind: ExprKind::Unary {

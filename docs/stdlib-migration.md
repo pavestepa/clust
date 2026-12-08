@@ -2,6 +2,8 @@
 
 This inventory tracks the native bootstrap boundary for the [standard library release gate](language-transition.md#standard-library-release-gate). Clust programs do not import the compiler's implementation languages or dependencies. The source algorithm and public API should be Clust; platform-specific operations may remain explicit foreign ABI calls.
 
+The native design proposes a unified `String` and `Array<T>` with compiler-selected representations. The current collection API is `Vec<T>`. A change to its public surface requires a migration design. [Native compiler direction](language-transition.md#native-compiler-direction)
+
 ## Existing bundled modules
 
 | Module | Clust implementation | Remaining bootstrap dependency | Replacement and verification |

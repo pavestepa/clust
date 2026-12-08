@@ -6,6 +6,8 @@ This document describes the Foundation 1.0 profile or its implementation. The [l
 
 The new `var owner;` statement requires initialized ownership and compatible live loans at the promotion point. At suspension, COLI also determines which captures may migrate and which storage must remain stable. See the [access rules](../language-transition.md#owners-raw-pointers-and-ffi) and [placement criteria](../language-transition.md#placement-and-coli-scheduling-contract).
 
+In the target planner, ownership and effect analysis establish which representations are legal. A cost model may rank those choices. Borrowing a slice across suspension retains its backing storage, so the planner must account for the full buffer and the foreign call’s retention contract. [Representation planning example](../language-transition.md#native-compiler-direction)
+
 **Status:** partial COLI semantic model. This document defines obligations and an initial vocabulary, not a complete inference algorithm.
 
 The architectural guarantees come from foundation Section 9 in [SPEC.md](../../SPEC.md). [Construction](construction.md) and [class polymorphism](inheritance.md) add requirements that COLI must preserve.

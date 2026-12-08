@@ -86,14 +86,14 @@ fn run_failures_clean_temporary_outputs_and_do_not_execute_stale_programs() {
     let child = Command::new(env!("CARGO_BIN_EXE_clust"))
         .current_dir(&project.0)
         .args(["run", "main.cl"])
-        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .env("CLUST_CLANG", project.0.join("missing-clang"))
         .stderr(std::process::Stdio::piped())
         .spawn()
         .unwrap();
     let directory = std::env::temp_dir().join(format!("clust-run-{}", child.id()));
     let result = child.wait_with_output().unwrap();
     assert!(!result.status.success());
-    assert!(String::from_utf8_lossy(&result.stderr).contains("cannot start Rust compiler"));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("cannot start LLVM compiler driver"));
     assert!(!directory.exists());
     assert!(!project
         .run(&["run", "main.cl", "-o", "main.cl"])
@@ -106,7 +106,7 @@ fn run_failures_clean_temporary_outputs_and_do_not_execute_stale_programs() {
 }
 
 #[test]
-fn manifest_projects_build_with_cargo() {
+fn manifest_projects_build_plain_classes_with_llvm() {
     let project = Project::new(include_str!("../../../examples/clust_counter/main.cl"));
     fs::write(
         project.0.join("Clust.toml"),
@@ -133,7 +133,7 @@ fn manifest_projects_build_with_cargo() {
         .0
         .join("target/clust/artifacts/debug/counter")
         .is_file());
-    assert!(project
+    assert!(!project
         .0
         .join("target/clust/generated/Cargo.lock")
         .is_file());

@@ -5,7 +5,7 @@ class Item {
     pub read(self): i32 { return self.value; }
     drop() { println(self.value); }
 }
-fn make(): dyn Read {
+fn make(): Read {
     let item = Item.new(7);
     return () => i32 { return item.read(); };
 }

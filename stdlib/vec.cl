@@ -6,8 +6,11 @@ pub class Vec<T> {
     buffer: OwnedBuffer<T>
 
     new() {
-        self.buffer = OwnedBuffer<T>.make(4);
+        self.buffer = OwnedBuffer<T>.make(0);
     }
+
+    // The native vector layout releases its allocation at this lifecycle hook.
+    drop() {}
 
     pub len(self): usize {
         return self.buffer.len();
@@ -23,7 +26,8 @@ pub class Vec<T> {
 
     pub push(var self, value: T) {
         if self.buffer.len() == self.buffer.capacity() {
-            let capacity = self.buffer.capacity() * 2;
+            let current = self.buffer.capacity();
+            let capacity: usize = if current == 0 { 4 } else { current * 2 };
             self.reserve(capacity);
         }
         match self.buffer.push(value) {

@@ -4,9 +4,10 @@
 
 **Status:** foundational architecture specification  
 **Version:** Foundation 2.0 transition<br>
-**Date:** December 1, 2026<br>
+**Date:** December 8, 2026<br>
 **Compiler implementation language:** Rust  
 **Current implementation backend:** Rust<br>
+**Production backend:** LLVM IR optimization and native code generation<br>
 **Source file extension:** `.cl`
 
 ---
@@ -61,7 +62,7 @@ The [Stage 1 checklist](docs/stage-1.md) tracks which requirements have been for
 
 Clust is a high-level, statically typed systems programming language with its own ownership model, standard library and native concurrency semantics.
 
-Its goal is to give developers a convenient programming model similar to modern object-oriented languages while preserving Rust's memory safety and systems programming performance.
+Clust aims to make safe application code straightforward for humans and AI to write. Runtime performance has first priority while preserving Clust’s current ease of use and safety guarantees. Hand-optimized Rust is the runtime benchmark. Matching or improving Rust’s clean and incremental build times is a secondary goal.
 
 The central statement:
 
@@ -109,7 +110,7 @@ Language convenience must not automatically imply:
 
 ### V. Predictable Compilation
 
-Developers must be able to inspect the generated Rust code and understand the compiler's decisions.
+Compiler decisions must be reproducible and inspectable. The bootstrap backend also exposes generated Rust.
 
 ### VI. Clust Semantics Take Priority over Backend Compatibility
 
@@ -129,7 +130,7 @@ Separate constructs should not be introduced when existing ones can already expr
 
 ## 3.1. Compilation pipeline
 
-Clust defines its own source semantics and native ABI contracts. A compiler MAY generate Rust as an implementation backend, provided the generated program preserves the verified Clust model. Backend choice is an implementation decision.
+Clust defines its own source semantics and native ABI contracts. The bootstrap compiler generates Rust. The production compiler must compile applications directly to native artifacts and verify their Clust ownership and cleanup contracts independently. The [native compiler direction](docs/language-transition.md#native-compiler-direction) defines the role of COLI and the selected LLVM backend. References below to Rust-specific lowering constraints apply when emitting Rust.
 
 ```text
 Clust Source
@@ -142,7 +143,9 @@ COLI and Placement Analysis
     ↓
 Verified Semantic IR and MIR
     ↓
-Native Backend
+LLVM IR and Optimization Passes
+    ↓
+LLVM Target Code Generation and Linking
     ↓
 Executable or FFI Library
 ```
@@ -206,7 +209,7 @@ The user-facing type model includes:
 
 **Function types** — types of callable values.
 
-**dyn Interface** — a dynamically polymorphic representation of an interface.
+**Interface value** — a value whose concrete type satisfies the named interface.
 
 **Weak references** — non-owning references that require checking whether the object is still valid.
 
@@ -426,7 +429,7 @@ An inherited body that cannot satisfy a contract for the derived type, including
 
 Mobility, copyability and explicit cloning eligibility MUST be determined from the complete derived type and Clust's ownership rules, not copied from the base class's implementations.
 
-Converting an object to `dyn Interface`, directly or through a polymorphic base-class value, MUST preserve the actual object's interface implementation. Upcasting a `Dog` to `Animal` MUST NOT change its interface dispatch to the implementation of an independently created `Animal` instance.
+Converting an object to an interface value, directly or through a polymorphic base-class value, MUST preserve the actual object's interface implementation. Upcasting a `Dog` to `Animal` MUST NOT change its interface dispatch to the implementation of an independently created `Animal` instance.
 
 For a compatible `describe` method declared by both classes and implementing `Describable`, dispatch follows these rules:
 
@@ -436,8 +439,8 @@ For a compatible `describe` method declared by both classes and implementing `De
 | `base_view.describe()` with static type `Base` and actual class `Derived` | The derived override. |
 | An inherited base method calling `self.describe()` on a complete `Derived` | The derived override. |
 | `super.describe()` inside the derived method | The direct base implementation, with the complete receiver preserved. |
-| `dyn Describable` formed directly from the derived value | The derived interface implementation. |
-| `dyn Describable` formed from a base-class view of the derived value | The derived interface implementation. |
+| `Describable` formed directly from the derived value | The derived interface implementation. |
+| `Describable` formed from a base-class view of the derived value | The derived interface implementation. |
 
 Class dispatch and interface dispatch MUST agree on applicable derived overrides. Neither requires a virtual table stored inside every ordinary class object; dispatch metadata may reside in a polymorphic reference or owning representation.
 
@@ -664,48 +667,13 @@ The Clust compiler must not force dynamic dispatch in place of supported static 
 
 # 8. Dynamic Polymorphism
 
-## 8.1. Explicit dyn for Interfaces
+## 8.1. Inferred interface dispatch
 
-Clust supports the `dyn` keyword.
+Write the interface name in parameters, fields, results and type arguments. The compiler infers constrained generic parameters and propagates concrete types across callers when possible. A result selected at runtime or an element in a heterogeneous collection can require a tagged or indirect representation. Each call must invoke the implementation of its actual receiver.
 
-`dyn Interface` denotes dynamically polymorphic use of an interface.
+## 8.2. Representation and eligibility
 
-The absence of `dyn` means static polymorphism when a type is specified through an interface.
-
-This is a fundamental distinction.
-
-This explicit `dyn` distinction applies to interfaces. A class type such as `Animal` already admits its subclasses and class-polymorphic dispatch without `dyn Animal`, as defined in Section 5.8. Runtime polymorphism over a class hierarchy does not require the programmer to introduce an interface.
-
-## 8.2. dyn Representation
-
-A dynamic interface must preserve the resolved Clust interface contract and actual receiver.
-
-The compiler may use:
-
-- A borrowed representation.
-- An owning container.
-- Heap allocation of the object.
-- Another verified representation that preserves ownership and dispatch.
-
-However, `dyn` itself must not automatically imply a particular allocation strategy.
-
-The ownership mechanism is determined by COLI.
-
-## 8.3. dyn Restrictions
-
-Not every interface is required to support dynamic dispatch.
-
-If an interface contains methods or constraints for which the compiler has no valid dynamic representation, it must emit a diagnostic error.
-
-The compiler must not silently change interface semantics to support `dyn`.
-
-## 8.4. Cost of Dynamic Dispatch
-
-The compiler must preserve the possibility of devirtualization when the concrete type is actually known.
-
-However, the language does not guarantee a direct call for every `dyn`.
-
-Using `dyn Interface` explicitly selects interface runtime polymorphism. Using a base class such as `Animal` admits class runtime polymorphism directly. Both may require indirect calls when the actual target cannot be proven statically; neither guarantees that every call incurs this cost.
+COLI determines ownership and lifetime obligations for each interface value. Dynamic dispatch can use a borrowed or owned representation. Its legality depends on whether the selected method has a representable calling convention. Diagnose an unsupported signature when dynamic dispatch is necessary. Preserve direct calls when the implementation is known.
 
 ---
 
@@ -898,7 +866,7 @@ If an object can be stored safely and efficiently on the stack, the compiler mus
 
 However, stack placement is not a mandatory guarantee for all local variables.
 
-The exact placement may be further changed by the Rust and LLVM optimizers.
+LLVM may further optimize physical storage when doing so preserves observable identity, lifetime and destruction behavior.
 
 ## 9.11. Escape Analysis
 
@@ -1126,9 +1094,7 @@ Use explicit native import and export declarations. ABI signatures MUST define v
 
 ## 12.2. Raw pointer access
 
-Raw read pointers use `*T`. Raw writable pointers use `var *T`. Dereferencing uses the postfix operation `expr.*`; repeated indirection uses successive postfix operations.
-
-The syntax `unsafe* { ... }` explicitly authorizes raw address formation, dereferencing, raw writes, pointer conversions and foreign calls. The type checker MUST still enforce read/write capability and valid pointer type relationships. The programmer must establish provenance, bounds, alignment, initialized reads, lifetime and non-conflicting access.
+Clust application source rejects raw pointer types, address formation and dereference. Compiler-selected bundled adapters may use these operations internally. The foreign-call scope authorizes scalar ABI calls.
 
 ```clust
 extern "C" fn abs(value: i32): i32;
@@ -1312,9 +1278,9 @@ Clust Compiler
 │   ├── Escape Analysis
 │   └── Allocation Planning
 ├── Lowered MIR
-├── Rust Code Generator
+├── Native Code Generation
 ├── Diagnostics & Source Maps
-└── Cargo / rustc Integration
+└── Object Emission & Linking
 ```
 
 These are architectural responsibilities, not mandatory software module names.
@@ -1376,21 +1342,13 @@ It must support:
 
 COLI must not be built solely on local syntactic analysis of individual expressions.
 
-## 16.6. Rust Code Generator
+## 16.6. Code generation
 
-The generator must produce correct Rust code.
+The production backend lowers verified operations and concrete representations to LLVM IR. It uses LLVM optimization passes and target code generation to produce native object files. The bootstrap emitter produces Rust and must satisfy the Rust toolchain's constraints.
 
-A structured representation of Rust tokens or an AST is preferred over fragile string concatenation.
+## 16.7. Result validation
 
-The result must satisfy Rust's syntactic, type, and ownership constraints.
-
-## 16.7. Result Validation
-
-The compiler must run the necessary Rust checks.
-
-An important rule:
-
-**Successful Rust validation is a mandatory condition for correct code generation, but does not replace Clust's responsibility for its own semantics.**
+Clust must verify ownership, lifetime, representation and cleanup independently of the selected backend. Every selected plan must preserve observable behavior on success, failure and cancellation. When generating Rust, validate the emitted program with rustc as an additional backend check.
 
 ## 16.8. Diagnostics
 
@@ -1414,7 +1372,7 @@ Diagnostics must explain:
 
 ## 17.1. Target Level
 
-Clust's performance target is comparability with equivalent optimized Rust code.
+Optimize release builds for application performance while preserving source-level convenience. Compare throughput, latency and memory use with equivalent hand-optimized Rust. Track compilation cost separately when evaluating LLVM pipeline changes.
 
 This is a development goal, not an unconditional guarantee for every source expression.
 
@@ -1426,7 +1384,7 @@ In particular:
 
 - Class methods are not required to have a vtable.
 - Class inheritance uses embedded base state; class-polymorphic calls may become direct calls when the actual target is proven without changing dispatch behavior.
-- An interface without dyn uses static polymorphism.
+- Known interface receivers support static specialization.
 - Local objects are not required to be allocated on the heap.
 - Closures are not required to have heap allocation.
 - Shared ownership must not be added unnecessarily.
@@ -1466,16 +1424,16 @@ Required categories:
 - Container operations.
 - Interface calls.
 - Closures.
-- Async/await.
+- Async calls and suspension.
 - Channels.
 - Mutexes.
 - Actors.
 - Multithreaded computation.
-- Rust library calls.
+- Foreign ABI calls.
 - Object placement.
 - Conversions and adapters.
 
-Comparisons must use equivalent Rust programs, not only other high-level languages.
+Compare execution and compilation with equivalent hand-optimized Rust. The [application performance experiment](docs/language-transition.md#application-performance-experiment) defines the end-to-end workload, build metrics and controlled planner comparisons.
 
 ---
 
@@ -1489,7 +1447,7 @@ Unsafe Rust must not be introduced silently to speed up a user program without r
 
 ## 18.2. Correctness Goes beyond Successful Compilation
 
-The compiler must not generate Rust that formally compiles but does not match the observable behavior of the original Clust program.
+Every backend must preserve the observable behavior of the original Clust program.
 
 ## 18.3. Errors Instead of Dangerous Heuristics
 
@@ -1530,10 +1488,8 @@ Strategic requirements:
 - Clear diagnostics.
 - Source locations.
 - Incremental compilation.
-- Cargo integration.
-- Automatic retrieval of Rust crate information.
-- Support for mixed projects.
-- The ability to inspect generated Rust.
+- Build and link Clust applications with declared foreign libraries.
+- Inspect inferred ownership, effects and representation choices.
 - IDE support.
 - Autocompletion.
 - Go to definition.
@@ -1552,7 +1508,7 @@ The following invariants take priority over the convenience of a particular impl
 
 1. **Clust programs compile to native artifacts through a verified backend.**
 
-2. **Clust does not require its own machine-code backend.**
+2. **Clust targets direct native compilation and may reuse an existing machine-code generator.**
 
 3. **Every Clust type must have a correct backend representation.**
 
@@ -1560,9 +1516,9 @@ The following invariants take priority over the convenience of a particular impl
 
 5. **An interface contains only methods.**
 
-6. **An interface without dyn implies static generic semantics.**
+6. **Interface dispatch is inferred from type flow.**
 
-7. **Dyn denotes explicitly chosen interface dynamic polymorphism; class subtyping requires no dyn marker.**
+7. **A single interface spelling covers both statically specialized and runtime-selected receivers.**
 
 8. **Methods do not require fn.**
 
@@ -1620,11 +1576,11 @@ The following invariants take priority over the convenience of a particular impl
 
 35. **Borrowed and owning base-class values preserve the complete object's identity, derived state, dispatch, and destruction behavior without slicing.**
 
-36. **Inherited state, interface contracts, and destruction order must have a valid Rust representation.**
+36. **Inherited state, interface contracts, and destruction order must be preserved by every backend.**
 
 37. **New is always-public constructor syntax sugar; successful construction yields a fully initialized instance.**
 
-38. **Raw pointers use *T and var *T. Address formation and expr.* dereference require unsafe*.**
+38. **Application source has no raw pointers. Native adapters encapsulate address operations.**
 
 ---
 
@@ -1717,11 +1673,13 @@ Clust development proceeds through the [language transition delivery gates](docs
 
 1. Freeze application Rust integration and isolate the legacy test profile.
 2. Finalize result signatures, lambdas and async effects.
-3. Complete raw pointer access, owner promotion and FFI.
+3. Complete scoped access, owner promotion and typed foreign adapters.
 4. Improve COLI and automatic storage placement using verified escape, identity and lifetime facts.
 5. Integrate task mobility, cancellation and native platform I/O.
 6. Deliver and validate the standard library against representative applications.
 7. Port temporary Rust-backed std components to Clust and remove the bootstrap bridge.
+
+Alongside the migration, demonstrate direct native compilation on the [HTTP and database workload](docs/language-transition.md#application-performance-experiment). Establish a rules-based baseline before evaluating learned plan selection.
 
 The [implementation status](docs/implementation-status.md) records tested capabilities. The [stage-one checklist](docs/stage-1.md) and [historical MVP decisions](docs/mvp-decisions.md) remain references for unaffected semantic contracts. Optimizations must preserve observable cleanup and ownership behavior.
 
@@ -1814,7 +1772,7 @@ The project can be considered to be achieving its primary goal if a developer ca
 
 5. Use async result effects, structured tasks and multithreading with minimal syntax.
 
-6. Obtain verifiable and performant Rust code.
+6. Build a native executable directly from checked Clust representations.
 
 7. Understand the causes of ownership errors from Clust diagnostics.
 
@@ -1822,7 +1780,7 @@ The project can be considered to be achieving its primary goal if a developer ca
 
 9. Integrate external libraries through their explicit native ABI.
 
-10. Achieve performance close to equivalent optimized Rust programs without being required to write low-level Rust code.
+10. Match a hand-optimized Rust application in throughput, p99 latency and memory use, including after extracting helpers for readability. Track clean and incremental build times against the secondary compilation target.
 
 ---
 

@@ -85,6 +85,9 @@ impl Parser {
         } else if let Some(value) = self.literal() {
             ExprKind::Literal(value)
         } else if let TokenKind::Symbol(operator @ ("-" | "!" | "*" | "&")) = self.current().kind {
+            if !self.internal && operator == "&" {
+                return Err(self.error("raw pointers are unavailable in Clust applications"));
+            }
             self.bump();
             let operator = if operator == "&" && self.eat_word("var") {
                 "&var"
