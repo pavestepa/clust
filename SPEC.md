@@ -734,11 +734,17 @@ in ordinary safe Clust code.
 
 The compiler determines the corresponding ownership operations itself. Explicit low-level application operations use Clust's unsafe and foreign ABI facilities.
 
+Application source also has no view bindings: no `ref` or `ref var` patterns, no prefix `*` dereference and no rebinding of a view to another place. The current compiler still accepts these forms during migration; they are scheduled for removal. See the [value and class semantics decision](docs/decisions/value-and-class-semantics.md).
+
 ## 9.4. Semantics of T
 
 Ordinary access to a value of type `T` provides read access.
 
-For non-Copy types, Clust's user-facing model is reference-like: using a variable must not automatically imply copying the entire object.
+Value types are copied on assignment and argument passing. They are integers, floating-point numbers, `bool`, `char`, and tuples, fixed arrays and plain-data enums whose components are all value types.
+
+Classes are reference-like: assigning or passing a class value never copies the object, and COLI infers whether the use borrows it or transfers ownership. An aggregate that contains a class value is not implicitly copied; its class parts follow this rule. More generally, for non-Copy types, using a variable must not automatically imply copying the entire object.
+
+Shared mutable state that must outlive a single call, or be reachable from several places, is held by a class. The standard library is planned to provide a generic single-field container `Ref<T>` for this purpose.
 
 At the same time, the compiler may store the value as a fully owned inline value.
 
@@ -751,6 +757,8 @@ Two accesses to the same object may refer to the same logical entity even if, af
 `var` provides mutable access with a uniqueness requirement.
 
 For an argument or method receiver, `var` means that exclusive mutable access is required.
+
+A `var x: T` parameter lets the callee change the caller's value, including for value types; the call site needs no marker. For a class, this permits mutating the object but not replacing the caller's object. A `var self` receiver mutates the object.
 
 The compiler may represent such access through a unique internal reference.
 
@@ -783,6 +791,8 @@ It must account for:
 - Object transfers between functions.
 
 The compiler may split access to independent fields when it can prove the absence of conflicting aliasing.
+
+Because application source has no views (Section 9.3), two simultaneous mutable aliases to elements of a value array are not expressible. An update that reads one element and writes another is written directly, for example `numbers[0] += numbers[1];`.
 
 ## 9.7. Ownership Inference
 
@@ -1580,6 +1590,8 @@ The following invariants take priority over the convenience of a particular impl
 
 38. **Application source has no raw pointers. Native adapters encapsulate address operations.**
 
+39. **Application source has no views or dereference; value types copy, classes are reference-like.**
+
 ---
 
 # 21. What Is outside the Fundamental Specification
@@ -1639,6 +1651,8 @@ The following must be defined:
 - Representation of types with nonstandard layouts.
 - The final syntax of base-qualified calls and metadata for inherited APIs, within the semantics fixed by Section 5.8.
 - Implicit constructor generation, constructor overload resolution, and fallible construction, within the guarantees fixed by Section 5.6.
+- A short class form such as `class Number(i32)`.
+- `Cell`: a reserved name for a shared-state abstraction whose synchronization form the compiler selects from its usage.
 
 ## 22.3. Foreign ABI Interoperability
 

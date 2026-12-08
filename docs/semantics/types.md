@@ -28,6 +28,8 @@ The initial example establishes:
 
 Class types do not prescribe stack or heap storage. [COLI](ownership.md) chooses a valid representation while preserving class identity, access, and lifetime requirements.
 
+Class values are reference-like: assignment and argument passing never copy the object. Value types (numbers, `bool`, `char`, and tuples, fixed arrays and plain-data enums of value types) are copied. See [value and class semantics](ownership.md#value-and-class-semantics).
+
 ## 2. Primitive Values in the Example
 
 | Type | Value range |

@@ -16,9 +16,15 @@ The architectural guarantees come from foundation Section 9 in [SPEC.md](../../S
 
 The [approved decisions](../mvp-decisions.md) select one inferred owner with safe aliases, conservative rejection of unprovable ownership, and no strong ownership cycles or independently shared owning graphs. Closures and weak references remain required: weak references do not own their targets, and closure capture must preserve the same ownership and access rules.
 
-Mutable parameters permit object mutation without replacement of the caller's binding. Owners are destroyed at ownership-scope exit, with local resources cleaned up in reverse initialization order; replacement cleans up the old value, and partial construction unwinds successfully initialized values in reverse order. Last use may end a borrow without triggering owner destruction. Complete-object field/base order remains as defined in SPEC.md.
+Mutable parameters permit object mutation without replacement of the caller's binding; for value types they update the caller's value (see below). Owners are destroyed at ownership-scope exit, with local resources cleaned up in reverse initialization order; replacement cleans up the old value, and partial construction unwinds successfully initialized values in reverse order. Last use may end a borrow without triggering owner destruction. Complete-object field/base order remains as defined in SPEC.md.
 
 The rules below still need an inference algorithm and formal judgments; these accepted observable choices are no longer open product questions.
+
+## Value and class semantics
+
+Value types (integers, floating-point numbers, `bool`, `char`, and tuples, fixed arrays and plain-data enums whose components are all value types) are copied on assignment and argument passing. Class values are reference-like: assignment and argument passing never copy the object, and COLI infers whether the use borrows it or transfers ownership. An aggregate that contains a class value is not implicitly copied.
+
+A `var x: T` parameter lets the callee update the caller's value, including a value-type value; for a class it permits mutating the object but not replacing the caller's object. Application source has no views: there are no `ref` patterns, no `*` dereference and no view rebinding, so two simultaneous mutable aliases to elements of a value array are not expressible. Shared mutable state lives in a class, such as the planned `Ref<T>`; a class does not imply heap allocation. Borrows, base-class views and captures remain internal COLI representations. The current compiler still accepts `ref` patterns and `*view`, and copies value-type `var` parameters; these are tracked for change in the [checkpoints](../native-compiler-checkpoints.md#tracked-language-surface-changes). See the [decision record](../decisions/value-and-class-semantics.md).
 
 ## 1. Values, Places, and Responsibility
 
