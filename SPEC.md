@@ -798,6 +798,8 @@ The compiler may split access to independent fields when it can prove the absenc
 
 Because application source has no views (Section 9.3), two simultaneous mutable aliases to elements of a value array are not expressible. An update that reads one element and writes another is written directly, for example `numbers[0] += numbers[1];`.
 
+Cell classes whose inner type is a value type are the one exception to exclusive mutable access. Within one task, such a cell may be written through any alias while other aliases to it remain live; the write still needs a mutable path to its own alias. This is sound because reading a cell copies the inner value and no reference into the cell can be formed. Ordinary classes, and cells of class type, keep the exclusivity rules above. Writes to one cell from several tasks require an explicit synchronization boundary, which is not yet specified.
+
 ## 9.7. Ownership Inference
 
 Responsibility for releasing each resource must be defined.
@@ -1655,8 +1657,8 @@ The following must be defined:
 - Representation of types with nonstandard layouts.
 - The final syntax of base-qualified calls and metadata for inherited APIs, within the semantics fixed by Section 5.8.
 - Implicit constructor generation, constructor overload resolution, and fallible construction, within the guarantees fixed by Section 5.6.
-- Cell classes (Section 5.1): whether `class T: A (A);` is a valid spelling, whether a cell method may share a name with a method of `A`, and whether a cell may wrap a class type.
-- Whether a cell of value type may be written through one alias while other aliases remain live within a task, and the synchronization boundary for cells shared between tasks for concurrent writes.
+- Cell classes (Section 5.1): whether `class T: A (A);` is a valid spelling, whether a cell method may share a name with a method of `A`, and whether a cell may wrap a class type and, if so, whether shared writes extend to it.
+- The synchronization boundary for cells written from several tasks.
 
 ## 22.3. Foreign ABI Interoperability
 

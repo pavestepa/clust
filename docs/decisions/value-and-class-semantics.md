@@ -36,10 +36,11 @@ A *cell class*, or *cell*, is the short class form `class T(A);`. It wraps exact
 2. **Construction.** A cell has an implicit, always-public constructor `Counter.new(value: i32)`. This is the one exception to the rule that every class declares exactly one explicit `new`. A cell cannot declare its own `new` or additional fields.
 3. **Class semantics.** A cell is a class. Passing or assigning a cell shares the same cell and never copies the inner value. COLI still chooses its placement; a cell does not imply heap allocation.
 4. **Transparent reads.** Wherever a value of type `A` is expected, or when an operator or method of `A` is applied, the cell yields its current inner value: `let c = Counter.new(1); let n: i32 = c + 1; c.abs();`.
-5. **Writes.** Assigning a value of type `A` to a cell place writes the inner value: `c = 5; c += 1;`. Like any mutation, this requires `var` access to the cell. Assigning a value of the cell type to a `var` binding rebinds that binding, as for any class. Inside the cell's own methods, `self` denotes the inner value for reads, and `self = x` writes it.
+5. **Writes.** Assigning a value of type `A` to a cell place writes the inner value: `c = 5; c += 1;`. The write uses a mutable path to the cell, as any mutation does: a `var` binding, `var self` or a `var` parameter. Assigning a value of the cell type to a `var` binding rebinds that binding, as for any class. Inside the cell's own methods, `self` denotes the inner value for reads, and `self = x` writes it.
 6. **Type identity.** `Counter` is a distinct nominal type. It is not implicitly convertible from `A`; construct it with `new`. It converts to `A` only by reading.
 7. **Standard library.** The planned `core.ref` module defines `pub class Ref<T>(T);`.
-8. **Concurrency.** Sharing a cell between tasks for concurrent writes requires an explicit synchronization boundary. Its design is open.
+8. **Shared writes within a task** (decided 8 December 2026). A cell whose inner type is a value type may be written through any alias while other aliases to the same cell remain live, as with Rust's `Cell`. The write still needs a mutable path to its alias, but it does not need exclusive access to the cell. Two objects may therefore hold the same `Counter` and both increment it. This is sound because a read copies the inner value out, and no reference into the cell can be formed or escape. The exception covers only value-type cells within one task. Ordinary classes keep the exclusivity rules of SPEC Section 9.6, and cells of class type remain an open question.
+9. **Concurrency.** Sharing a cell between tasks for concurrent writes requires an explicit synchronization boundary. Its design is open.
 
 ```clust
 class Counter(i32) {
@@ -56,10 +57,30 @@ fn main(): i32 {
 }
 ```
 
+Shared writes through two holders:
+
+```clust
+class Counter(i32);
+
+class Player {
+    score: Counter
+    new(score: Counter) { self.score = score; }
+    pub win(var self) { self.score += 1; }
+}
+
+fn main(): i32 {
+    let team = Counter.new(0);
+    var first = Player.new(team);
+    var second = Player.new(team);
+    first.win();
+    second.win();
+    return team;   // 2
+}
+```
+
 ## Open questions
 
 - **Base-type spelling.** The original proposal wrote `class I32: i32 (i32);`. It is undecided whether `: A` is an intended spelling (for example, to state the type the cell reads as) or a typo; `: Base` currently denotes inheritance. The canonical form is `class T(A);`.
 - **Method-name conflicts.** Whether a cell method with the same name as a method of `A` is an error or takes precedence. Recommendation: an error.
-- **Cells of class type.** Whether `class Slot(Animal);` is allowed. Recommendation: yes; a write replaces the owned object, and the old object is cleaned up exactly once.
-- **Writes while aliases are live.** Rule 5 requires `var` access for a write, and the aliasing rules (SPEC Section 9.6) reject a write while another alias to the same cell is still used. A cell then shares state only across non-overlapping uses. Recommendation: within one task, permit writes to a cell of value type through any alias, as Rust's `Cell` does. This is sound because reads copy the value out and no reference into the cell escapes.
+- **Cells of class type.** Whether `class Slot(Animal);` is allowed, and whether the shared-write rule could extend to it. Recommendation: allow it; a write replaces the owned object, and the old object is cleaned up exactly once.
 - **Concurrent cells.** The synchronization boundary for cells shared between tasks.

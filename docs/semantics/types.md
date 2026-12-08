@@ -39,7 +39,7 @@ Class values are reference-like: assignment and argument passing never copy the 
 | `T.new(a)` | The implicit, always-public constructor. `a` must have type `A`. A cell cannot declare `new`. |
 | A `T` where an `A` is expected | Reads the current inner value. This is the only implicit conversion, and it goes from `T` to `A`. |
 | An operator or method of `A` applied to a `T` | Applies to the current inner value. |
-| `place = a` or a compound assignment, with `place: T` and `a: A` | Writes the inner value; requires mutable access to the cell. |
+| `place = a` or a compound assignment, with `place: T` and `a: A` | Writes the inner value through a mutable path (`var` binding, `var self` or `var` parameter). For a value-type `A`, other aliases to the same cell may stay live within the task; exclusive access is not required. |
 | `binding = other`, with `binding` and `other` of type `T` | Rebinds a `var` binding to the other cell, as for any class. |
 | An `A` where a `T` is expected | Rejected; construct the cell with `T.new(a)`. |
 | `self` inside the cell's methods | Reads the inner value; `self = a` writes it. |

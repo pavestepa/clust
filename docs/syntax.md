@@ -73,7 +73,30 @@ fn main(): i32 {
 }
 ```
 
-A cell cannot declare `new` or additional fields. It is a class, so passing or assigning it shares it. Its placement is still chosen by the compiler. Assigning an `A` to a cell place writes the inner value; assigning another cell to a `var` binding rebinds the binding. Inside the cell's methods, `self` reads the inner value and `self = x` writes it. A cell is not implicitly created from an `A`. See [cell classes](decisions/value-and-class-semantics.md#cell-classes) for the full rules and open questions.
+A cell cannot declare `new` or additional fields. It is a class, so passing or assigning it shares it. Its placement is still chosen by the compiler. Assigning an `A` to a cell place writes the inner value; assigning another cell to a `var` binding rebinds the binding. Inside the cell's methods, `self` reads the inner value and `self = x` writes it. A cell is not implicitly created from an `A`.
+
+Within one task, a cell of a value type may be written through any alias while other aliases stay live, so two objects can hold the same cell and both update it:
+
+```clust
+class Counter(i32);
+
+class Player {
+    score: Counter
+    new(score: Counter) { self.score = score; }
+    pub win(var self) { self.score += 1; }
+}
+
+fn main(): i32 {
+    let team = Counter.new(0);
+    var first = Player.new(team);
+    var second = Player.new(team);
+    first.win();
+    second.win();
+    return team;   // 2
+}
+```
+
+Ordinary classes keep exclusive mutable access. Writes from several tasks need a synchronization boundary that is not yet designed. See [cell classes](decisions/value-and-class-semantics.md#cell-classes) for the full rules and open questions.
 
 ## Bindings, Expressions and Control Flow
 
