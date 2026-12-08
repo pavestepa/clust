@@ -55,7 +55,7 @@ Classes use single inheritance. Public instance methods override compatible base
 
 ### Cell<T> (accepted, not implemented)
 
-The planned `core.cell` module provides `Cell<T>`, an ordinary generic class with one public field `val`. Access is explicit: `cell.val`, `cell.val += 1`, `cell.val.abs()`. Like every class, a cell is shared, not copied, when it is passed or assigned. Within one task, `val` of a `Cell<T>` with a value-type `T` may be written through any alias while other aliases stay live, so two objects can hold the same cell and both update it:
+The planned `core.cell` module provides `Cell<T>`, an ordinary generic class with one public field `val`. Access is explicit: `cell.val`, `cell.val += 1`, `cell.val.abs()`. Like every class, a cell is shared, not copied, when it is passed or assigned. Within one task, `val` may be written through any alias while other aliases stay live, so two objects can hold the same cell and both update it:
 
 ```clust
 use core.cell.Cell;
@@ -76,7 +76,7 @@ fn main(): i32 {
 }
 ```
 
-Ordinary classes keep exclusive mutable access. Writes from several tasks need a synchronization boundary that is not yet designed. See [Cell<T>](decisions/value-and-class-semantics.md#cellt).
+For a class-type `T`, writing `val` replaces the held object and destroys the old one exactly once; a borrow of `val` cannot be used after such a write. Ordinary classes keep exclusive mutable access. A `Cell<T>` is task-local: writes from several tasks use a separate synchronized type that is not yet designed. See [Cell<T>](decisions/value-and-class-semantics.md#cellt).
 
 ## Bindings, Expressions and Control Flow
 

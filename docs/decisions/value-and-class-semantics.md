@@ -41,8 +41,23 @@ pub class Cell<T> {
 
 1. **Explicit access.** The inner value and its methods are reached through `val`: `cell.val`, `cell.val += 1`, `cell.val.abs()`. A `Cell<T>` is not implicitly converted to or from `T`.
 2. **Class semantics.** Passing or assigning a `Cell<T>` shares the same cell and never copies the inner value. COLI chooses its placement; a cell does not imply heap allocation.
-3. **Shared writes within a task** (decided 8 December 2026). When `T` is a value type, `cell.val` may be written through any alias while other aliases to the same cell remain live, as with Rust's `Cell`. The writer still needs a `var` path to its own reference (a `var` binding, `var self` or a `var` parameter), but it does not need exclusive access to the cell. Two objects may therefore hold the same `Cell<i32>` and both increment it. This is sound because reading `val` copies the value out, and no reference into the cell can be formed or escape. Ordinary classes keep the exclusivity rules of SPEC Section 9.6.
-4. **Concurrency.** Writing one cell from several tasks requires an explicit synchronization boundary. Its design is open.
+3. **Shared writes within a task** (decided 8 December 2026). `cell.val` may be written through any alias while other aliases to the same cell remain live, as with Rust's `Cell`. The writer still needs a `var` path to its own reference (a `var` binding, `var self` or a `var` parameter), but it does not need exclusive access to the cell. Two objects may therefore hold the same `Cell<i32>` and both increment it. For a value-type `T` this is sound because reading `val` copies the value out, and no reference into the cell can be formed or escape. Ordinary classes keep the exclusivity rules of SPEC Section 9.6.
+4. **Class-type values** (decided 8 December 2026). The shared-write rule also applies when `T` is a class, as in `Cell<Animal>`. Writing `cell.val = Dog.new();` through any live alias replaces the held object, and the old object is destroyed exactly once. Reading a class-typed `val` follows the ordinary class borrow rules. Such a borrow must not outlive a replacement: COLI rejects a borrow of `cell.val` that is still used after a write to `val` through another alias.
+5. **Task-local.** A `Cell<T>` belongs to one task. Sharing a cell between tasks for writing is rejected, and the diagnostic points to a separate standard-library type for synchronized writes from several tasks. That type's name and design are still open.
+
+Replacing a class-typed value, where `Cat` and `Dog` derive from `Animal` and `read()` returns a `u32`:
+
+```clust
+use core.cell.Cell;
+
+fn main(): i32 {
+    let slot = Cell<Animal>.new(Cat.new(1));
+    var owner = slot;
+    let age = slot.val.read();   // the borrow ends here
+    owner.val = Dog.new();       // destroys the Cat exactly once
+    return age as i32;
+}
+```
 
 Shared writes through two holders:
 
@@ -71,5 +86,4 @@ fn main(): i32 {
 
 ## Open questions
 
-- **Cells of class type.** Whether the shared-write rule (point 3 of `Cell<T>`) extends to a `Cell<T>` whose `T` is a class. A write would replace the owned object and clean up the old object exactly once.
-- **Concurrent cells.** The synchronization boundary for one cell written from several tasks.
+- **Synchronized shared state.** The name and design of the separate standard-library type for writes from several tasks. `Cell<T>` stays task-local.

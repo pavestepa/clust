@@ -794,7 +794,7 @@ The compiler may split access to independent fields when it can prove the absenc
 
 Because application source has no views (Section 9.3), two simultaneous mutable aliases to elements of a value array are not expressible. An update that reads one element and writes another is written directly, for example `numbers[0] += numbers[1];`.
 
-The standard `Cell<T>` with a value-type `T` is the one exception to exclusive mutable access. Within one task, its `val` field may be written through any alias while other aliases to the cell remain live; the writer still needs a `var` path to its own reference. This is sound because reading `val` copies the value and no reference into the cell can be formed. Ordinary classes, and `Cell<T>` with a class-type `T`, keep the exclusivity rules above. Writes to one cell from several tasks require an explicit synchronization boundary, which is not yet specified.
+The standard `Cell<T>` is the one exception to exclusive mutable access. Within one task, its `val` field may be written through any alias while other aliases to the cell remain live; the writer still needs a `var` path to its own reference. For a value-type `T` this is sound because reading `val` copies the value and no reference into the cell can be formed. For a class-type `T`, a write replaces the held object and destroys the old one exactly once; a borrow of `val` follows the ordinary class rules, and COLI MUST reject a borrow of `val` that is still used after a write through another alias. Ordinary classes keep the exclusivity rules above. A `Cell<T>` is task-local: sharing it between tasks for writing is rejected, and synchronized writes from several tasks use a separate standard-library type.
 
 ## 9.7. Ownership Inference
 
@@ -1653,8 +1653,7 @@ The following must be defined:
 - Representation of types with nonstandard layouts.
 - The final syntax of base-qualified calls and metadata for inherited APIs, within the semantics fixed by Section 5.8.
 - Implicit constructor generation, constructor overload resolution, and fallible construction, within the guarantees fixed by Section 5.6.
-- Whether the shared-write exception for `Cell<T>` (Section 9.6) extends to a class-type `T`.
-- The synchronization boundary for a `Cell<T>` written from several tasks.
+- The name and design of the standard-library type for synchronized writes from several tasks; `Cell<T>` (Section 9.6) is task-local.
 
 ## 22.3. Foreign ABI Interoperability
 

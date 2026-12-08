@@ -32,7 +32,7 @@ Class values are reference-like: assignment and argument passing never copy the 
 
 ## 1a. Cell<T>
 
-**Status:** accepted, not implemented. `Cell<T>` in the planned `core.cell` module is an ordinary generic class with one public field `val: T` and an explicit constructor `new(val: T)`. It has no implicit conversion to or from `T`; the inner value and its methods are reached through `cell.val`. Passing or assigning a `Cell<T>` shares it. For a value-type `T`, `val` may be written through any alias while other aliases remain live within a task; the writer needs a `var` path to its own reference. See [Cell<T>](../decisions/value-and-class-semantics.md#cellt).
+**Status:** accepted, not implemented. `Cell<T>` in the planned `core.cell` module is an ordinary generic class with one public field `val: T` and an explicit constructor `new(val: T)`. It has no implicit conversion to or from `T`; the inner value and its methods are reached through `cell.val`. Passing or assigning a `Cell<T>` shares it. Within a task, `val` may be written through any alias while other aliases remain live; the writer needs a `var` path to its own reference. For a class-type `T`, a write replaces the held object and destroys the old one exactly once, and a borrow of `val` must not be used after a write through another alias. A `Cell<T>` is task-local; sharing it between tasks for writing is rejected in favor of a separate synchronized type. See [Cell<T>](../decisions/value-and-class-semantics.md#cellt).
 
 ## 2. Primitive Values in the Example
 
