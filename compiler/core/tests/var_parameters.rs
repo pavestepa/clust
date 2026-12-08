@@ -141,3 +141,59 @@ fn var_arguments_reject_temporaries() {
         assert!(errors.contains("var t = ...; bump(t);"), "{text}: {errors}");
     }
 }
+
+/// Runs `main` in both reference interpreters and checks that they agree.
+fn run_both(text: &str) -> i128 {
+    let program = program(text).unwrap();
+    let hir = interpret::execute(
+        &program,
+        program.main.unwrap(),
+        Vec::new(),
+        OverflowChecks::Checked,
+        1_000_000,
+    )
+    .unwrap();
+    let lowered = mir::lower(&program);
+    let mir = mir::interpret::execute(
+        &lowered,
+        lowered.main.unwrap(),
+        Vec::new(),
+        OverflowChecks::Checked,
+        1_000_000,
+    )
+    .unwrap();
+    assert_eq!(integer(hir.clone()), integer(mir));
+    integer(hir)
+}
+
+#[test]
+fn promoted_value_parameters_are_callee_copies_and_class_aliases_rebind() {
+    let value = run_both(
+        "class C { pub v: i32; new(v: i32) { self.v = v; } }
+         fn promoted(n: i32): i32 { var n; n += 1; return n; }
+         fn shadowed(n: i32): i32 { var n = n; n *= 2; return n; }
+         fn first(xs: {i32; 3}): i32 { var xs; xs[0] += 5; return xs[0]; }
+         fn main(): i32 {
+             let a = 4;
+             let values = {1, 2, 3};
+             var p = C.new(1); var q = C.new(2);
+             var alias = p; alias.v += 10; alias = q; alias.v += 100;
+             let calls = promoted(a) * 100000 + shadowed(a) * 10000 + first(values) * 1000;
+             return calls + a * 100 + values[0] * 10 + p.v + q.v;
+         }",
+    );
+    assert_eq!(value, 586_523);
+}
+
+#[test]
+fn class_parameters_cannot_be_promoted() {
+    let errors = program(
+        "class C { pub v: i32; new(v: i32) { self.v = v; } } fn f(c: C): i32 { var c; c.v += 1; return c.v; } fn main(): i32 { let c = C.new(1); return f(c); }",
+    )
+    .unwrap_err();
+    assert!(
+        errors.contains("cannot promote a borrowed binding"),
+        "{errors}"
+    );
+    assert!(errors.contains("`var c: T`"), "{errors}");
+}

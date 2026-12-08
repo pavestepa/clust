@@ -762,7 +762,9 @@ A `var x: T` parameter lets the callee change the caller's value, including for 
 
 The compiler may represent such access through a unique internal reference.
 
-For an ordinary local variable, `var` also denotes permission to change the corresponding value or binding within the language's rules.
+For an ordinary local variable, `var` also denotes permission to change the corresponding value or binding within the language's rules. Assigning another class value to a `var` local that refers to a class object rebinds the local: it then refers to the other object, and the object it referred to before is neither changed nor replaced.
+
+A read-only parameter of a value type is the callee's own copy. It may be made mutable inside the callee with `var x;` or shadowed with `var x = x;`; the change never reaches the caller. A read-only class parameter MUST NOT be promoted, because the caller keeps read access to the object; the diagnostic points to declaring the parameter as `var c: C`. How a parameter is passed (by value, by address, or copied in and out for a `var` parameter) is a compiler decision that MUST NOT change these results.
 
 `var` must not mean automatic ownership transfer.
 
@@ -1550,7 +1552,7 @@ The following invariants take priority over the convenience of a particular impl
 
 17. **Ordinary Clust code does not require explicit move, &T, &mut T, or lifetime annotations.**
 
-18. **Var denotes mutable access with the corresponding uniqueness requirements. An initialized owner may be promoted in place with var owner; subject to COLI.**
+18. **Var denotes mutable access with the corresponding uniqueness requirements. An initialized owner may be promoted in place with var owner; subject to COLI. A read-only value-type parameter is an owner; a read-only class parameter is not.**
 
 19. **The compiler must not implicitly clone arbitrary non-Copy values.**
 

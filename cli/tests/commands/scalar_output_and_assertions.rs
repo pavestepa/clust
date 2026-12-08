@@ -301,8 +301,13 @@ fn var_value_parameters_update_the_caller_in_both_native_backends() {
              return x * 1000 + y * 100 + numbers[1] * 10 + c.v;
          }",
     );
-    // 2136 truncated to the 8-bit process exit status.
-    let expected = 2136 % 256;
+    agree_in_all_backends(&project, 2136);
+}
+
+/// Runs `main.cl` with the LLVM backend, the reference evaluator and the Rust
+/// fallback, and checks that all three produce `expected`.
+fn agree_in_all_backends(project: &Project, expected: i64) {
+    let status = expected.rem_euclid(256) as i32;
     let llvm = Command::new(env!("CARGO_BIN_EXE_clust"))
         .current_dir(&project.0)
         .env("CLUST_RUSTC", project.0.join("missing-rustc"))
@@ -312,12 +317,13 @@ fn var_value_parameters_update_the_caller_in_both_native_backends() {
         .unwrap();
     assert_eq!(
         llvm.status.code(),
-        Some(expected),
+        Some(status),
         "{}",
         String::from_utf8_lossy(&llvm.stderr)
     );
     let eval = project.run(&["eval", "main.cl"]);
-    assert!(String::from_utf8_lossy(&eval.stdout).contains("raw: 2136"));
+    let printed = String::from_utf8_lossy(&eval.stdout);
+    assert!(printed.contains(&format!("raw: {expected} ")), "{printed}");
     let source = project.run(&["emit-rust", "main.cl"]);
     assert!(source.status.success());
     fs::write(project.0.join("fallback.rs"), &source.stdout).unwrap();
@@ -333,5 +339,47 @@ fn var_value_parameters_update_the_caller_in_both_native_backends() {
         String::from_utf8_lossy(&compiled.stderr)
     );
     let fallback = Command::new(project.0.join("fallback")).output().unwrap();
-    assert_eq!(fallback.status.code(), Some(expected));
+    assert_eq!(fallback.status.code(), Some(status));
+}
+
+#[test]
+fn parameter_promotion_and_class_rebinding_agree_in_all_backends() {
+    let project = Project::new(
+        "class C { pub v: i32; new(v: i32) { self.v = v; } }
+         fn promoted(n: i32): i32 { var n; n += 1; return n; }
+         fn shadowed(n: i32): i32 { var n = n; n *= 2; return n; }
+         fn first(xs: {i32; 3}): i32 { var xs; xs[0] += 5; return xs[0]; }
+         fn main(): i32 {
+             let a = 4;
+             let values = {1, 2, 3};
+             var p = C.new(1); var q = C.new(2);
+             var alias = p; alias.v += 10; alias = q; alias.v += 100;
+             let calls = promoted(a) * 100000 + shadowed(a) * 10000 + first(values) * 1000;
+             return calls + a * 100 + values[0] * 10 + p.v + q.v;
+         }",
+    );
+    // 5, 8 and 6 come from the callees; the caller's 4 and 1 are unchanged;
+    // p.v is 11 and q.v is 102.
+    agree_in_all_backends(
+        &project,
+        5 * 100_000 + 8 * 10_000 + 6 * 1000 + 400 + 10 + 11 + 102,
+    );
+}
+
+#[test]
+fn class_parameter_promotion_suggests_a_var_parameter() {
+    let project = Project::new(
+        "class C { pub v: i32; new(v: i32) { self.v = v; } }\nfn f(c: C): i32 {\nvar c;\nc.v += 1;\nreturn c.v;\n}\nfn main(): i32 { let c = C.new(1); return f(c); }",
+    );
+    let output = project.run(&["check", "main.cl"]);
+    assert!(!output.status.success());
+    let message = String::from_utf8_lossy(&output.stderr);
+    for expected in [
+        "error[E0317]",
+        "cannot promote a borrowed binding",
+        "main.cl:3:",
+        "`var c: T`",
+    ] {
+        assert!(message.contains(expected), "missing {expected}: {message}");
+    }
 }

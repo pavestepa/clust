@@ -57,7 +57,7 @@ Task scopes form a tree. A completing task cancels remaining descendants and wai
 
 ## Owners and FFI
 
-`var value;` upgrades the existing read binding in place. Require a live, initialized owner on every incoming path. Reject a borrowed parameter, moved value or overlapping live exclusive loan. A live shared loan must retain its read guarantee: end it at its proven last use or reject the conflicting write. A capture, child task or pending I/O request can extend a loan. Report the owner, the conflicting use and the point at which access becomes available. Promotion neither clones nor moves the value.
+`var value;` upgrades the existing read binding in place. Require a live, initialized owner on every incoming path. Reject a borrowed parameter, moved value or overlapping live exclusive loan. A read-only value-type parameter is the callee's own copy and may be promoted; a read-only class parameter is borrowed and may not. A live shared loan must retain its read guarantee: end it at its proven last use or reject the conflicting write. A capture, child task or pending I/O request can extend a loan. Report the owner, the conflicting use and the point at which access becomes available. Promotion neither clones nor moves the value.
 
 Clust application source has no views either. Value types copy on assignment and argument passing; class values are reference-like and COLI infers borrow or transfer. A `var x: T` parameter updates the caller's value. The CLI rejects `ref`/`ref var` patterns and prefix `*`, so views cannot be declared or rebound, and shared mutable state lives in a class such as the planned `Cell<T>` (field `val`). See the [value and class semantics decision](decisions/value-and-class-semantics.md).
 

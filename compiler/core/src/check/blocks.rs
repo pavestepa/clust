@@ -148,6 +148,12 @@ impl Checker<'_> {
                             value.span,
                             "E0317",
                             "cannot promote a borrowed binding",
+                        )
+                        .with_note(
+                            self.locals[id].span,
+                            format!(
+                                "`{name}` refers to a value owned elsewhere; declare it as `var {name}` here (for a parameter, `var {name}: T`) to change it"
+                            ),
                         ));
                     }
                     self.promotions.last_mut().unwrap().insert(id);

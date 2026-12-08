@@ -26,6 +26,15 @@ Normative sources: [SPEC.md](../../SPEC.md) Sections 9.3–9.6 and invariant 39,
 - Examples that use `ref` patterns or `*view` must be rewritten: `views`, `borrowed_classes`, `borrowed_results`, `borrowed_storage`, `borrowed_storage_write`, `enum_refinement` and `storage_modes`. The target [views](../target-examples/views.cl) example already follows this decision.
 - Compiler-internal views remain: COLI still represents borrows, base-class views and closure captures internally. The decision concerns only source syntax and observable semantics.
 
+## Rebinding and promotion
+
+**Status:** accepted 9 December 2026. Evidence: [research record](../research/var-rebinding.md).
+
+1. **Class alias rebinding.** `var alias = a; alias = b;` makes `alias` refer to `b`'s object. It never changes or replaces `a`'s object. The measured cost is zero.
+2. **Promoting a read-only value parameter.** `fn f(x: T) { var x; ... }` and `var x = x;` create the callee's own copy for a value type `T`; the caller never sees the change.
+3. **Promoting a read-only class parameter** is rejected with `E0317`; the caller keeps read access to the object. Declare the parameter as `var c: C` instead.
+4. **`var` parameters keep write-back semantics** (point 4 above). The compiler chooses the lowering: small value types are copied in and copied back after the call, larger values and classes are passed by address marked as not aliased. If the callee fails with a runtime fault, a value copied in is not written back, so cleanup code that runs while the fault propagates sees the caller's place with the value it had before the call; a value passed by address keeps the writes made before the fault. Only cleanup code can observe this, because the caller does not continue after the fault.
+
 ## Cell<T>
 
 **Status:** accepted 8 December 2026, not implemented.
