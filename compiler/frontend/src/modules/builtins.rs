@@ -5,7 +5,10 @@ impl Loader<'_> {
         let mut names = BTreeSet::new();
         for source in &self.sources {
             let tokens = crate::lexer::lex(SourceId(0), &source.text).tokens;
-            if tokens.iter().any(|t| matches!(&t.kind, crate::lexer::TokenKind::Word(w) if w == "weak")) {
+            if tokens
+                .iter()
+                .any(|t| matches!(&t.kind, crate::lexer::TokenKind::Word(w) if w == "weak"))
+            {
                 names.insert("weak".into());
             }
             for window in tokens.windows(3) {

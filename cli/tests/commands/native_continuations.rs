@@ -712,7 +712,13 @@ fn llvm_continuations_return_resources_without_application_rust() {
         .env("CLUST_CARGO", project.0.join("missing-cargo"))
         .env("CLUST_RUSTC", project.0.join("missing-rustc"))
         .args(["run", "main.cl"])
-        .output().unwrap();
-    assert_eq!(result.status.code(), Some(7), "{}", String::from_utf8_lossy(&result.stderr));
+        .output()
+        .unwrap();
+    assert_eq!(
+        result.status.code(),
+        Some(7),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
     assert_eq!(result.stdout, b"AB");
 }

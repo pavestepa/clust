@@ -29,9 +29,7 @@ fn scalar_c_abi_requires_an_explicit_unsafe_scope() {
 #[cfg(unix)]
 #[test]
 fn c_abi_links_a_project_library_and_imports_nested_modules() {
-    let project = Project::new(
-        "mod device; fn main(): i32 {unsafe* {return device.bump(2);}}",
-    );
+    let project = Project::new("mod device; fn main(): i32 {unsafe* {return device.bump(2);}}");
     fs::write(
         project.0.join("device.cl"),
         "#[link(\"device\")] pub extern \"C\" { fn bump(value:i32):i32; }",

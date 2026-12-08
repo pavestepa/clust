@@ -151,7 +151,9 @@ fn forwarding_summaries(
             };
             if !arguments.is_empty()
                 || !interfaces.contains(&path.join("::"))
-                || f.generics.iter().any(|g| path == &[g.name.clone()])
+                || f.generics
+                    .iter()
+                    .any(|g| path == std::slice::from_ref(&g.name))
             {
                 continue;
             }

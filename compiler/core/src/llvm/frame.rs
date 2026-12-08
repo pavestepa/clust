@@ -60,6 +60,7 @@ pub(super) fn dispatch(body: &mut Body<'_>, id: usize) {
     body.out.push_str("  ]\nbad_pc:\n  unreachable\n");
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn child(
     b: &mut Body<'_>,
     f: &Function,

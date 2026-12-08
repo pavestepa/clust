@@ -91,7 +91,9 @@ impl Parser {
             ty.span = start.join(self.last);
             return Ok(ty);
         } else if self.at("*") || self.word("var") {
-                if !self.internal { return Err(self.error("raw pointers are unavailable in Clust applications")); }
+            if !self.internal {
+                return Err(self.error("raw pointers are unavailable in Clust applications"));
+            }
             let mutable = self.eat_word("var");
             self.expect("*")?;
             self.lines();

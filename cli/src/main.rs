@@ -62,7 +62,16 @@ fn run() -> Result<ExitCode, String> {
         args.insert(1, ".".into());
     }
     if args.len() < 2
-        || !["syntax", "check", "eval", "emit-llvm", "emit-rust", "build", "run"].contains(&args[0].as_str())
+        || ![
+            "syntax",
+            "check",
+            "eval",
+            "emit-llvm",
+            "emit-rust",
+            "build",
+            "run",
+        ]
+        .contains(&args[0].as_str())
     {
         return Err("invalid command; use --help".into());
     }

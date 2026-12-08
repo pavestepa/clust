@@ -199,5 +199,7 @@ fn application_pointer_operations_are_rejected_inside_foreign_scopes() {
         "fn main() {unsafe* {let p=&var x;}}",
         "fn main() {unsafe* {let p=&x;}}",
         "fn main() {unsafe* {let x=p.*;}}",
-    ] { failure(source); }
+    ] {
+        failure(source);
+    }
 }

@@ -23,9 +23,12 @@ impl Loader<'_> {
                 if let Some(name) = item_name(&item.kind) {
                     let canonical = if id.is_empty() && name == "main" {
                         "main".into()
-                    } else if self.sources[item.span.source.0].name == "core.weak" && name == "Weak" {
+                    } else if self.sources[item.span.source.0].name == "core.weak" && name == "Weak"
+                    {
                         "$core_weak".into()
-                    } else if self.sources[item.span.source.0].name == "core.string" && name == "String" {
+                    } else if self.sources[item.span.source.0].name == "core.string"
+                        && name == "String"
+                    {
                         "$core_string".into()
                     } else if self.sources[item.span.source.0].name == "core.vec" && name == "Vec" {
                         "$core_vec".into()
