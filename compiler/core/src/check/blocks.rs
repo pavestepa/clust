@@ -158,41 +158,20 @@ impl Checker<'_> {
                     }
                     self.promotions.last_mut().unwrap().insert(id);
                     self.promoted_locals.insert(id);
-                    // A short read loan checks initialization and overlapping exclusive loans.
+                    // A read checks initialization and overlapping exclusive loans.
                     // Subsequent writes are checked against shared loans by COLI.
                     let ty = self.locals[id].ty.clone();
-                    let temporary = self.locals.len();
-                    self.locals.push(h::Local {
-                        name: "<promotion check>".into(),
-                        ty: ty.clone(),
-                        mutable: false,
-                        view: Some(crate::mir::loans::Access::Readonly),
-                        span: value.span,
-                    });
-                    let borrow = h::Expr {
-                        kind: h::ExprKind::Borrow {
-                            local: temporary,
-                            place: Box::new(h::Expr {
-                                kind: h::ExprKind::Local(id),
-                                ty,
-                                span: value.span,
-                            }),
-                        },
-                        ty: Type::Unit,
-                        span: value.span,
-                    };
-                    h::Statement::Evaluate(h::Expr {
-                        kind: h::ExprKind::Block(h::Block {
-                            construction: vec![],
-                            storage: vec![temporary],
-                            statements: vec![h::Statement::Evaluate(borrow)],
-                            result: Type::Unit,
-                            diverges: false,
-                            span: statement.span,
-                        }),
-                        ty: Type::Unit,
-                        span: statement.span,
-                    })
+                    if ty.copyable() {
+                        // Copying the value out is enough and adds no view, so
+                        // the function stays eligible for worker mobility.
+                        h::Statement::Evaluate(h::Expr {
+                            kind: h::ExprKind::Local(id),
+                            ty,
+                            span: value.span,
+                        })
+                    } else {
+                        self.promotion_borrow(id, ty, value.span, statement.span)
+                    }
                 }
                 a::StatementKind::Expression(value) => {
                     let checked = self.expr(
@@ -292,6 +271,49 @@ impl Checker<'_> {
             result,
             diverges,
             span: source.span,
+        })
+    }
+
+    /// A short read loan checks that a promoted owner without a copy is
+    /// initialized and has no overlapping exclusive loan.
+    fn promotion_borrow(
+        &mut self,
+        id: usize,
+        ty: Type,
+        value: Span,
+        statement: Span,
+    ) -> h::Statement {
+        let temporary = self.locals.len();
+        self.locals.push(h::Local {
+            name: "<promotion check>".into(),
+            ty: ty.clone(),
+            mutable: false,
+            view: Some(crate::mir::loans::Access::Readonly),
+            span: value,
+        });
+        let borrow = h::Expr {
+            kind: h::ExprKind::Borrow {
+                local: temporary,
+                place: Box::new(h::Expr {
+                    kind: h::ExprKind::Local(id),
+                    ty,
+                    span: value,
+                }),
+            },
+            ty: Type::Unit,
+            span: value,
+        };
+        h::Statement::Evaluate(h::Expr {
+            kind: h::ExprKind::Block(h::Block {
+                construction: vec![],
+                storage: vec![temporary],
+                statements: vec![h::Statement::Evaluate(borrow)],
+                result: Type::Unit,
+                diverges: false,
+                span: statement,
+            }),
+            ty: Type::Unit,
+            span: statement,
         })
     }
 }
