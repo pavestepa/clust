@@ -61,6 +61,162 @@ fn llvm_type(ty: &Type) -> Result<String, String> {
     }
 }
 
+/// Size in bytes of a plain value whose layout has no padding questions:
+/// scalars and arrays and tuples of them.
+fn plain_bytes(ty: &Type) -> Option<u64> {
+    match ty {
+        Type::Integer(i) => Some(u64::from(i.bits()) / 8),
+        Type::Bool | Type::Unit => Some(1),
+        Type::Char | Type::F32 => Some(4),
+        Type::F64 => Some(8),
+        Type::Array(element, count) => plain_bytes(element)?.checked_mul(*count),
+        Type::Tuple(fields) => fields.iter().map(plain_bytes).sum(),
+        _ => None,
+    }
+}
+
+/// Read-only value parameters larger than two machine words are passed as a
+/// `noalias readonly` pointer to the caller's argument temporary instead of
+/// as one large LLVM value. The temporary is a fresh copy that nothing else
+/// can reach during the call.
+fn by_reference(ty: &Type) -> Option<u64> {
+    matches!(ty, Type::Array(..) | Type::Tuple(..))
+        .then(|| plain_bytes(ty))
+        .flatten()
+        .filter(|bytes| *bytes > 16)
+}
+
+fn parameter_by_reference(local: &Local) -> Option<u64> {
+    local
+        .view
+        .is_none()
+        .then(|| by_reference(&local.ty))
+        .flatten()
+}
+
+/// Locals that can read a by-reference parameter in place: the parameter
+/// itself and the immutable locals initialized once by copying it, such as
+/// the binding of the parameter's name. Maps each local to its parameter and
+/// to the block whose copy becomes unnecessary.
+fn reference_aliases(
+    f: &Function,
+    owners: &[(usize, usize)],
+) -> std::collections::BTreeMap<usize, (usize, Option<usize>)> {
+    let mut aliases = std::collections::BTreeMap::new();
+    for &p in &f.parameters {
+        if !f.locals[p].mutable && parameter_by_reference(&f.locals[p]).is_some() {
+            aliases.insert(p, (p, None));
+        }
+    }
+    let mut assignments = vec![0usize; f.locals.len()];
+    let mut borrowed = std::collections::BTreeSet::new();
+    for block in &f.blocks {
+        if let Terminator::Evaluate {
+            operation,
+            destination,
+            ..
+        } = &block.terminator
+        {
+            assignments[destination.local] += 1;
+            borrowed.extend(borrowed_roots(operation));
+        }
+    }
+    loop {
+        let mut changed = false;
+        for (n, block) in f.blocks.iter().enumerate() {
+            let Terminator::Evaluate {
+                operation,
+                destination,
+                ..
+            } = &block.terminator
+            else {
+                continue;
+            };
+            let source = match operation {
+                Operation::Copy(place) | Operation::Move(place) if place.projections.is_empty() => {
+                    place.local
+                }
+                Operation::Use(Operand::Local(local)) => *local,
+                _ => continue,
+            };
+            let target = &f.locals[destination.local];
+            let Some(&(root, _)) = aliases.get(&source) else {
+                continue;
+            };
+            // A mutable temporary qualifies when nothing can write it after
+            // its single initialization: it is never borrowed.
+            if destination.projections.is_empty()
+                && !aliases.contains_key(&destination.local)
+                && (!target.mutable || !borrowed.contains(&destination.local))
+                && target.view.is_none()
+                && target.ty == f.locals[source].ty
+                && assignments[destination.local] == 1
+                && !f.parameters.contains(&destination.local)
+                && !owners.iter().any(|(owner, _)| *owner == destination.local)
+            {
+                aliases.insert(destination.local, (root, Some(n)));
+                changed = true;
+            }
+        }
+        if !changed {
+            return aliases;
+        }
+    }
+}
+
+/// Locals whose storage an operation borrows or captures.
+fn borrowed_roots(operation: &Operation) -> Vec<usize> {
+    let operands: &[Operand] = match operation {
+        Operation::Borrow(place) | Operation::CapturePlace(place) | Operation::StoreView(place) => {
+            return vec![place.local]
+        }
+        Operation::Identity(a, b) => return vec![a.local, b.local],
+        Operation::CompleteClass(value)
+        | Operation::Use(value)
+        | Operation::Unary(_, value)
+        | Operation::Cast(value, _)
+        | Operation::Tag(value) => std::slice::from_ref(value),
+        Operation::Binary(_, a, b) => {
+            return [a, b]
+                .into_iter()
+                .filter_map(|v| match v {
+                    Operand::Address(place) => Some(place.local),
+                    _ => None,
+                })
+                .collect()
+        }
+        Operation::CallIndirect(callee, values, _) => {
+            let mut roots = borrowed_roots(&Operation::Use(callee.clone()));
+            roots.extend(values.iter().filter_map(|v| match v {
+                Operand::Address(place) => Some(place.local),
+                _ => None,
+            }));
+            return roots;
+        }
+        Operation::StorageView {
+            arguments: values, ..
+        }
+        | Operation::Aggregate(values)
+        | Operation::Enum(_, values)
+        | Operation::Call(_, values)
+        | Operation::Spawn(_, values)
+        | Operation::CallStorage {
+            arguments: values, ..
+        }
+        | Operation::CallView {
+            arguments: values, ..
+        } => values,
+        _ => &[],
+    };
+    operands
+        .iter()
+        .filter_map(|v| match v {
+            Operand::Address(place) => Some(place.local),
+            _ => None,
+        })
+        .collect()
+}
+
 fn plain_field(ty: &Type) -> bool {
     match ty {
         Type::Enum { variants, .. } => variants.iter().all(|v| v.fields.iter().all(plain_field)),
@@ -281,7 +437,13 @@ pub fn emit_module(
         };
         let mut args = Vec::new();
         for p in &f.parameters {
-            args.push(format!("{} %a{p}", slot_type(&f.locals[*p])?));
+            let local = &f.locals[*p];
+            match parameter_by_reference(local).filter(|_| !resumable) {
+                Some(bytes) => args.push(format!(
+                    "ptr noalias readonly dereferenceable({bytes}) %a{p}"
+                )),
+                None => args.push(format!("{} %a{p}", slot_type(local)?)),
+            }
         }
         if let Some(symbol) = &f.c_export {
             let supported = |ty: &Type| matches!(ty,Type::Integer(i) if matches!(i.bits(),32|64));
@@ -310,6 +472,7 @@ pub fn emit_module(
         args.insert(0, "ptr %fault".into());
         let mut b = Body {
             f,
+            functions: &program.functions,
             weak_targets: &weak_targets,
             effects: &effects,
             owners: &owners,
@@ -373,7 +536,21 @@ pub fn emit_module(
                 }
             }
         }
+        let aliases = if resumable {
+            Default::default()
+        } else {
+            reference_aliases(f, &owners)
+        };
         for (n, l) in f.locals.iter().enumerate() {
+            if let Some((root, _)) = aliases.get(&n) {
+                // Reads the caller's copy of a parameter that is never promoted.
+                writeln!(
+                    b.out,
+                    "  %l{n} = getelementptr inbounds i8, ptr %a{root}, i64 0"
+                )
+                .unwrap();
+                continue;
+            }
             if resumable {
                 writeln!(
                     b.out,
@@ -387,12 +564,20 @@ pub fn emit_module(
         }
         if !resumable {
             for p in &f.parameters {
-                writeln!(
-                    b.out,
-                    "  store {} %a{p}, ptr %l{p}",
-                    slot_type(&f.locals[*p])?
-                )
-                .unwrap();
+                let local = &f.locals[*p];
+                let ty = slot_type(local)?;
+                if parameter_by_reference(local).is_some() {
+                    // A promoted parameter copies the value once on entry.
+                    if local.mutable {
+                        writeln!(
+                            b.out,
+                            "  %copy{p} = load {ty}, ptr %a{p}\n  store {ty} %copy{p}, ptr %l{p}"
+                        )
+                        .unwrap();
+                    }
+                    continue;
+                }
+                writeln!(b.out, "  store {ty} %a{p}, ptr %l{p}").unwrap();
             }
             for id in &f.parameters {
                 if owners.iter().any(|(owner, _)| owner == id) {
@@ -408,6 +593,11 @@ pub fn emit_module(
         for (n, block) in f.blocks.iter().enumerate() {
             writeln!(b.out, "b{n}:").unwrap();
             match &block.terminator {
+                Terminator::Evaluate { next, .. }
+                    if aliases.values().any(|(_, block)| *block == Some(n)) =>
+                {
+                    writeln!(b.out, "  br label %b{next}").unwrap();
+                }
                 Terminator::Evaluate {
                     operation,
                     destination,
@@ -530,6 +720,27 @@ pub fn emit_module(
                             return Err(
                                 "child suspension requires a nested continuation frame".into()
                             );
+                        }
+                    }
+                    if let Operation::Copy(source) | Operation::Move(source) = operation {
+                        let target = &f.locals[destination.local];
+                        let bytes = (destination.projections.is_empty() && target.view.is_none())
+                            .then(|| by_reference(&target.ty))
+                            .flatten();
+                        if let Some(bytes) = bytes {
+                            // A block copy lets LLVM forward or elide the
+                            // copy, which a first-class aggregate load and
+                            // store of this size prevents.
+                            let (_, from) = b.place(source, *unwind)?;
+                            b.declarations.insert(
+                                "declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)".into(),
+                            );
+                            writeln!(
+                                b.out,
+                                "  call void @llvm.memcpy.p0.p0.i64(ptr {ptr}, ptr {from}, i64 {bytes}, i1 false)\n  br label %b{next}"
+                            )
+                            .unwrap();
+                            continue;
                         }
                     }
                     let value = b.operation(operation, checks, &ty, *unwind, destination)?;

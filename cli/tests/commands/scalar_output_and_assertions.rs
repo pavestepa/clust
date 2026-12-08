@@ -383,3 +383,24 @@ fn class_parameter_promotion_suggests_a_var_parameter() {
         assert!(message.contains(expected), "missing {expected}: {message}");
     }
 }
+
+#[test]
+fn large_read_only_values_agree_in_all_backends() {
+    let project = Project::new(
+        "fn sum(xs: {i64; 8}): i64 { var t: i64 = 0; var i: usize = 0; while i < 8 { t += xs[i]; i += 1; } return t; }
+         fn bumped(xs: {i64; 8}): i64 { var xs; xs[0] += 100; return sum(xs); }
+         fn twice(f: ({i64; 8}) => i64, xs: {i64; 8}): i64 { return f(xs) * 2; }
+         fn main(): i32 {
+             var a: {i64; 8} = {1, 2, 3, 4, 5, 6, 7, 8};
+             let total = sum(a) + bumped(a) * 100 + twice(sum, a) * 100000 + a[0];
+             return total as i32;
+         }",
+    );
+    agree_in_all_backends(&project, 7_213_637);
+    let ir = project.run(&["emit-llvm", "main.cl"]);
+    let ir = String::from_utf8_lossy(&ir.stdout);
+    assert!(
+        ir.contains("ptr noalias readonly dereferenceable(64) %a"),
+        "{ir}"
+    );
+}

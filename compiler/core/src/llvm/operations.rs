@@ -350,7 +350,7 @@ impl Body<'_> {
             | Operation::CallView { .. }
             | Operation::CallStorage { .. }
             | Operation::CallIndirect(..) => {
-                let (target, ops) = match op {
+                let (target, ops, parameters) = match op {
                     Operation::Call(id, ops)
                     | Operation::CallStorage {
                         function: id,
@@ -361,14 +361,32 @@ impl Body<'_> {
                         function: id,
                         arguments: ops,
                         ..
-                    } => (format!("@clust.f{id}"), ops),
-                    Operation::CallIndirect(callee, ops, _) => (self.operand(callee)?.1, ops),
+                    } => (format!("@clust.f{id}"), ops, Some(&self.functions[*id])),
+                    Operation::CallIndirect(callee, ops, _) => (self.operand(callee)?.1, ops, None),
                     _ => unreachable!(),
                 };
                 let mut args = vec!["ptr %fault".to_owned()];
-                for op in ops {
+                for (index, op) in ops.iter().enumerate() {
+                    // Must match the callee's parameter list in `emit_module`.
+                    let reference = match parameters {
+                        Some(callee) => callee
+                            .parameters
+                            .get(index)
+                            .and_then(|p| super::parameter_by_reference(&callee.locals[*p]))
+                            .is_some(),
+                        None => matches!(op, Operand::Local(id)
+                            if super::parameter_by_reference(&self.f.locals[*id]).is_some()),
+                    };
                     let (t, v) = if let Operand::Address(place) = op {
                         ("ptr".into(), self.place(place, unwind)?.1)
+                    } else if reference {
+                        let Operand::Local(id) = op else {
+                            return Err("large read-only argument needs a temporary".into());
+                        };
+                        if self.f.locals[*id].view.is_some() {
+                            return Err("large read-only argument needs an owned temporary".into());
+                        }
+                        ("ptr".into(), format!("%l{id}"))
                     } else {
                         self.operand(op)?
                     };

@@ -2,6 +2,7 @@ use super::*;
 
 pub(super) struct Body<'a> {
     pub(super) f: &'a Function,
+    pub(super) functions: &'a [Function],
     pub(super) effects: &'a [bool],
     pub(super) weak_targets: &'a weak::Targets,
     pub(super) pending: &'a mut Vec<usize>,
