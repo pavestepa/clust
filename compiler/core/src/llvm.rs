@@ -547,8 +547,22 @@ pub fn emit_module(
     }
     let mut module = String::from("declare void @abort() noreturn\n");
     module.push_str(
-        "@clust.last_fault = internal thread_local global { ptr, i64 } zeroinitializer\n",
+        "@clust.fault_site = internal thread_local global ptr null\n\
+define internal void @clust.fault(ptr %site) cold noinline {\n\
+  %old = load ptr, ptr @clust.fault_site\n\
+  %first = icmp eq ptr %old, null\n\
+  br i1 %first, label %store, label %done\n\
+store:\n\
+  store ptr %site, ptr @clust.fault_site\n\
+  br label %done\n\
+done:\n\
+  ret void\n\
+}\n",
     );
+    // Fault sites: the first fault of a thread records a pointer to its
+    // site constant; `main` formats the message only when it reports.
+    // Each site is its own constant, so sites of removed code disappear.
+    let mut sites: Vec<Option<(String, usize, usize, String)>> = Vec::new();
     let weak_targets = weak::targets(program);
     let mut weak_destructors = std::collections::BTreeSet::new();
     if !weak_targets.is_empty() {
@@ -1121,34 +1135,26 @@ pub fn emit_module(
             };
             writeln!(b.out, "b{}:", f.blocks.len() + n).unwrap();
             let span = block.span.source_origin();
-            let message = sources
-                .get(span.source.0)
-                .and_then(|source| {
-                    source.location(span.start).map(|(line, col)| {
-                        let detail = match &block.terminator {
-                            Terminator::Evaluate {
-                                operation: Operation::Binary("assert_disjoint", ..),
-                                ..
-                            } => format!(
-                                ": `{}` select the same array element",
-                                source.text.get(span.start..span.end).unwrap_or("")
-                            ),
-                            _ => String::new(),
-                        };
-                        format!("{}:{line}:{col}: Clust panic{detail}\n", source.name)
-                    })
+            let site = sources.get(span.source.0).and_then(|source| {
+                source.location(span.start).map(|(line, col)| {
+                    let detail = match &block.terminator {
+                        Terminator::Evaluate {
+                            operation: Operation::Binary("assert_disjoint", ..),
+                            ..
+                        } => format!(
+                            ": `{}` select the same array element",
+                            source.text.get(span.start..span.end).unwrap_or("")
+                        ),
+                        _ => String::new(),
+                    };
+                    (source.name.clone(), line, col, detail)
                 })
-                .unwrap_or_else(|| "Clust panic\n".into());
-            let (_, site) = b.operand(&Operand::Constant(Value::Str(message)))?;
-            let old = b.tmp("load {ptr,i64}, ptr @clust.last_fault".into());
-            let address = b.tmp(format!("extractvalue {{ptr,i64}} {old}, 0"));
-            let first = b.tmp(format!("icmp eq ptr {address}, null"));
-            let site = b.tmp(format!(
-                "select i1 {first}, {{ptr,i64}} {site}, {{ptr,i64}} {old}"
-            ));
+            });
+            sites.push(site);
             writeln!(
                 b.out,
-                "  store {{ptr,i64}} {site}, ptr @clust.last_fault\n  br label %b{unwind}"
+                "  call void @clust.fault(ptr @clust.site.{})\n  br label %b{unwind}",
+                sites.len() - 1
             )
             .unwrap();
         }
@@ -1169,10 +1175,11 @@ pub fn emit_module(
         };
         writeln!(
             module,
-            "define i32 @main() {{\n  %fault = alloca i1\n  store i1 false, ptr %fault\n  %r = call {ty} @clust.f{id}(ptr %fault)\n  %failed = load i1, ptr %fault\n  br i1 %failed, label %panic, label %success\npanic:\n  %site = load {{ptr,i64}}, ptr @clust.last_fault\n  %data = extractvalue {{ptr,i64}} %site, 0\n  %length = extractvalue {{ptr,i64}} %site, 1\n  call i64 @write(i32 2, ptr %data, i64 %length)\n  ret i32 101\nsuccess:\n  ret i32 {result}\n}}"
+            "define i32 @main() {{\n  %fault = alloca i1\n  store i1 false, ptr %fault\n  %r = call {ty} @clust.f{id}(ptr %fault)\n  %failed = load i1, ptr %fault\n  br i1 %failed, label %panic, label %success\npanic:\n  call void @clust.report_fault()\n  ret i32 101\nsuccess:\n  ret i32 {result}\n}}"
         )
         .unwrap();
     }
+    module.push_str(&fault_table(&sites, &mut literals, &mut declarations));
     for (text, id) in literals {
         let mut bytes = String::new();
         for byte in text.as_bytes() {
@@ -1197,10 +1204,109 @@ pub fn emit_module(
     })
 }
 
+/// The fault-site table and `@clust.report_fault`, which writes
+/// `file:line:col: Clust panic` for the recorded site to standard error.
+/// Site constants and `@clust.report_fault`, which writes
+/// `file:line:col: Clust panic` for the recorded site to standard error.
+/// A site is `{ origin, line, column }`; an origin holds the file name and
+/// an optional detail, shared by every site with the same pair.
+fn fault_table(
+    sites: &[Option<(String, usize, usize, String)>],
+    literals: &mut std::collections::BTreeMap<String, usize>,
+    declarations: &mut std::collections::BTreeSet<String>,
+) -> String {
+    let mut literal = |text: &str| {
+        let next = literals.len();
+        let id = *literals.entry(text.into()).or_insert(next);
+        (format!("ptr @str.{id}"), text.len())
+    };
+    let mut out = String::new();
+    let mut origins = std::collections::BTreeMap::new();
+    for (n, site) in sites.iter().enumerate() {
+        let (origin, line, col) = match site {
+            Some((file, line, col, detail)) => {
+                let next = origins.len();
+                let origin = *origins
+                    .entry((file.clone(), detail.clone()))
+                    .or_insert_with(|| next);
+                if origin == next {
+                    let (file, file_length) = literal(file);
+                    let (detail, detail_length) = literal(detail);
+                    writeln!(
+                        out,
+                        "@clust.origin.{origin} = private unnamed_addr constant {{ ptr, i32, ptr, i32 }} {{ {file}, i32 {file_length}, {detail}, i32 {detail_length} }}"
+                    )
+                    .unwrap();
+                }
+                (format!("ptr @clust.origin.{origin}"), *line, *col)
+            }
+            None => ("ptr null".into(), 0, 0),
+        };
+        writeln!(
+            out,
+            "@clust.site.{n} = private unnamed_addr constant {{ ptr, i32, i32 }} {{ {origin}, i32 {line}, i32 {col} }}"
+        )
+        .unwrap();
+    }
+    let (located, _) = literal("%.*s:%u:%u: Clust panic%.*s\n\0");
+    let (plain, _) = literal("Clust panic\n\0");
+    declarations.insert("declare i32 @dprintf(i32, ptr, ...)".into());
+    writeln!(
+        out,
+        "define internal void @clust.report_fault() cold noinline {{
+  %site = load ptr, ptr @clust.fault_site
+  %none = icmp eq ptr %site, null
+  br i1 %none, label %plain, label %lookup
+lookup:
+  %value = load {{ ptr, i32, i32 }}, ptr %site
+  %origin = extractvalue {{ ptr, i32, i32 }} %value, 0
+  %known = icmp ne ptr %origin, null
+  br i1 %known, label %located, label %plain
+located:
+  %line = extractvalue {{ ptr, i32, i32 }} %value, 1
+  %col = extractvalue {{ ptr, i32, i32 }} %value, 2
+  %names = load {{ ptr, i32, ptr, i32 }}, ptr %origin
+  %file = extractvalue {{ ptr, i32, ptr, i32 }} %names, 0
+  %length = extractvalue {{ ptr, i32, ptr, i32 }} %names, 1
+  %detail = extractvalue {{ ptr, i32, ptr, i32 }} %names, 2
+  %detail_length = extractvalue {{ ptr, i32, ptr, i32 }} %names, 3
+  call i32 (i32, ptr, ...) @dprintf(i32 2, {located}, i32 %length, ptr %file, i32 %line, i32 %col, i32 %detail_length, ptr %detail)
+  ret void
+plain:
+  call i32 (i32, ptr, ...) @dprintf(i32 2, {plain})
+  ret void
+}}"
+    )
+    .unwrap();
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use clust_frontend::{parser::parse, source::SourceId};
+
+    #[test]
+    fn fault_sites_share_one_cold_handler() {
+        let text = "fn main(): i32 { let a: i32 = 2147483647; return a * 2 + a; }";
+        let parsed = parse(SourceId(0), text);
+        let checked = crate::check::check_clust(&parsed.module.unwrap()).unwrap();
+        let program = mir::lower(&checked);
+        let sources = [clust_frontend::source::Source::new("main.cl", text)];
+        let ir = emit_module(&program, OverflowChecks::Checked, &sources)
+            .unwrap()
+            .ir;
+        assert!(
+            ir.contains("call void @clust.fault(ptr @clust.site.0)"),
+            "{ir}"
+        );
+        assert!(
+            ir.contains("call void @clust.fault(ptr @clust.site.1)"),
+            "{ir}"
+        );
+        assert_eq!(ir.matches("@clust.origin.0 = ").count(), 1, "{ir}");
+        assert!(!ir.contains("select i1"), "{ir}");
+    }
 
     #[test]
     fn checked_and_wrapping_multiplication_have_different_control_flow() {
