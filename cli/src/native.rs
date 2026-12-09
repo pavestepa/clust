@@ -75,7 +75,7 @@ pub(super) fn build_llvm(
     link_args: &[std::ffi::OsString],
 ) -> Result<(), String> {
     let mut command = Command::new(env::var_os("CLUST_CLANG").unwrap_or_else(|| "clang".into()));
-    command.args(["-x", "ir", if release { "-O3" } else { "-O0" }]);
+    command.args(["-x", "ir", if release { "-O3" } else { "-Og" }]);
     if object {
         command.arg("-c");
     }
