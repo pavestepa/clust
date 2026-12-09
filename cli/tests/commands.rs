@@ -42,6 +42,8 @@ impl Drop for Project {
 
 #[path = "commands/captures_and_weak_callbacks.rs"]
 mod captures_and_weak_callbacks;
+#[path = "commands/destructor_traces.rs"]
+mod destructor_traces;
 #[path = "commands/published_examples_and_benchmarks.rs"]
 mod published_examples_and_benchmarks;
 #[path = "commands/run_compiles_clust_syntax.rs"]

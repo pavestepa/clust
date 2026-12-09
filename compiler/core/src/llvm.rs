@@ -3,6 +3,7 @@ mod body;
 mod cleanup;
 mod foreign;
 mod frame;
+mod glue;
 mod layout;
 mod operations;
 mod output;
@@ -568,6 +569,7 @@ done:\n\
     if !weak_targets.is_empty() {
         module.push_str(include_str!("llvm/weak_registry.ll"));
     }
+    let mut glue = glue::Glue::new(program, &weak_targets);
     let mut declarations = std::collections::BTreeSet::new();
     let mut literals = std::collections::BTreeMap::new();
     let mut pending: Vec<_> = program
@@ -648,7 +650,49 @@ done:\n\
             runtime = true;
             declarations.insert("declare void @clust_runtime_root_v1(ptr, ptr, ptr, ptr)".into());
         }
-        let owners = cleanup::owners(program, f, &weak_targets)?;
+        let mut owners = cleanup::owners(program, f, &weak_targets, &mut glue)?;
+        let mut moved: std::collections::BTreeMap<usize, Vec<Vec<mir::Projection>>> =
+            Default::default();
+        let mut moved_fields = Vec::new();
+        for block in &f.blocks {
+            let Terminator::Evaluate {
+                operation: Operation::Move(source),
+                ..
+            } = &block.terminator
+            else {
+                continue;
+            };
+            if source.projections.is_empty() {
+                continue;
+            }
+            let Some(write) = glue.field_write(program, &weak_targets, f, source)? else {
+                continue;
+            };
+            if let Some(mask) = write.mask {
+                moved_fields.push((source.clone(), mask));
+            } else if owners.iter().any(|(owner, _)| *owner == source.local) {
+                if source
+                    .projections
+                    .iter()
+                    .any(|p| matches!(p, mir::Projection::Index(_) | mir::Projection::Dereference))
+                {
+                    return Err("moving an element at a computed index needs drop flags".into());
+                }
+                let paths = moved.entry(source.local).or_default();
+                if !paths.contains(&source.projections) {
+                    paths.push(source.projections.clone());
+                }
+            } else {
+                return Err(
+                    "moving a part out of a borrowed value needs its owner's drop flags".into(),
+                );
+            }
+        }
+        for (owner, drop) in &mut owners {
+            if let Some(paths) = moved.get(owner) {
+                *drop = glue.partial(program, &weak_targets, &f.locals[*owner].ty, paths)?;
+            }
+        }
         for local in &f.locals {
             if string::is_string(&local.ty) || vector::is_vector(&local.ty) {
                 if weak_targets.contains_key(&local.ty.class_key()) {
@@ -669,6 +713,7 @@ done:\n\
                         &weak_targets,
                         &mut Default::default(),
                         &mut declarations,
+                        &mut glue,
                     )?;
                     types.push(llvm_type(&field.ty)?);
                 }
@@ -678,6 +723,9 @@ done:\n\
                     }
                     let nominal = llvm_type(&local.ty)?;
                     types.insert(0, "%weak.header".into());
+                    if glue.mask(program, &weak_targets, &local.ty)?.is_some() {
+                        types.push("i64".into());
+                    }
                     declarations.insert(format!(
                         "{nominal}.payload = type {{ {} }}",
                         types.join(", ")
@@ -686,9 +734,11 @@ done:\n\
                     declarations.insert("declare ptr @calloc(i64, i64)".into());
                     declarations.insert("declare void @free(ptr)".into());
                     if weak_destructors.insert(drop) {
+                        let fields = glue.weak_fields(program, &weak_targets, &local.ty)?;
                         module.push_str(&weak::destructor(
                             drop,
                             program.destructors.entry(&local.ty),
+                            fields,
                         ));
                     }
                     continue;
@@ -696,6 +746,9 @@ done:\n\
                 if fields.iter().all(|field| zero_sized_field(&field.ty)) {
                     // LLVM may give zero-sized allocas the same address.
                     types.push("i8".into());
+                }
+                if glue.mask(program, &weak_targets, &local.ty)?.is_some() {
+                    types.push("i64".into());
                 }
                 declarations.insert(format!(
                     "{} = type {{ {} }}",
@@ -712,6 +765,7 @@ done:\n\
                     &weak_targets,
                     &mut Default::default(),
                     &mut declarations,
+                    &mut glue,
                 )?;
             }
         }
@@ -787,7 +841,39 @@ done:\n\
             }
         }
         args.insert(0, "ptr noalias %fault".into());
+        let mut field_writes = std::collections::BTreeMap::new();
+        let mut constructed: Vec<(usize, usize, usize, String, usize)> = Vec::new();
+        for (n, block) in f.blocks.iter().enumerate() {
+            if let Terminator::Evaluate { destination, .. } = &block.terminator {
+                if let Some(write) = glue.field_write(program, &weak_targets, f, destination)? {
+                    // Without a liveness bit, a failed replacement would leave
+                    // a destroyed value where the owner's glue drops it again.
+                    if write.mask.is_none() {
+                        return Err("replacing a resource element needs a drop flag".into());
+                    }
+                    if let (Some(field), Some(mask)) = (write.constructor, &write.mask) {
+                        if !constructed.iter().any(|(k, ..)| *k == field) {
+                            constructed.push((
+                                field,
+                                mask.position,
+                                write.drop,
+                                mask.class.clone(),
+                                mask.slot,
+                            ));
+                        }
+                    }
+                    field_writes.insert(n, write);
+                }
+            }
+        }
+        if resumable && !constructed.is_empty() {
+            return Err("a suspending constructor needs field cleanup in its frame".into());
+        }
         let mut b = Body {
+            constructed: constructed.clone(),
+            moved: moved.clone(),
+            moved_fields,
+            glue_start: glue.start,
             f,
             functions: &program.functions,
             weak_targets: &weak_targets,
@@ -802,6 +888,7 @@ done:\n\
                     program.main == Some(id),
                     &mut declarations,
                     &owners,
+                    &moved,
                 )?
             } else {
                 format!(
@@ -824,7 +911,32 @@ done:\n\
         }) {
             b.out.push_str("  %weak_receiver = alloca ptr\n");
         }
-        if !owners.is_empty() {
+        for (k, (owner, paths)) in moved.iter().enumerate() {
+            if resumable {
+                writeln!(
+                    b.out,
+                    "  %moved{owner} = getelementptr %frame{id}, ptr %frame, i32 0, i32 {}",
+                    3 + f.locals.len() + 2 * owners.len() + k
+                )
+                .unwrap();
+            } else {
+                writeln!(
+                    b.out,
+                    "  %moved{owner} = alloca [{} x i8]\n  store [{} x i8] zeroinitializer, ptr %moved{owner}",
+                    paths.len(),
+                    paths.len()
+                )
+                .unwrap();
+            }
+        }
+        for (field, ..) in &constructed {
+            writeln!(
+                b.out,
+                "  %constructed{field} = alloca i64\n  store i64 0, ptr %constructed{field}"
+            )
+            .unwrap();
+        }
+        if !owners.is_empty() || !field_writes.is_empty() {
             b.out.push_str("  %drop_fault = alloca i1\n");
             if resumable {
                 writeln!(
@@ -958,7 +1070,8 @@ done:\n\
                                 } else {
                                     (ptr.clone(), *next)
                                 };
-                                let child_owners = cleanup::owners(program, child, &weak_targets)?;
+                                let child_owners =
+                                    cleanup::owners(program, child, &weak_targets, &mut glue)?;
                                 frame::child(
                                     &mut b,
                                     child,
@@ -997,8 +1110,12 @@ done:\n\
                                     let label = b.serial;
                                     writeln!(b.out,"  br i1 {selected}, label %target{label}, label %other{label}\ntarget{label}:").unwrap();
                                     if effects[id] {
-                                        let child_owners =
-                                            cleanup::owners(program, child, &weak_targets)?;
+                                        let child_owners = cleanup::owners(
+                                            program,
+                                            child,
+                                            &weak_targets,
+                                            &mut glue,
+                                        )?;
                                         frame::child(
                                             &mut b,
                                             child,
@@ -1101,11 +1218,13 @@ done:\n\
                             );
                         }
                     }
-                    writeln!(
-                        b.out,
-                        "  store {ty} {value}, ptr {ptr}\n  br label %b{next}"
-                    )
-                    .unwrap();
+                    if let Some(write) = field_writes.get(&n) {
+                        b.forget_consumed(operation);
+                        b.replace_field(write, &ty, &value, &ptr, *unwind);
+                    } else {
+                        writeln!(b.out, "  store {ty} {value}, ptr {ptr}").unwrap();
+                    }
+                    writeln!(b.out, "  br label %b{next}").unwrap();
                 }
                 Terminator::Return(op) => {
                     let v = match op {
@@ -1206,6 +1325,7 @@ done:\n\
         )
         .unwrap();
     }
+    module.push_str(&glue.bodies);
     module.push_str(&fault_table(&sites, &mut literals, &mut declarations));
     for (text, id) in literals {
         let mut bytes = String::new();

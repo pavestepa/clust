@@ -24,10 +24,13 @@ pub(super) fn targets(program: &mir::Program) -> Targets {
     targets
 }
 
-pub(super) fn destructor(id: usize, user: Option<usize>) -> String {
+pub(super) fn destructor(id: usize, user: Option<usize>, fields: Option<usize>) -> String {
     let mut ir = format!("define internal i8 @clust.f{id}(ptr %fault, ptr %self) {{\n  %object = load ptr, ptr %self\n  %phasep = getelementptr %weak.header, ptr %object, i32 0, i32 2\n  %phase = load i8, ptr %phasep\n  store i8 2, ptr %phasep\n  call void @clust.weak.unlink(ptr %object)\n");
     if let Some(drop) = user {
         writeln!(ir,"  %ready = icmp eq i8 %phase, 1\n  br i1 %ready, label %drop, label %release\ndrop:\n  call i8 @clust.f{drop}(ptr %fault, ptr %self)\n  br label %release\nrelease:").unwrap();
+    }
+    if let Some(fields) = fields {
+        writeln!(ir, "  call i8 @clust.f{fields}(ptr %fault, ptr %object)").unwrap();
     }
     ir.push_str("  call void @free(ptr %object)\n  ret i8 0\n}\n");
     ir

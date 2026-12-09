@@ -9,6 +9,7 @@ pub(super) fn header(
     root: bool,
     declarations: &mut std::collections::BTreeSet<String>,
     owners: &[(usize, usize)],
+    moved: &std::collections::BTreeMap<usize, Vec<Vec<mir::Projection>>>,
 ) -> Result<String, String> {
     let mut fields = vec!["i32".into(), "i32".into(), "i64".into()];
     for l in &f.locals {
@@ -17,6 +18,10 @@ pub(super) fn header(
     fields.extend(owners.iter().map(|_| "i64".to_owned()));
     for (local, _) in owners {
         fields.push(slot_type(&f.locals[*local])?);
+    }
+    // Moved-part flags follow, one byte array per owner in `moved` order.
+    for paths in moved.values() {
+        fields.push(format!("[{} x i8]", paths.len()));
     }
     let fields = fields.join(", ");
     declarations.insert(format!("%frame{id} = type {{ {fields} }}"));

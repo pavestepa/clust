@@ -7,6 +7,16 @@ pub(super) struct Body<'a> {
     pub(super) weak_targets: &'a weak::Targets,
     pub(super) pending: &'a mut Vec<usize>,
     pub(super) owners: &'a [(usize, usize)],
+    /// Resource fields of `this` a constructor initializes: field, position
+    /// in the layout, drop function, layout and mask slot.
+    pub(super) constructed: Vec<(usize, usize, usize, String, usize)>,
+    /// Owners with parts that can be moved out, and those parts; the owner's
+    /// drop function then reads one flag byte per part from `%moved{id}`.
+    pub(super) moved: std::collections::BTreeMap<usize, Vec<Vec<mir::Projection>>>,
+    /// Class fields moved out of objects that track field liveness.
+    pub(super) moved_fields: Vec<(mir::Place, glue::Mask)>,
+    /// The first glue function id; see `glue::Glue::start`.
+    pub(super) glue_start: usize,
     pub(super) out: String,
     pub(super) serial: usize,
     pub(super) literals: &'a mut std::collections::BTreeMap<String, usize>,

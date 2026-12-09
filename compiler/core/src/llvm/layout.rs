@@ -9,12 +9,10 @@ pub(super) fn plain_nested(
     targets: &weak::Targets,
     active: &mut BTreeSet<String>,
     declarations: &mut BTreeSet<String>,
+    glue: &mut glue::Glue,
 ) -> Result<(), String> {
     if plain_field(ty) {
         return Ok(());
-    }
-    if program.destructors.entry(ty).is_some() {
-        return Err("aggregate needs element cleanup".into());
     }
     match ty {
         Type::Class { .. } => {
@@ -29,11 +27,14 @@ pub(super) fn plain_nested(
             let fields = &program.classes[&key].fields;
             let mut layout = Vec::new();
             for field in fields {
-                plain_nested(&field.ty, program, targets, active, declarations)?;
+                plain_nested(&field.ty, program, targets, active, declarations, glue)?;
                 layout.push(llvm_type(&field.ty)?);
             }
             if fields.iter().all(|field| zero_sized_field(&field.ty)) {
                 layout.push("i8".into());
+            }
+            if glue.mask(program, targets, ty)?.is_some() {
+                layout.push("i64".into());
             }
             declarations.insert(format!(
                 "{} = type {{ {} }}",
@@ -44,18 +45,20 @@ pub(super) fn plain_nested(
         }
         Type::Enum { variants, .. } => {
             for field in variants.iter().flat_map(|v| &v.fields) {
-                plain_nested(field, program, targets, active, declarations)?;
+                plain_nested(field, program, targets, active, declarations, glue)?;
             }
         }
         Type::Tuple(fields) => {
             for ty in fields {
-                plain_nested(ty, program, targets, active, declarations)?;
+                plain_nested(ty, program, targets, active, declarations, glue)?;
             }
         }
-        Type::Array(element, _) => plain_nested(element, program, targets, active, declarations)?,
+        Type::Array(element, _) => {
+            plain_nested(element, program, targets, active, declarations, glue)?
+        }
         Type::Record { fields, .. } => {
             for field in fields {
-                plain_nested(&field.ty, program, targets, active, declarations)?;
+                plain_nested(&field.ty, program, targets, active, declarations, glue)?;
             }
         }
         Type::Function {
