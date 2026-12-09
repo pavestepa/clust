@@ -93,9 +93,40 @@ impl Body<'_> {
                 Ok(result)
             }
             Operation::Aggregate(elements) => {
-                let mut aggregate = "zeroinitializer".to_owned();
-                for (index, element) in elements.iter().enumerate() {
-                    let (element_ty, value) = self.operand(element)?;
+                let mut values = Vec::with_capacity(elements.len());
+                for element in elements {
+                    values.push(self.operand(element)?);
+                }
+                // Constant elements form one constant; only the others need
+                // an `insertvalue` each.
+                let constant = |value: &str| !value.contains('%');
+                let (open, close) = if ty.starts_with('[') {
+                    ("[", "]")
+                } else if ty.starts_with("{") {
+                    ("{ ", " }")
+                } else {
+                    ("", "")
+                };
+                let folded = !open.is_empty() && values.iter().any(|(_, v)| constant(v));
+                let mut aggregate = if folded {
+                    let fields: Vec<_> = values
+                        .iter()
+                        .map(|(t, v)| {
+                            if constant(v) {
+                                format!("{t} {v}")
+                            } else {
+                                format!("{t} poison")
+                            }
+                        })
+                        .collect();
+                    format!("{open}{}{close}", fields.join(", "))
+                } else {
+                    "zeroinitializer".to_owned()
+                };
+                for (index, (element_ty, value)) in values.iter().enumerate() {
+                    if folded && constant(value) {
+                        continue;
+                    }
                     aggregate = self.tmp(format!(
                         "insertvalue {ty} {aggregate}, {element_ty} {value}, {index}"
                     ));

@@ -201,7 +201,7 @@ In continuation frames a write-back parameter is stored as a pointer into the ca
 | `array_sum_readonly` | 2.45 s |
 | `array_sum_var` | 2.68 s |
 
-The choice between the forms does not affect compile time noticeably. Unrelated finding: a 1,024-element array literal takes 2.5 s in contract pass 3 (10 s for two literals in `axpy`), so large literals scale poorly.
+The choice between the forms does not affect compile time noticeably. Unrelated finding: a 1,024-element array literal takes 2.5 s in contract pass 3 (10 s for two literals in `axpy`), so large literals scale poorly. Fixed later: pass 3 now takes 4.6 ms for `array_sum_readonly` and 7.4 ms for `axpy_var` (see the build-time section of the checkpoint plan).
 
 Binary sizes: all LLVM-built Clust programs are 16,848 bytes except those where a large array is passed by value (50,208 bytes, the by-value copy code).
 

@@ -1036,16 +1036,43 @@ done:\n\
                             );
                         }
                     }
-                    if let Operation::Copy(source) | Operation::Move(source) = operation {
-                        let target = &f.locals[destination.local];
-                        let bytes = (destination.projections.is_empty() && target.view.is_none())
-                            .then(|| by_reference(&target.ty))
-                            .flatten();
-                        if let Some(bytes) = bytes {
-                            // A block copy lets LLVM forward or elide the
-                            // copy, which a first-class aggregate load and
-                            // store of this size prevents.
-                            let (_, from) = b.place(source, *unwind)?;
+                    let target = &f.locals[destination.local];
+                    let bytes = (destination.projections.is_empty() && target.view.is_none())
+                        .then(|| by_reference(&target.ty))
+                        .flatten();
+                    if let Some(bytes) = bytes {
+                        // A block copy lets LLVM forward or elide the copy,
+                        // which a first-class aggregate load and store of
+                        // this size prevents; a constant aggregate is copied
+                        // from a private global.
+                        let from = match operation {
+                            Operation::Copy(source) | Operation::Move(source) => {
+                                Some(b.place(source, *unwind)?.1)
+                            }
+                            Operation::Use(Operand::Local(source))
+                                if f.locals[*source].view.is_none() =>
+                            {
+                                Some(b.place(&mir::Place::local(*source), *unwind)?.1)
+                            }
+                            Operation::Aggregate(elements)
+                                if elements.iter().all(|e| matches!(e, Operand::Constant(_))) =>
+                            {
+                                let value =
+                                    b.operation(operation, checks, &ty, *unwind, destination)?;
+                                let mut hasher = std::collections::hash_map::DefaultHasher::new();
+                                std::hash::Hash::hash(&(&ty, &value), &mut hasher);
+                                let name = format!(
+                                    "@clust.constant.{:016x}",
+                                    std::hash::Hasher::finish(&hasher)
+                                );
+                                b.declarations.insert(format!(
+                                    "{name} = private unnamed_addr constant {ty} {value}"
+                                ));
+                                Some(name)
+                            }
+                            _ => None,
+                        };
+                        if let Some(from) = from {
                             b.declarations.insert(
                                 "declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)".into(),
                             );
@@ -1285,6 +1312,25 @@ plain:
 mod tests {
     use super::*;
     use clust_frontend::{parser::parse, source::SourceId};
+
+    #[test]
+    fn constant_array_literals_are_one_constant() {
+        let elements: Vec<_> = (0..4096).map(|i| i.to_string()).collect();
+        let text = format!(
+            "fn main(): i32 {{ let xs: {{i64; 4096}} = {{{}}}; return xs[4095] as i32; }}",
+            elements.join(", ")
+        );
+        let parsed = parse(SourceId(0), &text);
+        let checked = crate::check::check_clust(&parsed.module.unwrap()).unwrap();
+        let program = mir::lower(&checked);
+        let main = &program.functions[program.main.unwrap()];
+        assert!(main.blocks.len() < 64, "{} blocks", main.blocks.len());
+        assert!(main.locals.len() < 32, "{} locals", main.locals.len());
+        let ir = emit(&program, OverflowChecks::Checked).unwrap();
+        assert!(ir.contains("@clust.constant."), "{ir}");
+        assert!(!ir.contains("insertvalue [4096 x i64]"));
+        assert!(!ir.contains("load [4096 x i64]"));
+    }
 
     #[test]
     fn fault_sites_share_one_cold_handler() {

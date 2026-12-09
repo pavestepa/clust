@@ -6,6 +6,23 @@ impl Builder {
         let construction = self.function.cleanup.construction_scope(parent);
         let mut fields = Vec::with_capacity(values.len());
         for value in values {
+            // A constant needs no temporary; large literals would otherwise
+            // add one local and one block per element.
+            match &value.kind {
+                ExprKind::Value(constant) => {
+                    fields.push(Operand::Constant(constant.clone()));
+                    continue;
+                }
+                // An immutable copyable local cannot change while later
+                // elements are evaluated, so the aggregate can read it.
+                ExprKind::Local(local)
+                    if value.ty.copyable() && !self.function.locals[*local].mutable =>
+                {
+                    fields.push(Operand::Local(*local));
+                    continue;
+                }
+                _ => {}
+            }
             let expression = self.function.cleanup.scope(construction);
             self.cleanup_scopes.push(expression);
             let operand = self.expr(value);
