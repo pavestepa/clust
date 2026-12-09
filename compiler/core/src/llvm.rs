@@ -94,22 +94,96 @@ fn parameter_by_reference(local: &Local) -> Option<u64> {
         .flatten()
 }
 
-/// Locals that can read a by-reference parameter in place: the parameter
-/// itself and the immutable locals initialized once by copying it, such as
-/// the binding of the parameter's name. Maps each local to its parameter and
-/// to the block whose copy becomes unnecessary.
+/// Large read-only parameters that a callee changes in place. A function
+/// that promotes such a parameter (`var xs;`) writes the caller's argument
+/// temporary instead of copying it again; the temporary is fresh and dead
+/// after the call. Functions reached indirectly keep the read-only ABI.
+fn in_place_parameters(
+    program: &mir::Program,
+    effects: &[bool],
+) -> Vec<std::collections::BTreeSet<usize>> {
+    let indirect = mir::copy_in_out::indirect_targets(program);
+    let mut result: Vec<_> = program
+        .functions
+        .iter()
+        .enumerate()
+        .map(|(id, f)| {
+            if indirect[id] || effects[id] || f.c_export.is_some() || f.foreign_import.is_some() {
+                return Default::default();
+            }
+            reference_aliases(f, &[], None).in_place
+        })
+        .collect();
+    // Every direct caller must pass a local that is dead after the call.
+    for f in &program.functions {
+        let live = mir::dataflow::liveness(f);
+        for block in &f.blocks {
+            let Terminator::Evaluate {
+                operation: Operation::Call(target, arguments),
+                next,
+                unwind,
+                ..
+            } = &block.terminator
+            else {
+                continue;
+            };
+            let callee = &program.functions[*target];
+            for (index, parameter) in callee.parameters.iter().enumerate() {
+                if !result[*target].contains(parameter) {
+                    continue;
+                }
+                let dead = matches!(arguments.get(index), Some(Operand::Local(local))
+                    if f.locals[*local].view.is_none()
+                        && !live.live_in[*next].contains(local)
+                        && !live.live_in[*unwind].contains(local));
+                if !dead {
+                    result[*target].remove(parameter);
+                }
+            }
+        }
+    }
+    result
+}
+
+/// How the body of a non-resumable function addresses its large values.
+#[derive(Default)]
+struct Aliases {
+    /// Locals that use another pointer instead of their own slot, with the
+    /// block whose copy becomes unnecessary.
+    map: std::collections::BTreeMap<usize, (String, Option<usize>)>,
+    /// By-reference parameters written in place.
+    in_place: std::collections::BTreeSet<usize>,
+}
+
+/// Locals that can use the memory of a by-reference parameter or of a dead
+/// source directly:
+///
+/// - the parameter itself and the immutable locals initialized once by
+///   copying it, such as the binding of the parameter's name;
+/// - one mutable local initialized from the parameter (a promotion such as
+///   `var xs;`) when no other alias of the parameter is used afterwards; the
+///   parameter is then written in place;
+/// - an argument temporary copied from a local that is dead after the call
+///   and untouched until it (the copy becomes a move).
+///
+/// `calls` gives the callees and their in-place parameters; without it the
+/// argument moves are not computed.
 fn reference_aliases(
     f: &Function,
     owners: &[(usize, usize)],
-) -> std::collections::BTreeMap<usize, (usize, Option<usize>)> {
-    let mut aliases = std::collections::BTreeMap::new();
+    calls: Option<(&[Function], &[std::collections::BTreeSet<usize>])>,
+) -> Aliases {
+    let mut aliases = std::collections::BTreeMap::<usize, (usize, Option<usize>)>::new();
     for &p in &f.parameters {
         if !f.locals[p].mutable && parameter_by_reference(&f.locals[p]).is_some() {
             aliases.insert(p, (p, None));
         }
     }
     let mut assignments = vec![0usize; f.locals.len()];
+    let mut whole = vec![0usize; f.locals.len()];
     let mut borrowed = std::collections::BTreeSet::new();
+    // Arguments that a callee writes in place need their own memory.
+    let mut written_arguments = std::collections::BTreeSet::new();
     for block in &f.blocks {
         if let Terminator::Evaluate {
             operation,
@@ -118,9 +192,30 @@ fn reference_aliases(
         } = &block.terminator
         {
             assignments[destination.local] += 1;
+            if destination.projections.is_empty() {
+                whole[destination.local] += 1;
+            }
             borrowed.extend(borrowed_roots(operation));
+            if let (Operation::Call(target, arguments), Some((functions, in_place))) =
+                (operation, calls)
+            {
+                for (argument, parameter) in arguments.iter().zip(&functions[*target].parameters) {
+                    if let Operand::Local(local) = argument {
+                        if in_place[*target].contains(parameter) {
+                            written_arguments.insert(*local);
+                        }
+                    }
+                }
+            }
         }
     }
+    let copy_source = |operation: &Operation| match operation {
+        Operation::Copy(place) | Operation::Move(place) if place.projections.is_empty() => {
+            Some(place.local)
+        }
+        Operation::Use(Operand::Local(local)) => Some(*local),
+        _ => None,
+    };
     loop {
         let mut changed = false;
         for (n, block) in f.blocks.iter().enumerate() {
@@ -132,12 +227,8 @@ fn reference_aliases(
             else {
                 continue;
             };
-            let source = match operation {
-                Operation::Copy(place) | Operation::Move(place) if place.projections.is_empty() => {
-                    place.local
-                }
-                Operation::Use(Operand::Local(local)) => *local,
-                _ => continue,
+            let Some(source) = copy_source(operation) else {
+                continue;
             };
             let target = &f.locals[destination.local];
             let Some(&(root, _)) = aliases.get(&source) else {
@@ -153,18 +244,154 @@ fn reference_aliases(
                 && assignments[destination.local] == 1
                 && !f.parameters.contains(&destination.local)
                 && !owners.iter().any(|(owner, _)| *owner == destination.local)
+                && !written_arguments.contains(&destination.local)
             {
                 aliases.insert(destination.local, (root, Some(n)));
                 changed = true;
             }
         }
         if !changed {
-            return aliases;
+            break;
         }
     }
+    let mut result = Aliases::default();
+    let live = mir::dataflow::liveness(f);
+    // Promotion: the last user of a parameter's value takes its memory.
+    for (n, block) in f.blocks.iter().enumerate() {
+        let Terminator::Evaluate {
+            operation,
+            destination,
+            next,
+            ..
+        } = &block.terminator
+        else {
+            continue;
+        };
+        let Some(source) = copy_source(operation) else {
+            continue;
+        };
+        let Some(&(root, _)) = aliases.get(&source) else {
+            continue;
+        };
+        let target = &f.locals[destination.local];
+        if destination.projections.is_empty()
+            && target.mutable
+            && target.view.is_none()
+            && target.ty == f.locals[source].ty
+            && !aliases.contains_key(&destination.local)
+            && whole[destination.local] == 1
+            && !borrowed.contains(&destination.local)
+            && !f.parameters.contains(&destination.local)
+            && !owners.iter().any(|(owner, _)| *owner == destination.local)
+            && !written_arguments.contains(&destination.local)
+            && !result.in_place.contains(&root)
+            && !aliases
+                .iter()
+                .any(|(local, (r, _))| *r == root && live.live_in[*next].contains(local))
+        {
+            result.in_place.insert(root);
+            result
+                .map
+                .insert(destination.local, (format!("%a{root}"), Some(n)));
+        }
+    }
+    for (local, (root, block)) in aliases {
+        result.map.insert(local, (format!("%a{root}"), block));
+    }
+    let Some((functions, _)) = calls else {
+        return result;
+    };
+    // Moves: an argument temporary copied from a dead local uses its memory.
+    let mut uses = vec![0usize; f.locals.len()];
+    for block in &f.blocks {
+        for local in mir::dataflow::uses(&block.terminator) {
+            uses[local] += 1;
+        }
+    }
+    for (call, block) in f.blocks.iter().enumerate() {
+        let Terminator::Evaluate {
+            operation: Operation::Call(target, arguments),
+            next,
+            unwind,
+            ..
+        } = &block.terminator
+        else {
+            continue;
+        };
+        let callee = &functions[*target];
+        for (argument, parameter) in arguments.iter().zip(&callee.parameters) {
+            let Operand::Local(temporary) = argument else {
+                continue;
+            };
+            if parameter_by_reference(&callee.locals[*parameter]).is_none()
+                || result.map.contains_key(temporary)
+                || whole[*temporary] != 1
+                || assignments[*temporary] != 1
+                || uses[*temporary] != 1
+                || borrowed.contains(temporary)
+            {
+                continue;
+            }
+            let Some(definition) = f.blocks.iter().position(|b| {
+                matches!(&b.terminator, Terminator::Evaluate { destination, .. }
+                    if destination.local == *temporary)
+            }) else {
+                continue;
+            };
+            let Terminator::Evaluate {
+                operation,
+                next: after,
+                ..
+            } = &f.blocks[definition].terminator
+            else {
+                continue;
+            };
+            let Some(source) = copy_source(operation) else {
+                continue;
+            };
+            let local = &f.locals[source];
+            if source == *temporary
+                || result.map.contains_key(&source)
+                || f.parameters.contains(&source)
+                || local.view.is_some()
+                || local.ty != f.locals[*temporary].ty
+                || borrowed.contains(&source)
+                || owners.iter().any(|(owner, _)| *owner == source)
+                || live.live_in[*next].contains(&source)
+                || live.live_in[*unwind].contains(&source)
+            {
+                continue;
+            }
+            // Nothing between the copy and the call may touch the source.
+            let mut current = *after;
+            let mut clear = false;
+            for _ in 0..64 {
+                if current == call {
+                    clear = true;
+                    break;
+                }
+                let terminator = &f.blocks[current].terminator;
+                if mir::dataflow::uses(terminator).contains(&source) {
+                    break;
+                }
+                current = match terminator {
+                    Terminator::Evaluate {
+                        destination, next, ..
+                    } if destination.local != source => *next,
+                    Terminator::Goto(next) => *next,
+                    _ => break,
+                };
+            }
+            if clear {
+                result
+                    .map
+                    .insert(*temporary, (format!("%l{source}"), Some(definition)));
+            }
+        }
+    }
+    result
 }
 
-/// Locals whose storage an operation borrows or captures.
 fn borrowed_roots(operation: &Operation) -> Vec<usize> {
     let operands: &[Operand] = match operation {
         Operation::Borrow(place) | Operation::CapturePlace(place) | Operation::StoreView(place) => {
@@ -310,6 +537,7 @@ pub fn emit_module(
 ) -> Result<Module, String> {
     let program = &mir::copy_in_out::apply(program);
     let effects = mir::suspension::infer(program);
+    let in_place = in_place_parameters(program, &effects);
     let mut runtime = false;
     let mut libraries = std::collections::BTreeSet::new();
     mir::verify::verify(program).map_err(|d| format!("{}: {}", d.code, d.message))?;
@@ -478,10 +706,32 @@ pub fn emit_module(
         } else {
             llvm_type(&f.result)?
         };
+        let mut aliases = if resumable {
+            Aliases::default()
+        } else {
+            reference_aliases(f, &owners, Some((&program.functions, &in_place)))
+        };
+        // Write in place only where every caller passes a dead temporary.
+        let refused: Vec<_> = aliases
+            .in_place
+            .difference(&in_place[id])
+            .copied()
+            .collect();
+        for root in refused {
+            let pointer = format!("%a{root}");
+            aliases.in_place.remove(&root);
+            aliases.map.retain(|local, (base, _)| {
+                *base != pointer || !f.locals[*local].mutable || f.parameters.contains(local)
+            });
+        }
         let mut args = Vec::new();
         for p in &f.parameters {
             let local = &f.locals[*p];
             match parameter_by_reference(local).filter(|_| !resumable) {
+                // The callee writes the caller's dead argument temporary.
+                Some(bytes) if aliases.in_place.contains(p) => {
+                    args.push(format!("ptr noalias dereferenceable({bytes}) %a{p}"))
+                }
                 Some(bytes) => args.push(format!(
                     "ptr noalias readonly dereferenceable({bytes}) %a{p}"
                 )),
@@ -589,19 +839,8 @@ pub fn emit_module(
                 }
             }
         }
-        let aliases = if resumable {
-            Default::default()
-        } else {
-            reference_aliases(f, &owners)
-        };
         for (n, l) in f.locals.iter().enumerate() {
-            if let Some((root, _)) = aliases.get(&n) {
-                // Reads the caller's copy of a parameter that is never promoted.
-                writeln!(
-                    b.out,
-                    "  %l{n} = getelementptr inbounds i8, ptr %a{root}, i64 0"
-                )
-                .unwrap();
+            if aliases.map.contains_key(&n) {
                 continue;
             }
             if resumable {
@@ -614,6 +853,14 @@ pub fn emit_module(
             } else {
                 writeln!(b.out, "  %l{n} = alloca {}", slot_type(l)?).unwrap();
             }
+        }
+        for (n, (base, _)) in &aliases.map {
+            // Uses the caller's argument memory or a dead source's slot.
+            writeln!(
+                b.out,
+                "  %l{n} = getelementptr inbounds i8, ptr {base}, i64 0"
+            )
+            .unwrap();
         }
         if !resumable {
             for p in &f.parameters {
@@ -647,7 +894,7 @@ pub fn emit_module(
             writeln!(b.out, "b{n}:").unwrap();
             match &block.terminator {
                 Terminator::Evaluate { next, .. }
-                    if aliases.values().any(|(_, block)| *block == Some(n)) =>
+                    if aliases.map.values().any(|(_, block)| *block == Some(n)) =>
                 {
                     writeln!(b.out, "  br label %b{next}").unwrap();
                 }

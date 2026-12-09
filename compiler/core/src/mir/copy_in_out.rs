@@ -67,9 +67,9 @@ fn operands(operation: &Operation) -> &[Operand] {
     }
 }
 
-/// Functions that take the value ABI, with their converted positions.
-fn plan(program: &Program) -> Vec<Vec<usize>> {
-    let effects = suspension::infer(program);
+/// Functions whose address is taken or that start a task or a storage call:
+/// callers may reach them without a direct `Call`, so their ABI is fixed.
+pub fn indirect_targets(program: &Program) -> Vec<bool> {
     let mut excluded = vec![false; program.functions.len()];
     for f in &program.functions {
         for block in &f.blocks {
@@ -102,6 +102,13 @@ fn plan(program: &Program) -> Vec<Vec<usize>> {
             }
         }
     }
+    excluded
+}
+
+/// Functions that take the value ABI, with their converted positions.
+fn plan(program: &Program) -> Vec<Vec<usize>> {
+    let effects = suspension::infer(program);
+    let excluded = indirect_targets(program);
     program
         .functions
         .iter()

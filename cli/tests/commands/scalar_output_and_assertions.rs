@@ -406,6 +406,35 @@ fn large_read_only_values_agree_in_all_backends() {
 }
 
 #[test]
+fn promoted_large_parameters_write_the_argument_temporary() {
+    // `bump_sum` promotes its parameter and writes the caller's argument
+    // temporary in place. `keep` reads its parameter after copying it, so it
+    // keeps the read-only ABI. The caller's array never changes.
+    let project = Project::new(
+        "fn bump_sum(xs: {i64; 8}): i64 { var xs; xs[0] += 100; var t: i64 = 0; var i: usize = 0; while i < 8 { t += xs[i]; i += 1; } return t; }
+         fn keep(xs: {i64; 8}): i64 { let first = xs[0]; var ys = xs; ys[0] += 5; return first + ys[0] + xs[0]; }
+         fn twice(xs: {i64; 8}): i64 { return bump_sum(xs) + bump_sum(xs) + xs[0]; }
+         fn main(): i32 {
+             var a: {i64; 8} = {1, 2, 3, 4, 5, 6, 7, 8};
+             let s1 = bump_sum(a);
+             let s2 = bump_sum(a);
+             let b = a;
+             let s3 = bump_sum(b);
+             let total = s1 + s2 + s3 + a[0] + keep(a) + twice(a);
+             return total as i32;
+         }",
+    );
+    agree_in_all_backends(&project, 690);
+    let ir = project.run(&["emit-llvm", "main.cl"]);
+    let ir = String::from_utf8_lossy(&ir.stdout);
+    assert!(ir.contains("ptr noalias dereferenceable(64) %a"), "{ir}");
+    assert!(
+        ir.contains("ptr noalias readonly dereferenceable(64) %a"),
+        "{ir}"
+    );
+}
+
+#[test]
 fn borrowed_parameters_are_marked_noalias() {
     let project = Project::new(
         "class C { pub v: {i64; 4}; new() { self.v = {1, 2, 3, 4}; } }
