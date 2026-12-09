@@ -38,3 +38,14 @@ one warmup gave the following process elapsed times.
 
 The measurement includes process startup and writing the checksum. It measures
 one plain-element workload and does not cover per-element destructors.
+
+## Vector axpy and aliasing attributes
+
+`vec_axpy.cl` and `vec_axpy.rs` add three times one 4,096-element `Vec<i64>` into another 100,000 times; both exit with 7. Built with `-O3` and overflow checks off on an Apple M3 Pro: Clust 130 ms, Rust 50 ms. After LLVM inlines `axpy` into `main` the Clust inner loop has no bounds checks left but stays scalar; with `axpy` kept out of line it takes 90 ms.
+
+This program and the 20 programs in `bench` and `var-rebinding` were used to decide which pointer attributes to add (checkpoint item F):
+
+- `nonnull`, `align 8` and `captures(none)` on every `noalias` parameter, and `dereferenceable(1)` on the fault flag: 7 programs compile to identical machine code and the other 13 run in the same time.
+- `noalias` on both `Vec` parameters of `axpy`: no change inlined (130 ms) or out of line (90 ms). Scoped alias metadata for distinct `Vec` buffers would state the same fact for the buffers, and the measurement shows that aliasing is not what keeps the loop scalar.
+
+None of these attributes was added. The remaining gap is in how the loop reaches the vectorizer, not in alias information.
