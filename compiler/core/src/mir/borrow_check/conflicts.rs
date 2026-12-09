@@ -1,12 +1,23 @@
 use super::*;
 
 pub fn check(function: &Function) -> Vec<Error> {
+    analyze(function).0
+}
+
+/// Overlapping array elements accepted on the condition that their indices
+/// differ; `disjoint::insert_checks` turns them into runtime checks.
+pub fn disjoint_pairs(function: &Function) -> Vec<disjoint::Pair> {
+    analyze(function).1
+}
+
+fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>) {
+    let mut pairs = Vec::new();
     if function
         .locals
         .iter()
         .all(|local| local.view.is_none() && !local.ty.contains_views())
     {
-        return Vec::new();
+        return (Vec::new(), pairs);
     }
     let count = function.blocks.len();
     let provenance = provenance(function);
@@ -140,11 +151,26 @@ pub fn check(function: &Function) -> Vec<Error> {
                         function.locals[destination.local].view
                     }
                 };
-                if (kind == Access::Mutable || capability == Some(Access::Mutable))
-                    && resolved
-                        .places
-                        .iter()
-                        .any(|a| origins[*loan].places.iter().any(|b| overlaps(a, b)))
+                if kind != Access::Mutable && capability != Some(Access::Mutable) {
+                    continue;
+                }
+                let overlapping: Vec<_> = resolved
+                    .places
+                    .iter()
+                    .flat_map(|a| origins[*loan].places.iter().map(move |b| (a, b)))
+                    .filter(|(a, b)| overlaps(a, b))
+                    .collect();
+                if overlapping.is_empty() {
+                    continue;
+                }
+                // Two arguments of one call that differ only by array indices
+                // are accepted with a runtime check.
+                if *loan < count {
+                    if let Some(accepted) = disjoint::accept(function, *loan, id, &overlapping) {
+                        pairs.extend(accepted);
+                        continue;
+                    }
+                }
                 {
                     errors.push(Error {
                         loan: Some(*loan),
@@ -269,5 +295,5 @@ pub fn check(function: &Function) -> Vec<Error> {
             }
         }
     }
-    errors
+    (errors, pairs)
 }

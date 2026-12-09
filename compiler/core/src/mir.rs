@@ -8,6 +8,7 @@ pub mod cleanup;
 pub mod coli;
 pub mod copy_in_out;
 pub mod dataflow;
+pub mod disjoint;
 mod drop_borrows;
 pub mod drop_plan;
 pub mod drop_state;

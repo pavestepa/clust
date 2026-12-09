@@ -30,6 +30,13 @@ pub fn binary(
                 })
                 .ok_or(TrapKind::Bounds)
         }
+        ("assert_disjoint", Value::Integer(a), Value::Integer(b)) => {
+            return if a.bits() != b.bits() {
+                Ok(Value::Unit)
+            } else {
+                Err(TrapKind::Assertion)
+            };
+        }
         ("checked_index", Value::Integer(index), Value::Integer(length)) => {
             return if index.bits() < length.bits() {
                 Ok(left)

@@ -310,6 +310,10 @@ pub(super) fn verify_raw(
         Operation::Binary("raw_write", p, v) => {
             matches!(operand_type(f,p), Some(Type::Pointer { mutable:true, pointee }) if pointee.raw_copy_value() && operand_type(f,v).as_ref() == Some(&*pointee) && result == Some(Type::Unit))
         }
+        Operation::Binary("assert_disjoint", a, b) => {
+            let index = Some(Type::Integer(clust_semantics::IntegerType::Usize));
+            result == Some(Type::Unit) && operand_type(f, a) == index && operand_type(f, b) == index
+        }
         Operation::Binary("checked_index", index, length) => {
             let expected = Some(Type::Integer(clust_semantics::IntegerType::Usize));
             result == expected

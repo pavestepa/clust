@@ -262,3 +262,69 @@ fn small_var_parameters_are_copied_in_and_out() {
         .unwrap();
     assert!(movable[id]);
 }
+
+const DISJOINT: &str = "
+class Account { pub balance: i64; new(b: i64) { self.balance = b; } }
+fn mix(var a: {i64; 4}, var b: {i64; 4}) { a[0] += b[0]; b[1] += 1; }
+fn add(var a: {i64; 4}, b: {i64; 4}) { a[2] += b[2]; }
+fn shift(var a: Account, var b: Account) { a.balance -= 1; b.balance += 1; }
+fn pick(n: usize): usize { return n; }
+fn main(): i32 {
+    var v: {{i64; 4}; 3} = {{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}};
+    var xs = {Account.new(10), Account.new(20)};
+    let i = pick(0);
+    let j = pick(J);
+    mix(v[i], v[j]);
+    add(v[j], v[i]);
+    mix(v[i], v[i + 1]);
+    shift(xs[i], xs[j]);
+    return (v[0][0] * 1000 + v[1][1] * 100 + v[1][2] * 10 + xs[0].balance) as i32;
+}";
+
+#[test]
+fn distinct_array_elements_can_be_passed_to_one_call() {
+    // `v[0][0]` = 1 + 5 + 5, `v[1][1]` = 6 + 1 + 1, `v[1][2]` = 7 + 3,
+    // `xs[0].balance` = 9.
+    let value = run_both(&DISJOINT.replace("J", "1"));
+    assert_eq!(value, 11 * 1000 + 8 * 100 + 10 * 10 + 9);
+}
+
+#[test]
+fn equal_indices_trap_in_both_interpreters() {
+    let program = program(&DISJOINT.replace("J", "0")).unwrap();
+    let hir = interpret::execute(
+        &program,
+        program.main.unwrap(),
+        Vec::new(),
+        OverflowChecks::Checked,
+        1_000_000,
+    )
+    .unwrap_err();
+    let lowered = mir::lower(&program);
+    let mir = mir::interpret::execute(
+        &lowered,
+        lowered.main.unwrap(),
+        Vec::new(),
+        OverflowChecks::Checked,
+        1_000_000,
+    )
+    .unwrap_err();
+    assert_eq!(hir.kind, interpret::TrapKind::Assertion);
+    assert_eq!(mir.kind, interpret::TrapKind::Assertion);
+}
+
+#[test]
+fn statically_equal_elements_are_still_rejected() {
+    for call in [
+        "mix(v[0], v[0]);",
+        "mix(v[i], v[i]);",
+        "mix(v[i], v[1]); mix(v[1], v[1]);",
+    ] {
+        let source = format!(
+            "fn mix(var a: {{i64; 4}}, var b: {{i64; 4}}) {{ a[0] += b[0]; }}
+             fn main(): i32 {{ var v: {{{{i64; 4}}; 2}} = {{{{1, 2, 3, 4}}, {{5, 6, 7, 8}}}}; let i: usize = 0; {call} return v[0][0] as i32; }}"
+        );
+        let errors = program(&source).unwrap_err();
+        assert!(errors.contains("E0381"), "{call}: {errors}");
+    }
+}

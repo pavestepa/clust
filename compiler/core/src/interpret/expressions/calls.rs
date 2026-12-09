@@ -54,6 +54,7 @@ impl Engine<'_> {
                 }
             }
         }
+        self.disjoint(id, arguments, &args, frame, span)?;
         let object = if matches!(&expr.kind, ExprKind::New { .. }) {
             let name = &expr.ty.class_key();
             let object =
@@ -103,6 +104,42 @@ impl Engine<'_> {
         }
     }
 
+    /// Two arguments of one call may select the same array element only when
+    /// neither is a `var` parameter; the checker accepted the call on that
+    /// condition (`mir::disjoint`).
+    fn disjoint(
+        &mut self,
+        id: FunctionId,
+        expressions: &[Expr],
+        args: &[Argument],
+        frame: &mut Frame,
+        span: Span,
+    ) -> Result<()> {
+        let function = &self.program.functions[id];
+        let mut places = Vec::new();
+        for (index, (argument, expression)) in args.iter().zip(expressions).enumerate() {
+            let mutable = function.parameters.get(index).is_some_and(|p| {
+                function.locals[*p].view == Some(crate::mir::loans::Access::Mutable)
+            });
+            match argument {
+                Argument::Borrowed(place) => places.push((place.clone(), mutable)),
+                // A copied array element; its index expressions are plain.
+                Argument::Owned(_) if pure_element(expression) => {
+                    places.push((self.place(expression, frame)?, false))
+                }
+                Argument::Owned(_) => {}
+            }
+        }
+        for (n, (a, a_mutable)) in places.iter().enumerate() {
+            for (b, b_mutable) in &places[n + 1..] {
+                if (*a_mutable || *b_mutable) && a.overlaps(b) {
+                    return Err(trap(TrapKind::Assertion, span));
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn copy_in(
         &mut self,
         id: FunctionId,
@@ -132,4 +169,17 @@ impl Engine<'_> {
         }
         Ok(write_back)
     }
+}
+
+/// An array element whose place can be evaluated again without effects.
+fn pure_element(expression: &Expr) -> bool {
+    fn pure(expression: &Expr) -> bool {
+        match &expression.kind {
+            ExprKind::Local(_) | ExprKind::Value(_) => true,
+            ExprKind::Field(base, _) => pure(base),
+            ExprKind::Index(base, index) => pure(base) && pure(index),
+            _ => false,
+        }
+    }
+    matches!(&expression.kind, ExprKind::Index(..)) && pure(expression)
 }

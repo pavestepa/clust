@@ -158,6 +158,19 @@ impl Body<'_> {
                 let (ty, value) = self.operand(value)?;
                 Ok(self.tmp(format!("extractvalue {ty} {value}, 1")))
             }
+            Operation::Binary("assert_disjoint", a, b) => {
+                let (ty, a) = self.operand(a)?;
+                let (_, b) = self.operand(b)?;
+                let distinct = self.tmp(format!("icmp ne {ty} {a}, {b}"));
+                self.serial += 1;
+                writeln!(
+                    self.out,
+                    "  br i1 {distinct}, label %disjoint_ok{}, label %b{unwind}\ndisjoint_ok{}:",
+                    self.serial, self.serial
+                )
+                .unwrap();
+                Ok("0".into())
+            }
             Operation::Binary("str_byte_at", text, index) => {
                 let (ty, text) = self.operand(text)?;
                 let (_, index) = self.operand(index)?;

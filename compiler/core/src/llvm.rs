@@ -535,7 +535,7 @@ pub fn emit_module(
     checks: OverflowChecks,
     sources: &[clust_frontend::source::Source],
 ) -> Result<Module, String> {
-    let program = &mir::copy_in_out::apply(program);
+    let program = &mir::copy_in_out::apply(&mir::disjoint::insert_checks(program));
     let effects = mir::suspension::infer(program);
     let in_place = in_place_parameters(program, &effects);
     let mut runtime = false;
@@ -1124,9 +1124,19 @@ pub fn emit_module(
             let message = sources
                 .get(span.source.0)
                 .and_then(|source| {
-                    source
-                        .location(span.start)
-                        .map(|(line, col)| format!("{}:{line}:{col}: Clust panic\n", source.name))
+                    source.location(span.start).map(|(line, col)| {
+                        let detail = match &block.terminator {
+                            Terminator::Evaluate {
+                                operation: Operation::Binary("assert_disjoint", ..),
+                                ..
+                            } => format!(
+                                ": `{}` select the same array element",
+                                source.text.get(span.start..span.end).unwrap_or("")
+                            ),
+                            _ => String::new(),
+                        };
+                        format!("{}:{line}:{col}: Clust panic{detail}\n", source.name)
+                    })
                 })
                 .unwrap_or_else(|| "Clust panic\n".into());
             let (_, site) = b.operand(&Operand::Constant(Value::Str(message)))?;

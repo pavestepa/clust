@@ -168,6 +168,13 @@ impl Emitter {
             Operation::Binary("raw_write", p, v) => {
                 format!("({}).write({})", operand(p), operand(v))
             }
+            Operation::Binary("assert_disjoint", a, b) => {
+                format!(
+                    "{{if {}=={} {{eprintln!(\"two arguments of one call select the same array element\");return Err(fault);}}}}",
+                    operand(a),
+                    operand(b)
+                )
+            }
             Operation::Binary("checked_index", index, length) => {
                 format!(
                     "{{let index={};if index>={} {{return Err(fault);}}index}}",

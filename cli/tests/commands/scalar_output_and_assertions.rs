@@ -486,3 +486,61 @@ fn a_fault_leaves_a_copied_in_argument_unchanged_in_native_backends() {
     assert_eq!(String::from_utf8_lossy(&fallback.stdout), "7");
     assert_eq!(fallback.status.code(), Some(101));
 }
+
+const DISJOINT: &str = "class Account { pub balance: i64; new(b: i64) { self.balance = b; } }
+fn mix(var a: {i64; 4}, var b: {i64; 4}) { a[0] += b[0]; b[1] += 1; }
+fn add(var a: {i64; 4}, b: {i64; 4}) { a[2] += b[2]; }
+fn shift(var a: Account, var b: Account) { a.balance -= 1; b.balance += 1; }
+fn pick(n: usize): usize { return n; }
+fn main(): i32 {
+    var v: {{i64; 4}; 3} = {{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}};
+    var xs = {Account.new(10), Account.new(20)};
+    let i = pick(0);
+    let j = pick(J);
+    mix(v[i], v[j]);
+    add(v[j], v[i]);
+    mix(v[i], v[i + 1]);
+    shift(xs[i], xs[j]);
+    return (v[0][0] * 1000 + v[1][1] * 100 + v[1][2] * 10 + xs[0].balance) as i32;
+}";
+
+#[test]
+fn distinct_array_elements_agree_in_all_backends() {
+    let project = Project::new(&DISJOINT.replace("J", "1"));
+    agree_in_all_backends(&project, 11_909);
+    // `v[i]` and `v[i + 1]` are provably distinct and need no check.
+    let ir = project.run(&["emit-llvm", "main.cl"]);
+    let ir = String::from_utf8_lossy(&ir.stdout);
+    assert_eq!(ir.matches("\ndisjoint_ok").count(), 3, "{ir}");
+}
+
+#[test]
+fn equal_indices_trap_in_native_backends() {
+    let project = Project::new(&DISJOINT.replace("J", "0"));
+    let llvm = Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .env("CLUST_CARGO", project.0.join("missing-cargo"))
+        .args(["run", "main.cl"])
+        .output()
+        .unwrap();
+    assert_eq!(llvm.status.code(), Some(101));
+    let stderr = String::from_utf8_lossy(&llvm.stderr);
+    assert!(
+        stderr.contains("Clust panic: `v[i], v[j]` select the same array element"),
+        "{stderr}"
+    );
+    let source = project.run(&["emit-rust", "main.cl"]);
+    assert!(source.status.success());
+    fs::write(project.0.join("fallback.rs"), &source.stdout).unwrap();
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
+    let compiled = Command::new(rustc)
+        .current_dir(&project.0)
+        .args(["--edition", "2021", "-O", "fallback.rs", "-o", "fallback"])
+        .output()
+        .unwrap();
+    assert!(compiled.status.success());
+    let fallback = Command::new(project.0.join("fallback")).output().unwrap();
+    assert_eq!(fallback.status.code(), Some(101));
+    assert!(String::from_utf8_lossy(&fallback.stderr).contains("select the same array element"));
+}

@@ -30,6 +30,20 @@ impl Reference {
 }
 
 impl Reference {
+    /// Both references reach the same storage and one contains the other.
+    pub(crate) fn overlaps(&self, other: &Self) -> bool {
+        let (Ok(a), Ok(b)) = (self.normalized(), other.normalized()) else {
+            return false;
+        };
+        Rc::ptr_eq(&a.slot.0, &b.slot.0)
+            && a.projections
+                .iter()
+                .zip(&b.projections)
+                .all(|(x, y)| x == y)
+    }
+}
+
+impl Reference {
     pub fn read(&self) -> Result<Value, TrapKind> {
         self.normalized()?.read_raw()
     }

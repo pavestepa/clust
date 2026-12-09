@@ -7,7 +7,7 @@ pub(super) fn emit_internal(
     structured: Option<(&hir::Program, &std::collections::BTreeSet<usize>)>,
 ) -> Result<String, Diagnostic> {
     mir::verify::verify(program)?;
-    let program = &mir::copy_in_out::apply(program);
+    let program = &mir::copy_in_out::apply(&mir::disjoint::insert_checks(program));
     let effects = mir::suspension::infer(program);
     let movable_tasks = mir::suspension::movable_tasks(program, &effects);
     mir::suspension::validate(program, &effects)?;
