@@ -12,6 +12,7 @@ mod drop_borrows;
 pub mod drop_plan;
 pub mod drop_state;
 pub mod effects;
+pub mod exclusivity;
 pub mod initialization;
 pub mod interpret;
 pub mod loans;

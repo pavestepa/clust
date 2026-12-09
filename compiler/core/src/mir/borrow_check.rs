@@ -34,7 +34,7 @@ mod origins;
 mod parameters;
 mod provenance_analysis;
 mod transfer;
-pub use self::conflicts::check;
+pub use self::conflicts::{check, dynamic_overlaps};
 use self::diagnostics::compatible_prefix;
 use self::diagnostics::covers;
 pub use self::diagnostics::diagnostic;

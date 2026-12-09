@@ -1,12 +1,27 @@
 use super::*;
 
 pub fn check(function: &Function) -> Vec<Error> {
+    analyze(function).0
+}
+
+/// Overlaps accepted under the dynamic-index modes of the exclusivity experiment.
+pub fn dynamic_overlaps(function: &Function) -> Vec<exclusivity::Dynamic> {
+    if !exclusivity::dynamic_indices() {
+        return Vec::new();
+    }
+    analyze(function).1
+}
+
+fn analyze(function: &Function) -> (Vec<Error>, Vec<exclusivity::Dynamic>) {
+    let single_active = exclusivity::single_active();
+    let dynamic_indices = exclusivity::dynamic_indices();
+    let mut dynamic = Vec::new();
     if function
         .locals
         .iter()
         .all(|local| local.view.is_none() && !local.ty.contains_views())
     {
-        return Vec::new();
+        return (Vec::new(), dynamic);
     }
     let count = function.blocks.len();
     let provenance = provenance(function);
@@ -131,6 +146,8 @@ pub fn check(function: &Function) -> Vec<Error> {
                     else {
                         unreachable!()
                     };
+                    // An assignment target is captured before its right side
+                    // is evaluated (two-phase); it is not an active reference.
                     if matches!(operation, Operation::CapturePlace(_)) {
                         continue;
                     }
@@ -140,12 +157,44 @@ pub fn check(function: &Function) -> Vec<Error> {
                         function.locals[destination.local].view
                     }
                 };
-                if (kind == Access::Mutable || capability == Some(Access::Mutable))
-                    && resolved
-                        .places
+                // The single-active-reference rule makes reads exclusive too,
+                // except for `Cell<T>` and weak targets.
+                let exclusive = kind == Access::Mutable
+                    || capability == Some(Access::Mutable)
+                    || (single_active && !loan_exempt(function, *loan, count, &parameter_loans));
+                let overlapping: Vec<_> = resolved
+                    .places
+                    .iter()
+                    .flat_map(|a| origins[*loan].places.iter().map(move |b| (a, b)))
+                    .filter(|(a, b)| overlaps(a, b))
+                    .collect();
+                if exclusive && dynamic_indices && *loan < count && !overlapping.is_empty() {
+                    let pairs: Vec<_> = overlapping
                         .iter()
-                        .any(|a| origins[*loan].places.iter().any(|b| overlaps(a, b)))
-                {
+                        .map(|(a, b)| exclusivity::index_pair(a, b))
+                        .collect();
+                    if pairs.iter().all(Option::is_some) {
+                        for (left, right) in pairs.into_iter().flatten() {
+                            dynamic.push(exclusivity::Dynamic {
+                                block: id,
+                                loan: *loan,
+                                left,
+                                right,
+                            });
+                        }
+                        continue;
+                    }
+                }
+                if exclusive && !overlapping.is_empty() {
+                    if std::env::var_os("CLUST_EXCLUSIVITY_TRACE").is_some() {
+                        eprintln!(
+                            "exclusivity: {} block {id} {:?} kind={kind:?} loan {loan} {:?} locals {:?}",
+                            function.name,
+                            function.blocks[id].terminator,
+                            function.blocks.get(*loan).map(|b| &b.terminator),
+                            function.locals.iter().map(|l| (&l.name, l.view)).collect::<Vec<_>>()
+                        );
+                    }
                     errors.push(Error {
                         loan: Some(*loan),
                         block: id,
@@ -269,5 +318,27 @@ pub fn check(function: &Function) -> Vec<Error> {
             }
         }
     }
-    errors
+    (errors, dynamic)
+}
+
+/// Loans of `Cell<T>` and weak targets keep shared reads.
+fn loan_exempt(
+    function: &Function,
+    loan: BlockId,
+    count: usize,
+    parameter_loans: &[(Place, Place, Access)],
+) -> bool {
+    let ty = if loan >= count {
+        parameter_loans
+            .get(loan - count)
+            .and_then(|loan| verify::place_type(function, &loan.1))
+    } else {
+        match &function.blocks[loan].terminator {
+            Terminator::Evaluate { destination, .. } => {
+                Some(function.locals[destination.local].ty.clone())
+            }
+            _ => None,
+        }
+    };
+    ty.is_some_and(|ty| exclusivity::exempt(function, &ty))
 }

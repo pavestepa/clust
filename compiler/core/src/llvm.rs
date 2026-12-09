@@ -308,7 +308,8 @@ pub fn emit_module(
     checks: OverflowChecks,
     sources: &[clust_frontend::source::Source],
 ) -> Result<Module, String> {
-    let program = &mir::copy_in_out::apply(program);
+    let aliased = mir::exclusivity::aliased_callees(program);
+    let program = &mir::copy_in_out::apply(&mir::exclusivity::insert_checks(program));
     let effects = mir::suspension::infer(program);
     let mut runtime = false;
     let mut libraries = std::collections::BTreeSet::new();
@@ -489,6 +490,9 @@ pub fn emit_module(
                     // COLI gives a `var` borrow exclusive access and keeps a
                     // read-only borrow free of writes for the whole call.
                     let attributes = match local.view {
+                        // Research: `CLUST_EXCLUSIVITY=nocheck` accepted a
+                        // possibly aliased argument for this callee.
+                        _ if aliased[id] => "",
                         _ if shared_writes(&local.ty, &f.classes, &weak_targets, 0) => "",
                         Some(mir::loans::Access::Mutable) => " noalias",
                         Some(mir::loans::Access::Readonly) => " noalias readonly",
