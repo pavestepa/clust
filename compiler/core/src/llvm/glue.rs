@@ -531,8 +531,14 @@ pub(super) struct Mask {
     pub(super) slot: usize,
 }
 
+#[derive(Clone, Copy)]
+pub(super) enum FlagIndex {
+    Constant(usize),
+    Local(usize),
+}
+
 pub(super) struct FieldWrite {
-    pub(super) element_flag: Option<(usize, usize)>,
+    pub(super) element_flag: Option<(usize, FlagIndex)>,
     pub(super) drop: usize,
     pub(super) mask: Option<Mask>,
     /// The field of `this` a constructor initializes.

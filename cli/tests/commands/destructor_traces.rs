@@ -9,6 +9,7 @@ const FAILING: &str = "class R { pub id: i32; new(id: i32) { self.id = id; } dro
 enum Outcome {
     Exit(i32),
     Panic,
+    Bounds,
     Abort,
 }
 
@@ -34,6 +35,7 @@ fn traces_agree(source: &str, trace: &str, outcome: Outcome) {
             printed.contains(&format!("raw: {code} ")),
             "{printed} {failure}"
         ),
+        Outcome::Bounds => assert!(failure.contains("Bounds"), "{failure}"),
         Outcome::Panic => assert!(failure.contains("Assertion"), "{failure}"),
         Outcome::Abort => assert!(failure.contains("DoublePanic"), "{failure}"),
     }
@@ -63,7 +65,7 @@ fn traces_agree(source: &str, trace: &str, outcome: Outcome) {
 fn check(status: &std::process::ExitStatus, outcome: &Outcome, stderr: &str) {
     match outcome {
         Outcome::Exit(code) => assert_eq!(status.code(), Some(*code), "{stderr}"),
-        Outcome::Panic => assert_eq!(status.code(), Some(101), "{stderr}"),
+        Outcome::Panic | Outcome::Bounds => assert_eq!(status.code(), Some(101), "{stderr}"),
         Outcome::Abort => {
             use std::os::unix::process::ExitStatusExt;
             assert!(
@@ -228,4 +230,19 @@ fn replacing_an_owned_array_element_drops_each_value_once() {
 #[test]
 fn failed_array_element_replacement_leaves_the_element_vacant() {
     traces_agree(&format!("{FAILING}fn main(): i32 {{ var t = {{R.new(4), R.new(2)}}; t[0] = R.new(3); return 0; }}"), "432", Outcome::Panic);
+}
+
+#[test]
+fn computed_array_element_replacement_reuses_the_selected_slot() {
+    traces_agree(&format!("{RESOURCE}fn replace(i: usize): i32 {{ var t = {{R.new(1), R.new(2)}}; t[i] = R.new(3); t[i] = R.new(5); return t[i].id; }} fn main(): i32 {{ return replace(1); }}"), "2315", Outcome::Exit(5));
+}
+
+#[test]
+fn computed_array_element_replacement_unwinds_the_selected_slot() {
+    traces_agree(&format!("{FAILING}fn replace(i: usize): i32 {{ var t = {{R.new(1), R.new(4)}}; t[i] = R.new(3); return 0; }} fn main(): i32 {{ return replace(1); }}"), "431", Outcome::Panic);
+}
+
+#[test]
+fn computed_array_element_replacement_checks_bounds_before_writing() {
+    traces_agree(&format!("{RESOURCE}fn replace(i: usize): i32 {{ var t = {{R.new(1), R.new(2)}}; t[i] = R.new(3); return 0; }} fn main(): i32 {{ return replace(2); }}"), "12", Outcome::Bounds);
 }
