@@ -545,6 +545,27 @@ pub(super) struct FieldWrite {
     pub(super) constructor: Option<usize>,
 }
 
+/// Static paths that the partial destructor can follow through inline aggregates.
+pub(super) fn static_element_path(mut ty: &Type, path: &[mir::Projection]) -> bool {
+    for step in path {
+        ty = match (ty, step) {
+            (Type::Array(element, count), mir::Projection::ConstantIndex(index))
+                if index < count && *count <= 64 =>
+            {
+                element
+            }
+            (Type::Tuple(fields), mir::Projection::Field(index)) => {
+                let Some(field) = fields.get(*index) else {
+                    return false;
+                };
+                field
+            }
+            _ => return false,
+        };
+    }
+    !path.is_empty()
+}
+
 /// Follows views defined once by a borrow or place capture back to the place
 /// they denote, so `v.*` with `v = &this.*.f` becomes `this.*.f`.
 pub(super) fn root_place(f: &Function, place: &mir::Place) -> mir::Place {

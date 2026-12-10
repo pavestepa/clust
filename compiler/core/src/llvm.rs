@@ -740,11 +740,6 @@ done:\n\
                     // a destroyed value where the owner's glue drops it again.
                     if write.mask.is_none() {
                         let place = glue::root_place(f, destination);
-                        let direct_element = matches!(
-                            (&f.locals[place.local].ty, place.projections.as_slice()),
-                            (Type::Array(..), [mir::Projection::ConstantIndex(_)])
-                                | (Type::Tuple(_), [mir::Projection::Field(_)])
-                        );
                         if let [mir::Projection::Index(index)] = destination.projections.as_slice()
                         {
                             let paths = moved.get(&destination.local)
@@ -758,14 +753,19 @@ done:\n\
                             write.element_flag =
                                 Some((destination.local, glue::FlagIndex::Local(*index)));
                         } else {
-                            if !direct_element || !owners.iter().any(|(id, _)| *id == place.local) {
+                            if !glue::static_element_path(
+                                &f.locals[place.local].ty,
+                                &place.projections,
+                            ) || !owners.iter().any(|(id, _)| *id == place.local)
+                            {
                                 return Err("replacing a resource element needs a drop flag".into());
                             }
                             let paths = moved.entry(place.local).or_default();
-                            if paths
-                                .iter()
-                                .any(|p| p.starts_with(&place.projections) && p.len() > 1)
-                            {
+                            if paths.iter().any(|p| {
+                                p != &place.projections
+                                    && (p.starts_with(&place.projections)
+                                        || place.projections.starts_with(p))
+                            }) {
                                 return Err(
                                     "replacing a partially moved element needs nested cleanup"
                                         .into(),

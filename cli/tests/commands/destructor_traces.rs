@@ -293,3 +293,32 @@ fn main(): i32 {{
     );
     traces_agree(&source, "431", Outcome::Panic);
 }
+
+#[test]
+fn nested_replacements_preserve_sibling_resources() {
+    let source = format!(
+        "{RESOURCE}
+fn main(): i32 {{
+    var t = (7, {{(R.new(1), R.new(2)), (R.new(3), R.new(4))}});
+    t.1[0].1 = R.new(5);
+    t.1[1].0 = R.new(6);
+    t.1[0].1 = R.new(8);
+    print(0);
+    return t.1[0].1.id;
+}}"
+    );
+    traces_agree(&source, "23501864", Outcome::Exit(8));
+}
+
+#[test]
+fn failed_nested_replacement_skips_only_the_failed_slot() {
+    let source = format!(
+        "{FAILING}
+fn main(): i32 {{
+    var t = (7, {{(R.new(1), R.new(4)), (R.new(2), R.new(3))}});
+    t.1[0].1 = R.new(5);
+    return 0;
+}}"
+    );
+    traces_agree(&source, "45123", Outcome::Panic);
+}
