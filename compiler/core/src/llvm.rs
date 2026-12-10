@@ -688,6 +688,55 @@ done:\n\
                 );
             }
         }
+        let mut field_writes = std::collections::BTreeMap::new();
+        let mut constructed: Vec<(usize, usize, usize, String, usize)> = Vec::new();
+        for (n, block) in f.blocks.iter().enumerate() {
+            if let Terminator::Evaluate { destination, .. } = &block.terminator {
+                if let Some(mut write) = glue.field_write(program, &weak_targets, f, destination)? {
+                    // Without a liveness bit, a failed replacement would leave
+                    // a destroyed value where the owner's glue drops it again.
+                    if write.mask.is_none() {
+                        let place = glue::root_place(f, destination);
+                        let direct_element = matches!(
+                            (&f.locals[place.local].ty, place.projections.as_slice()),
+                            (Type::Array(..), [mir::Projection::ConstantIndex(_)])
+                        );
+                        if !direct_element || !owners.iter().any(|(id, _)| *id == place.local) {
+                            return Err("replacing a resource element needs a drop flag".into());
+                        }
+                        let paths = moved.entry(place.local).or_default();
+                        if paths
+                            .iter()
+                            .any(|p| p.starts_with(&place.projections) && p.len() > 1)
+                        {
+                            return Err(
+                                "replacing a partially moved element needs nested cleanup".into()
+                            );
+                        }
+                        let index = paths
+                            .iter()
+                            .position(|p| p == &place.projections)
+                            .unwrap_or_else(|| {
+                                paths.push(place.projections);
+                                paths.len() - 1
+                            });
+                        write.element_flag = Some((place.local, index));
+                    }
+                    if let (Some(field), Some(mask)) = (write.constructor, &write.mask) {
+                        if !constructed.iter().any(|(k, ..)| *k == field) {
+                            constructed.push((
+                                field,
+                                mask.position,
+                                write.drop,
+                                mask.class.clone(),
+                                mask.slot,
+                            ));
+                        }
+                    }
+                    field_writes.insert(n, write);
+                }
+            }
+        }
         for (owner, drop) in &mut owners {
             if let Some(paths) = moved.get(owner) {
                 *drop = glue.partial(program, &weak_targets, &f.locals[*owner].ty, paths)?;
@@ -841,31 +890,6 @@ done:\n\
             }
         }
         args.insert(0, "ptr noalias %fault".into());
-        let mut field_writes = std::collections::BTreeMap::new();
-        let mut constructed: Vec<(usize, usize, usize, String, usize)> = Vec::new();
-        for (n, block) in f.blocks.iter().enumerate() {
-            if let Terminator::Evaluate { destination, .. } = &block.terminator {
-                if let Some(write) = glue.field_write(program, &weak_targets, f, destination)? {
-                    // Without a liveness bit, a failed replacement would leave
-                    // a destroyed value where the owner's glue drops it again.
-                    if write.mask.is_none() {
-                        return Err("replacing a resource element needs a drop flag".into());
-                    }
-                    if let (Some(field), Some(mask)) = (write.constructor, &write.mask) {
-                        if !constructed.iter().any(|(k, ..)| *k == field) {
-                            constructed.push((
-                                field,
-                                mask.position,
-                                write.drop,
-                                mask.class.clone(),
-                                mask.slot,
-                            ));
-                        }
-                    }
-                    field_writes.insert(n, write);
-                }
-            }
-        }
         if resumable && !constructed.is_empty() {
             return Err("a suspending constructor needs field cleanup in its frame".into());
         }

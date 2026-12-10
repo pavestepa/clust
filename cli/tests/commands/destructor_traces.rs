@@ -221,14 +221,11 @@ fn main(): i32 { let t = {R.new(1), R.new(2), R.new(3)}; assert(t[0].id == 9); r
 }
 
 #[test]
-fn replacing_an_array_element_with_a_destructor_stays_on_the_fallback() {
-    // Array elements have no liveness bit yet; a failed replacement would
-    // leave an already destroyed element behind.
-    let project = Project::new(&format!(
-        "{RESOURCE}fn main(): i32 {{ var t = {{R.new(1), R.new(2)}}; t[0] = R.new(3); return 0; }}"
-    ));
-    let output = project.run(&["emit-llvm", "main.cl"]);
-    assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr)
-        .contains("replacing a resource element needs a drop flag"));
+fn replacing_an_owned_array_element_drops_each_value_once() {
+    traces_agree(&format!("{RESOURCE}fn main(): i32 {{ var t = {{R.new(1), R.new(2)}}; t[0] = R.new(3); print(0); return t[0].id; }}"), "1032", Outcome::Exit(3));
+}
+
+#[test]
+fn failed_array_element_replacement_leaves_the_element_vacant() {
+    traces_agree(&format!("{FAILING}fn main(): i32 {{ var t = {{R.new(4), R.new(2)}}; t[0] = R.new(3); return 0; }}"), "432", Outcome::Panic);
 }

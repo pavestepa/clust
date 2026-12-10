@@ -184,6 +184,9 @@ impl Body<'_> {
                 1u64 << mask.field,
             )
         });
+        let element = write.element_flag.map(|(owner, index)| {
+            self.tmp(format!("getelementptr i8, ptr %moved{owner}, i64 {index}"))
+        });
         if let Some((slot, bit)) = &mask {
             let bits = self.tmp(format!("load i64, ptr {slot}"));
             let set = self.tmp(format!("and i64 {bits}, {bit}"));
@@ -195,6 +198,10 @@ impl Body<'_> {
             .unwrap();
             let cleared = self.tmp(format!("and i64 {bits}, {}", !bit));
             writeln!(self.out, "  store i64 {cleared}, ptr {slot}").unwrap();
+        } else if let Some(slot) = &element {
+            let flag = self.tmp(format!("load i8, ptr {slot}"));
+            let live = self.tmp(format!("icmp eq i8 {flag}, 0"));
+            writeln!(self.out, "  br i1 {live}, label %replace_field{n}, label %assign_field{n}\nreplace_field{n}:\n  store i8 1, ptr {slot}").unwrap();
         } else {
             writeln!(self.out, "  br label %replace_field{n}\nreplace_field{n}:").unwrap();
         }
@@ -218,6 +225,9 @@ impl Body<'_> {
             let bits = self.tmp(format!("load i64, ptr {slot}"));
             let set = self.tmp(format!("or i64 {bits}, {bit}"));
             writeln!(self.out, "  store i64 {set}, ptr {slot}").unwrap();
+        }
+        if let Some(slot) = element {
+            writeln!(self.out, "  store i8 0, ptr {slot}").unwrap();
         }
         if let Some(field) = write.constructor {
             let clock = self.tmp("load i64, ptr %clock".into());

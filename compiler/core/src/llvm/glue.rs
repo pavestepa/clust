@@ -156,6 +156,7 @@ impl Glue {
             }
         }
         Ok(Some(FieldWrite {
+            element_flag: None,
             drop,
             mask,
             constructor,
@@ -531,6 +532,7 @@ pub(super) struct Mask {
 }
 
 pub(super) struct FieldWrite {
+    pub(super) element_flag: Option<(usize, usize)>,
     pub(super) drop: usize,
     pub(super) mask: Option<Mask>,
     /// The field of `this` a constructor initializes.
@@ -539,7 +541,7 @@ pub(super) struct FieldWrite {
 
 /// Follows views defined once by a borrow or place capture back to the place
 /// they denote, so `v.*` with `v = &this.*.f` becomes `this.*.f`.
-fn root_place(f: &Function, place: &mir::Place) -> mir::Place {
+pub(super) fn root_place(f: &Function, place: &mir::Place) -> mir::Place {
     let mut place = place.clone();
     for _ in 0..16 {
         if f.locals[place.local].view.is_none()
