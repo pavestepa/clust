@@ -70,7 +70,20 @@ impl Body<'_> {
             Operation::Use(a) => Ok(self.operand(a)?.1),
             Operation::LoadView(p) | Operation::Copy(p) | Operation::Move(p) => {
                 let (ty, ptr) = self.place(p, unwind)?;
-                Ok(self.tmp(format!("load {ty}, ptr {ptr}")))
+                let value = self.tmp(format!("load {ty}, ptr {ptr}"));
+                if let (Operation::Move(_), [mir::Projection::Index(local)]) =
+                    (op, p.projections.as_slice())
+                {
+                    if self.moved.contains_key(&p.local) {
+                        let (_, index) = self.operand(&Operand::Local(*local))?;
+                        let flag = self.tmp(format!(
+                            "getelementptr i8, ptr %moved{}, i64 {index}",
+                            p.local
+                        ));
+                        writeln!(self.out, "  store i8 1, ptr {flag}").unwrap();
+                    }
+                }
+                Ok(value)
             }
             Operation::Tag(value) => {
                 let (ty, v) = self.operand(value)?;

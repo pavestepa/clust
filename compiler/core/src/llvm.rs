@@ -654,27 +654,35 @@ done:\n\
         let mut owners = cleanup::owners(program, f, &weak_targets, &mut glue)?;
         let mut moved: std::collections::BTreeMap<usize, Vec<Vec<mir::Projection>>> =
             Default::default();
-        // A computed replacement needs one flag per element in index order.
+        // A computed move or replacement needs one flag per element in index order.
         // Constant-only arrays retain their sparse list of affected paths.
-        for block in &f.blocks {
-            let Terminator::Evaluate { destination, .. } = &block.terminator else {
-                continue;
-            };
-            if !matches!(
-                destination.projections.as_slice(),
-                [mir::Projection::Index(_)]
-            ) || moved.contains_key(&destination.local)
-                || !owners.iter().any(|(id, _)| *id == destination.local)
+        let indexed_places = f
+            .blocks
+            .iter()
+            .flat_map(|block| match &block.terminator {
+                Terminator::Evaluate {
+                    destination,
+                    operation: Operation::Move(source),
+                    ..
+                } => [Some(destination), Some(source)],
+                Terminator::Evaluate { destination, .. } => [Some(destination), None],
+                _ => [None, None],
+            })
+            .flatten();
+        for place in indexed_places {
+            if !matches!(place.projections.as_slice(), [mir::Projection::Index(_)])
+                || moved.contains_key(&place.local)
+                || !owners.iter().any(|(id, _)| *id == place.local)
             {
                 continue;
             }
-            if let Type::Array(_, count @ 1..=64) = &f.locals[destination.local].ty {
+            if let Type::Array(_, count @ 1..=64) = &f.locals[place.local].ty {
                 if glue
-                    .field_write(program, &weak_targets, f, destination)?
+                    .field_write(program, &weak_targets, f, place)?
                     .is_some()
                 {
                     moved.insert(
-                        destination.local,
+                        place.local,
                         (0..*count)
                             .map(|index| vec![mir::Projection::ConstantIndex(index)])
                             .collect(),
@@ -700,6 +708,12 @@ done:\n\
             if let Some(mask) = write.mask {
                 moved_fields.push((source.clone(), mask));
             } else if owners.iter().any(|(owner, _)| *owner == source.local) {
+                if matches!(source.projections.as_slice(), [mir::Projection::Index(_)])
+                    && matches!(f.locals[source.local].ty, Type::Array(_, 1..=64))
+                {
+                    // The checked move marks the selected slot when it loads the value.
+                    continue;
+                }
                 if source
                     .projections
                     .iter()

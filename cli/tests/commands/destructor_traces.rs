@@ -246,3 +246,23 @@ fn computed_array_element_replacement_unwinds_the_selected_slot() {
 fn computed_array_element_replacement_checks_bounds_before_writing() {
     traces_agree(&format!("{RESOURCE}fn replace(i: usize): i32 {{ var t = {{R.new(1), R.new(2)}}; t[i] = R.new(3); return 0; }} fn main(): i32 {{ return replace(2); }}"), "12", Outcome::Bounds);
 }
+
+#[test]
+fn computed_move_returns_the_owner_and_skips_its_slot() {
+    let source = format!(
+        "{RESOURCE}
+fn take(i: usize): R {{ let t = {{R.new(1), R.new(2), R.new(3)}}; return t[i]; }}
+fn main(): i32 {{ let r = take(1); print(0); return r.id; }}"
+    );
+    traces_agree(&source, "1302", Outcome::Exit(2));
+}
+
+#[test]
+fn out_of_bounds_move_leaves_all_elements_live() {
+    let source = format!(
+        "{RESOURCE}
+fn take(i: usize): R {{ let t = {{R.new(1), R.new(2)}}; return t[i]; }}
+fn main(): i32 {{ let r = take(2); return r.id; }}"
+    );
+    traces_agree(&source, "12", Outcome::Bounds);
+}
