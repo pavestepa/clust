@@ -266,3 +266,30 @@ fn main(): i32 {{ let r = take(2); return r.id; }}"
     );
     traces_agree(&source, "12", Outcome::Bounds);
 }
+
+#[test]
+fn replacing_a_tuple_field_drops_the_old_owner() {
+    let source = format!(
+        "{RESOURCE}
+fn main(): i32 {{
+    var t = (R.new(1), 7, R.new(2));
+    t.2 = R.new(3);
+    print(0);
+    return t.1 + t.2.id;
+}}"
+    );
+    traces_agree(&source, "2013", Outcome::Exit(10));
+}
+
+#[test]
+fn failed_tuple_replacement_unwinds_without_revisiting_the_field() {
+    let source = format!(
+        "{FAILING}
+fn main(): i32 {{
+    var t = (R.new(1), 7, R.new(4));
+    t.2 = R.new(3);
+    return 0;
+}}"
+    );
+    traces_agree(&source, "431", Outcome::Panic);
+}

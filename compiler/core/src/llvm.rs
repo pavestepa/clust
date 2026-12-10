@@ -743,6 +743,7 @@ done:\n\
                         let direct_element = matches!(
                             (&f.locals[place.local].ty, place.projections.as_slice()),
                             (Type::Array(..), [mir::Projection::ConstantIndex(_)])
+                                | (Type::Tuple(_), [mir::Projection::Field(_)])
                         );
                         if let [mir::Projection::Index(index)] = destination.projections.as_slice()
                         {
