@@ -10,14 +10,25 @@ pub fn disjoint_pairs(function: &Function) -> Vec<disjoint::Pair> {
     analyze(function).1
 }
 
-fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>) {
+/// Overlaps accepted under the dynamic-index modes of the exclusivity experiment.
+pub fn dynamic_overlaps(function: &Function) -> Vec<exclusivity::Dynamic> {
+    if !exclusivity::dynamic_indices() {
+        return Vec::new();
+    }
+    analyze(function).2
+}
+
+fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>, Vec<exclusivity::Dynamic>) {
     let mut pairs = Vec::new();
+    let single_active = exclusivity::single_active();
+    let dynamic_indices = exclusivity::dynamic_indices();
+    let mut dynamic = Vec::new();
     if function
         .locals
         .iter()
         .all(|local| local.view.is_none() && !local.ty.contains_views())
     {
-        return (Vec::new(), pairs);
+        return (Vec::new(), pairs, dynamic);
     }
     let count = function.blocks.len();
     let provenance = provenance(function);
@@ -142,6 +153,8 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>) {
                     else {
                         unreachable!()
                     };
+                    // An assignment target is captured before its right side
+                    // is evaluated (two-phase); it is not an active reference.
                     if matches!(operation, Operation::CapturePlace(_)) {
                         continue;
                     }
@@ -151,7 +164,12 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>) {
                         function.locals[destination.local].view
                     }
                 };
-                if kind != Access::Mutable && capability != Some(Access::Mutable) {
+                // The single-active-reference rule makes reads exclusive too,
+                // except for `Cell<T>` and weak targets.
+                let exclusive = kind == Access::Mutable
+                    || capability == Some(Access::Mutable)
+                    || (single_active && !loan_exempt(function, *loan, count, &parameter_loans));
+                if !exclusive {
                     continue;
                 }
                 let overlapping: Vec<_> = resolved
@@ -165,13 +183,39 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>) {
                 }
                 // Two arguments of one call that differ only by array indices
                 // are accepted with a runtime check.
-                if *loan < count {
+                if !single_active && *loan < count {
                     if let Some(accepted) = disjoint::accept(function, *loan, id, &overlapping) {
                         pairs.extend(accepted);
                         continue;
                     }
                 }
-                {
+                if exclusive && dynamic_indices && *loan < count && !overlapping.is_empty() {
+                    let pairs: Vec<_> = overlapping
+                        .iter()
+                        .map(|(a, b)| exclusivity::index_pair(a, b))
+                        .collect();
+                    if pairs.iter().all(Option::is_some) {
+                        for (left, right) in pairs.into_iter().flatten() {
+                            dynamic.push(exclusivity::Dynamic {
+                                block: id,
+                                loan: *loan,
+                                left,
+                                right,
+                            });
+                        }
+                        continue;
+                    }
+                }
+                if exclusive && !overlapping.is_empty() {
+                    if std::env::var_os("CLUST_EXCLUSIVITY_TRACE").is_some() {
+                        eprintln!(
+                            "exclusivity: {} block {id} {:?} kind={kind:?} loan {loan} {:?} locals {:?}",
+                            function.name,
+                            function.blocks[id].terminator,
+                            function.blocks.get(*loan).map(|b| &b.terminator),
+                            function.locals.iter().map(|l| (&l.name, l.view)).collect::<Vec<_>>()
+                        );
+                    }
                     errors.push(Error {
                         loan: Some(*loan),
                         block: id,
@@ -295,5 +339,27 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>) {
             }
         }
     }
-    (errors, pairs)
+    (errors, pairs, dynamic)
+}
+
+/// Loans of `Cell<T>` and weak targets keep shared reads.
+fn loan_exempt(
+    function: &Function,
+    loan: BlockId,
+    count: usize,
+    parameter_loans: &[(Place, Place, Access)],
+) -> bool {
+    let ty = if loan >= count {
+        parameter_loans
+            .get(loan - count)
+            .and_then(|loan| verify::place_type(function, &loan.1))
+    } else {
+        match &function.blocks[loan].terminator {
+            Terminator::Evaluate { destination, .. } => {
+                Some(function.locals[destination.local].ty.clone())
+            }
+            _ => None,
+        }
+    };
+    ty.is_some_and(|ty| exclusivity::exempt(function, &ty))
 }

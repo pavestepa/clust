@@ -30,6 +30,7 @@ Start with the [native compiler direction](language-transition.md#native-compile
 | [Compiler architecture](architecture.md) | Compiler boundaries and the module owning each feature. |
 | [Value and class semantics decision](decisions/value-and-class-semantics.md) | 8 December 2026: no views or dereference; value types copy, classes are reference-like; planned `Cell<T>` with an explicit `val` field. |
 | [Research: `var` rebinding and performance](research/var-rebinding.md) | 9 December 2026, non-normative: cost of promotion, rebinding and `var` parameters, with measurements and a recommended design. |
+| [Research: a single active reference](research/single-active-reference.md) | 9 December 2026, non-normative: making every reference exclusive, reads included; corpus breakage, runtime check vs dropping `noalias`, measurements against Rust and a recommendation. |
 
 ## Historical documents
 
