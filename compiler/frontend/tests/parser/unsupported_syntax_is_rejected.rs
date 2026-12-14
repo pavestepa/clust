@@ -5,7 +5,6 @@ fn unsupported_syntax_is_rejected_at_source() {
     for (text, code) in [
         ("async pub fn f() -> () {}", "E0100"),
         ("pub fn f(...args: i32) -> () {}", "E0101"),
-        ("pub fn f() -> () { let x = [1,2] }", "E0105"),
         ("pub fn f() -> () { operation()? }", "E0107"),
         ("pub fn f() -> () { if let x = value {} }", "E0107"),
     ] {
@@ -98,4 +97,10 @@ fn dynamic_types_and_collection_iteration_are_supported_syntax() {
             ..
         })
     ));
+}
+
+#[test]
+fn bracket_literals_require_a_statement_terminator() {
+    module("fn f() { let x = [1,2]; }");
+    assert_eq!(failure("fn f() { let x = [1,2] }"), "E0200");
 }

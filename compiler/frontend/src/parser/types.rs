@@ -186,7 +186,7 @@ impl Parser {
             let primitive = path.len() == 1
                 && [
                     "i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128",
-                    "usize", "f32", "f64", "bool", "char", "str",
+                    "usize", "f32", "f64", "bool", "char", "str", "string",
                 ]
                 .contains(&path[0].as_str());
             let arguments = if self.at("<") && !primitive {

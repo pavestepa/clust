@@ -35,6 +35,41 @@ impl Checker<'_> {
             _ => return Ok(None),
         };
         let value = self.expr(&receiver, None, true)?;
+        if let Type::Array(element, _) = &value.ty {
+            if method == "copy" {
+                if !types.is_empty() || !arguments.is_empty() {
+                    return Err(error(span, "E0313", "array.copy() takes no arguments"));
+                }
+                if !self.nominals.explicit_copy(element) {
+                    return Err(error(span, "E0373", "array.copy() requires Copy elements"));
+                }
+                if !element.copyable() {
+                    return Err(error(
+                        span,
+                        "E0900",
+                        "array copying for non-Clone elements is not lowered yet",
+                    ));
+                }
+                if let Some(expected) = expected {
+                    same(expected, &value.ty, span)?;
+                }
+                // Materialize a value expression so a subsequent binding cannot
+                // infer a loan of the receiver. Evaluate the receiver once.
+                let ty = value.ty.clone();
+                return Ok(Some(h::Expr {
+                    kind: h::ExprKind::Block(h::Block {
+                        statements: vec![h::Statement::Evaluate(value)],
+                        result: ty.clone(),
+                        construction: vec![],
+                        storage: vec![],
+                        diverges: false,
+                        span,
+                    }),
+                    ty,
+                    span,
+                }));
+            }
+        }
         if let Type::Task(result) = &value.ty {
             if !matches!(method.as_str(), "join" | "cancel")
                 || !types.is_empty()
@@ -79,6 +114,18 @@ impl Checker<'_> {
         else {
             return Ok(None);
         };
+        if method == "copy" && self.nominals.origin(name) == "$core_vec" {
+            let args = self.nominals.arguments(name);
+            let [records::Argument::Type(element)] = args.as_slice() else {
+                return Err(error(span, "E0313", "expected an array element type"));
+            };
+            if !self.nominals.explicit_copy(element) {
+                return Err(error(span, "E0373", "array.copy() requires Copy elements"));
+            }
+            if !element.copyable() {
+                return Err(error(span, "E0900", "array copying for non-Clone elements is not lowered yet"));
+            }
+        }
         let mut candidate = format!("{}.{}", self.nominals.origin(name), method);
         if let Some(owner) = &self.member_owner {
             let private = class_bases::helper(owner, &self.nominals.origin(name), &method, true);

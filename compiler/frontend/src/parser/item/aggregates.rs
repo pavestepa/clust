@@ -2,7 +2,9 @@ use super::*;
 
 impl Parser {
     pub(super) fn aggregate(&mut self) -> Result<ItemKind> {
-        self.expect_word("class")?;
+        if !self.eat_word("struct") {
+            self.expect_word("class")?;
+        }
         let name = self.name()?;
         let generics = self.generics()?;
         let mut interfaces = Vec::new();
@@ -25,15 +27,15 @@ impl Parser {
             let public = self.eat_word("pub");
             let private = !public;
             self.unsupported()?;
-            if self.word("fn") || self.word("unsafe") {
-                return Err(self.error("Clust methods omit fn and unsafe"));
+            if self.word("unsafe") {
+                return Err(self.error("methods cannot be unsafe"));
             }
             let bare_method = matches!(&self.current().kind, TokenKind::Word(name) if name != "new" && name != "drop")
                 && self
                     .tokens
                     .get(self.pos + 1)
                     .is_some_and(|t| matches!(t.kind, TokenKind::Symbol("(" | "<")));
-            let member = if bare_method {
+            let member = if bare_method || self.word("fn") {
                 let function = self.function(true, false, false)?;
                 let dispatch =
                     if !private && function.parameters.first().is_some_and(|p| p.receiver) {

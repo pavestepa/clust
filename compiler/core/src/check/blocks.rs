@@ -24,6 +24,15 @@ impl Checker<'_> {
                     ty,
                     value,
                 } => {
+                    if let a::PatternKind::Binding { name, .. } = &pattern.kind {
+                        if *mutable
+                            && self
+                                .lookup(name)
+                                .is_some_and(|id| self.readonly_parameters.contains(&id))
+                        {
+                            return Err(error(pattern.span, "E0317", "cannot redeclare a read-only parameter as mutable; use a different local name"));
+                        }
+                    }
                     if views::has_ref(pattern) {
                         statements.push(self.view_binding(pattern, value, ty.as_ref())?);
                         continue;
@@ -62,7 +71,9 @@ impl Checker<'_> {
                     // NMM §7.1: a binding of an existing non-Copy place is an alias
                     // (R, or W for `var`); it never becomes a move by absence of
                     // later uses. Ownership transfers only in owning contexts.
-                    if !value.ty.copyable() && views::place(&value) {
+                    if (!value.ty.copyable() || matches!(value.ty, Type::Array(..)))
+                        && views::place(&value)
+                    {
                         let a::StatementKind::Binding {
                             value: source,
                             ty: annotation,
@@ -154,6 +165,13 @@ impl Checker<'_> {
                             format!(
                                 "`{name}` refers to a value owned elsewhere; declare it as `var {name}` here (for a parameter, `var {name}: T`) to change it"
                             ),
+                        ));
+                    }
+                    if self.readonly_parameters.contains(&id) {
+                        return Err(error(
+                            value.span,
+                            "E0317",
+                            "cannot promote a read-only parameter; use a different local name",
                         ));
                     }
                     self.promotions.last_mut().unwrap().insert(id);

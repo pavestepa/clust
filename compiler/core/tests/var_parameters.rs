@@ -167,12 +167,12 @@ fn run_both(text: &str) -> i128 {
 }
 
 #[test]
-fn promoted_value_parameters_are_callee_copies_and_class_aliases_rebind() {
+fn named_local_copies_are_independent_and_class_aliases_rebind() {
     let value = run_both(
         "class C { pub v: i32; new(v: i32) { self.v = v; } }
-         fn promoted(n: i32): i32 { var n; n += 1; return n; }
-         fn shadowed(n: i32): i32 { var n = n; n *= 2; return n; }
-         fn first(xs: {i32; 3}): i32 { var xs; xs[0] += 5; return xs[0]; }
+         fn promoted(n: i32): i32 { var local = n; local += 1; return local; }
+         fn shadowed(n: i32): i32 { var local = n; local *= 2; return local; }
+         fn first(xs: {i32; 3}): i32 { var local = xs.copy(); local[0] += 5; return local[0]; }
          fn main(): i32 {
              let a = 4;
              let values = {1, 2, 3};
@@ -202,7 +202,7 @@ fn class_parameters_cannot_be_promoted() {
 fn large_read_only_values_are_callee_copies() {
     let value = run_both(
         "fn sum(xs: {i64; 8}): i64 { var t: i64 = 0; var i: usize = 0; while i < 8 { t += xs[i]; i += 1; } return t; }
-         fn bumped(xs: {i64; 8}): i64 { var xs; xs[0] += 100; return sum(xs); }
+         fn bumped(xs: {i64; 8}): i64 { var local = xs.copy(); local[0] += 100; return sum(local); }
          fn twice(f: ({i64; 8}) => i64, xs: {i64; 8}): i64 { return f(xs) * 2; }
          fn main(): i32 {
              var a: {i64; 8} = {1, 2, 3, 4, 5, 6, 7, 8};

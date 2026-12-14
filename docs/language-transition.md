@@ -2,13 +2,19 @@
 
 This amendment defines the target language. It takes precedence over conflicting Foundation 1.0 provisions, including the Rust compatibility hierarchy and the Tokio concurrency model. Existing compiler behavior is recorded in [implementation status](implementation-status.md). The compiler may continue to be written in Rust. The current Rust emitter is a bootstrap backend. The production target is direct native compilation without generating Rust or invoking rustc to compile application code. Applications depend on Clust semantics and an explicit foreign ABI.
 
+## Aggregate and literal revision
+
+The [declaration rules](semantics/declarations.md) supersede earlier conflicting rules for type aliases, class and struct declarations, method prefixes and array literals. Only struct supports the bodyless wrapper form. Construction and payload access remain open.
+
+The [behavior revision](semantics/behavior.md) supersedes earlier conflicting assignment, parameter promotion, callable, async and shared-state rules. Sections marked as proposals remain open.
+
 ## Native compiler direction
 
 The first priority is maximum runtime performance while preserving the existing source-level convenience for people and AI. When release-build speed and execution speed conflict for equivalent safe implementations, favor the faster application. Clean and incremental builds at or below equivalent Rust build times remain a secondary target. Classes, interfaces, extensions, closures, read and mutable access, async effects and task handles remain source-level concepts. The same program specifies types, control flow, errors and effects regardless of its author. The compiler uses these facts to optimize across function boundaries.
 
 COLI must first establish which representations preserve observable behavior, including aliasing, identity, destruction order, foreign retention and cancellation. It can then choose among legal representations by cost. For example, when a database encoder consumes a trimmed title immediately, the compiler could pass a slice and release the request buffer before suspension. When the driver retains the title until I/O completes, copying 20 bytes could release a 1 MiB buffer earlier. Such a copy is legal only for a representation whose value semantics permit it. Unknown foreign retention cannot justify early release.
 
-The proposed architecture keeps string and collection operations visible in semantic IR until planning, then lowers the chosen representation to concrete loops, buffers and task frames. Unified `String` and `Array<T>` are proposed library abstractions. Fast rules and cached function summaries provide a baseline plan. A proposed release-mode planner ranks verified alternatives using a small CPU model trained offline on measured programs. Bound inference work, retain the rules-based fallback, and reproduce the same plan for identical inputs, target, weights and options.
+The proposed architecture keeps string and collection operations visible in semantic IR until planning, then lowers the chosen representation to concrete loops, buffers and task frames. The target uses `string` and `Array<T>` exclusively for application text and arrays. Fixed storage is internal. Fast rules and cached function summaries provide a baseline plan. A proposed release-mode planner ranks verified alternatives using a small CPU model trained offline on measured programs. Bound inference work, retain the rules-based fallback, and reproduce the same plan for identical inputs, target, weights and options.
 
 LLVM is the selected production backend. Clust lowers the verified plan to LLVM IR, runs LLVM optimization passes and uses LLVM target code generation to emit native objects. The current implementation emits textual IR and invokes an external Clang (`CLUST_CLANG`); embedding LLVM as a library is a later goal. COLI owns decisions that depend on Clust semantics, including buffer retention across suspension. LLVM handles optimizations on the resulting operations, including inlining, scalar replacement and loop vectorization where legal.
 
@@ -25,12 +31,11 @@ Within Clust, hold the LLVM version, target CPU, optimization pipeline and runti
 | `fn size(value: T): usize` | Synchronous named function |
 | `fn fetch(key: Key): async Value` | May suspend, returns a Value to its caller |
 | `fn main(): async` | May suspend, returns unit |
-| `(Key) => async Value` | Callable through read access |
-| `var (Key) => async Value` | Invocation requires exclusive access to mutable captured state |
+| `(Key) => async Value` | Callable with inferred capture access |
 
-Use the same result position on free functions, methods, interface members and implementations. Use `: ()` for an explicit synchronous unit result. Construction and destruction retain their special forms. Lambda expressions use `(arg: T) => T { ... }` with optional leading `var` and optional result effect. A mutable binding and a mutable callable describe separate permissions. Override and callable assignment checks must preserve caller promises. A synchronous callable can satisfy a may-suspend contract.
+Use the same result position on free functions, methods, interface members and implementations. Use `: ()` for an explicit synchronous unit result. Construction and destruction retain their special forms. Lambda expressions use `(arg: T) => T { ... }` with inferred capture access and mandatory async for suspension. Override and callable assignment checks must preserve caller promises. A synchronous callable can satisfy a may-suspend contract.
 
-Calls execute in source order. An async call returns its logical result directly. There is no await operator and no implicit spawn. The checker propagates suspension through recursive call groups, specializations, interface dispatch and callable types. For this plan an omitted effect can be inferred in an implementation; display the effective signature in tooling. An explicitly synchronous interface or externally published synchronous contract cannot acquire a suspending implementation silently. Export inferred effects in module metadata and check dependent callers on change.
+Calls execute in source order. An async call returns its logical result directly. There is no await operator and no implicit spawn. The checker propagates suspension through recursive call groups, specializations, interface dispatch and callable types. An omitted async declares a synchronous implementation. Diagnose suspension at its call site. An explicitly synchronous interface or externally published synchronous contract cannot acquire a suspending implementation silently. Export inferred effects in module metadata and check dependent callers on change.
 
 ```clust
 use core.time.{yield_now};
@@ -42,7 +47,7 @@ fn tick(value: i32): async i32 {
 fn main(): async {
     let value = tick(4);
     var value;
-    var next: var (i32) => async i32 = var (step: i32) => async i32 {
+    let next: (i32) => async i32 = (step: i32) => async i32 {
         yield_now();
         value += step;
         return value;
@@ -57,9 +62,9 @@ Task scopes form a tree. A completing task cancels remaining descendants and wai
 
 ## Owners and FFI
 
-`var value;` upgrades the existing read binding in place. Require a live, initialized owner on every incoming path. Reject a borrowed parameter, moved value or overlapping live exclusive loan. A read-only value-type parameter is the callee's own copy and may be promoted; a read-only class parameter is borrowed and may not. A live shared loan must retain its read guarantee: end it at its proven last use or reject the conflicting write. A capture, child task or pending I/O request can extend a loan. Report the owner, the conflicting use and the point at which access becomes available. Promotion neither clones nor moves the value.
+`var value;` upgrades the existing read binding in place. Require a live, initialized owner on every incoming path. Reject a borrowed parameter, moved value or overlapping live exclusive loan. No read-only parameter may be promoted. A live shared loan must retain its read guarantee: end it at its proven last use or reject the conflicting write. A capture, child task or pending I/O request can extend a loan. Report the owner, the conflicting use and the point at which access becomes available. Promotion neither clones nor moves the value.
 
-Clust application source has no views either. Value types copy on assignment and argument passing; class values are reference-like and COLI infers borrow or transfer. A `var x: T` parameter updates the caller's value. The CLI rejects `ref`/`ref var` patterns and prefix `*`, so views cannot be declared or rebound, and shared mutable state lives in a class such as the planned `Cell<T>` (field `val`). See the [value and class semantics decision](decisions/value-and-class-semantics.md).
+Clust application source has no views either. Clone values copy on assignment. Other values are reference-like and COLI infers borrow or transfer. A `var x: T` parameter updates the caller's value. The CLI rejects `ref`/`ref var` patterns and prefix `*`, so views cannot be declared or rebound, and shared mutable state lives in ordinary non-Clone objects or `shared T`. For historical context see the [value and class semantics decision](decisions/value-and-class-semantics.md).
 
 Clust application source has no pointers of any kind: no pointer types, no address formation and no dereference operator. Address operations exist only inside the compiler, the runtime and trusted bundled adapters. A foreign call is written inside an `unsafe* { ... }` scope, which marks that the caller upholds the foreign contract; it grants no pointer operations. A foreign function that needs memory receives it through a trusted adapter that exposes a typed handle or a bounded buffer with explicit ownership and retention rules.
 

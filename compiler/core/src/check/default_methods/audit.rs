@@ -21,7 +21,7 @@ pub(in super::super) fn enqueue_audits(
                         generic.name.clone(),
                         nominals.marker(
                             format!("<default {}:{}>", method.name, generic.name),
-                            constraints.iter().any(interfaces::copy),
+                            constraints,
                         ),
                     );
                 }

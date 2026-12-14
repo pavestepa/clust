@@ -15,6 +15,7 @@ pub(super) struct Nominals {
     active: RefCell<BTreeSet<String>>,
     pending_classes: RefCell<Vec<(a::Item, String, Substitution, usize)>>,
     class_depth: std::cell::Cell<usize>,
+    explicit_copy_markers: RefCell<BTreeSet<String>>,
     opaque: RefCell<BTreeMap<String, bool>>,
     origins: RefCell<BTreeMap<String, String>>,
     arguments: RefCell<BTreeMap<String, Vec<Argument>>>,

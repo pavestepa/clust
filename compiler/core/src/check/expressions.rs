@@ -1,5 +1,6 @@
 mod assign_expression;
 mod binary_expression;
+mod equality;
 mod call_expression;
 mod cast_expression;
 mod if_expression;

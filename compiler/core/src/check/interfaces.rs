@@ -18,6 +18,9 @@ pub(super) struct Registry {
     markers: RefCell<BTreeMap<String, Vec<Bound>>>,
     active: RefCell<BTreeSet<String>>,
 }
+pub(super) fn automatic(ty: &a::Type) -> bool {
+    matches!(&ty.kind,a::TypeKind::Named {path,arguments} if path == &["Clone"] && arguments.is_empty())
+}
 pub(super) fn copy(ty: &a::Type) -> bool {
     matches!(&ty.kind,a::TypeKind::Named {path,arguments} if path==&["Copy".to_owned()] && arguments.is_empty())
 }

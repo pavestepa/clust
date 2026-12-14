@@ -11,6 +11,9 @@ impl Loader<'_> {
             {
                 names.insert("weak".into());
             }
+            if tokens.iter().any(|t| matches!(&t.kind, crate::lexer::TokenKind::Word(w) if w == "Array")) {
+                names.insert("vec".into());
+            }
             for window in tokens.windows(3) {
                 use crate::lexer::TokenKind;
                 if let [crate::lexer::Token {

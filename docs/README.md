@@ -11,6 +11,8 @@ Start with the [native compiler direction](language-transition.md#native-compile
 
 ## Current documents
 
+See the [behavior revision](semantics/behavior.md) for target changes and open design proposals.
+
 | Document | Purpose |
 | --- | --- |
 | [Native compiler checkpoints](native-compiler-checkpoints.md) | Current plan: implemented behavior, remaining checkpoints, build-time budget and acceptance tests. |
@@ -28,7 +30,7 @@ Start with the [native compiler direction](language-transition.md#native-compile
 | [CLI and project manifests](cli.md) | Executable commands, backends, FFI link paths and bundled library modules. |
 | [Standard library migration inventory](stdlib-migration.md) | Existing APIs, bootstrap dependencies, and removal gates. |
 | [Compiler architecture](architecture.md) | Compiler boundaries and the module owning each feature. |
-| [Value and class semantics decision](decisions/value-and-class-semantics.md) | 8 December 2026: no views or dereference; value types copy, classes are reference-like; planned `Cell<T>` with an explicit `val` field. |
+| [Value and class semantics decision](decisions/value-and-class-semantics.md) | 8 December 2026: no views or dereference; value types copy, classes are reference-like; the [behavior revision](semantics/behavior.md) supersedes assignment and withdraws Cell. |
 | [Research: `var` rebinding and performance](research/var-rebinding.md) | 9 December 2026, non-normative: cost of promotion, rebinding and `var` parameters, with measurements and a recommended design. |
 
 ## Historical documents

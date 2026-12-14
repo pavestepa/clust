@@ -343,12 +343,12 @@ fn agree_in_all_backends(project: &Project, expected: i64) {
 }
 
 #[test]
-fn parameter_promotion_and_class_rebinding_agree_in_all_backends() {
+fn local_parameter_copies_and_class_rebinding_agree_in_all_backends() {
     let project = Project::new(
         "class C { pub v: i32; new(v: i32) { self.v = v; } }
-         fn promoted(n: i32): i32 { var n; n += 1; return n; }
-         fn shadowed(n: i32): i32 { var n = n; n *= 2; return n; }
-         fn first(xs: {i32; 3}): i32 { var xs; xs[0] += 5; return xs[0]; }
+         fn promoted(input: i32): i32 { var n = input; n += 1; return n; }
+         fn shadowed(input: i32): i32 { var n = input; n *= 2; return n; }
+         fn first(input: {i32; 3}): i32 { var xs = input.copy(); xs[0] += 5; return xs[0]; }
          fn main(): i32 {
              let a = 4;
              let values = {1, 2, 3};
@@ -388,7 +388,7 @@ fn class_parameter_promotion_suggests_a_var_parameter() {
 fn large_read_only_values_agree_in_all_backends() {
     let project = Project::new(
         "fn sum(xs: {i64; 8}): i64 { var t: i64 = 0; var i: usize = 0; while i < 8 { t += xs[i]; i += 1; } return t; }
-         fn bumped(xs: {i64; 8}): i64 { var xs; xs[0] += 100; return sum(xs); }
+         fn bumped(input: {i64; 8}): i64 { var xs = input.copy(); xs[0] += 100; return sum(xs); }
          fn twice(f: ({i64; 8}) => i64, xs: {i64; 8}): i64 { return f(xs) * 2; }
          fn main(): i32 {
              var a: {i64; 8} = {1, 2, 3, 4, 5, 6, 7, 8};
@@ -406,13 +406,12 @@ fn large_read_only_values_agree_in_all_backends() {
 }
 
 #[test]
-fn promoted_large_parameters_write_the_argument_temporary() {
-    // `bump_sum` promotes its parameter and writes the caller's argument
-    // temporary in place. `keep` reads its parameter after copying it, so it
+fn explicit_array_copies_preserve_the_argument() {
+    // `bump_sum` works on a private copy. `keep` reads its parameter after copying it, so it
     // keeps the read-only ABI. The caller's array never changes.
     let project = Project::new(
-        "fn bump_sum(xs: {i64; 8}): i64 { var xs; xs[0] += 100; var t: i64 = 0; var i: usize = 0; while i < 8 { t += xs[i]; i += 1; } return t; }
-         fn keep(xs: {i64; 8}): i64 { let first = xs[0]; var ys = xs; ys[0] += 5; return first + ys[0] + xs[0]; }
+        "fn bump_sum(input: {i64; 8}): i64 { var xs = input.copy(); xs[0] += 100; var t: i64 = 0; var i: usize = 0; while i < 8 { t += xs[i]; i += 1; } return t; }
+         fn keep(xs: {i64; 8}): i64 { let first = xs[0]; var ys = xs.copy(); ys[0] += 5; return first + ys[0] + xs[0]; }
          fn twice(xs: {i64; 8}): i64 { return bump_sum(xs) + bump_sum(xs) + xs[0]; }
          fn main(): i32 {
              var a: {i64; 8} = {1, 2, 3, 4, 5, 6, 7, 8};

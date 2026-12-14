@@ -44,7 +44,7 @@ pub(in super::super) fn compatible(
                         "<interface method {:?}:{:?}:{i}>",
                         required.span, actual.span
                     ),
-                    xc.iter().any(copy),
+                    xc,
                 );
                 a.types.insert(x.name.clone(), marker.clone());
                 b.types.insert(y.name.clone(), marker);
@@ -98,7 +98,9 @@ pub(in super::super) fn compatible(
                 constraints
                     .iter()
                     .map(|constraint| {
-                        if copy(constraint) {
+                        if automatic(constraint) {
+                            Ok("Clone".into())
+                        } else if copy(constraint) {
                             Ok("Copy".into())
                         } else {
                             let (bound, _) = nominals.interfaces.instance(

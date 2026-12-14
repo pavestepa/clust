@@ -28,7 +28,7 @@ impl Registry {
                             generic.name.clone(),
                             nominals.marker(
                                 format!("<interface {name}:{}>", generic.name),
-                                constraints.iter().any(copy),
+                                constraints,
                             ),
                         );
                     }
@@ -45,7 +45,7 @@ impl Registry {
                 }
             }
             self.prepare_markers(generics, &substitution, constants, nominals)?;
-            let receiver = nominals.marker(format!("<interface receiver {name}>"), false);
+            let receiver = nominals.marker(format!("<interface receiver {name}>"), &[]);
             let bound = Bound {
                 name: name.clone(),
                 arguments: generics

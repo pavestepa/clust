@@ -27,6 +27,7 @@ pub(crate) fn constant_value(
         scopes: vec![BTreeMap::new()],
         promotions: Vec::new(),
         promoted_locals: Default::default(),
+        readonly_parameters: Default::default(),
         parameter_views: Default::default(),
         locals: Vec::new(),
         result: ty.clone(),

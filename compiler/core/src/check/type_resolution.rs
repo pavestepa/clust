@@ -38,7 +38,7 @@ pub(super) fn resolve_type_with(
             match path[0].as_str() {
                 "bool" => Type::Bool,
                 "char" => Type::Char,
-                "str" => Type::Str,
+                "str" | "string" => Type::Str,
                 "f32" => Type::F32,
                 "f64" => Type::F64,
                 "i8" => Type::Integer(I::I8),

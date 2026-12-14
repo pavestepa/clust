@@ -1,5 +1,7 @@
 # Decision: value and class semantics
 
+Historical record. The [behavior revision](../semantics/behavior.md) supersedes assignment and parameter promotion and withdraws the Cell proposal.
+
 **Date:** 8 December 2026. **Status:** accepted; the compiler change is pending (see [native compiler checkpoints](../native-compiler-checkpoints.md#tracked-language-surface-changes)).
 
 Normative sources: [SPEC.md](../../SPEC.md) Sections 9.3–9.6 and invariant 39, refined by the [language transition](../language-transition.md#owners-and-ffi). This record explains the decision and its consequences.

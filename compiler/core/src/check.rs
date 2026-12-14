@@ -136,6 +136,7 @@ struct Checker<'a> {
     promoted_locals: std::collections::BTreeSet<usize>,
     /// Name bindings of value-type `var` parameters. Assigning to one writes
     /// the caller's place; such a parameter is never rebound.
+    readonly_parameters: std::collections::BTreeSet<usize>,
     parameter_views: std::collections::BTreeSet<usize>,
     locals: Vec<h::Local>,
     result: Type,

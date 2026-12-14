@@ -58,14 +58,14 @@ impl Parser {
             if async_effect {
                 self.lines();
             }
-            let array_result = if async_effect {
+            let array_result = if has_result {
                 self.async_array_result(false)
             } else {
                 None
             };
             let result = if let Some(result) = array_result {
                 result
-            } else if has_result && !(async_effect && self.at("{")) {
+            } else if has_result && !self.at("{") {
                 self.ty()?
             } else {
                 Type {
@@ -129,14 +129,10 @@ impl Parser {
                     ExprKind::Group(Box::new(first))
                 }
             }
+        } else if self.eat("[") {
+            ExprKind::Array(self.expression_list("]")?)
         } else if self.eat("{") {
             ExprKind::Array(self.expression_list("}")?)
-        } else if self.at("[") {
-            return Err(Diagnostic::new(
-                "E0105",
-                "dynamic array literals are not supported",
-                start,
-            ));
         } else if self.eat_word("new") {
             return Err(self.error("use Type.new(...) to construct a class"));
         } else if self.eat_word("if") {

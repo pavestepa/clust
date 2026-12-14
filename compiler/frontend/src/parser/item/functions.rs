@@ -13,8 +13,8 @@ impl Parser {
             return Err(self.error("unsafe functions must be implemented in Rust and imported"));
         }
         if method {
-            if self.word("fn") {
-                return Err(self.error("Clust methods omit fn"));
+            if self.eat_word("fn") && (self.word("new") || self.word("drop")) {
+                return Err(self.error("new and drop must omit fn"));
             }
         } else {
             self.expect_word("fn")?;

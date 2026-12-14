@@ -43,7 +43,7 @@ impl Checker<'_> {
                     if let a::GenericKind::Type { constraints, .. } = &generic.kind {
                         let marker = self.nominals.marker(
                             format!("<generic {audit_key}:{}>", generic.name),
-                            constraints.iter().any(interfaces::copy),
+                            constraints,
                         );
                         abstract_substitution
                             .types

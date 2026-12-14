@@ -12,6 +12,9 @@ impl Rewrite<'_> {
                         self.ty(ty);
                     }
                     self.expr(value);
+                    if let Some(ty) = ty {
+                        lower_array_literal(ty, value);
+                    }
                     self.pattern(pattern);
                 }
                 StatementKind::Promote(value) | StatementKind::Expression(value) => {
@@ -145,4 +148,34 @@ impl Rewrite<'_> {
             }
         }
     }
+}
+
+// A typed array literal owns a growable buffer. Use the same checked
+// constructor and push operations as hand-written library code.
+fn lower_array_literal(ty: &Type, value: &mut Expr) {
+    let TypeKind::Named { path, arguments } = &ty.kind else { return };
+    if path != &["$core_vec"] { return; }
+    let [TypeArgument::Type(element)] = arguments.as_slice() else { return };
+    let ExprKind::Array(items) = &mut value.kind else {return};
+    let span = value.span;
+    let name = format!("$array_{}_{}",span.source.0,span.start);
+    let local = |site| Expr {kind: ExprKind::Name(name.clone()),span:site};
+    let mut statements = vec![Statement {
+        span: span.synthetic(1),
+        kind: StatementKind::Binding {
+            mutable:true,
+            pattern: Pattern {kind:PatternKind::Binding{name:name.clone(),by_ref:false,mutable:true},span:span.synthetic(2)},
+            ty:None,
+            value:Expr {kind:ExprKind::New {ty:ty.clone(),arguments:Vec::new()},span:span.synthetic(3)},
+        }
+    }];
+    for mut item in std::mem::take(items) {
+        lower_array_literal(element,&mut item);
+        let site = item.span;
+        let method = Expr {kind:ExprKind::Member{value:Box::new(local(site.synthetic(8))),name:"push".into()},span:site.synthetic(9)};
+        let call = Expr {kind:ExprKind::Call{callee:Box::new(method),types:Vec::new(),arguments:vec![item]},span:site.synthetic(10)};
+        statements.push(Statement{kind:StatementKind::Expression(call),span:site.synthetic(11)});
+    }
+    statements.push(Statement{kind:StatementKind::Expression(local(span.synthetic(4))),span:span.synthetic(5)});
+    value.kind = ExprKind::Branch(Block{statements,span});
 }

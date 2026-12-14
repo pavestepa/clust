@@ -24,7 +24,7 @@ fn approved_profile_enforces_constructors_privacy_and_unsafe_syntax() {
         "class C {new() {if true {return;}}}",
         "class C {new() {while true {return;}}}",
         "class C {new() {let value=if true {return;} else {0};}}",
-        "class C {new() {} pub fn read(self) {}}",
+        "class C {new() {} pub fn new() {}}",
         "class C {new() {} pub virtual read(self) {}}",
         "class C {constructor() {}}",
         "class C {new() {} read(this) {}}",

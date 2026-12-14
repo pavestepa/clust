@@ -101,6 +101,7 @@ pub(super) fn check_declaration_modes(
         scopes: vec![BTreeMap::new()],
         promotions: Vec::new(),
         promoted_locals: Default::default(),
+        readonly_parameters: Default::default(),
         parameter_views: Default::default(),
         locals: Vec::new(),
         result: mono
@@ -185,6 +186,11 @@ pub(super) fn check_declaration_modes(
                 if mode.is_some() && ty.copyable() {
                     checker.parameter_views.extend(first..checker.locals.len());
                 }
+            }
+            if !parameter.mutable {
+                checker
+                    .readonly_parameters
+                    .extend(first..checker.locals.len());
             }
             if checker.locals.len() == first + 1 {
                 parameter_names.insert(first, id);

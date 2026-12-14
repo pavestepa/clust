@@ -593,7 +593,7 @@ done:\n\
         }
 
         let f = &program.functions[id];
-        if f.name.starts_with("$core_vec.") {
+        if f.name.starts_with("$core_vec.") && !f.name.starts_with("$core_vec.copy$") {
             module.push_str(&vector::method(f, id, &mut declarations)?);
             continue;
         }

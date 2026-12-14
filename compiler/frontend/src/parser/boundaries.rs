@@ -37,7 +37,7 @@ impl Parser {
 
 impl Parser {
     pub(super) fn unsupported(&self) -> Result<()> {
-        if matches!(&self.current().kind, TokenKind::Word(s) if matches!(s.as_str(), "struct" | "constructor" | "destructor" | "this" | "virtual" | "override" | "public" | "private" | "import" | "export"))
+        if matches!(&self.current().kind, TokenKind::Word(s) if matches!(s.as_str(), "constructor" | "destructor" | "this" | "virtual" | "override" | "public" | "private" | "import" | "export"))
         {
             return Err(self.error("experimental syntax is not part of Clust"));
         }

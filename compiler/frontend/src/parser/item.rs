@@ -5,11 +5,37 @@ impl Parser {
         self.unsupported()?;
         let start = self.current().span;
         let mut attributes = Vec::new();
+        while self.eat("[") {
+            loop {
+                self.lines();
+                let attr = match self.name()?.as_str() {
+                    "Clone" => Attribute::Copy,
+                    "Copy" => Attribute::ExplicitCopy,
+                    "Eq" => Attribute::Eq,
+                    _ => return Err(self.error("unsupported derived interface")),
+                };
+                if attributes.contains(&attr) {
+                    return Err(self.error("duplicate derived interface"));
+                }
+                attributes.push(attr);
+                self.lines();
+                if !self.eat(",") {
+                    break;
+                }
+            }
+            self.expect("]")?;
+            self.lines();
+        }
+        let derived = !attributes.is_empty();
         while self.eat("#") {
             self.expect("[")?;
             let name = self.name()?;
             let attribute = match name.as_str() {
-                "Copy" => Attribute::Copy,
+                "Copy" => {
+                    // Legacy fixtures granted both capabilities.
+                    attributes.push(Attribute::ExplicitCopy);
+                    Attribute::Copy
+                }
                 "repr" => {
                     self.expect("(")?;
                     self.expect_word("C")?;
@@ -65,7 +91,10 @@ impl Parser {
         }
         let kind = if self.word("fn") || self.word("unsafe") {
             ItemKind::Function(self.function(false, false, false)?)
-        } else if self.word("class") {
+        } else if self.word("class") || self.word("struct") {
+            if self.word("struct") {
+                attributes.push(Attribute::Struct);
+            }
             self.aggregate()?
         } else if self.eat_word("enum") {
             let name = self.name()?;
@@ -218,6 +247,9 @@ impl Parser {
             self.unsupported()?;
             return Err(self.error("expected declaration"));
         };
+        if derived && !matches!(kind, ItemKind::Aggregate { .. } | ItemKind::Enum { .. }) {
+            return Err(self.error("copy derivation requires an aggregate or enum"));
+        }
         Ok(Item {
             kind,
             private,

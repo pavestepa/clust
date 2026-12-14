@@ -73,16 +73,7 @@ impl Lower<'_> {
             scope,
             &mut mutated,
         );
-        if function.capture_mutability == Some(false)
-            && captures.keys().any(|name| mutated.contains(name))
-        {
-            return Err(error(
-                span,
-                "E0317",
-                "mutating captured state requires a var lambda",
-            ));
-        }
-        let needs_scope = (force_scoped && !captures.is_empty())
+        let needs_scope = captures.keys().any(|name| mutated.contains(name)) || (force_scoped && !captures.is_empty())
             || captures.iter().any(|(name, (binding, _))| {
                 (binding.mutable && later.contains(name))
                     || (binding.parameter && mutated.contains(name))
@@ -167,8 +158,6 @@ impl Lower<'_> {
             function: function.name.clone(),
             captures: names,
             types: generic_arguments(generics),
-            mutable: function.capture_mutability == Some(true)
-                || captures.keys().any(|name| mutated.contains(name)),
         };
         self.generated.push(a::Item {
             span,
@@ -264,19 +253,13 @@ impl Lower<'_> {
                         let typed = ty
                             .as_ref()
                             .is_some_and(|ty| matches!(ty.kind, a::TypeKind::Function { .. }));
-                        if let Some((mut scoped, aliases)) =
+                        if let Some((scoped, aliases)) =
                             self.scoped(function, scope, owner, generics, &future, typed)?
                         {
                             if let Some(annotation) = ty {
-                                let compatible = matches!(&annotation.kind,a::TypeKind::Function {unsafe_:false,async_effect,mutable_receiver,parameters,result} if (!function.async_effect || *async_effect) && (!scoped.mutable || *mutable_receiver) && parameters.len()==function.parameters.len() && result.kind==function.result.kind && parameters.iter().zip(&function.parameters).all(|((mutable,ty),p)|*mutable==p.mutable && p.ty.as_ref().is_some_and(|t|t.kind==ty.kind)));
+                                let compatible = matches!(&annotation.kind,a::TypeKind::Function {unsafe_:false,async_effect,parameters,result,..} if (!function.async_effect || *async_effect) && parameters.len()==function.parameters.len() && result.kind==function.result.kind && parameters.iter().zip(&function.parameters).all(|((mutable,ty),p)|*mutable==p.mutable && p.ty.as_ref().is_some_and(|t|t.kind==ty.kind)));
                                 if !compatible {
                                     return Err(error(annotation.span,"E0405","scoped closure annotation must match its function signature"));
-                                }
-                                if let a::TypeKind::Function {
-                                    mutable_receiver, ..
-                                } = &annotation.kind
-                                {
-                                    scoped.mutable |= *mutable_receiver;
                                 }
                             }
                             for alias in &aliases {
