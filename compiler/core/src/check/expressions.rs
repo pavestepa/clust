@@ -179,7 +179,7 @@ impl Checker<'_> {
             a::ExprKind::Index { value, index } => {
                 let source_value = value;
                 let value = self.expr(value, None, true)?;
-                if matches!(value.ty, Type::Class { .. }) {
+                if matches!(value.ty, Type::Class { .. } | Type::Str) {
                     let callee = a::Expr {
                         kind: a::ExprKind::Member {
                             value: source_value.clone(),

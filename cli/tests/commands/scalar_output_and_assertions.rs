@@ -568,3 +568,42 @@ fn native_shared_snapshot_with_returned_array_and_async_never() {
     let result = project.run(&["run", "main.cl"]);
     assert_eq!(result.status.code(), Some(10), "{}", String::from_utf8_lossy(&result.stderr));
 }
+
+#[test]
+fn native_copy_only_array_elements() {
+    let project = Project::new(
+        r#"[Copy] struct Row { pub id: i32; new(n: i32) { self.id = n; } }
+        fn duplicate<T: Copy>(a: Array<T>): Array<T> { return a.copy(); }
+        fn main(): i32 {
+            var a: Array<Row> = [Row.new(3)];
+            var b = duplicate(a);
+            b[0].id = 7;
+            var x = [Row.new(1)];
+            var y = x.copy();
+            y[0].id = 4;
+            assert(x[0].id == 1);
+            return a[0].id * 10 + b[0].id;
+        }"#,
+    );
+    agree_in_all_backends(&project, 37);
+}
+
+#[test]
+fn immutable_string_slices_agree_in_all_backends() {
+    let project = Project::new(
+        r#"fn main(): i32 {
+            let text: string = "AéZ";
+            let middle = text.copy().slice(1,3);
+            assert(middle == "é");
+            assert(text.starts_with("Aé"));
+            assert(text.ends_with("éZ"));
+            assert(!text.ends_with("longer"));
+            assert(text.slice(4,4).is_empty());
+            return text[3] as i32;
+        }"#,
+    );
+    agree_in_all_backends(&project, 90);
+    fs::write(project.0.join("main.cl"),r#"fn main(): i32 { return "é".slice(0,1).len() as i32; }"#).unwrap();
+    let result=project.run(&["run","main.cl"]);
+    assert_eq!(result.status.code(),Some(101));
+}

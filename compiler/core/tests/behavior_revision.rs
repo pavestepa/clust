@@ -255,7 +255,7 @@ fn shared_local_snapshots_and_scalar_edits() {
 #[test]
 fn shared_rejects_effects_and_escape() {
     for statement in [
-        "let other = x;",
+        "x.edit(s => { y = s; });",
         "x.edit(s => { y += 1; });",
         "x.edit(s => { s = external(); });",
         "x.edit(s => { s = x.read(t => t); });",
@@ -270,5 +270,107 @@ fn shared_rejects_effects_and_escape() {
             !p.diagnostics.is_empty() || check(&p.module.unwrap()).is_err(),
             "{statement}"
         );
+    }
+}
+
+#[test]
+fn explicit_copy_without_clone() {
+    run(
+        "[Copy] struct Row { pub id: i32; new(n: i32) { self.id = n; } }
+        fn main(): i32 {
+            var a = [Row.new(3)];
+            var b = a.copy();
+            b[0].id = 7;
+            return a[0].id * 10 + b[0].id;
+        }",
+        37,
+    );
+}
+
+#[test]
+fn string_indices_are_utf8_bytes() {
+    run(
+        r#"fn main(): i32 { let s: string = "é"; return (s[0] as i32) + (s[1] as i32); }"#,
+        364,
+    );
+}
+
+#[test]
+fn shared_handles_preserve_one_snapshot() {
+    run(
+        "fn update(stats: shared {requests:u64, errors:u64}) {
+        stats.edit(s => { s.requests += 2; s.errors += 1; });
+    }
+    fn main(): i32 {
+        let stats = shared {requests:0u64, errors:0u64};
+        let alias = stats;
+        update(alias);
+        let old = alias.read(s => s.requests);
+        update(stats);
+        return (old + stats.read(s => s.requests + s.errors)) as i32;
+    }",
+        8,
+    );
+}
+
+#[test]
+fn string_slice_keeps_utf8_boundaries() {
+    run(
+        r#"fn main(): i32 {
+        let s: string = "AéZ";
+        let part = s.copy().slice(1,3);
+        assert(part == "é");
+        assert(s.starts_with("Aé"));
+        assert(s.ends_with("éZ"));
+        assert(!s.ends_with("longer"));
+        assert(s.slice(4,4).is_empty());
+        return s.byte_at(3) as i32;
+    }"#,
+        90,
+    );
+    for range in ["0,2", "2,3", "3,1", "0,5"] {
+        let text = format!(r#"fn main(): i32 {{ return "AéZ".slice({range}).len() as i32; }}"#);
+        let parsed = parse_application(SourceId(0), &text);
+        let p = check(&parsed.module.unwrap()).unwrap();
+        let m = mir::lower(&p);
+        for result in [
+            interpret::execute(&p, p.main.unwrap(), vec![], OverflowChecks::Checked, 100000),
+            mir::interpret::execute(&m, m.main.unwrap(), vec![], OverflowChecks::Checked, 100000),
+        ] {
+            assert_eq!(result.unwrap_err().kind, interpret::TrapKind::Bounds);
+        }
+    }
+}
+
+#[test]
+fn shared_bool_and_mixed_fields() {
+    run(
+        "fn toggle(flag: shared bool, stats: shared {ready:bool, count:i32}) {
+            flag.edit(s => { s = true; });
+            stats.edit(s => { s.ready = true; s.count += 2; });
+        }
+        fn main(): i32 {
+            let flag = shared false;
+            let stats = shared {ready:false, count:1};
+            toggle(flag, stats);
+            assert(flag.read(v => v));
+            assert(stats.read(s => s.ready));
+            return stats.read(s => s.count);
+        }",
+        3,
+    );
+}
+
+#[test]
+fn shared_rejects_mismatched_handles_and_string_rejects_writes() {
+    for source in [
+        "fn f(s: shared i32) {} fn main(){ f(1); }",
+        "fn f(s: shared u64) {} fn main(){ let v=shared 1; f(v); }",
+        "fn f(s: shared {a:i32}) {} fn main(){ let v=shared {b:1}; f(v); }",
+        r#"fn main(){ var text: string = "hello"; text[0] = 4; }"#,
+    ] {
+        let p = parse_application(SourceId(0), source);
+        assert!(p.diagnostics.is_empty(), "{:?}", p.diagnostics);
+        assert!(check(&p.module.unwrap()).is_err(), "{source}");
     }
 }

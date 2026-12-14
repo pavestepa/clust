@@ -27,6 +27,7 @@ pub type BlockId = usize;
 pub type LocalId = usize;
 #[derive(Clone, Debug)]
 pub struct Program {
+    pub explicit_copies: Vec<Type>,
     pub classes: h::Classes,
     pub destructors: drop_plan::Destructors,
     pub functions: Vec<Function>,

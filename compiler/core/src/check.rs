@@ -24,6 +24,7 @@ mod interfaces;
 mod intrinsics;
 mod lifecycle;
 mod methods;
+pub(crate) mod shared;
 mod patterns;
 mod polymorphism;
 mod privacy;

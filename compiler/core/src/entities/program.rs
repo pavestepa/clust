@@ -1,6 +1,7 @@
 use super::*;
 #[derive(Clone, Debug)]
 pub struct Program {
+    pub explicit_copies: Vec<Type>,
     pub classes: Classes,
     pub functions: Vec<Function>,
     pub main: Option<FunctionId>,

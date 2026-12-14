@@ -9,6 +9,11 @@ impl Checker<'_> {
         expected: Option<&Type>,
     ) -> Result<h::Expr> {
         if let a::ExprKind::Name(name) = &callee.kind {
+            if name.starts_with("$shared_") {
+                let value=self.shared_call(name,arguments,span)?;
+                if let Some(expected)=expected {same(expected,&value.ty,span)?;}
+                return Ok(value);
+            }
             if let Some(value) = self.task_builtin(name, types, arguments, span)? {
                 if let Some(expected) = expected {
                     same(expected, &value.ty, span)?;

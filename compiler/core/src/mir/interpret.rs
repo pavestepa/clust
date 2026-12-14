@@ -37,6 +37,7 @@ pub fn execute_traced(
             end: 0,
         });
     let mut engine = Engine {
+        cells:Default::default(),
         program,
         checks,
         fuel,
@@ -55,6 +56,7 @@ pub fn execute_traced(
     (result, engine.events)
 }
 struct Engine<'a> {
+    cells:crate::interpret::shared::Cells,
     program: &'a Program,
     checks: OverflowChecks,
     fuel: u64,

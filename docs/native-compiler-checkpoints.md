@@ -67,15 +67,17 @@ Each slice runs the task, worker and file-I/O suites with the application Rust t
 
 ## Tracked language-surface changes
 
-15 December 2026. Local `shared` supports integer and boolean literal payloads, flat records, scalar snapshots and finite edits with conditional updates. The frontend expands these to private locals before COLI. Calls, nested operations and escaping the handle are unsupported. Cross-task sharing, synchronization selection and transaction rollback remain open. See [local shared tests](../compiler/core/tests/behavior_revision.rs).
+15 December 2026. The static baseline accepts struct, fn methods, square literals, separate Clone and Copy derivations, and divergent results (`!` and `async !`). Read-only parameters reject promotion. Generic constraints remain distinct through forwarding.
 
-Divergent signatures accept `!` and `async !`. The checker rejects normal completion. Lowercase `string` supports exact byte equality, byte length and byte access. Growable `Array<T>` literal lowering covers typed bindings and explicit returns, including nested branches. Inferred literals still use fixed storage. Explicit copies of Copy-only, non-Clone elements remain unsupported.
+| Feature | Implemented | Boundary |
+| --- | --- | --- |
+| Shared state | Local scalar slots, atomic word updates, mutex-protected flat records, snapshot reads and conditional commits | Integer and boolean literals, matching ordered record fields and immutable handle parameters. No arbitrary object graphs or escaping callbacks. |
+| Arrays | Typed growable literals in bindings and explicit returns. Fixed arrays and `Array<T>` copy Copy-only elements independently, including through a generic bound. | Unannotated literals still have fixed storage. Native growable elements requiring per-element cleanup remain unsupported. |
+| Immutable string | Byte equality, copy, length, indexing, prefix and suffix checks, UTF-8 checked slices. LLVM slices reuse the input bytes. | The legacy growable `String` builder remains separate. |
 
-14 December 2026, static COLI baseline in progress. The parser accepts struct, fn methods, square literals and separate Clone and Copy derivations alongside legacy forms. The checker distinguishes both generic constraints through forwarding and validates explicit Copy fields. Read-only parameters reject promotion. Lowercase string currently resolves to the existing literal text type. See [behavior tests](../compiler/core/tests/behavior_revision.rs).
+The frontend treats a bare handle use as possible publication. A shared operation loads a snapshot, runs its restricted body without holding a lock and conditionally replaces the entire state. Failed arithmetic cannot publish a draft. The continuation backend keeps slots in a table per handle type until application exit. Its read guard protects the table against growth during a load or commit. Scalar slots use atomic compare-exchange. A record uses one mutex for all its fields. Direct LLVM emission for spawned tasks and earlier slot reclamation remain open.
 
-Local bindings of fixed-length array places infer aliases. Explicit copy works for Copy elements supported by value lowering. Copy-only elements still need independent construction without implicit cloning (E0900). Dynamic Array<T>, general assignment and return paths, owned text unification, erased capability dispatch, Eq, shared read/edit and remaining async rules are pending. Keep superoptimization outside this baseline.
-
-Pending [behavior revision](semantics/behavior.md). Separate legacy internal Copy checks from source Clone and Copy. Migrate string, array literals, Eq, never returns, synchronous drop and checked arithmetic. Test all four capability combinations through direct, base, interface and generic assignments. Check Clone assignment across erased boundaries, parameter permissions, inferred captures, explicit async and shared read/edit. Compare local, atomic and mutex plans against reference traces. Keep provisional rules separate from accepted changes.
+See the [behavior tests](../compiler/core/tests/behavior_revision.rs) and [task tests](../cli/tests/commands/native_continuations.rs). Remaining work includes erased capability dispatch, named shared payloads and broader effect inference. Keep superoptimization outside this baseline.
 
 Pending [declaration revision](semantics/declarations.md). Update parsing, checking, formatting, LSP, examples and native conformance tests together. Preserve extend and enum syntax.
 

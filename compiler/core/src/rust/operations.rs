@@ -203,6 +203,59 @@ impl Emitter {
                 };
                 format!("{{let p={pointer};let n={amount};{zero}p.offset({offset})}}")
             }
+            Operation::Unary("shared_new", v) => {
+                let id = self.type_id(target);
+                let value = operand(v);
+                let storage = match self.operand_ty(v, f) {
+                    Type::Tuple(fields) => format!(
+                        "std::sync::Mutex::new({})",
+                        shared_words("value", fields.len())
+                    ),
+                    _ => "std::sync::atomic::AtomicU64::new(value as u64)".into(),
+                };
+                format!("{{let value={value};T{id}(std::sync::Arc::new({storage}))}}")
+            }
+            Operation::Unary("shared_load", v) => {
+                let ty = self.ty(target);
+                let Operand::Local(id)=v else{unreachable!()};
+                let slot=format!("(*l{id}).0");
+                if let Type::Tuple(fields) = target {
+                    let init = fields
+                        .iter()
+                        .enumerate()
+                        .map(|(i, t)| {
+                            if *t == Type::Bool {
+                                format!("f{i}:row[{i}]!=0,")
+                            } else {
+                                format!("f{i}:row[{i}] as {},", self.ty(t))
+                            }
+                        })
+                        .collect::<String>();
+                    format!("{{let row=*{slot}.lock().unwrap();{ty}{{{init}}}}}")
+                } else if *target == Type::Bool {
+                    format!("{slot}.load(std::sync::atomic::Ordering::Acquire)!=0")
+                } else {
+                    format!("{slot}.load(std::sync::atomic::Ordering::Acquire) as {ty}")
+                }
+            }
+            Operation::Binary("shared_commit", cell, pair) => {
+                let Operand::Local(id)=cell else{unreachable!()};
+                let slot=format!("(*l{id}).0");
+                let Type::Tuple(types) = self.operand_ty(pair, f) else {
+                    unreachable!()
+                };
+                let update = if let Type::Tuple(fields) = &types[0] {
+                    let before = shared_words("pair.f0", fields.len());
+                    let after = shared_words("pair.f1", fields.len());
+                    format!("let mut row={slot}.lock().unwrap();if *row=={before}{{*row={after};true}}else{{false}}")
+                } else {
+                    format!("{slot}.compare_exchange(pair.f0 as u64,pair.f1 as u64,std::sync::atomic::Ordering::AcqRel,std::sync::atomic::Ordering::Acquire).is_ok()")
+                };
+                format!(
+                    "{{let pair={};{update}}}",
+                    operand(pair)
+                )
+            }
             Operation::Unary(op, v) => {
                 let value = operand(v);
                 if *op == "str_byte_len" {
@@ -229,7 +282,20 @@ impl Emitter {
             Operation::Binary(op, a, b) => {
                 let left = operand(a);
                 let right = operand(b);
-                if *op == "str_equal" { return format!("({left}) == ({right})"); }
+                if *op == "str_prefix" {
+                    return format!("({left}).starts_with({right})");
+                }
+                if *op == "str_suffix" {
+                    return format!("({left}).ends_with({right})");
+                }
+                if *op == "str_slice" {
+                    return format!(
+                        "{{let range={right};({left}).get(range.f0..range.f1).ok_or(fault)?}}"
+                    );
+                }
+                if *op == "str_equal" {
+                    return format!("({left}) == ({right})");
+                }
                 if *op == "str_byte_at" {
                     return format!("*({left}).as_bytes().get({right}).ok_or(fault)?");
                 }
@@ -321,4 +387,12 @@ impl Emitter {
             ),
         }
     }
+}
+
+fn shared_words(value: &str, count: usize) -> String {
+    let words = (0..count)
+        .map(|i| format!("{value}.f{i} as u64"))
+        .collect::<Vec<_>>()
+        .join(",");
+    format!("[{words}]")
 }

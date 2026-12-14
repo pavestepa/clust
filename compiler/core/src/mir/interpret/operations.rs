@@ -12,6 +12,8 @@ impl Engine<'_> {
         let value = |value: &Operand| operand(value, locals).map_err(|kind| Trap { kind, span });
         let values = |values: &[Operand]| values.iter().map(value).collect::<Result<Vec<_>, _>>();
         let result = match operation {
+            Operation::Unary(op @ ("shared_new"|"shared_load"),cell)=>self.cells.apply(op,value(cell)?,None),
+            Operation::Binary("shared_commit",cell,pair)=>self.cells.apply("shared_commit",value(cell)?,Some(value(pair)?)),
             Operation::Spawn(..) | Operation::Unary("task_join" | "task_cancel", _) => {
                 Err(TrapKind::ForeignFunction)
             }

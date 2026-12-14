@@ -164,6 +164,13 @@ impl Engine<'_> {
             ExprKind::Binary("weak_access", token, callback) => {
                 self.weak_access(token, callback, frame, span)
             }
+            ExprKind::Unary("explicit_copy", source) => {
+                let value = self
+                    .place(source, frame)?
+                    .read()
+                    .map_err(|kind| trap(kind, span))?;
+                memory::copy_value(&value, self.clock.clone()).map_err(|kind| trap(kind, span))
+            }
             ExprKind::Unary(operator, value) => self.unary(operator, value, frame, span),
             ExprKind::Binary(operator, left, right) => {
                 self.binary_value(operator, left, right, frame, span)

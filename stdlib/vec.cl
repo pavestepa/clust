@@ -60,7 +60,7 @@ pub class Vec<T> {
         result.reserve(self.len());
         var index: usize = 0;
         while index < self.len() {
-            result.push(self.at(index));
+            result.push(self.at(index).__copy_element());
             index += 1;
         }
         return result;

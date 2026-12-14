@@ -32,6 +32,26 @@ impl Parser {
                         if p.cells.iter().any(|c| &c.name == name) {
                             return Err(p.error("cannot shadow a shared binding"));
                         }
+                        if let StatementKind::Binding {
+                            value:
+                                Expr {
+                                    kind: ExprKind::Name(original),
+                                    ..
+                                },
+                            mutable: false,
+                            ..
+                        } = &statement.kind
+                        {
+                            if let Some(mut cell) = p
+                                .cells
+                                .iter()
+                                .find(|c| &c.name == original && c.published)
+                                .cloned()
+                            {
+                                cell.name = name.clone();
+                                p.cells.push(cell);
+                            }
+                        }
                     }
                     statements.push(statement);
                 }

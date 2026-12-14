@@ -70,7 +70,33 @@ impl Parser {
         let body = if declaration_only {
             None
         } else {
-            Some(self.block()?)
+            let checkpoint = self.cells.len();
+            for param in &parameters {
+                if let Some(Type {
+                    kind: TypeKind::Named { path, .. },
+                    ..
+                }) = &param.ty
+                {
+                    if path.first().is_some_and(|s| s.starts_with("$shared_")) {
+                        let PatternKind::Binding { name, .. } = &param.pattern.kind else {
+                            return Err(self.error("shared parameter requires a name"));
+                        };
+                        if param.mutable || c_abi {
+                            return Err(
+                                self.error("shared parameters require ordinary immutable bindings")
+                            );
+                        }
+                        self.cells.push(super::super::shared::Cell::parameter(
+                            name.clone(),
+                            param.span,
+                            &path[0],
+                        ));
+                    }
+                }
+            }
+            let body = self.block()?;
+            self.cells.truncate(checkpoint);
+            Some(body)
         };
         Ok(Function {
             name,
@@ -116,7 +142,43 @@ impl Parser {
                 let pattern = self.pattern()?;
                 self.expect(":")?;
                 self.lines();
-                let ty = self.ty()?;
+                let ty = if self.eat_word("shared") {
+                    let payload = if self.eat("{") {
+                        let mut shape = String::new();
+                        let mut names = std::collections::BTreeSet::new();
+                        loop {
+                            self.lines();
+                            let field = self.name()?;
+                            if !names.insert(field.clone()) {
+                                return Err(self.error("duplicate shared field"));
+                            }
+                            self.expect(":")?;
+                            let ty = self.name()?;
+                            shape.push_str(&format!("${field}${ty}"));
+                            self.lines();
+                            if !self.eat(",") {
+                                break;
+                            }
+                            self.lines();
+                            if self.at("}") {
+                                break;
+                            }
+                        }
+                        self.expect("}")?;
+                        shape
+                    } else {
+                        self.name()?
+                    };
+                    Type {
+                        kind: TypeKind::Named {
+                            path: vec![format!("$shared_{payload}")],
+                            arguments: vec![],
+                        },
+                        span: self.last,
+                    }
+                } else {
+                    self.ty()?
+                };
                 (pattern, Some(ty))
             };
             parameters.push(Parameter {

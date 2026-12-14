@@ -1,11 +1,12 @@
-//! Task-local shared bindings. Hidden scalar slots cannot be passed to another
-//! task. Only finite, effect-free operations can observe or update the slots.
+//! Local cells use private scalar slots. Published integer cells use a snapshot
+//! and a conditional commit. Only finite, isolated edits can be retried.
 use super::*;
 
 #[derive(Clone)]
 pub(super) struct Cell {
     pub(super) name: String,
     fields: Vec<(String, String)>,
+    pub(super) published: bool,
 }
 
 fn binding(name: String, ty: Option<Type>, value: Expr, span: Span, mutable: bool) -> Statement {
@@ -28,6 +29,26 @@ fn binding(name: String, ty: Option<Type>, value: Expr, span: Span, mutable: boo
 }
 
 impl Parser {
+    // Bound the lookahead to this binding's lexical block. Uses as a receiver
+    // are always local, unless a separate bare use can publish the handle.
+    fn publishes(&self, name: &str) -> bool {
+        let mut depth = 0;
+        for pair in self.tokens[self.pos..].windows(2) {
+            match &pair[0].kind {
+                TokenKind::Symbol("{") => depth += 1,
+                TokenKind::Symbol("}") if depth == 0 => break,
+                TokenKind::Symbol("}") => depth -= 1,
+                TokenKind::Word(n)
+                    if n == name && !matches!(pair[1].kind, TokenKind::Symbol("." | ":")) =>
+                {
+                    return true
+                }
+                _ => {}
+            }
+        }
+        false
+    }
+
     pub(super) fn shared_binding(&mut self, out: &mut Vec<Statement>) -> Result<bool> {
         if !self.word("let")
             || !matches!(
@@ -40,7 +61,7 @@ impl Parser {
         let saved = (self.pos, self.last);
         let start = self.bump().span;
         let Ok(name) = self.name() else {
-            (self.pos,self.last) = saved;
+            (self.pos, self.last) = saved;
             return Ok(false);
         };
         let typed = self.eat(":");
@@ -79,7 +100,11 @@ impl Parser {
             None
         };
         self.lines();
+        let published = self.publishes(&name);
         let record = ty.is_none() && self.eat("{");
+        // A bare use can publish a handle. Keep purely local operations scalar.
+        let mut values = vec![];
+        let mut shape = String::new();
         let mut fields = Vec::new();
         loop {
             self.lines();
@@ -107,13 +132,31 @@ impl Parser {
                 start.start,
                 fields.len()
             );
-            out.push(binding(
-                slot.clone(),
-                ty.clone(),
-                value.clone(),
-                value.span.synthetic(1),
-                true,
-            ));
+            if published {
+                let payload = if let Some(Type {
+                    kind: TypeKind::Named { path, .. },
+                    ..
+                }) = &ty
+                {
+                    path[0].as_str()
+                } else if matches!(&value.kind, ExprKind::Literal(Literal::Integer(n)) if n.ends_with("u64"))
+                {
+                    "u64"
+                } else if matches!(&value.kind, ExprKind::Literal(Literal::Integer(_))) {
+                    "i32"
+                } else {
+                    "bool"
+                };
+                if record {
+                    shape.push_str(&format!("${field}${payload}"));
+                } else {
+                    shape.push_str(payload);
+                }
+                values.push(value);
+            } else {
+                let site = value.span.synthetic(1);
+                out.push(binding(slot.clone(), ty.clone(), value, site, true));
+            }
             fields.push((field, slot));
             self.lines();
             if !record || !self.eat(",") {
@@ -128,7 +171,23 @@ impl Parser {
             self.expect("}")?;
         }
         self.statement_end()?;
-        self.cells.push(Cell { name, fields });
+        if published {
+            let value = if record {
+                Expr {
+                    kind: ExprKind::Tuple(values),
+                    span: start.synthetic(27),
+                }
+            } else {
+                values.remove(0)
+            };
+            let init = call(&format!("$shared_new_{shape}"), vec![value], start);
+            out.push(binding(name.clone(), None, init, start, false));
+        }
+        self.cells.push(Cell {
+            name,
+            fields,
+            published,
+        });
         Ok(true)
     }
 
@@ -167,6 +226,10 @@ impl Parser {
         };
         self.lines();
         body.span = start.join(self.expect(")")?);
+        if cell.published {
+            cell.transaction(&mut body, edit);
+        }
+
         Ok(Expr {
             span: body.span,
             kind: ExprKind::Branch(body),
@@ -196,7 +259,18 @@ impl Cell {
                 e.span,
             ));
         };
-        e.kind = ExprKind::Name(slot.clone());
+        e.kind = if self.published && !field.is_empty() {
+            let index = self.fields.iter().position(|(f, _)| f == field).unwrap();
+            ExprKind::Member {
+                value: Box::new(Expr {
+                    kind: ExprKind::Name(self.fields[0].1.clone()),
+                    span: e.span.synthetic(29),
+                }),
+                name: index.to_string(),
+            }
+        } else {
+            ExprKind::Name(slot.clone())
+        };
         Ok(())
     }
 
@@ -246,5 +320,102 @@ impl Cell {
             }
         }
         Ok(())
+    }
+}
+
+fn call(name: &str, arguments: Vec<Expr>, span: Span) -> Expr {
+    Expr {
+        span,
+        kind: ExprKind::Call {
+            callee: Box::new(Expr {
+                span,
+                kind: ExprKind::Name(name.into()),
+            }),
+            types: vec![],
+            arguments,
+        },
+    }
+}
+
+impl Cell {
+    pub(super) fn parameter(name: String, span: Span, key: &str) -> Self {
+        let shape = key.trim_start_matches("$shared_");
+        let names = if shape.starts_with('$') {
+            shape.split('$').skip(1).step_by(2).collect()
+        } else {
+            vec![""]
+        };
+        Self {
+            name,
+            fields: names
+                .into_iter()
+                .map(|field| (field.into(), format!("$draft_{}", span.start)))
+                .collect(),
+            published: true,
+        }
+    }
+
+    fn transaction(&self, body: &mut Block, edit: bool) {
+        let span = body.span;
+        let draft = self.fields[0].1.clone();
+        let old = format!("$before_{}", span.start);
+        let var = |name: &str, i| Expr {
+            kind: ExprKind::Name(name.into()),
+            span: span.synthetic(i),
+        };
+        let load = call(
+            "$shared_load",
+            vec![var(&self.name, 11)],
+            span.synthetic(12),
+        );
+        if !edit {
+            body.statements
+                .insert(0, binding(draft, None, load, span.synthetic(13), false));
+            return;
+        }
+        let mut statements = vec![
+            binding(old.clone(), None, load, span.synthetic(13), false),
+            binding(draft.clone(), None, var(&old, 14), span.synthetic(15), true),
+        ];
+        statements.append(&mut body.statements);
+        let commit = call(
+            "$shared_commit",
+            vec![var(&self.name, 16), var(&old, 17), var(&draft, 18)],
+            span.synthetic(19),
+        );
+        let expr = |kind, i| Statement {
+            span: span.synthetic(i),
+            kind: StatementKind::Expression(Expr {
+                kind,
+                span: span.synthetic(i),
+            }),
+        };
+        statements.push(expr(
+            ExprKind::If {
+                condition: Box::new(commit),
+                then_block: Block {
+                    statements: vec![Statement {
+                        kind: StatementKind::Break,
+                        span: span.synthetic(20),
+                    }],
+                    span: span.synthetic(21),
+                },
+                else_branch: None,
+            },
+            22,
+        ));
+        body.statements.push(expr(
+            ExprKind::While {
+                condition: Box::new(Expr {
+                    kind: ExprKind::Literal(Literal::Bool(true)),
+                    span: span.synthetic(23),
+                }),
+                body: Block {
+                    statements,
+                    span: span.synthetic(24),
+                },
+            },
+            25,
+        ));
     }
 }

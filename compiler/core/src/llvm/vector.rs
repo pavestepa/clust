@@ -8,7 +8,7 @@ pub(super) fn is_vector(ty: &Type) -> bool {
     matches!(ty,Type::Class{name,..} if name.starts_with("$core_vec<"))
 }
 
-fn element_type(f: &Function) -> Option<&Type> {
+pub(super) fn element_type(f: &Function) -> Option<&Type> {
     let receiver = &f.locals[*f.parameters.first()?].ty;
     if !is_vector(receiver) {
         return None;
@@ -23,15 +23,15 @@ fn element_type(f: &Function) -> Option<&Type> {
     let Type::Pointer { pointee, .. } = &fields.first()?.ty else {
         return None;
     };
-    plain_field(pointee).then_some(pointee)
+    Some(pointee)
 }
 
 pub(super) fn method(
+    element: &Type,
     f: &Function,
     id: usize,
     declarations: &mut std::collections::BTreeSet<String>,
 ) -> Result<String, String> {
-    let element = element_type(f).ok_or("native Vec requires plain elements")?;
     if zero_sized_field(element) {
         return Err("zero-sized Vec needs capacity-only storage".into());
     }

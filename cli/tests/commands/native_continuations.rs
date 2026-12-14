@@ -799,3 +799,33 @@ fn var_parameters_keep_worker_phases() {
         String::from_utf8_lossy(&output.stderr)
     );
 }
+
+#[test]
+fn shared_tasks_commit_consistent_snapshots() {
+    let project = Project::new(
+        r#"fn update(n: shared i32, stats: shared {requests:u64, errors:u64}): async i32 {
+            var i = 0;
+            while i < 50 {
+                n.edit(v => { v += 1; });
+                stats.edit(s => { s.requests += 2; s.errors += 1; });
+                assert(stats.read(s => s.requests == s.errors * 2));
+                yieldNow();
+                i += 1;
+            }
+            return 0;
+        }
+        fn main(): async i32 {
+            let count: shared i32 = shared 0;
+            let stats = shared { requests: 0u64, errors: 0u64 };
+            let alias = stats;
+            let a = spawn(update(count, stats));
+            let b = spawn(update(count, alias));
+            a.join();
+            b.join();
+            assert(stats.read(s => s.requests) == 200u64);
+            return count.read(n => n);
+        }"#,
+    );
+    let result = project.run(&["run", "main.cl"]);
+    assert_eq!(result.status.code(), Some(100), "{}", String::from_utf8_lossy(&result.stderr));
+}

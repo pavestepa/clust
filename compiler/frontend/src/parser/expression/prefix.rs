@@ -234,7 +234,9 @@ impl Parser {
         } else {
             let name = self.name()?;
             if let Some(cell) = self.cells.iter().rev().find(|c| c.name == name).cloned() {
-                return self.shared_operation(cell, start);
+                if !cell.published || self.at(".") {
+                    return self.shared_operation(cell, start);
+                }
             }
             ExprKind::Name(name)
         };

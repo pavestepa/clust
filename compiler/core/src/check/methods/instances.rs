@@ -35,53 +35,51 @@ impl Checker<'_> {
             _ => return Ok(None),
         };
         let value = self.expr(&receiver, None, true)?;
-        if value.ty == Type::Str && matches!(method.as_str(), "len" | "at") {
-            if !types.is_empty() || arguments.len() != usize::from(method == "at") {
-                return Err(error(span, "E0313", "string.len() and string.at(index) require zero and one arguments respectively"));
-            }
-            let (kind, ty) = if method == "len" {
-                (h::ExprKind::Unary("str_byte_len", Box::new(value)),Type::Integer(I::Usize))
-            } else {
-                let index = self.expr(&arguments[0],Some(&Type::Integer(I::Usize)),true)?;
-                (h::ExprKind::Binary("str_byte_at", Box::new(value),Box::new(index)),Type::Integer(I::U8))
-            };
-            if let Some(expected) = expected { same(expected,&ty,span)?; }
-            return Ok(Some(h::Expr{ kind,ty,span }));
-        }
-        if let Type::Array(element, _) = &value.ty {
-            if method == "copy" {
-                if !types.is_empty() || !arguments.is_empty() {
-                    return Err(error(span, "E0313", "array.copy() takes no arguments"));
-                }
-                if !self.nominals.explicit_copy(element) {
-                    return Err(error(span, "E0373", "array.copy() requires Copy elements"));
-                }
-                if !element.copyable() {
-                    return Err(error(
-                        span,
-                        "E0900",
-                        "array copying for non-Clone elements is not lowered yet",
-                    ));
-                }
+        if value.ty == Type::Str {
+            if let Some(result) = self.string_method(&method, &value, types, arguments, span)? {
                 if let Some(expected) = expected {
-                    same(expected, &value.ty, span)?;
+                    same(expected, &result.ty, span)?;
                 }
-                // Materialize a value expression so a subsequent binding cannot
-                // infer a loan of the receiver. Evaluate the receiver once.
-                let ty = value.ty.clone();
-                return Ok(Some(h::Expr {
-                    kind: h::ExprKind::Block(h::Block {
-                        statements: vec![h::Statement::Evaluate(value)],
-                        result: ty.clone(),
-                        construction: vec![],
-                        storage: vec![],
-                        diverges: false,
-                        span,
-                    }),
-                    ty,
-                    span,
-                }));
+                return Ok(Some(result));
             }
+        }
+        // The vector method has already checked T: Copy at its public call
+        // site. Its abstract body audit uses a marker without that bound.
+        if (method == "copy" && matches!(value.ty, Type::Array(..)))
+            || (method == "__copy_element" && self.member_owner.as_deref() == Some("$core_vec"))
+        {
+            if !types.is_empty()
+                || !arguments.is_empty()
+                || (!self.nominals.explicit_copy(&value.ty)
+                    && !(method == "__copy_element" && self.mono.borrow().auditing))
+            {
+                return Err(error(
+                    span,
+                    "E0373",
+                    "array.copy() requires Copy elements and no arguments",
+                ));
+            }
+            if let Some(expected) = expected {
+                same(expected, &value.ty, span)?;
+            }
+            let ty = value.ty.clone();
+            let kind = if ty.copyable() {
+                h::ExprKind::Block(h::Block {
+                    statements: vec![h::Statement::Evaluate(value)],
+                    result: ty.clone(),
+                    construction: vec![],
+                    storage: vec![],
+                    diverges: false,
+                    span,
+                })
+            } else {
+                let mut copies = self.nominals.explicit_copies.borrow_mut();
+                if !copies.contains(&ty) {
+                    copies.push(ty.clone());
+                }
+                h::ExprKind::Unary("explicit_copy", Box::new(value))
+            };
+            return Ok(Some(h::Expr { kind, ty, span }));
         }
         if let Type::Task(result) = &value.ty {
             if !matches!(method.as_str(), "join" | "cancel")
@@ -134,9 +132,6 @@ impl Checker<'_> {
             };
             if !self.nominals.explicit_copy(element) {
                 return Err(error(span, "E0373", "array.copy() requires Copy elements"));
-            }
-            if !element.copyable() {
-                return Err(error(span, "E0900", "array copying for non-Clone elements is not lowered yet"));
             }
         }
         let mut candidate = format!("{}.{}", self.nominals.origin(name), method);

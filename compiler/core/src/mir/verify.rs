@@ -110,7 +110,7 @@ pub fn verify(program: &Program) -> Result<(), Diagnostic> {
                     }
                 }
                 if let Operation::Copy(p) = operation {
-                    if !place_type(f, p).is_some_and(|ty| ty.copyable()) {
+                    if !place_type(f, p).is_some_and(|ty| ty.copyable() || program.explicit_copies.contains(&ty)) {
                         return Err(fail("MIR Copy duplicates a non-Copy owner"));
                     }
                 }

@@ -1,6 +1,6 @@
 //! C ABI for an owner-local LLVM root frame. The scheduler drives the same
 //! boxed phase across yields and timers. The root owns its frame until return.
-use crate::continuation::{Phase, Runnable, Step};
+use crate::continuation::{CancelToken, Phase, Runnable, Step, Task};
 use std::{
     ffi::c_void,
     time::{Duration, Instant},
@@ -31,12 +31,37 @@ impl Drop for Activation {
         }
     }
 }
+// Child results must outlive the child's activation. Keep uninitialized padding
+// as MaybeUninit through the ABI transfer. LLVM supplies the exact layout size.
+struct Outcome {
+    failed: bool,
+    storage: Vec<std::mem::MaybeUninit<u128>>,
+    bytes: usize,
+}
+
+type Handle = Task<Box<Outcome>>;
+type Finish = Box<dyn FnOnce(Box<Outcome>)->Step>;
+
+/// # Safety
+/// The slot contains a live handle transferred exactly once by MIR drop glue.
+#[no_mangle]
+pub unsafe extern "C" fn clust_task_drop_v1(slot:*mut *mut std::ffi::c_void){
+    unsafe {drop(Box::from_raw((*slot).cast::<Handle>()));}
+}
+
 struct Frame {
+    cancel: CancelToken,
+    completion: Option<(Box<Outcome>,Finish)>,
+    suspended: bool,
     stack: Vec<Activation>,
     fault: *mut bool,
 }
 impl Runnable for Frame {
     fn run(mut self: Box<Self>) -> Step {
+        if self.suspended && self.cancel.cancelled() {
+            unsafe { *self.fault=true; }
+        }
+        self.suspended=true;
         loop {
             let mut request = Request {
                 delay: 0,
@@ -51,12 +76,15 @@ impl Runnable for Frame {
                 0 => {
                     self.stack.pop();
                     if self.stack.is_empty() {
-                        return Step::Complete;
+                        return match self.completion.take() {
+                            Some((result,finish))=>finish(result),
+                            None=>Step::Complete,
+                        };
                     }
                 }
                 1 => return Step::Ready(self),
                 2 => match Instant::now().checked_add(Duration::from_millis(request.delay)) {
-                    Some(deadline) => return Step::SleepUntil(deadline, self),
+                    Some(deadline) => return {let token=self.cancel.clone(); Step::SleepCancelable(deadline,self,token)},
                     None => unsafe {
                         *self.fault = true;
                     },
@@ -67,6 +95,32 @@ impl Runnable for Frame {
                     resume: request.resume.expect("missing child resume entry"),
                     heap_owned: true,
                 }),
+                4 => {
+                    let token=self.cancel.clone();
+                    let slot=request.result.cast::<*mut Handle>();
+                    let bytes=request.delay as usize;
+                    let address=request.child;
+                    let resume=request.resume.expect("missing task entry");
+                    return Task::spawn(&token,move |cancel,finish|{
+                        let mut result=Box::new(Outcome{failed:false,storage:vec![std::mem::MaybeUninit::uninit();bytes.div_ceil(16).max(1)],bytes});
+                        let active=Activation{address,result:result.storage.as_mut_ptr().cast(),resume,heap_owned:true};
+                        let fault=&raw mut result.failed;
+                        Box::new(Frame{stack:vec![active],fault,cancel,completion:Some((result,finish)),suspended:false}).run()
+                    }, move |handle|{
+                        unsafe {slot.write(Box::into_raw(Box::new(handle)));}
+                        Step::Ready(self)
+                    });
+                }
+                5 | 6 => {
+                    let task=unsafe {*Box::from_raw(request.child.cast::<Handle>())};
+                    if status==6 {return task.cancel(move ||Step::Ready(self));}
+                    let output=request.result;
+                    return task.join(move |result|{
+                        if result.failed {unsafe{*self.fault=true;}}
+                        else {unsafe{std::ptr::copy_nonoverlapping(result.storage.as_ptr().cast::<std::mem::MaybeUninit<u8>>(),output.cast(),result.bytes);}}
+                        Step::Ready(self)
+                    });
+                }
                 _ => std::process::abort(),
             }
         }
@@ -85,6 +139,7 @@ pub unsafe extern "C" fn clust_runtime_root_v1(
     resume: Resume,
 ) {
     let phase = Box::new(Frame {
+        cancel:Default::default(),completion:None,suspended:false,
         stack: vec![Activation {
             address,
             result,

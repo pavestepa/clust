@@ -50,6 +50,8 @@ assert(a.x == 1);
 
 Only Clone enables automatic copying. Only Copy satisfies a Copy bound. The two contracts are independent even if COLI shares their implementation. Explicit copying must preserve the logical value and isolate subsequent mutation. Built-in numeric types, bool, char and immutable `string` support both. Text literals have type `string`. Physical buffer sharing is legal while logical independence holds.
 
+**Immutable text.** `string` stores valid UTF-8. `len()` counts bytes. `s[i]`, `at(i)` and `byte_at(i)` return a checked `u8`. `slice(start, end)` uses a half-open byte range and requires both offsets to be character boundaries. A reversed range, a split character or an out-of-bounds offset causes a bounds fault. Empty slices at valid boundaries are allowed. Equality, `starts_with` and `ends_with` compare exact bytes without normalization. `copy()` may share immutable storage. `is_empty()` tests for zero bytes.
+
 **Array assignment.** `Array<T>` is always reference-like and never implements Clone. Assignment preserves the same sequence subject to access and lifetime rules. `items.copy()` requires a statically established `T: Copy`. A Clone-only element is insufficient. Neither current contents nor an empty array waive this check. Copy each element under its Copy contract in index order. COLI may avoid physical duplication if writes remain isolated. No dedicated Cell type or exception to exclusive access exists.
 
 ```clust
@@ -137,6 +139,27 @@ fn record(failed: bool): u64 {
         if failed { s.errors += 1; }
     });
     return stats.read(s => s.errors);
+}
+```
+
+Pass a handle to an asynchronous function using a shared parameter. Field order and types in a flat record must match its initializer. Each read observes one snapshot.
+
+```clust
+fn update(count: shared i32, stats: shared {requests: u64, errors: u64}): async i32 {
+    count.edit(n => { n += 1; });
+    stats.edit(s => { s.requests += 1; s.errors += 1; });
+    return 0;
+}
+
+fn main(): async i32 {
+    let count = shared 0;
+    let stats = shared {requests: 0u64, errors: 0u64};
+    let a = spawn(update(count, stats));
+    let b = spawn(update(count, stats));
+    a.join();
+    b.join();
+    assert(stats.read(s => s.requests == s.errors));
+    return count.read(n => n);
 }
 ```
 

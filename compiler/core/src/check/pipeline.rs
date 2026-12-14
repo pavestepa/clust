@@ -212,6 +212,7 @@ pub(super) fn check_pass(
         function.c_export = foreign.exports.get(name).cloned();
     }
     let program = h::Program {
+        explicit_copies: nominals.explicit_copies.borrow().clone(),
         classes: nominals.classes(),
         functions,
         main,

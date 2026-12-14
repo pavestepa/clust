@@ -39,7 +39,15 @@ pub(super) fn emit_internal(
     }
     for (id, ty) in emitter.types.iter().enumerate() {
         match ty {
-            Type::Record { fields, .. } => {
+            Type::Record { name,fields, .. } => {
+                if let Some(payload)=crate::check::shared::payload(name){
+                    let storage=match payload{
+                        Type::Tuple(fields)=>format!("std::sync::Mutex<[u64;{}]>",fields.len()),
+                        _=>"std::sync::atomic::AtomicU64".into(),
+                    };
+                    out.push_str(&format!("#[derive(Clone)] struct T{id}(std::sync::Arc<{storage}>);\n"));
+                    continue;
+                }
                 out.push_str(&format!("#[repr(C)] struct T{id} {{"));
                 for (i, field) in fields.iter().enumerate() {
                     out.push_str(&format!("f{i}: {},", emitter.ty(&field.ty)));
@@ -71,7 +79,7 @@ pub(super) fn emit_internal(
     }
     if emitter.resources {
         out.push_str(&emitter.lifecycle_types());
-        out.push_str(&emitter.class_copies());
+        out.push_str(&emitter.class_copies(&program.explicit_copies));
     }
     let stack_eligible = !local_frames && stack::eligible(program);
     let worker_phases = if local_frames {
@@ -374,6 +382,7 @@ pub(super) fn emit_internal(
         } else {
             format!("unsafe {{ f{id}({context}) }}")
         };
+
         out.push_str(&format!("fn main() {{ let code = match {invoke} {{ Ok(value) => {result}, Err(e) => {{ eprintln!(\"{{}}:{{}}:{{}}: Clust panic\", e.file, e.line, e.column); 101 }} }}; std::process::exit(code); }}\n"));
     }
     Ok(out)

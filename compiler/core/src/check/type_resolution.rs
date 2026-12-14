@@ -36,9 +36,22 @@ pub(super) fn resolve_type_with(
                 return nominals.resolve(&path[0], arguments, constants, ty.span);
             }
             match path[0].as_str() {
+                key if key.starts_with("$shared_") => {
+                    super::shared::handle(key).ok_or_else(|| {
+                        error(
+                            ty.span,
+                            "E0318",
+                            "shared requires integer or boolean fields",
+                        )
+                    })?
+                }
                 // An unnameable, unconstructible payload keeps the never result
                 // distinct from unit throughout signature checking.
-                "$never" => Type::Record { name: "$never".into(), fields: vec![], copy: false },
+                "$never" => Type::Record {
+                    name: "$never".into(),
+                    fields: vec![],
+                    copy: false,
+                },
                 "bool" => Type::Bool,
                 "char" => Type::Char,
                 "str" | "string" => Type::Str,

@@ -59,6 +59,7 @@ pub(crate) fn constant_value(
         span: value.span,
     };
     let program = h::Program {
+        explicit_copies: vec![],
         classes: Default::default(),
         functions: vec![function],
         main: None,

@@ -7,6 +7,7 @@ mod glue;
 mod layout;
 mod operations;
 mod output;
+mod shared;
 mod string;
 mod vector;
 mod weak;
@@ -18,7 +19,7 @@ use std::fmt::Write;
 
 fn llvm_type(ty: &Type) -> Result<String, String> {
     match ty {
-        Type::StoredView(_) => Ok("ptr".into()),
+        Type::StoredView(_) | Type::Task(_) => Ok("ptr".into()),
         Type::Array(element, count) => Ok(format!("[{count} x {}]", llvm_type(element)?)),
         Type::Enum { variants, .. } => {
             let mut fields = vec!["i32".to_owned()];
@@ -594,7 +595,12 @@ done:\n\
 
         let f = &program.functions[id];
         if f.name.starts_with("$core_vec.") && !f.name.starts_with("$core_vec.copy$") {
-            module.push_str(&vector::method(f, id, &mut declarations)?);
+            let element = vector::element_type(f).ok_or("invalid vector storage")?;
+            layout::plain_nested(element, program, &weak_targets, &mut Default::default(), &mut declarations, &mut glue)?;
+            if glue.drop_function(program,&weak_targets,element)?.is_some() {
+                return Err("native Vec elements require per-element cleanup".into());
+            }
+            module.push_str(&vector::method(element, f, id, &mut declarations)?);
             continue;
         }
         if let Some(method) = string::method(f) {
@@ -610,7 +616,7 @@ done:\n\
         for block in &program.functions[id].blocks {
             if let Terminator::Evaluate {
                 operation:
-                    Operation::Call(callee, _)
+                    Operation::Spawn(callee, _) | Operation::Call(callee, _)
                     | Operation::CallView {
                         function: callee, ..
                     }
@@ -649,6 +655,15 @@ done:\n\
             }
             runtime = true;
             declarations.insert("declare void @clust_runtime_root_v1(ptr, ptr, ptr, ptr)".into());
+        }
+        let scratch=shared::scratch(f);
+        if scratch!=0 {
+            runtime=true;
+            declarations.insert("declare ptr @clust_shared_new_v1(ptr, i64)\ndeclare void @clust_shared_load_v1(ptr,ptr,i64)\ndeclare i8 @clust_shared_commit_v1(ptr,ptr,i64)\ndeclare void @clust_shared_retain_v1(ptr)\ndeclare void @clust_shared_drop_v1(ptr)".into());
+        }
+        if f.locals.iter().any(|local|matches!(local.ty,Type::Task(_))){
+            runtime=true;
+            declarations.insert("declare void @clust_task_drop_v1(ptr)".into());
         }
         let mut owners = cleanup::owners(program, f, &weak_targets, &mut glue)?;
         let mut moved: std::collections::BTreeMap<usize, Vec<Vec<mir::Projection>>> =
@@ -935,6 +950,7 @@ done:\n\
         }) {
             b.out.push_str("  %weak_receiver = alloca ptr\n");
         }
+        if scratch!=0 {writeln!(b.out,"  %shared_words = alloca i64, i64 {scratch}").unwrap();}
         for (k, (owner, paths)) in moved.iter().enumerate() {
             if resumable {
                 writeln!(
@@ -1057,6 +1073,27 @@ done:\n\
                     let unwind = &(f.blocks.len() + n);
                     let (ty, ptr) = b.place(destination, *unwind)?;
                     if resumable {
+                        if let Operation::Spawn(callee,args)=operation {
+                            let child=&program.functions[*callee];
+                            if !effects[*callee] || !destination.projections.is_empty() || !child.result.task_payload() {
+                                return Err("unsupported native spawn signature".into());
+                            }
+                            let child_owners=cleanup::owners(program,child,&weak_targets,&mut glue)?;
+
+                            frame::child(&mut b,child,*callee,args,operation,&ptr,*next,*unwind,&child_owners)?;
+                            continue;
+                        }
+                        if let Operation::Unary(kind @ ("task_join"|"task_cancel"),arg)=operation {
+                            let (_,handle)=b.operand(arg)?;
+                            b.forget_consumed(operation);
+                            let status=if *kind=="task_cancel" {writeln!(b.out,"  store i8 0, ptr {ptr}").unwrap();6}else{5};
+                            for (index,value) in [(1,handle),(3,ptr)]{
+                                let field=b.tmp(format!("getelementptr {{ i64,ptr,ptr,ptr }}, ptr %delay, i32 0, i32 {index}"));
+                                writeln!(b.out,"  store ptr {value}, ptr {field}").unwrap();
+                            }
+                            writeln!(b.out,"  store i32 {next}, ptr %frame\n  store i32 {unwind}, ptr %error_pc\n  ret i32 {status}").unwrap();
+                            continue;
+                        }
                         if let Operation::Unary(wait @ ("task_yield" | "task_sleep"), arg) =
                             operation
                         {
