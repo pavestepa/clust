@@ -1,4 +1,4 @@
-use core.option.{Option};
+use core.option.Option;
 
 class Item {
     pub value: i32

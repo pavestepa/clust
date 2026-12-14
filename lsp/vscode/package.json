@@ -3,7 +3,7 @@
   "publisher": "clust",
   "displayName": "Clust Language Support",
   "description": "Clust language server and syntax highlighting",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "engines": {
     "vscode": "^1.82.0"
   },
@@ -40,6 +40,11 @@
     "configuration": {
       "title": "Clust",
       "properties": {
+        "clust.showColiHints": {
+          "type": "boolean",
+          "default": false,
+          "description": "Include verified storage and synchronization facts in Clust inlay hints. Reload the window after changing this setting."
+        },
         "clust.serverPath": {
           "type": "string",
           "default": "",

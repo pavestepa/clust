@@ -1,6 +1,8 @@
 # Clust examples
 
-The first column illustrates the [target language](../docs/language-transition.md). The second contains runnable sources. The Rust examples have migrated to native Clust and a C ABI. The runnable async example uses native tasks; its target counterpart also shows planned channel and synchronization APIs.
+Run `clust check examples/clust_counter/main.cl` or `clust run examples/clust_counter/main.cl` from the repository root. Several examples return a computed value as the process exit code. The counter returns 5.
+
+Start with [method declarations](clust_counter/main.cl), [implicit cloning](classes/main.cl), [array aliases and explicit copies](typed_array/main.cl), [UTF-8 strings](clust_string/main.cl) and [tasks sharing a counter](clust_async/main.cl). The two columns link to the documentation and runnable copies of each example.
 
 | Target example | Runnable profile |
 | --- | --- |
@@ -43,6 +45,7 @@ The first column illustrates the [target language](../docs/language-transition.m
 | [private_members](../docs/target-examples/private_members.cl) | [Current compiler](private_members/main.cl) |
 | [scalar_buffer](../docs/target-examples/scalar_buffer.cl) | [Current compiler](scalar_buffer/main.cl) |
 | [storage_modes](../docs/target-examples/storage_modes.cl) | [Current compiler](storage_modes/main.cl) |
+| [typed_array](../docs/target-examples/typed_array.cl) | [Current compiler](typed_array/main.cl) |
 | [unsafe](../docs/target-examples/unsafe.cl) | [Current compiler](unsafe/main.cl) |
 | [views](../docs/target-examples/views.cl) | [Current compiler](views/main.cl) |
 | [virtual_methods](../docs/target-examples/virtual_methods.cl) | [Current compiler](virtual_methods/main.cl) |

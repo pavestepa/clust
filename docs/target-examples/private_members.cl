@@ -1,9 +1,9 @@
 class Vault<T: Copy> {
     value: T
     new(initial: T) { self.value = initial; }
-    identity<U: Copy>(input: U): U { return input; }
-    pub read(self): T { return self.value; }
-    pub transformer(): (i32) => i32 { return Vault<T>.identity<i32>; }
+    fn identity<U: Copy>(input: U): U { return input; }
+    pub fn read(self): T { return self.value; }
+    pub fn transformer(): (i32) => i32 { return Vault<T>.identity<i32>; }
     drop() { let final_value = self.value; }
 }
 

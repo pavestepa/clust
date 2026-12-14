@@ -23,7 +23,7 @@
       ]
     },
     {
-      "match": "\\b(class)\\s+([A-Za-z_][A-Za-z_0-9]*)",
+      "match": "\\b(class|struct|type)\\s+([A-Za-z_][A-Za-z_0-9]*)",
       "captures": {
         "1": {
           "name": "keyword.declaration.struct.rust storage.type.rust"
@@ -118,7 +118,7 @@
     },
     {
       "name": "meta.attribute.rust",
-      "begin": "#\\[",
+      "begin": "\\[(?=\\s*(?:Clone|Copy|Eq)\\b)",
       "end": "\\]",
       "patterns": [
         {
@@ -144,7 +144,7 @@
     },
     {
       "name": "storage.type.rust",
-      "match": "\\b(extern|let|mod|class|interface|enum)\\b"
+      "match": "\\b(extern|let|mod|class|interface|enum|type|struct|shared)\\b"
     },
     {
       "name": "storage.modifier.rust",
@@ -156,7 +156,7 @@
     },
     {
       "name": "keyword.other.rust",
-      "match": "\\b(as|async|extend|in|unsafe|where|weak)\\b"
+      "match": "\\b(as|async|extend|in|unsafe|where|weak|static|new)\\b"
     },
     {
       "name": "variable.language.self.rust",
@@ -176,7 +176,7 @@
     },
     {
       "name": "entity.name.type.primitive.rust",
-      "match": "\\b(bool|char|str)\\b"
+      "match": "\\b(bool|char|string|Array)\\b"
     },
     {
       "name": "constant.other.caps.rust",

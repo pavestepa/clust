@@ -7,6 +7,7 @@ pub(super) fn check_pass(
     contracts: &ReturnContracts,
     consuming: &Consuming,
     foreign: &rust_adapters::ForeignDeclarations,
+    info: Option<&mut TypeArguments>,
 ) -> std::result::Result<Pass, Vec<Diagnostic>> {
     let consuming_before = consuming.borrow().clone();
     let class_module = classes::prepare(module).map_err(|e| vec![e])?;
@@ -218,5 +219,9 @@ pub(super) fn check_pass(
         main,
     };
     shared::verify_calls(&program, &mono.borrow().shared_calls).map_err(|d| vec![d])?;
-    contracts::verify(program, contracts, &mono)
+    let pass = contracts::verify(program, contracts, &mono)?;
+    if let (Pass::Ready(_), Some(out)) = (&pass, info) {
+        *out = nominals.into_type_arguments();
+    }
+    Ok(pass)
 }

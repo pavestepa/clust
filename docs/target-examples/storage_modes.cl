@@ -16,6 +16,6 @@ fn main(): i32 {
     var holder = Holder.new(first);
     holder.value = alias;
     let third = Resource.new(5);
-    let array = {third, holder.value};
+    let array = [third, holder.value];
     return holder.value.value + array[0].value + array[1].value;
 }

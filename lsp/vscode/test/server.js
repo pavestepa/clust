@@ -11,6 +11,10 @@ const child = spawn(process.argv[2]);
 const client = rpc.createMessageConnection(new rpc.StreamMessageReader(child.stdout),new rpc.StreamMessageWriter(child.stdin));
 const diagnostics = new Map();
 client.onNotification('textDocument/publishDiagnostics', p => diagnostics.set(p.uri,p));
+const refreshed = new Set();
+for (const name of ['semanticTokens', 'inlayHint']) {
+    client.onRequest('workspace/'+name+'/refresh',()=>{refreshed.add(name);return null;});
+}
 client.listen();
 const uri = pathToFileURL(path.join(root,'main.cl')).href;
 const other = pathToFileURL(path.join(root,'math.cl')).href;
@@ -29,8 +33,9 @@ async function run(){
     fs.writeFileSync(path.join(root,'main.cl'),source);
     fs.writeFileSync(path.join(root,'math.cl'),moduleText);
     fs.writeFileSync(path.join(root,'Clust.toml'),'[package]\nname="sample"\nentry="main.cl"\n');
-    await client.sendRequest('initialize',{capabilities:{}});await client.sendNotification('initialized',{});
+    const init = await client.sendRequest('initialize',{capabilities:{workspace:{semanticTokens:{refreshSupport:true},inlayHint:{refreshSupport:true}}},initializationOptions:{showColiHints:true}});await client.sendNotification('initialized',{});
     await open(uri,source);await wait(()=>diagnostics.has(uri));assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
+    await wait(()=>refreshed.size===2);
     const definition=await query('definition',3,14);assert.equal(definition.uri,other);
     assert.match((await query('hover',3,14)).contents.value,/twice\(x:i32\)/);
     assert.equal((await query('signatureHelp',3,19)).signatures[0].parameters.length,1);
@@ -57,12 +62,63 @@ async function run(){
     const lines=counter.split('\n');
     const call=lines.findIndex(l=>l.includes('counter.add('));
     const members=await query('completion',call,lines[call].indexOf('.')+1);
-    assert(members.some(m=>m.label==='add'));assert(!members.some(m=>m.label==='value'));
+    assert(members.some(m=>m.label==='add'),JSON.stringify([members,await query('hover',call,5)]));assert(!members.some(m=>m.label==='value'));
     const noSemi=counter.replace('return counter.read();','return counter.read()');
     await change(uri,noSemi,6);await wait(()=>diagnostics.get(uri)?.version===6);
     const missing=await query('codeAction',0,0,{range:full,context:{diagnostics:diagnostics.get(uri).diagnostics}});
     assert(missing.some(a=>a.title==='Insert missing semicolon'));
-    await change(uri,source,7);await wait(()=>diagnostics.get(uri)?.version===7);
+    const modern = [
+        'fn main():i32 {',
+        '    let count = shared 0;',
+        '    count.edit(n => { n += 1; });',
+        '    let text = "é";',
+        '    let part = text.slice(0,2);',
+        '    var items = [1,2];',
+        '    items.push(3);',
+        '    return count.read(n => n);',
+        '}'
+    ];
+    await change(uri,modern.join('\n'),7);
+    await wait(()=>diagnostics.get(uri)?.version===7);
+    assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
+    const keywords=await query('completion',0,0);
+    for(const word of ['shared','struct','type','Array','string','Copy','Clone','Eq']){
+        assert(keywords.some(item=>item.label===word),word);
+    }
+    for(const [line,method] of [[2,'read'],[2,'edit'],[4,'slice'],[6,'push']]){
+        const suggestions=await query('completion',line,modern[line].indexOf('.')+1);
+        assert(suggestions.some(item=>item.label===method),JSON.stringify(suggestions));
+    }
+    const tips=await query('inlayHint',0,0,{range:{start:full.start,end:{line:8,character:1}}});
+    const labels=tips.map(t=>t.label).join(' ');
+    assert.match(labels,/no synchronization/);
+    assert.match(labels,/vector storage/);assert(labels.includes("Array<i32>"),labels);
+    assert.doesNotMatch(labels,/\$/);
+    assert.match((await query('hover',4,9)).contents.value,/string/);
+    assert.equal((await query('signatureHelp',4,modern[4].indexOf(',')+1)).activeParameter,1);
+    const tokens=await query('semanticTokens/full',0,0);
+    assert(tokens.data.length>0 && tokens.data.length%5===0);
+    const legend=init.capabilities.semanticTokensProvider.legend.tokenTypes;
+    assert(tokens.data.some((v,i)=>i%5===3 && legend[v]==='method'));
+    const shared = [
+        'fn pass(n:shared i32, state:shared {a:{n:i32}, b:bool}) {',
+        '    state.edit(s=>{s.a.n += 1;});',
+        '    n.edit(v=>{v+=1;});',
+        '}',
+        'fn main(){',
+        '    let count=shared 0;',
+        '    let stats=shared {a:{n:1}, b:false};',
+        '    pass(count,stats);',
+        '}'
+    ];
+    await change(uri,shared.join('\n'),8);
+    await wait(()=>diagnostics.get(uri)?.version===8);
+    assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
+    const fields=await query('completion',1,shared[1].indexOf('.n')+1);
+    assert.deepEqual(fields.map(f=>f.label),['n']);
+    assert.match((await query('hover',7,10)).contents.value,/AtomicU64/);
+    assert.match((await query('hover',7,16)).contents.value,/mutex/);
+    await change(uri,source,9);await wait(()=>diagnostics.get(uri)?.version===9);
     await client.sendNotification('textDocument/didClose',{textDocument:{uri:other}});
     fs.renameSync(path.join(root,'math.cl'),path.join(root,'moved.cl'));
     await client.sendNotification('workspace/didChangeWatchedFiles',{changes:[{uri:other,type:3}]});

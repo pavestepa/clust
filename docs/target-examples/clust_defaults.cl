@@ -1,8 +1,8 @@
 interface Counter {
-    read(self): i32;
-    add(var self, amount: i32);
+    fn read(self): i32;
+    fn add(var self, amount: i32);
 
-    advance(var self): i32 {
+    fn advance(var self): i32 {
         self.add(2);
         return self.read();
     }
@@ -15,11 +15,11 @@ class Count: Counter {
         self.value = value;
     }
 
-    pub read(self): i32 {
+    pub fn read(self): i32 {
         return self.value;
     }
 
-    pub add(var self, amount: i32): () {
+    pub fn add(var self, amount: i32): () {
         self.value += amount;
     }
 }

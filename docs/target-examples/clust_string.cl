@@ -1,13 +1,12 @@
-use core.string.{String};
+fn greet(name: string): string {
+    return "Hello, " + name;
+}
 
 fn main(): i32 {
-    var message = String.new("Hello");
-    message.append(", ");
-    message.push('🌍');
+    let message = greet("🌍");
     println(message);
     assert(message.len() == 11);
-    assert(message.char_count() == 8);
-    let expected = String.new("Hello, 🌍");
-    assert(message.equals(expected));
+    assert(message.slice(7, 11) == "🌍");
+    assert(message == "Hello, 🌍");
     return 0;
 }

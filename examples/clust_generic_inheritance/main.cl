@@ -1,17 +1,15 @@
-use core.vec.{Vec};
-
-class Animal<T:Copy> {
-    pub value:T
-    new(value:T) {self.value=value;}
-    hidden(self): T {return self.value;}
-    pub read(self): T {return self.hidden();}
+class Animal<T: Copy> {
+    pub value: T
+    new(value: T) { self.value = value; }
+    fn hidden(self): T { return self.value; }
+    pub fn read(self): T { return self.hidden(); }
 }
 
 class Cat<U: Copy>: Animal<U> {
-    new(value:U) {
+    new(value: U) {
         super.new(value);
     }
-    pub read(self): U {
+    pub fn read(self): U {
         return super.read();
     }
 }
@@ -21,11 +19,13 @@ class Dog<V: Copy>: Animal<V> {
         super.new(value);
     }
 }
+
 fn read<T: Copy>(value: Animal<T>): T {
     return value.read();
 }
+
 fn main(): i32 {
-    var animals = Vec<Animal<i32>>.new();
+    var animals: Array<Animal<i32>> = [];
     animals.push(Cat<i32>.new(3));
     animals.push(Dog<i32>.new(4));
     let concrete = Cat<i32>.new(2);
@@ -33,8 +33,7 @@ fn main(): i32 {
     assert(copied == 2);
     var result = 0;
     for animal in animals {
-        result+=read(animal);
+        result += read(animal);
     }
     return result;
 }
-

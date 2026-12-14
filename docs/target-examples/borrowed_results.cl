@@ -8,7 +8,7 @@ class Pair {
     pub right: Cell
     new(left: Cell, right: Cell) { self.left = left; self.right = right; }
 
-    pub first(var self): Cell {
+    pub fn first(var self): Cell {
         return self.left;
     }
 }

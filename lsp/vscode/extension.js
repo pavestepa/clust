@@ -11,6 +11,7 @@ async function activate(context) {
     const watcher = vscode.workspace.createFileSystemWatcher('**/{*.cl,Clust.toml}');
     context.subscriptions.push(watcher);
     client = new LanguageClient('clust', 'Clust', { command, transport: TransportKind.stdio }, {
+        initializationOptions: { showColiHints: vscode.workspace.getConfiguration('clust').get('showColiHints', false) },
         synchronize: { fileEvents: watcher },
         documentSelector: [{ language: 'clust', scheme: 'file' }, { language: 'clust', scheme: 'untitled' }]
     });

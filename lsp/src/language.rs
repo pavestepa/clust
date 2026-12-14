@@ -2,13 +2,21 @@ use clust_frontend::{lexer::lex, parser::parse_application, source::SourceId};
 use serde_json::{json, Value};
 
 pub fn completions() -> Value {
-    let words = "class interface enum fn pub new self var let if else while for in match return mod use extern weak async unsafe*";
-    Value::Array(
-        words
+    let mut items: Vec<_> = crate::builtins::KEYWORDS
+        .split_whitespace()
+        .map(|word| json!({"label":word,"kind":14}))
+        .collect();
+    items.extend(
+        crate::builtins::TYPES
             .split_whitespace()
-            .map(|word| json!({"label":word,"kind":14}))
-            .collect(),
-    )
+            .map(|word| json!({"label":word,"kind":7})),
+    );
+    items.extend(
+        crate::builtins::DERIVES
+            .iter()
+            .map(|(name, doc)| json!({"label":name,"kind":8,"detail":doc})),
+    );
+    Value::Array(items)
 }
 
 fn position(text: &str, offset: usize) -> Value {

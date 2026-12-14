@@ -1,8 +1,7 @@
-use core.vec.{Vec};
-use core.option.{Option};
+use core.option.Option;
 
 fn main(): i32 {
-    var buffer = Vec<i32>.new();
+    var buffer: Array<i32> = [];
     buffer.reserve(3);
     buffer.push(3);
     buffer.push(7);

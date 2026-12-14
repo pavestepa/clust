@@ -1,15 +1,14 @@
 use core.time.{sleep, yield_now};
-use core.vec.Vec;
 
 class Resource {
     pub value: i32;
     new(value: i32) { self.value = value; }
-    pub refresh(var self): async { sleep(1); self.value += 1; }
+    pub fn refresh(var self): async { sleep(1); self.value += 1; }
     drop() { println(self.value); }
 }
 
-fn prepare(): async Vec<Resource> {
-    var resources = Vec<Resource>.new();
+fn prepare(): async Array<Resource> {
+    var resources: Array<Resource> = [];
     resources.push(Resource.new(40));
     yield_now();
     resources.push(Resource.new(1));

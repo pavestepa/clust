@@ -1,4 +1,5 @@
 use core.time.{sleep, yield_now};
+
 fn compute(value: i32): async i32 {
     sleep(1);
     yield_now();

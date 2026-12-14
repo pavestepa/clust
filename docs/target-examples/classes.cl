@@ -1,14 +1,14 @@
 class Counter {
     value: i32
     new(initial: i32) { self.value = initial; }
-    pub increment(var self): () { self.value += 1; }
-    pub read(self): i32 {
+    pub fn increment(var self): () { self.value += 1; }
+    pub fn read(self): i32 {
         return self.value;
     }
     drop() { self.value = 0; }
 }
 
-#[Copy]
+[Clone]
 class Number {
     pub value: i32
     new(initial: i32) { self.value = initial; }
@@ -23,6 +23,6 @@ fn main(): i32 {
     let original = Number.new(5);
     var independent = original;
     independent.value = 9;
-    if same_identity(original, independent) { return 1; }
+    assert(original.value == 5);
     return moved.read() + original.value + independent.value;
 }

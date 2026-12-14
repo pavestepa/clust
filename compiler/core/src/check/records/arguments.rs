@@ -1,6 +1,9 @@
 use super::*;
 
 impl Nominals {
+    pub(in crate::check) fn into_type_arguments(self) -> TypeArguments {
+        TypeArguments(self.arguments.into_inner())
+    }
     pub fn arguments(&self, name: &str) -> Vec<Argument> {
         self.arguments
             .borrow()
