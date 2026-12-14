@@ -67,6 +67,10 @@ Each slice runs the task, worker and file-I/O suites with the application Rust t
 
 ## Tracked language-surface changes
 
+15 December 2026. Local `shared` supports integer and boolean literal payloads, flat records, scalar snapshots and finite edits with conditional updates. The frontend expands these to private locals before COLI. Calls, nested operations and escaping the handle are unsupported. Cross-task sharing, synchronization selection and transaction rollback remain open. See [local shared tests](../compiler/core/tests/behavior_revision.rs).
+
+Divergent signatures accept `!` and `async !`. The checker rejects normal completion. Lowercase `string` supports exact byte equality, byte length and byte access. Growable `Array<T>` literal lowering covers typed bindings and explicit returns, including nested branches. Inferred literals still use fixed storage. Explicit copies of Copy-only, non-Clone elements remain unsupported.
+
 14 December 2026, static COLI baseline in progress. The parser accepts struct, fn methods, square literals and separate Clone and Copy derivations alongside legacy forms. The checker distinguishes both generic constraints through forwarding and validates explicit Copy fields. Read-only parameters reject promotion. Lowercase string currently resolves to the existing literal text type. See [behavior tests](../compiler/core/tests/behavior_revision.rs).
 
 Local bindings of fixed-length array places infer aliases. Explicit copy works for Copy elements supported by value lowering. Copy-only elements still need independent construction without implicit cloning (E0900). Dynamic Array<T>, general assignment and return paths, owned text unification, erased capability dispatch, Eq, shared read/edit and remaining async rules are pending. Keep superoptimization outside this baseline.

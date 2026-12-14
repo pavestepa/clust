@@ -87,7 +87,12 @@ pub(super) fn literal(
 ) -> Result<(h::ExprKind, Type)> {
     let (value, ty) = match value {
         a::Literal::Integer(text) => {
+            let suffix = text.strip_suffix("u64");
             let ty = match expected {
+                Some(Type::Integer(I::U64)) | None if suffix.is_some() => I::U64,
+                _ if suffix.is_some() => {
+                    return Err(error(span, "E0319", "u64 literal requires a u64 context"))
+                }
                 Some(Type::Integer(ty)) => *ty,
                 None => I::I32,
                 _ => {
@@ -98,7 +103,7 @@ pub(super) fn literal(
                     ))
                 }
             };
-            let value = Integer::literal(ty, magnitude(text, span)?, negative)
+            let value = Integer::literal(ty, magnitude(suffix.unwrap_or(text), span)?, negative)
                 .map_err(|_| error(span, "E0319", "integer literal out of range"))?;
             (Value::Integer(value), Type::Integer(ty))
         }

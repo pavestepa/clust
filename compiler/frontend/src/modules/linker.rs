@@ -174,6 +174,7 @@ impl Loader<'_> {
                 }
             }
             let mut rewrite = Rewrite {
+                result_type: None,
                 globals: &scopes[id],
                 scopes: vec![BTreeSet::new()],
                 modules: &scopes,

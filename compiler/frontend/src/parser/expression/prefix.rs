@@ -75,7 +75,9 @@ impl Parser {
             };
             let constructor = self.constructor;
             self.constructor = false;
+            let cells = std::mem::take(&mut self.cells);
             let body = self.block()?;
+            self.cells = cells;
             self.constructor = constructor;
             ExprKind::Closure(Box::new(Function {
                 name: "$closure".into(),
@@ -230,7 +232,11 @@ impl Parser {
         } else if self.eat_word("self") {
             ExprKind::Name("this".into())
         } else {
-            ExprKind::Name(self.name()?)
+            let name = self.name()?;
+            if let Some(cell) = self.cells.iter().rev().find(|c| c.name == name).cloned() {
+                return self.shared_operation(cell, start);
+            }
+            ExprKind::Name(name)
         };
         Ok(Expr {
             kind,

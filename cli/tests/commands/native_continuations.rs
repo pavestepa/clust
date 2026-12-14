@@ -346,18 +346,24 @@ fn native_tcp_echo_and_cancelled_accept() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let mut port = String::new();
-    BufReader::new(child.stdout.take().unwrap())
-        .read_line(&mut port)
-        .unwrap();
-    let port = match port.trim().parse::<u16>() {
-        Ok(port) => port,
-        Err(error) => {
+    let stdout = child.stdout.take().unwrap();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut line = String::new();
+        let result = BufReader::new(stdout).read_line(&mut line).map(|_| line);
+        let _ = sender.send(result);
+    });
+    let port = receiver.recv_timeout(Duration::from_secs(10))
+        .map_err(|error| error.to_string())
+        .and_then(|line| line.map_err(|error| error.to_string()))
+        .and_then(|line| line.trim().parse::<u16>().map_err(|error| format!("{line:?} ({error})")))
+        .unwrap_or_else(|error| {
             let _ = child.kill();
-            let result = child.wait_with_output().unwrap();
-            panic!("{error}: {}", String::from_utf8_lossy(&result.stderr));
-        }
-    };
+            let _ = child.wait();
+            let mut stderr = String::new();
+            let _ = child.stderr.take().unwrap().read_to_string(&mut stderr);
+            panic!("TCP server did not announce a port ({error}), stderr {}", stderr);
+        });
     let exchange = (|| -> std::io::Result<()> {
         let address = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port);
         let mut client = TcpStream::connect_timeout(&address.into(), Duration::from_secs(5))?;
@@ -365,14 +371,20 @@ fn native_tcp_echo_and_cancelled_accept() {
         client.write_all(b"x")?;
         let mut reply = [0];
         client.read_exact(&mut reply)?;
-        assert_eq!(&reply, b"x");
+        if &reply != b"x" {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "incorrect echo"));
+        }
         Ok(())
     })();
-    if exchange.is_err() {
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while exchange.is_ok() && child.try_wait().unwrap().is_none() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    if child.try_wait().unwrap().is_none() {
         let _ = child.kill();
     }
     let result = child.wait_with_output().unwrap();
-    exchange.unwrap();
+    exchange.unwrap_or_else(|error| panic!("TCP exchange failed ({error}), stderr {}", String::from_utf8_lossy(&result.stderr)));
     assert!(
         result.status.success(),
         "{}",

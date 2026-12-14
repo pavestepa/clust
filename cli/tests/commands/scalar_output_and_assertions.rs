@@ -543,3 +543,28 @@ fn equal_indices_trap_in_native_backends() {
     assert_eq!(fallback.status.code(), Some(101));
     assert!(String::from_utf8_lossy(&fallback.stderr).contains("select the same array element"));
 }
+
+#[test]
+fn native_shared_snapshot_with_returned_array_and_async_never() {
+    let project = Project::new(
+        r#"fn serve(): async ! { loop { yieldNow(); } }
+           fn make(flag: bool): Array<i32> {
+               if flag { return [5, 6]; }
+               return [];
+           }
+           fn main(): i32 {
+               let stats = shared { requests: 0u64, errors: 0u64 };
+               let failed = true;
+               stats.edit(s => { s.requests += 1; if failed { s.errors += 1; } });
+               let errors = stats.read(s => s.errors);
+               stats.edit(s => { s.errors += 1; });
+               var a = make(true);
+               a.push(2);
+               let text: string = "é";
+               assert(text == "é");
+               return a[0] + a[2] + (errors as i32) + (text.len() as i32);
+           }"#,
+    );
+    let result = project.run(&["run", "main.cl"]);
+    assert_eq!(result.status.code(), Some(10), "{}", String::from_utf8_lossy(&result.stderr));
+}

@@ -358,6 +358,7 @@ impl Loader<'_> {
 }
 
 struct Rewrite<'a> {
+    result_type: Option<Type>,
     globals: &'a Symbols,
     scopes: Vec<BTreeSet<String>>,
     modules: &'a BTreeMap<Vec<String>, Symbols>,

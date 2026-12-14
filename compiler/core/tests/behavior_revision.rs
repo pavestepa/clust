@@ -158,25 +158,32 @@ fn array_assignment_and_copy_require_different_capabilities() {
 
 #[test]
 fn infer_capture_mutation_on_let_closures() {
-    run("fn main(): i32 {
+    run(
+        "fn main(): i32 {
         var count = 0;
         let increment = () => { count += 1; };
         increment();
         increment();
         return count;
-    }", 2);
+    }",
+        2,
+    );
 }
 
 #[test]
 fn synchronous_callers_reject_async_even_without_physical_waits() {
-    let p = parse_application(SourceId(0), "fn get(): async i32 { return 7; } fn main(): i32 { return get(); }");
+    let p = parse_application(
+        SourceId(0),
+        "fn get(): async i32 { return 7; } fn main(): i32 { return get(); }",
+    );
     let errors = check(&p.module.unwrap()).unwrap_err();
     assert!(format!("{errors:?}").contains("E0950"));
 }
 
 #[test]
 fn equality_compares_fields_and_active_payloads() {
-    run("[Eq] struct Pair { x: i32; y: i32; new(x:i32, y:i32) { self.x=x; self.y=y; } }
+    run(
+        "[Eq] struct Pair { x: i32; y: i32; new(x:i32, y:i32) { self.x=x; self.y=y; } }
         [Eq] enum Message { Empty, Value(i32) }
         fn main(): i32 {
             let a = Pair.new(1,2);
@@ -187,14 +194,20 @@ fn equality_compares_fields_and_active_payloads() {
             assert(Message.Value(4) == Message.Value(4));
             assert(Message.Value(4) != Message.Value(5));
             return 7;
-        }",7);
+        }",
+        7,
+    );
 }
 
 #[test]
 fn never_requires_divergence() {
-    for text in ["fn stop(): ! {}", "fn stop(): async ! { return; }", "fn stop(): ! { loop { break; } }"] {
-        let p = parse_application(SourceId(0),text);
-        assert!(check(&p.module.unwrap()).is_err(),"{text}");
+    for text in [
+        "fn stop(): ! {}",
+        "fn stop(): async ! { return; }",
+        "fn stop(): ! { loop { break; } }",
+    ] {
+        let p = parse_application(SourceId(0), text);
+        assert!(check(&p.module.unwrap()).is_err(), "{text}");
     }
     run("fn stop(): ! { loop {} } fn serve(): async ! { loop { yieldNow(); } } fn main(): i32 { return 7; }",7);
 }
@@ -206,7 +219,8 @@ fn string_byte_access() {
 
 #[test]
 fn string_equality_is_byte_exact() {
-    run(r#"[Eq] struct Label { text: string; new(s: string) { self.text = s; } }
+    run(
+        r#"[Eq] struct Label { text: string; new(s: string) { self.text = s; } }
         fn same(a: string, b: string): bool { return a == b; }
         fn main(): i32 {
             assert(same("", ""));
@@ -214,5 +228,47 @@ fn string_equality_is_byte_exact() {
             assert(Label.new("é") == Label.new("é"));
             assert(Label.new("ab") != Label.new("ac"));
             return 9;
-        }"#, 9);
+        }"#,
+        9,
+    );
+}
+
+#[test]
+fn shared_local_snapshots_and_scalar_edits() {
+    run(
+        "fn main(): i32 {
+        let stats = shared { requests: 0u64, errors: 0u64 };
+        let failed = true;
+        stats.edit(s => { s.requests += 1; if failed { s.errors += 1; } });
+        let old = stats.read(s => s.requests);
+        stats.edit(s => { s.requests += 3; });
+        let count: shared i32 = shared 6;
+        count.edit(c => { c += 2; });
+        assert(old == 1u64);
+        assert(stats.read(s => s.requests + s.errors) == 5u64);
+        return count.read(c => c);
+    }",
+        8,
+    );
+}
+
+#[test]
+fn shared_rejects_effects_and_escape() {
+    for statement in [
+        "let other = x;",
+        "x.edit(s => { y += 1; });",
+        "x.edit(s => { s = external(); });",
+        "x.edit(s => { s = x.read(t => t); });",
+        "x.edit(s => { loop {} });",
+        "x.edit(s => { return s; });",
+        "x.read(s => s = 1);",
+        "x.read(s => s) = 2;",
+    ] {
+        let source = format!("fn external(): i32 {{ return 1; }} fn main(): i32 {{ var y = 0; let x = shared 1; {statement} return y; }}");
+        let p = parse_application(SourceId(0), &source);
+        assert!(
+            !p.diagnostics.is_empty() || check(&p.module.unwrap()).is_err(),
+            "{statement}"
+        );
+    }
 }
