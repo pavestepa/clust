@@ -1,8 +1,8 @@
 mod assign_expression;
 mod binary_expression;
-mod equality;
 mod call_expression;
 mod cast_expression;
+mod equality;
 mod if_expression;
 mod member_expression;
 mod task_intrinsics;
@@ -187,7 +187,7 @@ impl Checker<'_> {
                         },
                         span,
                     };
-                    return self
+                    let element = self
                         .instance_call(
                             &callee,
                             &[],
@@ -195,7 +195,17 @@ impl Checker<'_> {
                             expected,
                             span,
                         )?
-                        .ok_or_else(|| error(span, "E0315", "class does not support indexing"));
+                        .ok_or_else(|| error(span, "E0315", "class does not support indexing"))?;
+                    if element.ty.copyable()
+                        && matches!(&value.ty,Type::Class{name,..} if self.nominals.origin(name)=="$core_vec")
+                    {
+                        return Ok(h::Expr {
+                            ty: element.ty.clone(),
+                            kind: h::ExprKind::Unary("explicit_copy", Box::new(element)),
+                            span,
+                        });
+                    }
+                    return Ok(element);
                 }
                 let index = self.expr(index, Some(&Type::Integer(I::Usize)), true)?;
                 let Type::Array(element, _) = &value.ty else {

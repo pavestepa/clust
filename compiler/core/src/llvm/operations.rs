@@ -67,15 +67,21 @@ impl Body<'_> {
             Operation::Borrow(p) | Operation::CapturePlace(p) | Operation::StoreView(p) => {
                 Ok(self.place(p, unwind)?.1)
             }
-            Operation::Unary("shared_new",v)=>self.shared_new(v,&self.f.locals[destination.local].ty),
-            Operation::Unary("shared_load",v)=>self.shared_load(v,&self.f.locals[destination.local].ty),
-            Operation::Binary("shared_commit",cell,pair)=>self.shared_commit(cell,pair),
-            Operation::Copy(p) if shared::payload(&self.f.locals[destination.local].ty).is_some()=>{
-                let (ty,ptr)=self.place(p,unwind)?;
-                let value=self.tmp(format!("load {ty}, ptr {ptr}"));
-                let bits=self.tmp(format!("extractvalue {ty} {value}, 0"));
-                let cell=self.tmp(format!("inttoptr i64 {bits} to ptr"));
-                writeln!(self.out,"  call void @clust_shared_retain_v1(ptr {cell})").unwrap();
+            Operation::Unary("shared_new", v) => {
+                self.shared_new(v, &self.f.locals[destination.local].ty)
+            }
+            Operation::Unary("shared_load", v) => {
+                self.shared_load(v, &self.f.locals[destination.local].ty)
+            }
+            Operation::Binary("shared_commit", cell, pair) => self.shared_commit(cell, pair),
+            Operation::Copy(p)
+                if shared::payload(&self.f.locals[destination.local].ty).is_some() =>
+            {
+                let (ty, ptr) = self.place(p, unwind)?;
+                let value = self.tmp(format!("load {ty}, ptr {ptr}"));
+                let bits = self.tmp(format!("extractvalue {ty} {value}, 0"));
+                let cell = self.tmp(format!("inttoptr i64 {bits} to ptr"));
+                writeln!(self.out, "  call void @clust_shared_retain_v1(ptr {cell})").unwrap();
                 Ok(value)
             }
             Operation::Use(a) => Ok(self.operand(a)?.1),
@@ -212,6 +218,29 @@ impl Body<'_> {
                 )
                 .unwrap();
                 Ok("0".into())
+            }
+            Operation::Binary("str_join", a, b) => {
+                self.declarations
+                    .insert("declare ptr @clust_text_join_v1(ptr,i64,ptr,i64)".into());
+                let (ty, a) = self.operand(a)?;
+                let (_, b) = self.operand(b)?;
+                let x = self.tmp(format!("extractvalue {ty} {a}, 0"));
+                let n = self.tmp(format!("extractvalue {ty} {a}, 1"));
+                let y = self.tmp(format!("extractvalue {ty} {b}, 0"));
+                let m = self.tmp(format!("extractvalue {ty} {b}, 1"));
+                let data = self.tmp(format!(
+                    "call ptr @clust_text_join_v1(ptr {x}, i64 {n}, ptr {y}, i64 {m})"
+                ));
+                let failed = self.tmp(format!("icmp eq ptr {data}, null"));
+                let label = format!("join_ok{}", self.serial);
+                writeln!(
+                    self.out,
+                    "  br i1 {failed}, label %b{unwind}, label %{label}\n{label}:"
+                )
+                .unwrap();
+                let len = self.tmp(format!("add i64 {n}, {m}"));
+                let desc = self.tmp(format!("insertvalue {ty} zeroinitializer, ptr {data}, 0"));
+                Ok(self.tmp(format!("insertvalue {ty} {desc}, i64 {len}, 1")))
             }
             Operation::Binary("str_slice", text, range) => {
                 self.declarations

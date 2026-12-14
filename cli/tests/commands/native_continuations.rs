@@ -353,16 +353,24 @@ fn native_tcp_echo_and_cancelled_accept() {
         let result = BufReader::new(stdout).read_line(&mut line).map(|_| line);
         let _ = sender.send(result);
     });
-    let port = receiver.recv_timeout(Duration::from_secs(10))
+    let port = receiver
+        .recv_timeout(Duration::from_secs(10))
         .map_err(|error| error.to_string())
         .and_then(|line| line.map_err(|error| error.to_string()))
-        .and_then(|line| line.trim().parse::<u16>().map_err(|error| format!("{line:?} ({error})")))
+        .and_then(|line| {
+            line.trim()
+                .parse::<u16>()
+                .map_err(|error| format!("{line:?} ({error})"))
+        })
         .unwrap_or_else(|error| {
             let _ = child.kill();
             let _ = child.wait();
             let mut stderr = String::new();
             let _ = child.stderr.take().unwrap().read_to_string(&mut stderr);
-            panic!("TCP server did not announce a port ({error}), stderr {}", stderr);
+            panic!(
+                "TCP server did not announce a port ({error}), stderr {}",
+                stderr
+            );
         });
     let exchange = (|| -> std::io::Result<()> {
         let address = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port);
@@ -372,19 +380,30 @@ fn native_tcp_echo_and_cancelled_accept() {
         let mut reply = [0];
         client.read_exact(&mut reply)?;
         if &reply != b"x" {
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "incorrect echo"));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "incorrect echo",
+            ));
         }
         Ok(())
     })();
     let deadline = std::time::Instant::now() + Duration::from_secs(5);
-    while exchange.is_ok() && child.try_wait().unwrap().is_none() && std::time::Instant::now() < deadline {
+    while exchange.is_ok()
+        && child.try_wait().unwrap().is_none()
+        && std::time::Instant::now() < deadline
+    {
         std::thread::sleep(Duration::from_millis(10));
     }
     if child.try_wait().unwrap().is_none() {
         let _ = child.kill();
     }
     let result = child.wait_with_output().unwrap();
-    exchange.unwrap_or_else(|error| panic!("TCP exchange failed ({error}), stderr {}", String::from_utf8_lossy(&result.stderr)));
+    exchange.unwrap_or_else(|error| {
+        panic!(
+            "TCP exchange failed ({error}), stderr {}",
+            String::from_utf8_lossy(&result.stderr)
+        )
+    });
     assert!(
         result.status.success(),
         "{}",
@@ -690,7 +709,8 @@ fn destructor_cannot_suspend() {
 
 #[test]
 fn constructors_reject_suspension() {
-    let project = Project::new("class C { new() { yieldNow(); } } fn main(): async { let c = C.new(); }");
+    let project =
+        Project::new("class C { new() { yieldNow(); } } fn main(): async { let c = C.new(); }");
     let result = project.run(&["check", "main.cl"]);
     assert!(!result.status.success());
     assert!(String::from_utf8_lossy(&result.stderr).contains("E0950"));
@@ -827,5 +847,42 @@ fn shared_tasks_commit_consistent_snapshots() {
         }"#,
     );
     let result = project.run(&["run", "main.cl"]);
-    assert_eq!(result.status.code(), Some(100), "{}", String::from_utf8_lossy(&result.stderr));
+    assert_eq!(
+        result.status.code(),
+        Some(100),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+}
+
+#[test]
+fn nested_shared_edits_and_pure_calls_use_native_frames() {
+    let project = Project::new(
+        r#"fn twice(n:u64):u64 { return n*2; }
+           fn update(stats:shared {a:{n:u64},b:{n:u64}}):async i32 {
+               stats.edit(s=>{s.a.n+=1; s.b.n=twice(s.a.n);});
+               return 0;
+           }
+           fn main():async i32 {
+               let stats=shared {a:{n:0u64}, b:{n:0u64}};
+               let x=spawn(update(stats));
+               let y=spawn(update(stats));
+               x.join();
+               y.join();
+               return stats.read(s=>s.a.n+s.b.n) as i32;
+           }"#,
+    );
+    let result = std::process::Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .env("CLUST_CARGO", project.0.join("missing-cargo"))
+        .args(["run", "main.cl"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        result.status.code(),
+        Some(6),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
 }

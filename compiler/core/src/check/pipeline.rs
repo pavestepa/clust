@@ -217,5 +217,6 @@ pub(super) fn check_pass(
         functions,
         main,
     };
+    shared::verify_calls(&program, &mono.borrow().shared_calls).map_err(|d| vec![d])?;
     contracts::verify(program, contracts, &mono)
 }

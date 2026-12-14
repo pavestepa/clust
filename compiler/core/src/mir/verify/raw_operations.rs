@@ -327,6 +327,11 @@ pub(super) fn verify_raw(
                 && operand_type(f, text) == Some(Type::Str)
                 && operand_type(f, range) == Some(Type::Tuple(vec![index.clone(), index]))
         }
+        Operation::Binary("str_join", a, b) => {
+            result == Some(Type::Str)
+                && operand_type(f, a) == Some(Type::Str)
+                && operand_type(f, b) == Some(Type::Str)
+        }
         Operation::Binary("str_equal" | "str_prefix" | "str_suffix", a, b) => {
             result == Some(Type::Bool)
                 && operand_type(f, a) == Some(Type::Str)

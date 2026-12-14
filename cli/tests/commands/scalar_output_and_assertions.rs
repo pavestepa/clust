@@ -566,7 +566,12 @@ fn native_shared_snapshot_with_returned_array_and_async_never() {
            }"#,
     );
     let result = project.run(&["run", "main.cl"]);
-    assert_eq!(result.status.code(), Some(10), "{}", String::from_utf8_lossy(&result.stderr));
+    assert_eq!(
+        result.status.code(),
+        Some(10),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
 }
 
 #[test]
@@ -603,7 +608,81 @@ fn immutable_string_slices_agree_in_all_backends() {
         }"#,
     );
     agree_in_all_backends(&project, 90);
-    fs::write(project.0.join("main.cl"),r#"fn main(): i32 { return "é".slice(0,1).len() as i32; }"#).unwrap();
-    let result=project.run(&["run","main.cl"]);
-    assert_eq!(result.status.code(),Some(101));
+    fs::write(
+        project.0.join("main.cl"),
+        r#"fn main(): i32 { return "é".slice(0,1).len() as i32; }"#,
+    )
+    .unwrap();
+    let result = project.run(&["run", "main.cl"]);
+    assert_eq!(result.status.code(), Some(101));
+}
+
+#[test]
+fn inferred_arrays_grow_through_aliases_and_copy_independently() {
+    let p = Project::new(
+        r#"fn make(): Array<i32> {
+        var items = [];
+        items.push(3);
+        return items;
+    }
+    fn main(): i32 {
+        var items = [1,2];
+        var alias = items;
+        if true { alias.push(5); }
+        var copy = items.copy();
+        copy.push(7);
+        let empty = make();
+        assert(items.len()==3);
+        assert(empty[0]==3);
+        return items[2] + copy[3];
+    }"#,
+    );
+    agree_in_all_backends(&p, 12);
+}
+
+#[test]
+fn dynamic_string_concatenation_keeps_returned_slices_alive() {
+    let p = Project::new(
+        r#"fn join(a:string,b:string):string {return a+b;}
+    fn main():i32 {
+        let value=join("aé","b");
+        assert(value=="aé"+"b");
+        let slice=value.slice(1,3);
+        assert(join("","abc")=="abc");
+        assert(slice=="é");
+        return value.len() as i32;
+    }"#,
+    );
+    agree_in_all_backends(&p, 4);
+}
+
+#[test]
+fn array_arguments_follow_the_declared_parameter_type() {
+    let p = Project::new(
+        r#"fn main():i32 {
+        let a=[3,4];
+        let b=a;
+        return first(b)+first([5])+size([]);
+    }
+    fn first(xs:Array<i32>):i32 {return xs[0];}
+    fn size(xs:Array<i32>):i32 {return xs.len() as i32;}"#,
+    );
+    agree_in_all_backends(&p, 8);
+}
+
+#[test]
+fn empty_string_joins_preserve_one_evaluation_without_runtime_storage() {
+    let project = Project::new(
+        r#"fn next(var calls:i32):string {calls+=1;return "a"+"é";}
+        fn main():i32 {
+            var calls=0;
+            let value="" + next(calls) + "";
+            assert(value=="aé");
+            return calls;
+        }"#,
+    );
+    let ir = project.run(&["emit-llvm", "main.cl"]);
+    assert!(ir.status.success(), "{}", String::from_utf8_lossy(&ir.stderr));
+    assert!(!String::from_utf8_lossy(&ir.stdout).contains("clust_text_join_v1"));
+    agree_in_all_backends(&project, 1);
 }

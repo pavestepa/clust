@@ -215,3 +215,4 @@ pub mod uring;
 
 mod native_frame;
 mod shared;
+mod text;

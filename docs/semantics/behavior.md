@@ -142,7 +142,7 @@ fn record(failed: bool): u64 {
 }
 ```
 
-Pass a handle to an asynchronous function using a shared parameter. Field order and types in a flat record must match its initializer. Each read observes one snapshot.
+Pass a handle to an asynchronous function using a shared parameter. Field order, nesting and scalar types must match the initializer at every level. Each read observes one snapshot.
 
 ```clust
 fn update(count: shared i32, stats: shared {requests: u64, errors: u64}): async i32 {
@@ -163,7 +163,7 @@ fn main(): async i32 {
 }
 ```
 
-A shared initializer creates one cell. The anonymous field list is local to this initializer. For named state use a shared T annotation and a shared initializer over a T value. All handle copies and task captures designate the same cell. Expose only read and edit. The parameter receives scoped read or exclusive access respectively. No mutable reference may escape through a result, capture, field, task or foreign call.
+A shared initializer creates one cell. The anonymous field list is local to this initializer. Named payloads remain a proposal. Nested anonymous records can use the same leaf name on different paths, such as `s.a.n` and `s.b.n`. Direct helper calls are checked transitively before lowering. Recursive or effectful helpers are rejected. All handle copies and task captures designate the same cell. Expose only read and edit. The parameter receives scoped read or exclusive access respectively. No mutable reference may escape through a result, capture, field, task or foreign call.
 
 Each successful operation appears at one instant between invocation and response. Respect nonoverlapping calls and task order. A reader sees an entire version. Separate reads can see different versions. Use one read for correlated fields. Two independent atomic writes are invalid if an intermediate state can be observed.
 

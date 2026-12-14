@@ -39,29 +39,42 @@ struct Outcome {
     bytes: usize,
 }
 
-type Handle = Task<Box<Outcome>>;
-type Finish = Box<dyn FnOnce(Box<Outcome>)->Step>;
+type Handle = Task<Outcome>;
+type Finish = Box<dyn FnOnce(Outcome) -> Step>;
 
 /// # Safety
 /// The slot contains a live handle transferred exactly once by MIR drop glue.
 #[no_mangle]
-pub unsafe extern "C" fn clust_task_drop_v1(slot:*mut *mut std::ffi::c_void){
-    unsafe {drop(Box::from_raw((*slot).cast::<Handle>()));}
+pub unsafe extern "C" fn clust_task_drop_v1(slot: *mut *mut std::ffi::c_void) {
+    unsafe {
+        drop(Box::from_raw((*slot).cast::<Handle>()));
+    }
 }
 
 struct Frame {
     cancel: CancelToken,
-    completion: Option<(Box<Outcome>,Finish)>,
+    completion: Option<(Outcome, Finish)>,
     suspended: bool,
     stack: Vec<Activation>,
     fault: *mut bool,
 }
+impl Frame {
+    // A continuation can move between dispatches. Reborrow its fault flag
+    // on each resume instead of storing a pointer into an owned result.
+    fn fault_ptr(&mut self) -> *mut bool {
+        self.completion
+            .as_mut()
+            .map_or(self.fault, |(outcome, _)| &raw mut outcome.failed)
+    }
+}
 impl Runnable for Frame {
     fn run(mut self: Box<Self>) -> Step {
         if self.suspended && self.cancel.cancelled() {
-            unsafe { *self.fault=true; }
+            unsafe {
+                *self.fault_ptr() = true;
+            }
         }
-        self.suspended=true;
+        self.suspended = true;
         loop {
             let mut request = Request {
                 delay: 0,
@@ -69,24 +82,30 @@ impl Runnable for Frame {
                 resume: None,
                 result: std::ptr::null_mut(),
             };
+            let fault = self.fault_ptr();
             let active = self.stack.last().expect("missing continuation frame");
             let status =
-                unsafe { (active.resume)(active.address, self.fault, active.result, &mut request) };
+                unsafe { (active.resume)(active.address, fault, active.result, &mut request) };
             match status {
                 0 => {
                     self.stack.pop();
                     if self.stack.is_empty() {
                         return match self.completion.take() {
-                            Some((result,finish))=>finish(result),
-                            None=>Step::Complete,
+                            Some((result, finish)) => finish(result),
+                            None => Step::Complete,
                         };
                     }
                 }
                 1 => return Step::Ready(self),
                 2 => match Instant::now().checked_add(Duration::from_millis(request.delay)) {
-                    Some(deadline) => return {let token=self.cancel.clone(); Step::SleepCancelable(deadline,self,token)},
+                    Some(deadline) => {
+                        return {
+                            let token = self.cancel.clone();
+                            Step::SleepCancelable(deadline, self, token)
+                        }
+                    }
                     None => unsafe {
-                        *self.fault = true;
+                        *self.fault_ptr() = true;
                     },
                 },
                 3 => self.stack.push(Activation {
@@ -96,28 +115,66 @@ impl Runnable for Frame {
                     heap_owned: true,
                 }),
                 4 => {
-                    let token=self.cancel.clone();
-                    let slot=request.result.cast::<*mut Handle>();
-                    let bytes=request.delay as usize;
-                    let address=request.child;
-                    let resume=request.resume.expect("missing task entry");
-                    return Task::spawn(&token,move |cancel,finish|{
-                        let mut result=Box::new(Outcome{failed:false,storage:vec![std::mem::MaybeUninit::uninit();bytes.div_ceil(16).max(1)],bytes});
-                        let active=Activation{address,result:result.storage.as_mut_ptr().cast(),resume,heap_owned:true};
-                        let fault=&raw mut result.failed;
-                        Box::new(Frame{stack:vec![active],fault,cancel,completion:Some((result,finish)),suspended:false}).run()
-                    }, move |handle|{
-                        unsafe {slot.write(Box::into_raw(Box::new(handle)));}
-                        Step::Ready(self)
-                    });
+                    let token = self.cancel.clone();
+                    let slot = request.result.cast::<*mut Handle>();
+                    let bytes = request.delay as usize;
+                    let address = request.child;
+                    let resume = request.resume.expect("missing task entry");
+                    return Task::spawn(
+                        &token,
+                        move |cancel, finish| {
+                            let mut result = Outcome {
+                                failed: false,
+                                storage: vec![
+                                    std::mem::MaybeUninit::uninit();
+                                    bytes.div_ceil(16).max(1)
+                                ],
+                                bytes,
+                            };
+                            let active = Activation {
+                                address,
+                                result: result.storage.as_mut_ptr().cast(),
+                                resume,
+                                heap_owned: true,
+                            };
+                            let fault = std::ptr::null_mut();
+                            Box::new(Frame {
+                                stack: vec![active],
+                                fault,
+                                cancel,
+                                completion: Some((result, finish)),
+                                suspended: false,
+                            })
+                            .run()
+                        },
+                        move |handle| {
+                            unsafe {
+                                slot.write(Box::into_raw(Box::new(handle)));
+                            }
+                            Step::Ready(self)
+                        },
+                    );
                 }
                 5 | 6 => {
-                    let task=unsafe {*Box::from_raw(request.child.cast::<Handle>())};
-                    if status==6 {return task.cancel(move ||Step::Ready(self));}
-                    let output=request.result;
-                    return task.join(move |result|{
-                        if result.failed {unsafe{*self.fault=true;}}
-                        else {unsafe{std::ptr::copy_nonoverlapping(result.storage.as_ptr().cast::<std::mem::MaybeUninit<u8>>(),output.cast(),result.bytes);}}
+                    let task = unsafe { *Box::from_raw(request.child.cast::<Handle>()) };
+                    if status == 6 {
+                        return task.cancel(move || Step::Ready(self));
+                    }
+                    let output = request.result;
+                    return task.join(move |result| {
+                        if result.failed {
+                            unsafe {
+                                *self.fault_ptr() = true;
+                            }
+                        } else {
+                            unsafe {
+                                std::ptr::copy_nonoverlapping(
+                                    result.storage.as_ptr().cast::<std::mem::MaybeUninit<u8>>(),
+                                    output.cast(),
+                                    result.bytes,
+                                );
+                            }
+                        }
                         Step::Ready(self)
                     });
                 }
@@ -139,7 +196,9 @@ pub unsafe extern "C" fn clust_runtime_root_v1(
     resume: Resume,
 ) {
     let phase = Box::new(Frame {
-        cancel:Default::default(),completion:None,suspended:false,
+        cancel: Default::default(),
+        completion: None,
+        suspended: false,
         stack: vec![Activation {
             address,
             result,

@@ -76,6 +76,7 @@ pub(super) fn child(
     next: usize,
     unwind: usize,
     owners: &[(usize, usize)],
+    spawned: Option<usize>,
 ) -> Result<(), String> {
     let mut values = Vec::new();
     for arg in args {
@@ -98,9 +99,8 @@ pub(super) fn child(
         b.serial, b.serial, f.entry
     )
     .unwrap();
-    if matches!(op,Operation::Spawn(..)){
-        let Terminator::Evaluate{destination,..}=&b.f.blocks[unwind-b.f.blocks.len()].terminator else{unreachable!()};
-        b.initialize(destination.local);
+    if let Some(local) = spawned {
+        b.initialize(local);
     }
     b.forget_consumed(op);
     let mut clock = 0;
@@ -133,11 +133,13 @@ pub(super) fn child(
         ));
         writeln!(b.out, "  store ptr {value}, ptr {out}").unwrap();
     }
-    let status=if matches!(op,Operation::Spawn(..)) {
-        let result=llvm_type(&f.result)?;
+    let status = if matches!(op, Operation::Spawn(..)) {
+        let result = llvm_type(&f.result)?;
         writeln!(b.out,"  store i64 ptrtoint (ptr getelementptr ({result}, ptr null, i64 1) to i64), ptr %delay").unwrap();
         4
-    }else{3};
+    } else {
+        3
+    };
     writeln!(
         b.out,
         "  store i32 {next}, ptr %frame\n  store i32 {unwind}, ptr %error_pc\n  ret i32 {status}"

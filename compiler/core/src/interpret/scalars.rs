@@ -18,6 +18,7 @@ pub fn binary(
     checks: OverflowChecks,
 ) -> std::result::Result<Value, TrapKind> {
     match (operator, &left, &right) {
+        ("str_join", Value::Str(a), Value::Str(b)) => return Ok(Value::Str(format!("{a}{b}"))),
         ("str_prefix", Value::Str(a), Value::Str(b)) => return Ok(Value::Bool(a.starts_with(b))),
         ("str_suffix", Value::Str(a), Value::Str(b)) => return Ok(Value::Bool(a.ends_with(b))),
         ("str_slice", Value::Str(text), Value::Aggregate(range)) => {

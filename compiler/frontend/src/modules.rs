@@ -359,6 +359,7 @@ impl Loader<'_> {
 
 struct Rewrite<'a> {
     result_type: Option<Type>,
+    arrays: arrays::Arrays,
     globals: &'a Symbols,
     scopes: Vec<BTreeSet<String>>,
     modules: &'a BTreeMap<Vec<String>, Symbols>,
@@ -366,6 +367,7 @@ struct Rewrite<'a> {
     error: Option<Diagnostic>,
 }
 
+mod arrays;
 mod builtins;
 mod declarations;
 mod expressions;

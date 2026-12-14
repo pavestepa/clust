@@ -264,7 +264,7 @@ fn shared_rejects_effects_and_escape() {
         "x.read(s => s = 1);",
         "x.read(s => s) = 2;",
     ] {
-        let source = format!("fn external(): i32 {{ return 1; }} fn main(): i32 {{ var y = 0; let x = shared 1; {statement} return y; }}");
+        let source = format!("fn external(): i32 {{ print(1); return 1; }} fn main(): i32 {{ var y = 0; let x = shared 1; {statement} return y; }}");
         let p = parse_application(SourceId(0), &source);
         assert!(
             !p.diagnostics.is_empty() || check(&p.module.unwrap()).is_err(),
@@ -372,5 +372,25 @@ fn shared_rejects_mismatched_handles_and_string_rejects_writes() {
         let p = parse_application(SourceId(0), source);
         assert!(p.diagnostics.is_empty(), "{:?}", p.diagnostics);
         assert!(check(&p.module.unwrap()).is_err(), "{source}");
+    }
+}
+
+#[test]
+fn shared_checks_the_entire_callback_call_graph() {
+    run(
+        "fn inc(n:i32):i32 {return n+1;}
+        fn twice(n:i32):i32 {return inc(inc(n));}
+        fn main():i32 { let n=shared 1; n.edit(v=>{v=twice(v);});return n.read(v=>inc(v)); }",
+        4,
+    );
+    for body in ["print(n);return n;", "return outer(n);", "loop {}"] {
+        let text=format!("fn leaf(n:i32):i32 {{ {body} }} fn outer(n:i32):i32 {{return leaf(n);}} fn main():i32 {{let n=shared 0;n.edit(v=>{{v=outer(v);}});return n.read(v=>v);}}");
+        let p = parse_application(SourceId(0), &text);
+        assert!(p.diagnostics.is_empty(), "{:?}", p.diagnostics);
+        let errors = check(&p.module.unwrap()).unwrap_err();
+        assert!(
+            errors.iter().any(|e| e.message.contains("pure")),
+            "{errors:?}"
+        );
     }
 }

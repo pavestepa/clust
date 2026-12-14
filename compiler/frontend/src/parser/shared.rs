@@ -49,6 +49,49 @@ impl Parser {
         false
     }
 
+    // A snapshot has one scalar lane per leaf. Keep the entire field path
+    // in the type key, so identical leaf names in different records are safe.
+    pub(super) fn shared_fields<T>(
+        &mut self,
+        prefix: &str,
+        out: &mut Vec<(String, T)>,
+        leaf: fn(&mut Self) -> Result<T>,
+    ) -> Result<()> {
+        self.nested(|p| {
+            p.expect("{")?;
+            let mut keys = std::collections::BTreeSet::new();
+            loop {
+                p.lines();
+                let key = p.name()?;
+                if !keys.insert(key.clone()) {
+                    return Err(p.error("duplicate shared field"));
+                }
+                let path = if prefix.is_empty() {
+                    key
+                } else {
+                    format!("{prefix}.{key}")
+                };
+                p.expect(":")?;
+                p.lines();
+                if p.at("{") {
+                    p.shared_fields(&path, out, leaf)?;
+                } else {
+                    out.push((path, leaf(p)?));
+                }
+                p.lines();
+                if !p.eat(",") {
+                    break;
+                }
+                p.lines();
+                if p.at("}") {
+                    break;
+                }
+            }
+            p.expect("}")?;
+            Ok(())
+        })
+    }
+
     pub(super) fn shared_binding(&mut self, out: &mut Vec<Statement>) -> Result<bool> {
         if !self.word("let")
             || !matches!(
@@ -101,25 +144,17 @@ impl Parser {
         };
         self.lines();
         let published = self.publishes(&name);
-        let record = ty.is_none() && self.eat("{");
-        // A bare use can publish a handle. Keep purely local operations scalar.
+        let record = ty.is_none() && self.at("{");
+        let mut initial = vec![];
+        if record {
+            self.shared_fields("", &mut initial, |p| p.expr(0, false, false))?;
+        } else {
+            initial.push((String::new(), self.expr(0, false, false)?));
+        }
         let mut values = vec![];
         let mut shape = String::new();
         let mut fields = Vec::new();
-        loop {
-            self.lines();
-            let field = if record {
-                let key = self.name()?;
-                if fields.iter().any(|(f, _)| f == &key) {
-                    return Err(self.error("duplicate shared field"));
-                }
-                self.expect(":")?;
-                self.lines();
-                key
-            } else {
-                String::new()
-            };
-            let value = self.expr(0, false, false)?;
+        for (field, value) in initial {
             if !matches!(
                 value.kind,
                 ExprKind::Literal(Literal::Integer(_) | Literal::Bool(_))
@@ -158,17 +193,6 @@ impl Parser {
                 out.push(binding(slot.clone(), ty.clone(), value, site, true));
             }
             fields.push((field, slot));
-            self.lines();
-            if !record || !self.eat(",") {
-                break;
-            }
-            self.lines();
-            if self.at("}") {
-                break;
-            }
-        }
-        if record {
-            self.expect("}")?;
         }
         self.statement_end()?;
         if published {
@@ -239,20 +263,22 @@ impl Parser {
 
 impl Cell {
     fn slot(&self, param: &str, e: &mut Expr) -> Result<()> {
-        let field = match &e.kind {
-            ExprKind::Name(n) if n == param => "",
-            ExprKind::Member { value, name } if matches!(&value.kind,ExprKind::Name(n) if n==param) => {
-                name
-            }
-            _ => {
-                return Err(Diagnostic::new(
-                    "E0201",
-                    "expected shared callback parameter or field",
-                    e.span,
-                ))
-            }
-        };
-        let Some((_, slot)) = self.fields.iter().find(|(f, _)| f == field) else {
+        let mut path = vec![];
+        let mut base = &*e;
+        while let ExprKind::Member { value, name } = &base.kind {
+            path.push(name.as_str());
+            base = value;
+        }
+        if !matches!(&base.kind,ExprKind::Name(n) if n==param) {
+            return Err(Diagnostic::new(
+                "E0201",
+                "expected shared callback parameter or field",
+                e.span,
+            ));
+        }
+        path.reverse();
+        let field = path.join(".");
+        let Some((_, slot)) = self.fields.iter().find(|(f, _)| f == &field) else {
             return Err(Diagnostic::new(
                 "E0201",
                 "unknown shared field or unsupported whole record access",
@@ -260,7 +286,7 @@ impl Cell {
             ));
         };
         e.kind = if self.published && !field.is_empty() {
-            let index = self.fields.iter().position(|(f, _)| f == field).unwrap();
+            let index = self.fields.iter().position(|(f, _)| f == &field).unwrap();
             ExprKind::Member {
                 value: Box::new(Expr {
                     kind: ExprKind::Name(self.fields[0].1.clone()),
@@ -277,7 +303,28 @@ impl Cell {
     fn input(&self, param: &str, e: &mut Expr) -> Result<()> {
         match &mut e.kind {
             ExprKind::Literal(Literal::Integer(_) | Literal::Bool(_)) => Ok(()),
-            ExprKind::Group(x) => self.input(param, x),
+            ExprKind::Group(x)
+            | ExprKind::Unary {
+                operator: "!" | "-" | "~",
+                value: x,
+            } => self.input(param, x),
+            ExprKind::Call {
+                callee, arguments, ..
+            } if matches!(&callee.kind,ExprKind::Name(n) if !n.starts_with('$') && n!=param) => {
+                for arg in arguments {
+                    self.input(param, arg)?;
+                }
+                let span = e.span;
+                let inner = std::mem::replace(
+                    e,
+                    Expr {
+                        kind: ExprKind::Tuple(vec![]),
+                        span,
+                    },
+                );
+                *e = call("$shared_pure", vec![inner], span);
+                Ok(())
+            }
             ExprKind::Binary { left, right, .. } => {
                 self.input(param, left)?;
                 self.input(param, right)

@@ -3,7 +3,8 @@ use super::*;
 impl Rewrite<'_> {
     pub(super) fn block(&mut self, block: &mut Block) {
         self.scopes.push(BTreeSet::new());
-        for statement in &mut block.statements {
+        let mut literals = Vec::new();
+        for (index, statement) in block.statements.iter_mut().enumerate() {
             match &mut statement.kind {
                 StatementKind::Binding {
                     pattern, ty, value, ..
@@ -15,6 +16,9 @@ impl Rewrite<'_> {
                     if let Some(ty) = ty {
                         lower_array_literal(ty, value);
                     }
+                    if let Some(id) = self.array_binding(pattern, ty.as_ref(), value) {
+                        literals.push((index, id));
+                    }
                     self.pattern(pattern);
                 }
                 StatementKind::Promote(value) | StatementKind::Expression(value) => {
@@ -22,6 +26,7 @@ impl Rewrite<'_> {
                 }
                 StatementKind::Return(Some(value)) => {
                     self.expr(value);
+                    self.array_result(value);
                     if let Some(ty) = &self.result_type {
                         lower_array_literal(ty, value);
                     }
@@ -30,6 +35,14 @@ impl Rewrite<'_> {
                 _ => {}
             }
         }
+        for (index, id) in literals {
+            if let StatementKind::Binding { value, .. } = &mut block.statements[index].kind {
+                if let Some(ty) = self.arrays.vector(id, value.span) {
+                    lower_array_literal(&ty, value);
+                }
+            }
+        }
+        self.arrays.leave(self.scopes.len() - 1);
         self.scopes.pop();
     }
 }
@@ -103,8 +116,21 @@ impl Rewrite<'_> {
             } => {
                 self.expr(callee);
                 self.arguments(types);
-                for value in arguments {
+                for value in arguments.iter_mut() {
                     self.expr(value);
+                }
+                self.array_receiver(callee, arguments);
+                if let ExprKind::Name(name) = &callee.kind {
+                    if !self.scopes.iter().any(|scope| scope.contains(name)) {
+                        if let Some(params) = self.arrays.parameters.get(name).cloned() {
+                            for (i, ty) in params {
+                                if let Some(arg) = arguments.get_mut(i) {
+                                    self.expect_array(arg, &ty);
+                                    lower_array_literal(&ty, arg);
+                                }
+                            }
+                        }
+                    }
                 }
             }
             ExprKind::Index { value, index } => {

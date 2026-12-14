@@ -90,3 +90,107 @@ impl Checker<'_> {
         Ok(h::Expr { kind, ty, span })
     }
 }
+
+// Prove direct calls from the leaves up. A recursive cycle cannot prove itself.
+// No function call executes under the shared lock.
+pub(super) fn verify_calls(program: &h::Program, calls: &[(usize, Span)]) -> Result<()> {
+    if calls.is_empty() {
+        return Ok(());
+    }
+    fn expr(e: &h::Expr, deps: &mut Vec<usize>) -> bool {
+        use h::ExprKind::*;
+        match &e.kind {
+            Local(_) | Value(_) => true,
+            Cast(x) | Unary("-" | "!" | "~" | "str_byte_len", x) => expr(x, deps),
+            Binary(
+                "+" | "-" | "*" | "/" | "%" | "==" | "!=" | "<" | ">" | "<=" | ">=" | "&&" | "||"
+                | "&" | "|" | "^" | "<<" | ">>" | "str_equal" | "str_byte_at",
+                l,
+                r,
+            ) => expr(l, deps) && expr(r, deps),
+            Call(id, args) => {
+                deps.push(*id);
+                args.iter().all(|arg| expr(arg, deps))
+            }
+            Block(b) => block(b, deps),
+            If { condition, yes, no } => {
+                expr(condition, deps)
+                    && block(yes, deps)
+                    && no.as_ref().is_none_or(|b| block(b, deps))
+            }
+            _ => false,
+        }
+    }
+    fn block(b: &h::Block, deps: &mut Vec<usize>) -> bool {
+        b.statements.iter().all(|stmt| match stmt {
+            h::Statement::Initialize(_, e)
+            | h::Statement::Evaluate(e)
+            | h::Statement::Return(Some(e)) => expr(e, deps),
+            h::Statement::Return(None) => true,
+            _ => false,
+        })
+    }
+    let n = program.functions.len();
+    let mut pending = vec![None; n];
+    let mut callers = vec![Vec::new(); n];
+    let mut work: Vec<_> = calls.iter().map(|&(id, _)| id).collect();
+    let mut ready = Vec::new();
+    while let Some(i) = work.pop() {
+        let Some(f) = program.functions.get(i) else {
+            continue;
+        };
+        if pending[i].is_some() {
+            continue;
+        }
+        pending[i] = Some(usize::MAX);
+        let mut deps = vec![];
+        if f.async_effect
+            || f.foreign_import.is_some()
+            || f.result_view.is_some()
+            || !f.locals.iter().all(|l| {
+                matches!(
+                    l.ty,
+                    Type::Integer(_)
+                        | Type::Bool
+                        | Type::Str
+                        | Type::Unit
+                        | Type::Char
+                        | Type::F32
+                        | Type::F64
+                )
+            })
+            || f.parameters.iter().any(|p| f.locals[*p].view.is_some())
+            || !block(&f.body, &mut deps)
+            || deps.iter().any(|id| *id >= n)
+        {
+            continue;
+        }
+        pending[i] = Some(deps.len());
+        if deps.is_empty() {
+            ready.push(i);
+        }
+        for id in deps {
+            callers[id].push(i);
+            work.push(id);
+        }
+    }
+    while let Some(id) = ready.pop() {
+        for &caller in &callers[id] {
+            let count = pending[caller].as_mut().unwrap();
+            *count -= 1;
+            if *count == 0 {
+                ready.push(caller);
+            }
+        }
+    }
+    for &(id, span) in calls {
+        if pending.get(id) != Some(&Some(0)) {
+            return Err(error(
+                span,
+                "E0318",
+                "shared callbacks require a pure, terminating call chain",
+            ));
+        }
+    }
+    Ok(())
+}

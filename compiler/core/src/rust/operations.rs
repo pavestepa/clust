@@ -217,8 +217,10 @@ impl Emitter {
             }
             Operation::Unary("shared_load", v) => {
                 let ty = self.ty(target);
-                let Operand::Local(id)=v else{unreachable!()};
-                let slot=format!("(*l{id}).0");
+                let Operand::Local(id) = v else {
+                    unreachable!()
+                };
+                let slot = format!("(*l{id}).0");
                 if let Type::Tuple(fields) = target {
                     let init = fields
                         .iter()
@@ -239,8 +241,10 @@ impl Emitter {
                 }
             }
             Operation::Binary("shared_commit", cell, pair) => {
-                let Operand::Local(id)=cell else{unreachable!()};
-                let slot=format!("(*l{id}).0");
+                let Operand::Local(id) = cell else {
+                    unreachable!()
+                };
+                let slot = format!("(*l{id}).0");
                 let Type::Tuple(types) = self.operand_ty(pair, f) else {
                     unreachable!()
                 };
@@ -251,10 +255,7 @@ impl Emitter {
                 } else {
                     format!("{slot}.compare_exchange(pair.f0 as u64,pair.f1 as u64,std::sync::atomic::Ordering::AcqRel,std::sync::atomic::Ordering::Acquire).is_ok()")
                 };
-                format!(
-                    "{{let pair={};{update}}}",
-                    operand(pair)
-                )
+                format!("{{let pair={};{update}}}", operand(pair))
             }
             Operation::Unary(op, v) => {
                 let value = operand(v);
@@ -282,6 +283,9 @@ impl Emitter {
             Operation::Binary(op, a, b) => {
                 let left = operand(a);
                 let right = operand(b);
+                if *op == "str_join" {
+                    return format!("{{let a={left};let b={right};let data=join_text(a,b).ok_or(fault)?;std::str::from_utf8_unchecked(std::slice::from_raw_parts(data,a.len()+b.len()))}}");
+                }
                 if *op == "str_prefix" {
                     return format!("({left}).starts_with({right})");
                 }

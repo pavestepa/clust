@@ -143,29 +143,13 @@ impl Parser {
                 self.expect(":")?;
                 self.lines();
                 let ty = if self.eat_word("shared") {
-                    let payload = if self.eat("{") {
-                        let mut shape = String::new();
-                        let mut names = std::collections::BTreeSet::new();
-                        loop {
-                            self.lines();
-                            let field = self.name()?;
-                            if !names.insert(field.clone()) {
-                                return Err(self.error("duplicate shared field"));
-                            }
-                            self.expect(":")?;
-                            let ty = self.name()?;
-                            shape.push_str(&format!("${field}${ty}"));
-                            self.lines();
-                            if !self.eat(",") {
-                                break;
-                            }
-                            self.lines();
-                            if self.at("}") {
-                                break;
-                            }
-                        }
-                        self.expect("}")?;
-                        shape
+                    let payload = if self.at("{") {
+                        let mut fields = vec![];
+                        self.shared_fields("", &mut fields, Self::name)?;
+                        fields
+                            .into_iter()
+                            .map(|(field, ty)| format!("${field}${ty}"))
+                            .collect::<String>()
                     } else {
                         self.name()?
                     };
