@@ -40,6 +40,7 @@ impl Checker<'_> {
     fn equal_fields(&self, left: h::Expr, right: h::Expr, span: Span, budget: &mut usize) -> Result<h::Expr> {
         if *budget == 0 { return Err(error(span,"E0900","derived equality expansion limit exceeded")); }
         *budget -= 1;
+        if left.ty == Type::Str { return Ok(binary("str_equal",left,right)); }
         if left.ty.numeric() || matches!(left.ty,Type::Bool | Type::Char) {
             return Ok(binary("==",left,right));
         }

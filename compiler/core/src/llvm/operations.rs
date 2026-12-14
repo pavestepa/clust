@@ -202,6 +202,20 @@ impl Body<'_> {
                 .unwrap();
                 Ok("0".into())
             }
+            Operation::Binary("str_equal", a, b) => {
+                let (ty, a) = self.operand(a)?;
+                let (_, b) = self.operand(b)?;
+                let len_a = self.tmp(format!("extractvalue {ty} {a}, 1"));
+                let len_b = self.tmp(format!("extractvalue {ty} {b}, 1"));
+                let same = self.tmp(format!("icmp eq i64 {len_a}, {len_b}"));
+                let count = self.tmp(format!("select i1 {same}, i64 {len_a}, i64 0"));
+                let data_a = self.tmp(format!("extractvalue {ty} {a}, 0"));
+                let data_b = self.tmp(format!("extractvalue {ty} {b}, 0"));
+                self.declarations.insert("declare i32 @memcmp(ptr, ptr, i64)".into());
+                let cmp = self.tmp(format!("call i32 @memcmp(ptr {data_a}, ptr {data_b}, i64 {count})"));
+                let equal = self.tmp(format!("icmp eq i32 {cmp}, 0"));
+                Ok(self.tmp(format!("and i1 {same}, {equal}")))
+            }
             Operation::Binary("str_byte_at", text, index) => {
                 let (ty, text) = self.operand(text)?;
                 let (_, index) = self.operand(index)?;

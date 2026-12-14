@@ -35,6 +35,19 @@ impl Checker<'_> {
             _ => return Ok(None),
         };
         let value = self.expr(&receiver, None, true)?;
+        if value.ty == Type::Str && matches!(method.as_str(), "len" | "at") {
+            if !types.is_empty() || arguments.len() != usize::from(method == "at") {
+                return Err(error(span, "E0313", "string.len() and string.at(index) require zero and one arguments respectively"));
+            }
+            let (kind, ty) = if method == "len" {
+                (h::ExprKind::Unary("str_byte_len", Box::new(value)),Type::Integer(I::Usize))
+            } else {
+                let index = self.expr(&arguments[0],Some(&Type::Integer(I::Usize)),true)?;
+                (h::ExprKind::Binary("str_byte_at", Box::new(value),Box::new(index)),Type::Integer(I::U8))
+            };
+            if let Some(expected) = expected { same(expected,&ty,span)?; }
+            return Ok(Some(h::Expr{ kind,ty,span }));
+        }
         if let Type::Array(element, _) = &value.ty {
             if method == "copy" {
                 if !types.is_empty() || !arguments.is_empty() {

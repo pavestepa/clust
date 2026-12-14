@@ -229,6 +229,7 @@ impl Emitter {
             Operation::Binary(op, a, b) => {
                 let left = operand(a);
                 let right = operand(b);
+                if *op == "str_equal" { return format!("({left}) == ({right})"); }
                 if *op == "str_byte_at" {
                     return format!("*({left}).as_bytes().get({right}).ok_or(fault)?");
                 }

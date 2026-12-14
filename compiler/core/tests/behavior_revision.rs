@@ -189,3 +189,30 @@ fn equality_compares_fields_and_active_payloads() {
             return 7;
         }",7);
 }
+
+#[test]
+fn never_requires_divergence() {
+    for text in ["fn stop(): ! {}", "fn stop(): async ! { return; }", "fn stop(): ! { loop { break; } }"] {
+        let p = parse_application(SourceId(0),text);
+        assert!(check(&p.module.unwrap()).is_err(),"{text}");
+    }
+    run("fn stop(): ! { loop {} } fn serve(): async ! { loop { yieldNow(); } } fn main(): i32 { return 7; }",7);
+}
+
+#[test]
+fn string_byte_access() {
+    run("fn read(s: string): i32 { return (s.len() as i32) + (s.at(0) as i32); } fn main(): i32 { return read(\"Aé\"); }",68);
+}
+
+#[test]
+fn string_equality_is_byte_exact() {
+    run(r#"[Eq] struct Label { text: string; new(s: string) { self.text = s; } }
+        fn same(a: string, b: string): bool { return a == b; }
+        fn main(): i32 {
+            assert(same("", ""));
+            assert(!same("a", "ab"));
+            assert(Label.new("é") == Label.new("é"));
+            assert(Label.new("ab") != Label.new("ac"));
+            return 9;
+        }"#, 9);
+}

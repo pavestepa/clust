@@ -101,7 +101,7 @@ impl Checker<'_> {
                 });
             }
             let right = self.expr(right, if shift { None } else { Some(&left.ty) }, true)?;
-            if ["==", "!="].contains(operator) && self.nominals.derives_eq(&left.ty) {
+            if ["==", "!="].contains(operator) && (left.ty == Type::Str || self.nominals.derives_eq(&left.ty)) {
                 if let Some(expected) = expected { same(expected, &Type::Bool, span)?; }
                 return self.derived_comparison(left, right, *operator == "!=", span);
             }

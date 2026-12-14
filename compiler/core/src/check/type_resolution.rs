@@ -36,6 +36,9 @@ pub(super) fn resolve_type_with(
                 return nominals.resolve(&path[0], arguments, constants, ty.span);
             }
             match path[0].as_str() {
+                // An unnameable, unconstructible payload keeps the never result
+                // distinct from unit throughout signature checking.
+                "$never" => Type::Record { name: "$never".into(), fields: vec![], copy: false },
                 "bool" => Type::Bool,
                 "char" => Type::Char,
                 "str" | "string" => Type::Str,

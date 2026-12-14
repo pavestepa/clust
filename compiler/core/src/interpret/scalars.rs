@@ -18,6 +18,7 @@ pub fn binary(
     checks: OverflowChecks,
 ) -> std::result::Result<Value, TrapKind> {
     match (operator, &left, &right) {
+        ("str_equal", Value::Str(a), Value::Str(b)) => return Ok(Value::Bool(a == b)),
         ("str_byte_at", Value::Str(text), Value::Integer(index)) => {
             return usize::try_from(index.bits())
                 .ok()

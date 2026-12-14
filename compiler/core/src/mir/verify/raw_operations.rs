@@ -298,6 +298,9 @@ pub(super) fn verify_raw(
             result == Some(Type::Unit)
                 && operand_type(f, value) == Some(Type::Integer(clust_semantics::IntegerType::U8))
         }
+        Operation::Binary("str_equal", a, b) => {
+            result == Some(Type::Bool) && operand_type(f,a) == Some(Type::Str) && operand_type(f,b) == Some(Type::Str)
+        }
         Operation::Binary("str_byte_at", value, index) => {
             result == Some(Type::Integer(clust_semantics::IntegerType::U8))
                 && operand_type(f, value) == Some(Type::Str)
