@@ -4,28 +4,27 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::get,
-    Json, Router,
+    Router,
 };
-#[path = "../../domain.rs"]
-mod domain;
-use serde_json::json;
+mod api;
 use std::sync::{Arc, Mutex};
+type Store = Arc<Mutex<api::Backend>>;
 
-type Store = Arc<Mutex<domain::Store>>;
-
-fn error(code: StatusCode) -> Response {
-    (code, Json(json!({"error":true}))).into_response()
+fn reply((code, body): (u16, Vec<u8>)) -> Response {
+    (
+        StatusCode::from_u16(code).unwrap(),
+        [("content-type", "application/json")],
+        body,
+    )
+        .into_response()
 }
 
-async fn create(State(store): State<Store>, body: Bytes) -> Response {
-    match store.lock().unwrap().create(&body) {
-        Ok(todo) => (StatusCode::CREATED, Json(todo)).into_response(),
-        Err(code) => error(StatusCode::from_u16(code).unwrap()),
-    }
-}
-
-async fn list(State(store): State<Store>) -> Response {
-    Json(store.lock().unwrap().list()).into_response()
+async fn collection(
+    State(store): State<Store>,
+    method: axum::http::Method,
+    body: Bytes,
+) -> Response {
+    reply(store.lock().unwrap().route(method.as_str(), None, &body))
 }
 
 async fn item(
@@ -34,18 +33,20 @@ async fn item(
     method: axum::http::Method,
     body: Bytes,
 ) -> Response {
-    match store.lock().unwrap().item(id, method.as_str(), &body) {
-        Ok(todo) => Json(todo).into_response(),
-        Err(code) => error(StatusCode::from_u16(code).unwrap()),
-    }
+    reply(
+        store
+            .lock()
+            .unwrap()
+            .route(method.as_str(), Some(id), &body),
+    )
 }
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = Router::new()
-        .route("/todos", get(list).post(create))
+        .route("/todos", get(collection).post(collection))
         .route("/todos/{id}", get(item).patch(item).delete(item))
-        .fallback(|| async { error(StatusCode::NOT_FOUND) })
+        .fallback(|| async { reply(api::error(404)) })
         .layer(axum::extract::DefaultBodyLimit::max(1024))
         .with_state(Store::default());
     if let Ok(port) = std::env::var("TODO_PORT") {

@@ -2,7 +2,9 @@
 import argparse
 import json
 import math
+import os
 import socket
+import sys
 import subprocess
 import time
 from bench import BUILD, ENV, corpus
@@ -17,11 +19,15 @@ def split_requests(data):
         start = body + size
 
 
-def measure(name, frames, expected, tcp):
-    exe = BUILD / ("rust/release/todo-axum" if name == "axum" else name)
+def measure(name, frames, expected, tcp, *, executable=None, metrics=None, dsn=None):
+    if not __debug__ or len(frames) != len(expected) or len(frames) <= 82:
+        raise ValueError("enable assertions and supply matching inputs beyond warm-up")
+    exe = executable or BUILD / ("rust/release/todo-axum" if name == "axum" else name)
     if name == "rust-replay":
         exe = BUILD / "rust/release/rust-replay"
     env = ENV.copy()
+    if dsn:
+        env["TODO_DATABASE_URL"] = dsn
     if tcp:
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
@@ -52,8 +58,13 @@ def measure(name, frames, expected, tcp):
 
         for i, (frame, want) in enumerate(zip(frames, expected)):
             start = time.perf_counter_ns()
+            if i == 82:
+                first = start
             send(frame)
-            status = int(stream.readline().split()[1])
+            line = stream.readline()
+            if not line:
+                raise EOFError(f"{name} stopped before response {i}")
+            status = int(line.split()[1])
             length = None
             while True:
                 line = stream.readline()
@@ -65,18 +76,27 @@ def measure(name, frames, expected, tcp):
                     length = int(line.split(b":", 1)[1])
             assert length is not None
             data = stream.read(length)
-            elapsed = time.perf_counter_ns() - start
-            assert (status, json.loads(data)) == want, (name, i)
+            last = time.perf_counter_ns()
+            elapsed = last - start
+            assert len(data) == length and (status, json.loads(data)) == want, (name, i)
             if i >= 82:
                 samples.append(elapsed)
     finally:
         if connection:
             stream.close()
             connection.close()
-        proc.terminate()
-        proc.wait(timeout=5)
+        if proc.returncode is None:
+            proc.kill()
+            _, status, usage = os.wait4(proc.pid, 0)
+            proc.returncode = os.waitstatus_to_exitcode(status)
+            if metrics is not None:
+                metrics["peak_rss_bytes"] = usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024)
     ordered = sorted(samples)
-    print(name, "p50/p99 us", [ordered[math.ceil(q * len(ordered)) - 1]/1000 for q in (.5,.99)])
+    p50, p99 = [ordered[math.ceil(q * len(ordered)) - 1]/1000 for q in (.5,.99)]
+    rate = round(len(samples)*1e9/(last-first))
+    if metrics is not None:
+        metrics.update(p50_us=p50, p99_us=p99, requests_per_second=rate, requests=len(samples))
+    print(name, "p50/p99 us", p50, p99, "requests/s", rate)
     return samples
 
 

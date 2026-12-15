@@ -41,3 +41,23 @@ curl -i -X DELETE http://127.0.0.1:8080/todos/1
 State lasts for the process lifetime. IDs start at 1 and are never reused. Each process permits 4,096 creations including deleted rows. Successful creation returns 201, reads and updates return 200, deletion returns 200 with JSON null, and missing IDs return 404. The Clust implementation stores a validated quoted title in a 128-byte row with a length and completion flag. The title must be nonempty and fit in 126 bytes including quotes. No authentication, persistence or concurrent request scheduling is implemented.
 
 The Clust profile accepts HTTP/1.1 with Host, at most 8,192 header bytes, at most 1,024 body bytes, and Content-Length framing. It supports a single literal JSON key per update, validates escapes and UTF-8, and rejects duplicate lengths and transfer coding. Malformed framing ends the stream. The Rust service reserializes titles before measuring length, so noncanonical escape spellings near the size limit can differ. The timed corpus uses canonical payloads. Treat all implementations as research fixtures.
+
+## Paired Axum, Hyper and PostgreSQL runs
+
+Run from the root with a release Rust toolchain, Clang, Python 3, Cargo registry access or cached dependencies, and PostgreSQL tools on PATH. Set `PG_CONFIG` to select a particular installation.
+
+```sh
+python3 -B performance/todo/compare.py --samples 8
+python3 -B performance/todo/compare.py --postgres --samples 8
+```
+
+Each command builds COLI and PURO with the same Clust source and overflow policy, the Axum router and a standalone Hyper HTTP/1 service. Each sample starts a new process. The client rotates the order, validates all statuses and JSON values against the CRUD model, discards the first 82 requests for timing, and records p50, p99, throughput, peak process RSS and binary size under `target/todo/{memory,postgres}/tcp.json`. Throughput includes client-side validation. Latency ends before validation. Build durations are single invocations with the local Cargo cache and precompiled Clust adapters. They do not measure the clean/edit build gate.
+
+The PostgreSQL run starts a private, disposable cluster accessible on a local Unix socket. Alternatively set `TODO_DATABASE_URL` to use an existing test database with permission to create temporary tables. Use an isolated test database. Both Rust servers and the [Clust router](clust/postgres.cl) use the same [libpq adapter](postgres.c), one session per process and one blocking query per valid request. PostgreSQL generates JSON from session-local rows. Each client validates input, invokes the adapter and emits the reply. The harness replaces only the in-memory router and its record formatter in the generated Clust source. The corpus uses at most 4,096 creations, canonical UTF-8 titles and a single outstanding request. This measures a sequential database path. Concurrent async database I/O, pool contention, durable writes, allocator parity and delayed retention remain separate experiments.
+
+Use `--pipes` to replace TCP with standard streams, `--clust-only` to omit the Rust binaries, and `--rounds 32 --samples 1` for a short run. These modes write separately named results. To check the Clust database boundary without a running server, execute the following. The second command links a transcript driver in place of libpq and checks operation selection, IDs, exact body bytes, invalid input and responses. It produces no database timings.
+
+```sh
+python3 -B performance/todo/compare.py --postgres --clust-only --build-only
+python3 -B performance/todo/check_router.py
+```

@@ -16,11 +16,11 @@ struct Title {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Done {
+pub(crate) struct Done {
     done: bool,
 }
 
-fn title(body: &[u8]) -> Option<String> {
+pub(crate) fn title(body: &[u8]) -> Option<String> {
     let value = serde_json::from_slice::<Title>(body).ok()?.title;
     if value.is_empty() || serde_json::to_vec(&value).ok()?.len() > 126 {
         return None;
