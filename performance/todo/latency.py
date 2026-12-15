@@ -4,10 +4,13 @@ import json
 import math
 import os
 import socket
-import sys
 import subprocess
+import sys
 import time
 from bench import BUILD, ENV, corpus
+
+
+WARMUP = 82
 
 
 def split_requests(data):
@@ -20,7 +23,7 @@ def split_requests(data):
 
 
 def measure(name, frames, expected, tcp, *, executable=None, metrics=None, dsn=None):
-    if not __debug__ or len(frames) != len(expected) or len(frames) <= 82:
+    if not __debug__ or len(frames) != len(expected) or len(frames) <= WARMUP:
         raise ValueError("enable assertions and supply matching inputs beyond warm-up")
     exe = executable or BUILD / ("rust/release/todo-axum" if name == "axum" else name)
     if name == "rust-replay":
@@ -38,9 +41,9 @@ def measure(name, frames, expected, tcp, *, executable=None, metrics=None, dsn=N
     samples = []
     try:
         if tcp:
-            for _ in range(100):
+            for _ in range(500):
                 try:
-                    connection = socket.create_connection(address, timeout=5)
+                    connection = socket.create_connection(address, timeout=15)
                     break
                 except ConnectionRefusedError:
                     if proc.poll() is not None:
@@ -58,7 +61,7 @@ def measure(name, frames, expected, tcp, *, executable=None, metrics=None, dsn=N
 
         for i, (frame, want) in enumerate(zip(frames, expected)):
             start = time.perf_counter_ns()
-            if i == 82:
+            if i == WARMUP:
                 first = start
             send(frame)
             line = stream.readline()
@@ -66,20 +69,23 @@ def measure(name, frames, expected, tcp, *, executable=None, metrics=None, dsn=N
                 raise EOFError(f"{name} stopped before response {i}")
             status = int(line.split()[1])
             length = None
+            is_json = False
             while True:
                 line = stream.readline()
                 if not line:
                     raise EOFError("incomplete reply")
                 if line == b"\r\n":
                     break
+                if line.lower().startswith(b"content-type:"):
+                    is_json = line.split(b":", 1)[1].strip().lower().startswith(b"application/json")
                 if line.lower().startswith(b"content-length:"):
                     length = int(line.split(b":", 1)[1])
-            assert length is not None
+            assert is_json and length is not None and 0 <= length <= 1048576, (name, i)
             data = stream.read(length)
             last = time.perf_counter_ns()
             elapsed = last - start
             assert len(data) == length and (status, json.loads(data)) == want, (name, i)
-            if i >= 82:
+            if i >= WARMUP:
                 samples.append(elapsed)
     finally:
         if connection:
@@ -90,12 +96,16 @@ def measure(name, frames, expected, tcp, *, executable=None, metrics=None, dsn=N
             _, status, usage = os.wait4(proc.pid, 0)
             proc.returncode = os.waitstatus_to_exitcode(status)
             if metrics is not None:
+                metrics["server_cpu_ms"] = round((usage.ru_utime + usage.ru_stime) * 1000, 3)
                 metrics["peak_rss_bytes"] = usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024)
+        proc.stdin.close()
+        proc.stdout.close()
     ordered = sorted(samples)
-    p50, p99 = [ordered[math.ceil(q * len(ordered)) - 1]/1000 for q in (.5,.99)]
+    p50, p95, p99 = [ordered[math.ceil(q * len(ordered)) - 1]/1000 for q in (.5, .95, .99)]
     rate = round(len(samples)*1e9/(last-first))
     if metrics is not None:
-        metrics.update(p50_us=p50, p99_us=p99, requests_per_second=rate, requests=len(samples))
+        metrics.update(p50_us=p50, p95_us=p95, p99_us=p99, requests_per_second=rate,
+                       elapsed_ms=round((last-first)/1e6, 3), requests=len(samples))
     print(name, "p50/p99 us", p50, p99, "requests/s", rate)
     return samples
 

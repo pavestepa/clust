@@ -1,5 +1,6 @@
 """Check the Clust SQL boundary against a deterministic transcript, without a server."""
 import json
+import platform
 from bench import BUILD, CLANG, ENV, corpus, frame, run, validate
 from latency import split_requests
 
@@ -45,9 +46,12 @@ __attribute__((destructor)) static void verify(void) {
     assert(index_next == sizeof expected / sizeof *expected);
 }
 ''')
-    for name in ("coli", "puro"):
+    sources = {name: directory / (name + ".ll") for name in ("coli", "puro")}
+    if (platform.system(), platform.machine()) == ("Darwin", "arm64"):
+        sources["arm64"] = "postgres_arm64.s"
+    for name, source in sources.items():
         exe = directory / (name + "-transcript")
-        run([*CLANG, directory / (name + ".ll"), directory / "transport.o", driver, "-o", exe])
+        run([*CLANG, source, directory / "transport.o", driver, "-o", exe])
         invalid = frame("POST", "/todos", b'{"title":""}') + frame("PATCH", "/todos/1", b'{"done":2}')
         result = run([exe], input=invalid + payload, capture_output=True, env=ENV, timeout=15)
         validate(result.stdout, [(400, {"error": True})] * 2 + expected)
