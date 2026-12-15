@@ -196,6 +196,8 @@ fn fault_in_worker_phase_runs_owner_cleanup() {
          fn main():async i32 {let guard=Guard.new();yieldNow();return fail(3);}",
     );
     let output = project.run(&["run", "main.cl"]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("main.cl:2:"), "{stderr}");
     assert!(!output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout), "9");
 }
@@ -760,6 +762,26 @@ fn llvm_continuations_return_resources_without_application_rust() {
         String::from_utf8_lossy(&result.stderr)
     );
     assert_eq!(result.stdout, b"AB");
+}
+
+#[test]
+fn native_workers_commit_multiple_arguments_without_rust_fallback() {
+    let project = Project::new(
+        "fn sum(n:i32, offset:i32):i32 {var i=0;var s=offset;while i<n {s+=i;i+=1;}return s;}
+         fn main():async i32 {yieldNow();let a=sum(5,2);return sum(3,a);}",
+    );
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .env("CLUST_CARGO", project.0.join("missing-cargo"))
+        .env("CLUST_WORKERS", "2")
+        .env("CLUST_TASK_DIAGNOSTICS", "1")
+        .args(["run", "main.cl"])
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(15), "{stderr}");
+    assert!(stderr.contains("submitted=2"), "{stderr}");
 }
 
 #[test]

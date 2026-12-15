@@ -7,6 +7,15 @@ pub fn check(function: &Function) -> Vec<Error> {
 /// Overlapping array elements accepted on the condition that their indices
 /// differ; `disjoint::insert_checks` turns them into runtime checks.
 pub fn disjoint_pairs(function: &Function) -> Vec<disjoint::Pair> {
+    // disjoint::accept requires an earlier borrow passed by address to a
+    // direct call. No other operation can create a runtime index check.
+    if !function.blocks.iter().any(|b| {
+        matches!(&b.terminator,
+        Terminator::Evaluate {operation: Operation::Call(_,args),..}
+            if args.iter().any(|arg| matches!(arg,Operand::Address(_))))
+    }) {
+        return Vec::new();
+    }
     analyze(function).1
 }
 
@@ -41,13 +50,17 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>, Vec<exclusi
     } = provenance;
     let parameter_loans = parameter_loans(function);
     let live = dataflow::liveness(function);
+    // Loan IDs also include synthetic loans for returned components.
+    // Index their source blocks once instead of rescanning every loan per block.
+    let mut cyclic = vec![false; count];
+    for (loan, origin) in origins.iter().enumerate() {
+        if let Some(site) = sites[loan] {
+            cyclic[site] |= origin.parents.contains(&loan);
+        }
+    }
     let mut errors = Vec::new();
     for (id, block) in function.blocks.iter().enumerate() {
-        if origins
-            .iter()
-            .enumerate()
-            .any(|(loan, origin)| sites[loan] == Some(id) && origin.parents.contains(&loan))
-        {
+        if cyclic[id] {
             errors.push(Error {
                 loan: None,
                 block: id,

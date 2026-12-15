@@ -542,6 +542,9 @@ impl Body<'_> {
                 }
                 self.forget_consumed(op);
                 let result = self.tmp(format!("call {ty} {target}({})", args.join(", ")));
+                if matches!(op, Operation::Call(id, _) if self.no_fault[*id]) {
+                    return Ok(result);
+                }
                 let failed = self.tmp("load i1, ptr %fault".into());
                 let ok = format!("call_ok{}", self.serial);
                 writeln!(

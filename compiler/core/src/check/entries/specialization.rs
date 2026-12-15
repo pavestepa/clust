@@ -82,7 +82,8 @@ impl Checker<'_> {
                 let mut declaration = declaration.unwrap();
                 let id = mono.next_id;
                 mono.next_id += 1;
-                declaration.name = format!("{}$entry{id}", declaration.name);
+                std::rc::Rc::make_mut(&mut declaration).name =
+                    format!("{}$entry{id}", declaration.name);
                 let entry = Signature {
                     id,
                     modes,

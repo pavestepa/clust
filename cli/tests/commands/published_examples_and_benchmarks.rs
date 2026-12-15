@@ -449,3 +449,182 @@ fn llvm_runs_function_values_plain_enums_and_class_identity_examples() {
         );
     }
 }
+
+#[test]
+fn periodic_reductions_preserve_tails_and_strides() {
+    for (start, end, step, period) in [(0, 0, 1, 6), (0, 2, 1, 6), (1, 39, 2, 3), (2, 53, 3, 2)] {
+        let project = Project::new(&format!(
+            "fn main():i32 {{
+                let data=[3,1,7,2,9,4];
+                var s:i64=11; var i:usize={start};
+                while i<{end} {{ s+=data[i%6] as i64; i+={step}; }}
+                return (s%251) as i32;
+            }}"
+        ));
+        let expected = (start..end)
+            .step_by(step)
+            .fold(11, |s, i| s + [3, 1, 7, 2, 9, 4][i % 6]);
+        let ir = project.run(&["emit-llvm", "main.cl", "--release", "--overflow-checks=off"]);
+        let text = String::from_utf8_lossy(&ir.stdout);
+        assert!(
+            text.contains(&format!("llvm.loop.unroll.count\", i32 {period}")),
+            "{}",
+            String::from_utf8_lossy(&ir.stderr)
+        );
+        let result = project.run(&["run", "main.cl", "--release", "--overflow-checks=off"]);
+        assert_eq!(
+            result.status.code(),
+            Some(expected % 251),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+    }
+}
+
+#[test]
+fn scaled_array_updates_preserve_checked_arithmetic_and_bounds() {
+    for (factor, length, checked, expected) in [
+        (5, 7, false, 0),
+        (6, 7, false, 0),
+        (5, 7, true, 101),
+        (5, 3, false, 101),
+    ] {
+        let project = Project::new(&format!(
+            "fn update(var a:Array<i64>,b:Array<i64>) {{
+                var i:usize=0;let n=a.len();
+                while i<n {{ let v=a[i]+b[i]*{factor};a[i]=v;i+=1; }}
+            }}
+            fn main():i32 {{
+                var a:Array<i64> = [];var b:Array<i64> = [];
+                var i:usize=0;while i<7 {{ a.push(i as i64);i+=1; }}
+                i=0;while i<{length} {{ b.push(4611686018427387905);i+=1; }}
+                update(a,b);
+                i=0;while i<7 {{println(a[i]);i+=1;}}
+                return 0;
+            }}"
+        ));
+        let mode = if checked {
+            "--overflow-checks=on"
+        } else {
+            "--overflow-checks=off"
+        };
+        let ir = project.run(&["emit-llvm", "main.cl", "--release", mode]);
+        assert!(
+            ir.status.success(),
+            "{}",
+            String::from_utf8_lossy(&ir.stderr)
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&ir.stdout).contains("llvm.loop.vectorize.width"),
+            cfg!(target_arch = "aarch64") && !checked && factor == 5
+        );
+        let result = Command::new(env!("CARGO_BIN_EXE_clust"))
+            .current_dir(&project.0)
+            .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+            .env("CLUST_CARGO", project.0.join("missing-cargo"))
+            .args(["run", "main.cl", "--release", mode])
+            .output()
+            .unwrap();
+        assert_eq!(
+            result.status.code(),
+            Some(expected),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        if expected == 0 {
+            let values = (0..7)
+                .map(|i| {
+                    format!(
+                        "{}\n",
+                        4611686018427387905i64.wrapping_mul(factor).wrapping_add(i)
+                    )
+                })
+                .collect::<String>();
+            assert_eq!(result.stdout, values.as_bytes());
+        }
+    }
+}
+
+#[test]
+fn readonly_array_descriptors_support_aliases_and_independent_bounds() {
+    let source = r#"
+        fn dot(a:Array<i64>,b:Array<i64>):i64 {
+            var total:i64=0;var i:usize=0;
+            while i<a.len() {total+=a[i]*b[i];i+=1;}
+            return total;
+        }
+        fn main():i32 {
+            var a:Array<i64> = [];var b:Array<i64> = [];
+            println(dot(a,a));
+            var i:usize=0;
+            while i<19 {a.push(i as i64);i+=1;}
+            println(dot(a,a));
+            return 0;
+        }
+    "#;
+    let project = Project::new(source);
+    let ir = project.run(&["emit-llvm", "main.cl", "--release", "--overflow-checks=off"]);
+    assert!(
+        ir.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ir.stderr)
+    );
+    let text = String::from_utf8_lossy(&ir.stdout);
+    assert_eq!(text.matches(" = load i64, ptr %vec.lenp").count(), 2);
+    assert_eq!(
+        text.contains("llvm.loop.interleave.count\", i32 8"),
+        cfg!(target_arch = "aarch64")
+    );
+    let args = ["run", "main.cl", "--release", "--overflow-checks=off"];
+    let result = project.run(&args);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert_eq!(result.stdout, b"0\n2109\n");
+    fs::write(
+        project.0.join("main.cl"),
+        source.replace("return 0;", "return dot(a,b) as i32;"),
+    )
+    .unwrap();
+    let result = project.run(&args);
+    assert_eq!(
+        result.status.code(),
+        Some(101),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    assert!(String::from_utf8_lossy(&result.stderr).contains("main.cl:4:"));
+}
+
+#[test]
+fn array_growth_keeps_descriptor_reads_after_mutation() {
+    let project = Project::new(
+        r#"
+        fn append(var a:Array<i64>):usize {
+            let before=a.len();
+            a.push(7);
+            return a.len()-before;
+        }
+        fn main():i32 {
+            var a:Array<i64> = [];
+            return append(a) as i32;
+        }
+    "#,
+    );
+    let ir = project.run(&["emit-llvm", "main.cl", "--release"]);
+    assert!(
+        ir.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ir.stderr)
+    );
+    assert!(!String::from_utf8_lossy(&ir.stdout).contains("%vec.lenp"));
+    let result = project.run(&["run", "main.cl", "--release"]);
+    assert_eq!(
+        result.status.code(),
+        Some(1),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+}

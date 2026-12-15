@@ -37,9 +37,8 @@ pub(super) fn execute(
         return Err(render(&loaded.sources, &loaded.diagnostics));
     }
     let module = loaded.module.unwrap();
-    let program =
-        clust_core::check::check_clust(&module).map_err(|d| render(&loaded.sources, &d))?;
-    let mir = clust_core::mir::lower(&program);
+    let (program, mir) = clust_core::check::check_clust_with_mir(&module)
+        .map_err(|d| render(&loaded.sources, &d))?;
     let native_io = clust_core::mir::suspension::requires_runtime(
         &mir,
         &clust_core::mir::suspension::infer(&mir),
@@ -68,7 +67,6 @@ pub(super) fn execute(
         }
         command => {
             let llvm = if matches!(command, "build" | "run") {
-                clust_core::mir::verify::verify(&mir).map_err(|d| render(&loaded.sources, &[d]))?;
                 clust_core::llvm::emit_module(&mir, checks, &loaded.sources).ok()
             } else {
                 None

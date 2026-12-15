@@ -191,3 +191,87 @@ pub(super) fn result_slot(b: &mut Body<'_>, id: usize, index: usize) -> String {
         3 + b.f.locals.len() + b.owners.len() + index
     ))
 }
+
+/// Transfer only a standalone packet of scalar values. Field zero holds the
+/// result (including copy-out values), so the owner can commit it atomically
+/// with respect to the suspended caller.
+pub(super) fn worker(
+    b: &mut Body<'_>,
+    id: usize,
+    args: &[Operand],
+    ptr: &str,
+    next: usize,
+    unwind: usize,
+) -> Result<bool, String> {
+    let f = &b.functions[id];
+    if !effects::numeric(&f.result)
+        || f.parameters
+            .iter()
+            .any(|&p| !effects::numeric(&f.locals[p].ty))
+        || f.parameters
+            .iter()
+            .any(|&p| parameter_by_reference(&f.locals[p]).is_some())
+        || args.iter().any(|arg| matches!(arg, Operand::Address(_)))
+    {
+        return Ok(false);
+    }
+    let ret = llvm_type(&f.result)?;
+    let values = args
+        .iter()
+        .map(|arg| b.operand(arg))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut fields = vec![ret.clone()];
+    fields.extend(values.iter().map(|(ty, _)| ty.clone()));
+    let site_index = fields.len();
+    fields.push("ptr".into());
+    let layout = format!("{{ {} }}", fields.join(", "));
+    b.declarations
+        .insert("declare ptr @clust_worker_packet_v1(i64)".into());
+    let packet = b.tmp(format!("call ptr @clust_worker_packet_v1(i64 ptrtoint (ptr getelementptr ({layout}, ptr null, i64 1) to i64))"));
+    let failed = b.tmp(format!("icmp eq ptr {packet}, null"));
+    writeln!(
+        b.out,
+        "  br i1 {failed}, label %b{unwind}, label %work{}\nwork{}:",
+        b.serial, b.serial
+    )
+    .unwrap();
+    // On failure the owner calls this entry with a null fault pointer to
+    // restore the original static diagnostic site on its own thread.
+    let mut thunk = format!(
+        "define internal i32 @clust.work{id}(ptr %packet, ptr %fault, ptr %unused, ptr %request) {{
+entry:
+  %site_slot = getelementptr {layout}, ptr %packet, i32 0, i32 {site_index}
+  %restore = icmp eq ptr %fault, null
+  br i1 %restore, label %report, label %run
+report:
+  %origin = load ptr, ptr %site_slot
+  call void @clust.fault(ptr %origin)
+  ret i32 0
+run:
+"
+    );
+    let mut params = vec!["ptr %fault".to_owned()];
+    for (i, (ty, value)) in values.iter().enumerate() {
+        let field = i + 1;
+        let slot = b.tmp(format!(
+            "getelementptr {layout}, ptr {packet}, i32 0, i32 {field}"
+        ));
+        writeln!(b.out, "  store {ty} {value}, ptr {slot}").unwrap();
+        writeln!(thunk,"  %p{i} = getelementptr {layout}, ptr %packet, i32 0, i32 {field}\n  %a{i} = load {ty}, ptr %p{i}").unwrap();
+        params.push(format!("{ty} %a{i}"));
+    }
+    writeln!(thunk,"  %r = call {ret} @clust.f{id}({})\n  store {ret} %r, ptr %packet\n  %site = load ptr, ptr @clust.fault_site\n  store ptr %site, ptr %site_slot\n  store ptr null, ptr @clust.fault_site\n  ret i32 0\n}}",params.join(", ")).unwrap();
+    b.declarations.insert(thunk);
+    for (index, value) in [
+        (1, packet),
+        (2, format!("@clust.work{id}")),
+        (3, ptr.to_owned()),
+    ] {
+        let field = b.tmp(format!(
+            "getelementptr {{ i64,ptr,ptr,ptr }}, ptr %delay, i32 0, i32 {index}"
+        ));
+        writeln!(b.out, "  store ptr {value}, ptr {field}").unwrap();
+    }
+    writeln!(b.out,"  store i64 ptrtoint (ptr getelementptr ({ret}, ptr null, i64 1) to i64), ptr %delay\n  store i32 {next}, ptr %frame\n  store i32 {unwind}, ptr %error_pc\n  ret i32 7").unwrap();
+    Ok(true)
+}

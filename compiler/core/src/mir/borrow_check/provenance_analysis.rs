@@ -54,7 +54,7 @@ pub(crate) fn provenance(function: &Function) -> Provenance {
     loop {
         let mut changed_origins = false;
         let mut queue = VecDeque::from([function.entry]);
-        let mut visited = BTreeSet::new();
+        let mut visited = vec![false; count];
         while let Some(id) = queue.pop_front() {
             let input = incoming[id].clone().unwrap_or_default();
             let mut success = input.clone();
@@ -206,11 +206,9 @@ pub(crate) fn provenance(function: &Function) -> Provenance {
                 }
             }
             if let Terminator::EndStorage { locals, .. } = term {
-                for local in locals {
-                    success.retain(|p, _| p.local != *local);
-                }
+                success.retain(|p, _| !locals.contains(&p.local));
             }
-            visited.insert(id);
+            visited[id] = true;
             for next in &flow.successors[id] {
                 let next = *next;
                 let output = match term {
@@ -225,7 +223,7 @@ pub(crate) fn provenance(function: &Function) -> Provenance {
                         true
                     }
                 };
-                if changed || !visited.contains(&next) {
+                if changed || !visited[next] {
                     queue.push_back(next);
                 }
             }

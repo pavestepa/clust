@@ -101,6 +101,21 @@ pub fn place_initialization_errors(function: &Function) -> Vec<(BlockId, Place)>
             });
         }
     }
+    // The common unwind sink has no reads. Joining the whole function's
+    // move paths there on every fallible operation cannot affect diagnostics.
+    // Keep any edge whose cleanup could lead to another value read.
+    let terminal_cleanup = function
+        .blocks
+        .iter()
+        .map(|block| match block.terminator {
+            Terminator::ResumePanic | Terminator::Unreachable => true,
+            Terminator::EndStorage { next, .. } => matches!(
+                function.blocks[next].terminator,
+                Terminator::ResumePanic | Terminator::Unreachable
+            ),
+            _ => false,
+        })
+        .collect::<Vec<_>>();
     let mut initial = State::default();
     for local in &function.parameters {
         initial.initialize(Place::local(*local));
@@ -112,6 +127,9 @@ pub fn place_initialization_errors(function: &Function) -> Vec<(BlockId, Place)>
         let state = incoming[id].as_ref().unwrap().clone();
         for next in &flow.successors[id] {
             let next = *next;
+            if terminal_cleanup[next] {
+                continue;
+            }
             let mut output = state.clone();
             if let Terminator::EndStorage { locals, .. } = &function.blocks[id].terminator {
                 for local in locals {

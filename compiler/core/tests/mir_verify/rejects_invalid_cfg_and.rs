@@ -180,3 +180,26 @@ fn rejects_invalid_projection() {
     }
     rejected(&p, "projection");
 }
+
+#[test]
+fn cleanup_with_a_later_read_still_checks_initialization() {
+    let mut p = program("pub fn main() -> i32 {let value = 42; return value;}");
+    let f = &mut p.functions[p.main.unwrap()];
+    let value = f.locals.iter().position(|l| l.name == "value").unwrap();
+    let result = f.blocks.len();
+    f.blocks.push(mir::Block {
+        terminator: Terminator::Return(Operand::Local(value)),
+        span: f.span,
+    });
+    let cleanup = f.blocks.len();
+    f.blocks.push(mir::Block {
+        terminator: Terminator::EndStorage {
+            locals: vec![value],
+            next: result,
+        },
+        span: f.span,
+    });
+    f.blocks[f.entry].terminator = Terminator::Goto(cleanup);
+    let errors = mir::dataflow::place_initialization_errors(f);
+    assert!(errors.contains(&(result, Place::local(value))));
+}

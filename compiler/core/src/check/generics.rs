@@ -1,23 +1,28 @@
 mod arguments;
 use super::*;
+use std::rc::Rc;
+
+// Storage inference snapshots this state before speculative checks. Share
+// immutable syntax trees across retries, audit queues and pending entries.
+pub(super) type Body = Rc<a::Function>;
 pub(super) mod substitute;
 use substitute::Substitution;
 #[derive(Clone, Default)]
 pub(super) struct Monomorphization {
-    pub result_contracts: ReturnContracts,
+    pub result_contracts: Rc<ReturnContracts>,
     pub consuming: Consuming,
     pub ownership_errors: Vec<Diagnostic>,
     pub entry_keys: BTreeMap<usize, String>,
     pub result_requests: BTreeMap<String, Type>,
     pub pending_results: std::collections::BTreeSet<usize>,
-    pub bodies: BTreeMap<usize, a::Function>,
+    pub bodies: BTreeMap<usize, Body>,
     pub entries: BTreeMap<String, Signature>,
-    pub templates: BTreeMap<String, a::Function>,
-    pub pending: Vec<(Signature, a::Function)>,
+    pub templates: BTreeMap<String, Body>,
+    pub pending: Vec<(Signature, Body)>,
     pub next_id: usize,
     pub shared_calls: Vec<(usize, Span)>,
     pub auditing: bool,
-    pub audits: Vec<(Signature, a::Function)>,
+    pub audits: Vec<(Signature, Body)>,
     pub audit_keys: std::collections::BTreeSet<String>,
     pub instances: BTreeMap<String, Signature>,
     pub class_destructor_payloads: std::collections::BTreeSet<String>,
@@ -66,10 +71,10 @@ impl Checker<'_> {
                         self.mono
                             .borrow_mut()
                             .templates
-                            .insert(method.name.clone(), method);
+                            .insert(method.name.clone(), method.into());
                     }
                 }
-                let mut declaration = template.clone();
+                let mut declaration = (*template).clone();
                 abstract_substitution.function(&mut declaration);
                 declaration.generics.clear();
                 let parameters = declaration
@@ -95,7 +100,7 @@ impl Checker<'_> {
                         parameters,
                         result,
                     },
-                    declaration,
+                    declaration.into(),
                 ));
             }
         }
@@ -114,7 +119,7 @@ impl Checker<'_> {
                     "specialization limit exceeded; possible infinitely growing generic recursion",
                 ));
             }
-            let mut function = template;
+            let mut function = (*template).clone();
             substitutions.function(&mut function);
             function.generics.clear();
             let parameters = function
@@ -133,6 +138,7 @@ impl Checker<'_> {
                 result,
             };
             mono.instances.insert(key, signature.clone());
+            let function = Rc::new(function);
             mono.bodies.insert(id, function.clone());
             if !mono.auditing || function.body.is_some() {
                 mono.pending.push((signature.clone(), function));

@@ -12,7 +12,8 @@ pub(in super::super) fn enqueue_audits(
         .filter(|method| method.name.starts_with("$default$"))
         .cloned()
         .collect();
-    for mut method in defaults {
+    for method in defaults {
+        let mut method = (*method).clone();
         let mut substitution = generics::substitute::Substitution::default();
         for generic in &method.generics {
             match &generic.kind {
@@ -43,7 +44,7 @@ pub(in super::super) fn enqueue_audits(
             {
                 mono.borrow_mut()
                     .templates
-                    .insert(method.name.clone(), method);
+                    .insert(method.name.clone(), method.into());
             }
         }
         substitution.function(&mut method);
@@ -62,7 +63,7 @@ pub(in super::super) fn enqueue_audits(
                 parameters,
                 result,
             },
-            method,
+            method.into(),
         ));
     }
     Ok(())

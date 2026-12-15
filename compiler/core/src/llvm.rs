@@ -1,15 +1,18 @@
 //! Direct LLVM emission for synchronous scalar MIR.
 mod body;
 mod cleanup;
+mod effects;
 mod foreign;
 mod frame;
 mod glue;
 mod layout;
 mod operations;
 mod output;
+mod reductions;
 mod shared;
 mod string;
 mod vector;
+mod vector_reads;
 mod weak;
 use crate::hir::{Local, Type, Value};
 use crate::mir::{self, Function, Operand, Operation, Terminator};
@@ -544,6 +547,13 @@ pub fn emit_module(
     let mut runtime = false;
     let mut libraries = std::collections::BTreeSet::new();
     mir::verify::verify(program).map_err(|d| format!("{}: {}", d.code, d.message))?;
+    let no_fault = effects::no_fault(program, &effects, checks);
+    let worker_phases = if effects.iter().any(|&v| v) {
+        let safe = mir::suspension::movable_tasks(program, &effects);
+        mir::suspension::worker_phases(program, &safe)
+    } else {
+        Vec::new()
+    };
     let exports = program.functions.iter().any(|f| f.c_export.is_some());
     if exports && program.main.is_some() {
         return Err("combined executable and C exports require separate fault conventions".into());
@@ -588,6 +598,7 @@ done:\n\
     if pending.is_empty() {
         pending.extend(0..program.functions.len());
     }
+    let mut hints = reductions::Hints::default();
     let mut seen = std::collections::BTreeSet::new();
     while let Some(id) = pending.pop() {
         if !seen.insert(id) {
@@ -930,6 +941,11 @@ done:\n\
                 *base != pointer || !f.locals[*local].mutable || f.parameters.contains(local)
             });
         }
+        let reads = if !resumable && !aliased[id] && owners.is_empty() {
+            vector_reads::Reads::analyze(f, &program.functions)
+        } else {
+            vector_reads::Reads::default()
+        };
         let mut args = Vec::new();
         for p in &f.parameters {
             let local = &f.locals[*p];
@@ -948,6 +964,7 @@ done:\n\
                         // Research: `CLUST_EXCLUSIVITY=nocheck` accepted a
                         // possibly aliased argument for this callee.
                         _ if aliased[id] => "",
+                        _ if reads.parameters.contains(p) => " readonly",
                         _ if shared_writes(&local.ty, &f.classes, &weak_targets, 0) => "",
                         Some(mir::loans::Access::Mutable) => " noalias",
                         Some(mir::loans::Access::Readonly) => " noalias readonly",
@@ -994,6 +1011,7 @@ done:\n\
             functions: &program.functions,
             weak_targets: &weak_targets,
             effects: &effects,
+            no_fault: &no_fault,
             owners: &owners,
             pending: &mut pending,
             out: if resumable {
@@ -1133,8 +1151,14 @@ done:\n\
         if resumable {
             frame::dispatch(&mut b, id);
         } else {
+            reads.entry(&mut b.out);
             writeln!(b.out, "  br label %b{}", f.entry).unwrap();
         }
+        let loops = if checks == OverflowChecks::Wrapping && !resumable {
+            hints.plan(f, &program.functions, &reads)
+        } else {
+            reductions::Plan::default()
+        };
         for (n, block) in f.blocks.iter().enumerate() {
             writeln!(b.out, "b{n}:").unwrap();
             match &block.terminator {
@@ -1232,6 +1256,12 @@ done:\n\
                             continue;
                         }
                         if let Operation::Call(callee, args) = operation {
+                            if worker_phases[*callee]
+                                && destination.projections.is_empty()
+                                && frame::worker(&mut b, *callee, args, &ptr, *next, *unwind)?
+                            {
+                                continue;
+                            }
                             if effects[*callee] {
                                 let child = &program.functions[*callee];
                                 if child.result_view.is_some() {
@@ -1387,7 +1417,13 @@ done:\n\
                             continue;
                         }
                     }
-                    let value = b.operation(operation, checks, &ty, *unwind, destination)?;
+                    let value = if let Some(value) = reads.emit(&mut b, n, *unwind)? {
+                        value
+                    } else if let Some(value) = loops.sum(&mut b, n)? {
+                        value
+                    } else {
+                        b.operation(operation, checks, &ty, *unwind, destination)?
+                    };
                     if destination.projections.is_empty() {
                         if let Some(&(_, drop)) =
                             owners.iter().find(|(id, _)| *id == destination.local)
@@ -1443,7 +1479,14 @@ done:\n\
                 Terminator::EndStorage { locals, next } => {
                     b.end_storage(locals, *next)?;
                 }
-                Terminator::Goto(next) => writeln!(b.out, "  br label %b{next}").unwrap(),
+                Terminator::Goto(next) => {
+                    let hint = loops.tags.get(&n);
+                    write!(b.out, "  br label %b{next}").unwrap();
+                    if let Some(tag) = hint {
+                        write!(b.out, ", !llvm.loop !{tag}").unwrap();
+                    }
+                    b.out.push('\n');
+                }
                 Terminator::ResumePanic if resumable => {
                     b.out.push_str("  store i1 true, ptr %fault\n  ret i32 0\n")
                 }
@@ -1536,6 +1579,7 @@ done:\n\
     for declaration in declarations {
         writeln!(prelude, "{declaration}").unwrap();
     }
+    hints.finish(&mut module);
     prelude.push_str(&module);
     Ok(Module {
         ir: prelude,
@@ -1665,6 +1709,25 @@ mod tests {
         );
         assert_eq!(ir.matches("@clust.origin.0 = ").count(), 1, "{ir}");
         assert!(!ir.contains("select i1"), "{ir}");
+    }
+
+    #[test]
+    fn recursive_fault_proofs_respect_overflow_and_transitive_failures() {
+        fn guards(text: &str, mode: OverflowChecks) -> usize {
+            let parsed = parse(SourceId(0), text);
+            let checked = crate::check::check_clust(&parsed.module.unwrap()).unwrap();
+            let ir = emit(&mir::lower(&checked), mode).unwrap();
+            ir.matches("load i1, ptr %fault").count()
+        }
+        let fib = "fn fib(n:i32):i32 { if n<2 {return n;} return fib(n-1)+fib(n-2); }
+                   fn main():i32 {return fib(10);}";
+        // Only the entry point guard survives in wrapping mode.
+        assert_eq!(guards(fib, OverflowChecks::Wrapping), 1);
+        assert_eq!(guards(fib, OverflowChecks::Checked), 4);
+        let indirect = "fn divide(n:i32):i32 {return 100/n;}
+                        fn relay(n:i32):i32 {return divide(n);}
+                        fn main():i32 {return relay(0);}";
+        assert_eq!(guards(indirect, OverflowChecks::Wrapping), 3);
     }
 
     #[test]

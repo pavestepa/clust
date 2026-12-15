@@ -6,6 +6,14 @@ use clust_frontend::source::Diagnostic;
 use std::collections::BTreeSet;
 
 pub fn verify(program: &Program) -> Result<(), Diagnostic> {
+    verify_inner(program, true)
+}
+
+pub(crate) fn after_coli(checked: coli::Validated<'_>) -> Result<(), Diagnostic> {
+    verify_inner(checked.program(), false)
+}
+
+fn verify_inner(program: &Program, check_ownership: bool) -> Result<(), Diagnostic> {
     let mut exported = BTreeSet::new();
     let weak_registry = program.functions.iter().any(|function| {
         function.blocks.iter().any(|block| {
@@ -110,7 +118,9 @@ pub fn verify(program: &Program) -> Result<(), Diagnostic> {
                     }
                 }
                 if let Operation::Copy(p) = operation {
-                    if !place_type(f, p).is_some_and(|ty| ty.copyable() || program.explicit_copies.contains(&ty)) {
+                    if !place_type(f, p)
+                        .is_some_and(|ty| ty.copyable() || program.explicit_copies.contains(&ty))
+                    {
                         return Err(fail("MIR Copy duplicates a non-Copy owner"));
                     }
                 }
@@ -281,6 +291,9 @@ pub fn verify(program: &Program) -> Result<(), Diagnostic> {
     }
     for f in &program.functions {
         cleanup_exits(f)?;
+        if !check_ownership {
+            continue;
+        }
         if let Some((block, _)) = dataflow::place_initialization_errors(f).first() {
             return Err(Diagnostic::new(
                 "E0401",

@@ -60,11 +60,11 @@ struct ReturnInfo {
 }
 type ReturnContracts = BTreeMap<String, ReturnInfo>;
 enum Pass {
-    Ready(h::Program),
+    Ready(Box<(h::Program, crate::mir::Program)>),
     Retry(ReturnContracts),
 }
 pub fn check(module: &a::Module) -> std::result::Result<h::Program, Vec<Diagnostic>> {
-    check_inner(module, None)
+    check_inner(module, None).map(|(typed, _)| typed)
 }
 
 /// Editor metadata from the converged check pass. Compilation does not retain it.
@@ -95,7 +95,7 @@ impl TypeArguments {
 fn check_inner(
     module: &a::Module,
     mut info: Option<&mut TypeArguments>,
-) -> std::result::Result<h::Program, Vec<Diagnostic>> {
+) -> std::result::Result<(h::Program, crate::mir::Program), Vec<Diagnostic>> {
     let timings = std::env::var_os("CLUST_COMPILER_TIMINGS").is_some();
     let preparation = std::time::Instant::now();
     let closures = closures::prepare(module).map_err(|e| vec![e])?;
@@ -109,6 +109,11 @@ fn check_inner(
     let inherited = class_bases::prepare(&prepared).map_err(|e| vec![e])?;
     let polymorphic = polymorphism::prepare(&inherited).map_err(|e| vec![e])?;
     let module = &polymorphic;
+    // These transforms depend only on syntax, never on a provisional contract.
+    let class_module = classes::prepare(module).map_err(|e| vec![e])?;
+    let lifecycle_module = lifecycle::prepare(&class_module).map_err(|e| vec![e])?;
+    let prepared = methods::collect(&lifecycle_module);
+    let module = &prepared;
     if timings {
         eprintln!("Clust compiler: preparation {:?}", preparation.elapsed());
     }
@@ -131,7 +136,7 @@ fn check_inner(
             );
         }
         match result {
-            Pass::Ready(program) => return Ok(program),
+            Pass::Ready(program) => return Ok(*program),
             Pass::Retry(next) => contracts = next,
         }
     }
@@ -147,6 +152,14 @@ fn check_inner(
 }
 
 pub fn check_clust(module: &a::Module) -> std::result::Result<h::Program, Vec<Diagnostic>> {
+    check_clust_with_mir(module).map(|(typed, _)| typed)
+}
+
+/// Return the exact MIR validated by the converged checker pass. Backends
+/// must still verify transformed MIR after ownership and ABI rewrites.
+pub fn check_clust_with_mir(
+    module: &a::Module,
+) -> std::result::Result<(h::Program, crate::mir::Program), Vec<Diagnostic>> {
     application(module, None)
 }
 
@@ -154,13 +167,13 @@ pub fn check_for_editor(
     module: &a::Module,
 ) -> std::result::Result<(h::Program, TypeArguments), Vec<Diagnostic>> {
     let mut args = TypeArguments::default();
-    let program = application(module, Some(&mut args))?;
+    let (program, _) = application(module, Some(&mut args))?;
     Ok((program, args))
 }
 fn application(
     module: &a::Module,
     info: Option<&mut TypeArguments>,
-) -> std::result::Result<h::Program, Vec<Diagnostic>> {
+) -> std::result::Result<(h::Program, crate::mir::Program), Vec<Diagnostic>> {
     let prepared = closures::prepare(module).map_err(|e| vec![e])?;
     let module = &prepared;
     inheritance::validate(module).map_err(|error| vec![error])?;

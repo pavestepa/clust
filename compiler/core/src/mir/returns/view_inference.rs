@@ -2,16 +2,41 @@ use super::*;
 
 pub fn infer(program: &Program) -> Result<Vec<Option<Contract>>, Error> {
     let mut summaries = vec![Fact::default(); program.functions.len()];
-    // Every fact is an owned bit, a capability bit and a finite set of symbolic
-    // parameter paths. Recursive calls are solved together, never assumed pure.
+    // One synchronous round per dependency distance, as before. Only callers
+    // of changed summaries can observe different inputs in the next round.
+    let mut callers = vec![Vec::new(); summaries.len()];
+    for (id, f) in program.functions.iter().enumerate() {
+        for block in &f.blocks {
+            let Terminator::Evaluate { operation, .. } = &block.terminator else {
+                continue;
+            };
+            match operation {
+                Operation::CallIndirect(_, _, contract) => {
+                    for &target in &contract.targets {
+                        callers[target].push(id);
+                    }
+                }
+                _ => {
+                    if let Some(target) = suspension::callee(operation) {
+                        callers[target].push(id);
+                    }
+                }
+            }
+        }
+    }
+    let mut dirty = vec![true; summaries.len()];
     for _ in 0..512 {
-        let next = program
-            .functions
-            .iter()
-            .map(|f| analyze(f, &summaries))
-            .collect::<Vec<_>>();
-        if next == summaries {
-            return next
+        let mut changes = Vec::new();
+        for (id, f) in program.functions.iter().enumerate() {
+            if std::mem::take(&mut dirty[id]) {
+                let fact = analyze(f, &summaries);
+                if fact != summaries[id] {
+                    changes.push((id, fact));
+                }
+            }
+        }
+        if changes.is_empty() {
+            return summaries
                 .into_iter()
                 .enumerate()
                 .map(|(id, fact)| {
@@ -62,7 +87,12 @@ pub fn infer(program: &Program) -> Result<Vec<Option<Contract>>, Error> {
                 })
                 .collect();
         }
-        summaries = next;
+        for (id, fact) in changes {
+            summaries[id] = fact;
+            for &caller in &callers[id] {
+                dirty[caller] = true;
+            }
+        }
     }
     Err(Error {
         origin: None,
@@ -71,9 +101,90 @@ pub fn infer(program: &Program) -> Result<Vec<Option<Contract>>, Error> {
     })
 }
 
+// A successful return often just copies a scalar or returns a constant.
+// Trace only unique successful predecessors. Stop at joins, entry parameters,
+// indirect reads and calls, where the full provenance solver is required.
+fn direct_result(f: &Function, flow: &reachability::Flow) -> Option<Fact> {
+    #[derive(Clone, Copy)]
+    enum Predecessor {
+        Unseen,
+        Unique(BlockId),
+        Multiple,
+    }
+    let mut pred = vec![Predecessor::Unseen; f.blocks.len()];
+    let mut seen = vec![false; f.blocks.len()];
+    let mut pending = vec![f.entry];
+    let mut returns = Vec::new();
+    while let Some(id) = pending.pop() {
+        if std::mem::replace(&mut seen[id], true) {
+            continue;
+        }
+        let term = &f.blocks[id].terminator;
+        if let Terminator::Return(value) = term {
+            returns.push((id, value));
+        }
+        for &next in &flow.successors[id] {
+            if matches!(term,Terminator::Evaluate{next:success,..} if *success!=next) {
+                continue;
+            }
+            if next != f.entry {
+                pred[next] = match pred[next] {
+                    Predecessor::Unseen => Predecessor::Unique(id),
+                    _ => Predecessor::Multiple,
+                };
+            }
+            pending.push(next);
+        }
+    }
+    for &(mut id, value) in &returns {
+        let mut local = match value {
+            Operand::Constant(_) => continue,
+            Operand::Local(local) => *local,
+            Operand::Address(_) => return None,
+        };
+        loop {
+            let Predecessor::Unique(previous) = pred[id] else {
+                return None;
+            };
+            id = previous;
+            let block = &f.blocks[id];
+            let Terminator::Evaluate {
+                operation,
+                destination,
+                ..
+            } = &block.terminator
+            else {
+                continue;
+            };
+            if destination.local != local || !destination.projections.is_empty() {
+                continue;
+            }
+            match operation {
+                Operation::Use(Operand::Local(source)) => local = *source,
+                Operation::Use(Operand::Constant(_))
+                | Operation::Copy(_)
+                | Operation::Binary(..)
+                | Operation::Unary(..)
+                | Operation::Cast(..)
+                | Operation::Aggregate(_)
+                | Operation::Enum(..) => break,
+                _ => return None,
+            }
+        }
+    }
+    Some(if returns.is_empty() {
+        Fact::default()
+    } else {
+        Fact::owned()
+    })
+}
+
 pub(super) fn analyze(f: &Function, summaries: &[Fact]) -> Fact {
-    let provenance = borrow_check::provenance(f);
+    let provenance = std::cell::OnceCell::new();
     let flow = reachability::analyze(f);
+    if let Some(result) = direct_result(f, &flow) {
+        return result;
+    }
     let mut initial = BTreeMap::new();
     for p in &f.parameters {
         if f.locals[*p].view.is_none() {
@@ -85,14 +196,16 @@ pub(super) fn analyze(f: &Function, summaries: &[Fact]) -> Fact {
     let mut queue = VecDeque::from([f.entry]);
     let mut result = Fact::default();
     while let Some(id) = queue.pop_front() {
-        let state = incoming[id].clone().unwrap();
-        let mut output = state.clone();
+        let mut state = incoming[id].as_ref().unwrap().clone();
         let borrowed = |p: &Place, readonly: bool| {
             let mut fact = Fact {
                 readonly,
                 ..Fact::default()
             };
-            for origin in provenance.places(id, p) {
+            for origin in provenance
+                .get_or_init(|| borrow_check::provenance(f))
+                .places(id, p)
+            {
                 // An unresolved call result can still occupy a value temporary
                 // in the first checker pass. Follow its inferred value origins.
                 if let Some(value) = state
@@ -219,7 +332,7 @@ pub(super) fn analyze(f: &Function, summaries: &[Fact]) -> Fact {
                     ),
                     _ => Fact::owned(),
                 };
-                output.insert(destination.local, fact);
+                state.insert(destination.local, fact);
             }
             _ => {}
         }
@@ -231,12 +344,29 @@ pub(super) fn analyze(f: &Function, summaries: &[Fact]) -> Fact {
             {
                 continue;
             }
-            let mut joined = incoming[next].clone().unwrap_or_default();
-            for (local, fact) in &output {
-                joined.entry(*local).or_default().merge(fact);
+            let Some(joined) = &mut incoming[next] else {
+                incoming[next] = Some(state.clone());
+                queue.push_back(next);
+                continue;
+            };
+            let mut changed = false;
+            for (local, fact) in &state {
+                match joined.entry(*local) {
+                    std::collections::btree_map::Entry::Vacant(slot) => {
+                        slot.insert(fact.clone());
+                        changed = true;
+                    }
+                    std::collections::btree_map::Entry::Occupied(mut slot)
+                        if slot.get() != fact =>
+                    {
+                        let old = slot.get().clone();
+                        slot.get_mut().merge(fact);
+                        changed |= *slot.get() != old;
+                    }
+                    _ => {}
+                }
             }
-            if incoming[next].as_ref() != Some(&joined) {
-                incoming[next] = Some(joined);
+            if changed {
                 queue.push_back(next);
             }
         }

@@ -1,6 +1,6 @@
 //! C ABI for an owner-local LLVM root frame. The scheduler drives the same
 //! boxed phase across yields and timers. The root owns its frame until return.
-use crate::continuation::{CancelToken, Phase, Runnable, Step, Task};
+use crate::continuation::{CancelToken, Offload, Phase, Runnable, Step, Task};
 use std::{
     ffi::c_void,
     time::{Duration, Instant},
@@ -16,8 +16,40 @@ pub struct Request {
     result: *mut c_void,
 }
 extern "C" {
+    fn calloc(count: usize, size: usize) -> *mut c_void;
     fn free(p: *mut c_void);
 }
+// This separate symbol also prevents linking a status-7 module against an
+// older scheduler that cannot dispatch worker packets.
+#[no_mangle]
+pub extern "C" fn clust_worker_packet_v1(size: usize) -> *mut c_void {
+    unsafe { calloc(1, size.max(1)) }
+}
+
+struct Packet(*mut c_void);
+// SAFETY: the emitter allocates a unique packet containing only plain values.
+// No frame pointer or task handle crosses the thread boundary.
+unsafe impl Send for Packet {}
+impl Drop for Packet {
+    fn drop(&mut self) {
+        unsafe { free(self.0) }
+    }
+}
+impl Packet {
+    fn execute(self, work: Resume) -> (Self, bool) {
+        let mut failed = false;
+        unsafe {
+            work(
+                self.0,
+                &mut failed,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            );
+        }
+        (self, failed)
+    }
+}
+
 struct Activation {
     address: *mut c_void,
     result: *mut c_void,
@@ -177,6 +209,38 @@ impl Runnable for Frame {
                         }
                         Step::Ready(self)
                     });
+                }
+                7 => {
+                    let packet = Packet(request.child);
+                    let work = request.resume.expect("missing worker entry");
+                    let output = request.result;
+                    let bytes = request.delay as usize;
+                    return Step::Offload(Offload::new(
+                        move || packet.execute(work),
+                        move |(packet, failed)| {
+                            if failed {
+                                unsafe {
+                                    // Replay only the diagnostic, never the computation.
+                                    work(
+                                        packet.0,
+                                        std::ptr::null_mut(),
+                                        std::ptr::null_mut(),
+                                        std::ptr::null_mut(),
+                                    );
+                                    *self.fault_ptr() = true;
+                                }
+                            } else if !self.cancel.cancelled() {
+                                unsafe {
+                                    std::ptr::copy_nonoverlapping(
+                                        packet.0.cast::<std::mem::MaybeUninit<u8>>(),
+                                        output.cast(),
+                                        bytes,
+                                    );
+                                }
+                            }
+                            Step::Ready(self)
+                        },
+                    ));
                 }
                 _ => std::process::abort(),
             }

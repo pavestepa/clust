@@ -30,7 +30,7 @@ fn root(value: &h::Expr, names: &BTreeMap<usize, usize>) -> Option<usize> {
 struct Walk<'a> {
     names: &'a BTreeMap<usize, usize>,
     table: &'a BTreeMap<String, Vec<bool>>,
-    bodies: &'a BTreeMap<usize, a::Function>,
+    bodies: &'a BTreeMap<usize, generics::Body>,
     consumed: BTreeSet<usize>,
 }
 
@@ -180,12 +180,11 @@ pub(super) fn record(
     names: &BTreeMap<usize, usize>,
 ) -> Result<()> {
     let consuming = mono.borrow().consuming.clone();
-    let table = consuming.borrow().clone();
     let consumed = {
         let mono = mono.borrow();
         let mut walk = Walk {
             names,
-            table: &table,
+            table: &consuming.borrow(),
             bodies: &mono.bodies,
             consumed: BTreeSet::new(),
         };

@@ -9,11 +9,15 @@ pub(super) fn check_pass(
     foreign: &rust_adapters::ForeignDeclarations,
     info: Option<&mut TypeArguments>,
 ) -> std::result::Result<Pass, Vec<Diagnostic>> {
+    let timings = std::env::var_os("CLUST_COMPILER_TIMINGS").is_some();
+    let mut started = std::time::Instant::now();
+    let mut report = |stage: &str| {
+        if timings {
+            eprintln!("Clust compiler:   {stage} {:?}", started.elapsed());
+            started = std::time::Instant::now();
+        }
+    };
     let consuming_before = consuming.borrow().clone();
-    let class_module = classes::prepare(module).map_err(|e| vec![e])?;
-    let lifecycle_module = lifecycle::prepare(&class_module).map_err(|e| vec![e])?;
-    let prepared = methods::collect(&lifecycle_module);
-    let module = &prepared;
     let private_functions: BTreeMap<_, _> = module
         .items
         .iter()
@@ -33,22 +37,26 @@ pub(super) fn check_pass(
     } = signatures::collect(module, &constants, &nominals, consuming)?;
     let mut errors = Vec::new();
     let mono = std::cell::RefCell::new(generics::Monomorphization {
-        templates,
-        result_contracts: contracts.clone(),
+        templates: templates
+            .into_iter()
+            .map(|(key, body)| (key, body.into()))
+            .collect(),
+        result_contracts: contracts.clone().into(),
         next_id: declarations.len(),
         consuming: consuming.clone(),
         ..Default::default()
     });
     default_methods::enqueue_audits(&nominals, &constants, &mono).map_err(|e| vec![e])?;
-    let mut work: std::collections::VecDeque<_> = declarations
+    let mut work: std::collections::VecDeque<(Signature, generics::Body)> = declarations
         .into_iter()
-        .map(|function| (signatures[&function.name].clone(), function))
+        .map(|function| (signatures[&function.name].clone(), function.into()))
         .collect();
     for (signature, declaration) in &work {
         mono.borrow_mut()
             .bodies
             .insert(signature.id, declaration.clone());
     }
+    report("declarations");
     let mut functions = BTreeMap::new();
     loop {
         let before = mono.borrow().next_id;
@@ -86,6 +94,7 @@ pub(super) fn check_pass(
         }
         work.extend(deferred.into_iter().map(|(s, d, _)| (s, d)));
     }
+    report("function bodies");
     // Newly inferred consuming parameters change entry modes: errors of this
     // pass may be artifacts of the provisional borrowed entries.
     if *consuming.borrow() != consuming_before {
@@ -125,12 +134,12 @@ pub(super) fn check_pass(
             return Ok(Pass::Retry(next));
         }
     }
-    if errors.is_empty() {
+    if errors.is_empty() && !mono.borrow().audits.is_empty() {
         let mut audit_work: std::collections::VecDeque<_> =
             mono.borrow_mut().audits.drain(..).collect();
         let audit_mono = std::cell::RefCell::new(generics::Monomorphization {
             templates: mono.borrow().templates.clone(),
-            result_contracts: contracts.clone(),
+            result_contracts: mono.borrow().result_contracts.clone(),
             consuming: consuming.clone(),
             bodies: mono.borrow().bodies.clone(),
             next_id: mono.borrow().next_id,
@@ -178,6 +187,7 @@ pub(super) fn check_pass(
             audit_work.extend(deferred.into_iter().map(|(s, d, _)| (s, d)));
         }
     }
+    report("generic audits");
     let main = signatures.get("main").map(|s| s.id);
     if let Some(signature) = signatures.get("main") {
         let declaration = module

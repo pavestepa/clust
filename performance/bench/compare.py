@@ -4,6 +4,7 @@ import hashlib
 import os
 from pathlib import Path
 import platform
+import shutil
 import subprocess as sp
 import sys
 import tempfile
@@ -15,14 +16,18 @@ OUT = Path(sys.argv[1]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 if (OUT / 'samples.csv').exists():
     sys.exit('Use a new output directory to avoid overwriting previous measurements.')
-CASES = sys.argv[2:] or ['collatz', 'vec_reuse', 'vec_axpy', 'array_sum', 'point_step', 'fib', 'lcg', 'class_alloc', 'array_axpy']
+CASES = sys.argv[2:] or ['collatz', 'vec_reuse', 'vec_axpy', 'array_sum', 'point_step', 'fib', 'lcg', 'class_alloc', 'array_axpy', 'runtime_dot']
 if sys.platform != 'darwin':
     sys.exit('This runner reports Darwin wait4 RSS in bytes.')
 
 
-def run(binary):
-    with tempfile.TemporaryFile() as output:
+def run(binary, case):
+    with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as source:
         actions = [(os.POSIX_SPAWN_DUP2, output.fileno(), 1)]
+        if case == 'runtime_dot':
+            source.write(b'A9Z')
+            source.seek(0)
+            actions.append((os.POSIX_SPAWN_DUP2, source.fileno(), 0))
         start = time.perf_counter_ns()
         pid = os.posix_spawn(str(binary), [str(binary)], os.environ, file_actions=actions)
         _, status, usage = os.wait4(pid, 0)
@@ -36,7 +41,7 @@ def run(binary):
 def measure(case, directory, writer, stream):
     languages = ['Clust', 'Rust']
     expected = None
-    for stage, rounds in [('build', 4), ('run', 12)]:
+    for stage, rounds in [('build', 8), ('run', 12)]:
         for iteration in range(rounds + 1):
             order = languages if iteration % 2 else languages[::-1]
             for position, lang in enumerate(order, 1):
@@ -47,16 +52,22 @@ def measure(case, directory, writer, stream):
                         cmd = [ROOT / 'target/release/clust', 'build', HERE / (case + '.cl'),
                                '--release', '--overflow-checks=off']
                     else:
-                        cmd = ['rustc', '-C', 'opt-level=3', '-C', 'overflow-checks=off',
+                        cmd = [shutil.which('rustc'), '-C', 'opt-level=3', '-C', 'overflow-checks=off',
                                HERE / (case + '.rs')]
                     env = dict(os.environ, CLUST_RUSTC=str(directory / 'missing-rustc'),
                                CLUST_CARGO=str(directory / 'missing-cargo'))
                     binary.unlink(missing_ok=True)
+                    args = list(map(str, cmd + ['-o', binary]))
+                    actions = [(os.POSIX_SPAWN_OPEN, 1, os.devnull, os.O_WRONLY, 0)]
                     start = time.perf_counter_ns()
-                    sp.run(cmd + ['-o', binary], check=True, stdout=sp.DEVNULL, env=env)
+                    pid = os.posix_spawn(args[0], args, env, file_actions=actions)
+                    _, status, usage = os.wait4(pid, 0)
                     ms = (time.perf_counter_ns() - start) / 1e6
+                    if status:
+                        raise RuntimeError((args, status))
+                    rss = usage.ru_maxrss
                 else:
-                    ms, rss, result = run(binary)
+                    ms, rss, result = run(binary, case)
                     if expected is None:
                         expected = result
                     if result != expected:

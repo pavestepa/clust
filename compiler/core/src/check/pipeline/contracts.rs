@@ -136,17 +136,14 @@ pub(super) fn verify(
     classes_init::validate(&mir).map_err(|e| vec![e])?;
     report("initialization checks", started);
     let started = std::time::Instant::now();
-    let errors = crate::mir::coli::validate(&mir);
+    let checked = crate::mir::coli::checked(&mir);
     report("COLI", started);
-    if errors.is_empty() {
-        let started = std::time::Instant::now();
-        lifecycle::validate(&program).map_err(|e| vec![e])?;
-        crate::mir::verify::verify(&mir).map_err(|e| vec![e])?;
-        crate::mir::suspension::validate(&mir, &crate::mir::suspension::infer(&mir))
-            .map_err(|e| vec![e])?;
-        report("final verified MIR", started);
-        Ok(Pass::Ready(program))
-    } else {
-        Err(errors)
-    }
+    let checked = checked?;
+    let started = std::time::Instant::now();
+    lifecycle::validate(&program).map_err(|e| vec![e])?;
+    crate::mir::verify::after_coli(checked).map_err(|e| vec![e])?;
+    crate::mir::suspension::validate(&mir, &crate::mir::suspension::infer(&mir))
+        .map_err(|e| vec![e])?;
+    report("final verified MIR", started);
+    Ok(Pass::Ready(Box::new((program, mir))))
 }
