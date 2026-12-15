@@ -8,6 +8,7 @@ pub(super) enum Argument {
 }
 #[derive(Default)]
 pub(super) struct Nominals {
+    pub(super) explicit_copies: RefCell<Vec<Type>>,
     pub(super) interfaces: interfaces::Registry,
     definitions: BTreeMap<String, a::Item>,
     classes: RefCell<h::Classes>,
@@ -15,6 +16,7 @@ pub(super) struct Nominals {
     active: RefCell<BTreeSet<String>>,
     pending_classes: RefCell<Vec<(a::Item, String, Substitution, usize)>>,
     class_depth: std::cell::Cell<usize>,
+    explicit_copy_markers: RefCell<BTreeSet<String>>,
     opaque: RefCell<BTreeMap<String, bool>>,
     origins: RefCell<BTreeMap<String, String>>,
     arguments: RefCell<BTreeMap<String, Vec<Argument>>>,

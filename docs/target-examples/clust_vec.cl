@@ -1,8 +1,8 @@
-use core.vec.{Vec};
-use core.option.{Option};
+use core.option.Option;
 
 fn main(): i32 {
-    var values = Vec<i32>.new();
+    var values: Array<i32> = [];
+    assert(values.capacity() == 0);
     var n = 0;
     while n < 10 {
         values.push(n);

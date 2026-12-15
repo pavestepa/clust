@@ -9,6 +9,10 @@ impl Engine<'_> {
     ) -> Result<Value> {
         let value = self.expr(value, frame)?;
         match (*operator, value) {
+            (op @ ("shared_load" | "shared_new"), value) => self
+                .cells
+                .apply(op, value, None)
+                .map_err(|kind| trap(kind, span)),
             ("task_join" | "task_cancel", _) => Err(trap(TrapKind::ForeignFunction, span)),
             ("task_yield", Value::Unit) | ("task_sleep", Value::Integer(_)) => Ok(Value::Unit),
             ("tcp_accept", _) => Err(trap(TrapKind::ForeignFunction, span)),
@@ -54,6 +58,12 @@ impl Engine<'_> {
             return Ok(left);
         }
         let right = self.expr(right, frame)?;
+        if *operator == "shared_commit" {
+            return self
+                .cells
+                .apply(operator, left, Some(right))
+                .map_err(|kind| trap(kind, span));
+        }
         if matches!(
             *operator,
             "file_read_block"

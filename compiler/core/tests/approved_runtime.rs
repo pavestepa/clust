@@ -23,6 +23,7 @@ fn run_examples() {
         ("clust_results", 7),
         ("clust_defaults", 7),
         ("clust_vec", 9),
+        ("typed_array", 14),
         ("clust_animals", 5),
         ("clust_string", 0),
         ("clust_dynamic", 14),

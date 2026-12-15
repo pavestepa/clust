@@ -24,7 +24,7 @@ pub const DEPRECATED_SYNTAX: &str = "E0109";
 
 /// Message for retired view syntax (`ref` patterns and prefix `*`).
 const NO_VIEWS: &str =
-    "`ref` and `*` are not part of Clust: use the value directly, a `var` parameter, or `Cell<T>`";
+    "`ref` and `*` are not part of Clust: use the value directly, a `var` parameter, or shared state";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
@@ -70,6 +70,7 @@ fn parse_mode(source: SourceId, text: &str, mode: Mode) -> Parsed {
         last,
         edits: Vec::new(),
         constructor: false,
+        cells: Vec::new(),
         internal: mode == Mode::Internal,
         strict: mode == Mode::Application,
     };
@@ -86,6 +87,7 @@ fn parse_mode(source: SourceId, text: &str, mode: Mode) -> Parsed {
 }
 
 struct Parser {
+    cells: Vec<shared::Cell>,
     internal: bool,
     /// Rejects retired syntax in application sources.
     strict: bool,
@@ -112,3 +114,4 @@ impl Parser {
 mod boundaries;
 mod cursor;
 mod statements;
+mod shared;

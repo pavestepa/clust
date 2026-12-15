@@ -80,6 +80,7 @@ fn explicit_moves_invalidate_only_the_selected_path_and_backend_rejects_later_re
         ],
     };
     let mut program = mir::Program {
+        explicit_copies: vec![],
         classes: Default::default(),
         destructors: Default::default(),
         functions: vec![function],

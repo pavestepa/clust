@@ -10,9 +10,9 @@ class Counter {
         self.value += amount;
     }
 }
+
 fn main(): i32 {
-    let counter = Counter.new(2);
-    var counter;
+    var counter = Counter.new(2);
     counter.add(3);
     return counter.read();
 }

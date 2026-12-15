@@ -346,18 +346,32 @@ fn native_tcp_echo_and_cancelled_accept() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let mut port = String::new();
-    BufReader::new(child.stdout.take().unwrap())
-        .read_line(&mut port)
-        .unwrap();
-    let port = match port.trim().parse::<u16>() {
-        Ok(port) => port,
-        Err(error) => {
+    let stdout = child.stdout.take().unwrap();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut line = String::new();
+        let result = BufReader::new(stdout).read_line(&mut line).map(|_| line);
+        let _ = sender.send(result);
+    });
+    let port = receiver
+        .recv_timeout(Duration::from_secs(10))
+        .map_err(|error| error.to_string())
+        .and_then(|line| line.map_err(|error| error.to_string()))
+        .and_then(|line| {
+            line.trim()
+                .parse::<u16>()
+                .map_err(|error| format!("{line:?} ({error})"))
+        })
+        .unwrap_or_else(|error| {
             let _ = child.kill();
-            let result = child.wait_with_output().unwrap();
-            panic!("{error}: {}", String::from_utf8_lossy(&result.stderr));
-        }
-    };
+            let _ = child.wait();
+            let mut stderr = String::new();
+            let _ = child.stderr.take().unwrap().read_to_string(&mut stderr);
+            panic!(
+                "TCP server did not announce a port ({error}), stderr {}",
+                stderr
+            );
+        });
     let exchange = (|| -> std::io::Result<()> {
         let address = SocketAddrV4::new(Ipv4Addr::LOCALHOST, port);
         let mut client = TcpStream::connect_timeout(&address.into(), Duration::from_secs(5))?;
@@ -365,14 +379,31 @@ fn native_tcp_echo_and_cancelled_accept() {
         client.write_all(b"x")?;
         let mut reply = [0];
         client.read_exact(&mut reply)?;
-        assert_eq!(&reply, b"x");
+        if &reply != b"x" {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "incorrect echo",
+            ));
+        }
         Ok(())
     })();
-    if exchange.is_err() {
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while exchange.is_ok()
+        && child.try_wait().unwrap().is_none()
+        && std::time::Instant::now() < deadline
+    {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    if child.try_wait().unwrap().is_none() {
         let _ = child.kill();
     }
     let result = child.wait_with_output().unwrap();
-    exchange.unwrap();
+    exchange.unwrap_or_else(|error| {
+        panic!(
+            "TCP exchange failed ({error}), stderr {}",
+            String::from_utf8_lossy(&result.stderr)
+        )
+    });
     assert!(
         result.status.success(),
         "{}",
@@ -488,12 +519,12 @@ fn ordinary_calls_suspend_and_resume_through_recursive_frames() {
     let project = Project::new(
         r#"
 fn direct(n:i32): i32 {return n*2;}
-fn count(n:i32): i32 {
+fn count(n:i32): async i32 {
     if n==0 {sleepMillis(1); return 0;}
     yieldNow();
     return count(n-1)+1;
 }
-fn main(): i32 {
+fn main(): async i32 {
     var i=0;
     while i<3 {i+=1;yieldNow();}
     return direct(count(18))+i+3;
@@ -525,7 +556,7 @@ fn main(): i32 {
 #[test]
 fn suspension_failure_uses_original_panic_edge() {
     let project = Project::new(
-        "fn fail(): i32 {yieldNow();assert(false);return 0;} fn main(): i32 {return fail();}",
+        "fn fail(): async i32 {yieldNow();assert(false);return 0;} fn main(): async i32 {return fail();}",
     );
     let run = project.run(&["run", "main.cl"]);
     assert_eq!(
@@ -547,7 +578,7 @@ fn synchronous_programs_keep_the_direct_backend() {
 
 #[test]
 fn specialized_generic_calls_propagate_suspension() {
-    let project = Project::new("fn pause<T>(value:T): T {yieldNow();return value;} fn main(): i32 {assert(pause(true));return pause(42);}");
+    let project = Project::new("fn pause<T>(value:T): async T {yieldNow();return value;} fn main(): async i32 {assert(pause(true));return pause(42);}");
     let run = project.run(&["run", "main.cl", "--release"]);
     assert_eq!(
         run.status.code(),
@@ -559,7 +590,7 @@ fn specialized_generic_calls_propagate_suspension() {
 
 #[test]
 fn sequential_wait_operands_are_evaluated_once_and_in_order() {
-    let project = Project::new("fn wait(n:i32): i32 {print(n);yieldNow();print(n+1);return n;} fn main(): i32 {return wait(1)+wait(3);}");
+    let project = Project::new("fn wait(n:i32): async i32 {print(n);yieldNow();print(n+1);return n;} fn main(): async i32 {return wait(1)+wait(3);}");
     let run = project.run(&["run", "main.cl"]);
     assert_eq!(
         run.status.code(),
@@ -573,7 +604,7 @@ fn sequential_wait_operands_are_evaluated_once_and_in_order() {
 #[test]
 fn class_aliases_keep_the_owner_stable_across_suspension() {
     let project =
-        Project::new("class C {pub v:i32;new(v:i32){self.v=v;}} fn main(): i32 {var c=C.new(0);var alias=c;yieldNow();alias.v=9;return c.v;}");
+        Project::new("class C {pub v:i32;new(v:i32){self.v=v;}} fn main(): async i32 {var c=C.new(0);var alias=c;yieldNow();alias.v=9;return c.v;}");
     let run = project.run(&["run", "main.cl"]);
     assert_eq!(run.status.code(), Some(9), "{:?}", run.stderr);
 }
@@ -599,12 +630,12 @@ use core.vec.Vec;
 class Item {
     pub value:i32;
     new(n:i32) {self.value=n;}
-    pub increment(var self): i32 {yieldNow();self.value+=1;return self.value;}
+    pub increment(var self): async i32 {yieldNow();self.value+=1;return self.value;}
     drop() {print(self.value);}
 }
-fn makeItem(): Item {let item=Item.new(40);sleepMillis(1);return item;}
-fn consumeItem(item:Item): i32 {var values=Vec<Item>.new();values.push(item);yieldNow();return values.at(0).value;}
-fn main(): i32 {
+fn makeItem(): async Item {let item=Item.new(40);sleepMillis(1);return item;}
+fn consumeItem(item:Item): async i32 {var values=Vec<Item>.new();values.push(item);yieldNow();return values.at(0).value;}
+fn main(): async i32 {
     var item=makeItem();
     item.increment();
     item.increment();
@@ -629,8 +660,8 @@ fn resource_cleanup_runs_in_original_order_after_suspending_failure() {
     let project = Project::new(
         r#"
 class Item {value:i32;new(n:i32){self.value=n;}drop(){print(self.value);}}
-fn fail() {let child=Item.new(2);yieldNow();assert(false);}
-fn main() {let parent=Item.new(1);fail();}
+fn fail(): async {let child=Item.new(2);yieldNow();assert(false);}
+fn main(): async {let parent=Item.new(1);fail();}
 "#,
     );
     let run = project.run(&["run", "main.cl"]);
@@ -649,8 +680,8 @@ fn owned_library_storage_survives_suspension_and_replacement() {
         r#"
 use core.vec.Vec;
 class Item {pub value:i32;new(n:i32){self.value=n;}drop(){print(self.value);}}
-fn build(): Vec<Item> {var values=Vec<Item>.new();values.push(Item.new(1));yieldNow();values.push(Item.new(2));return values;}
-fn main(): i32 {var values=build();sleepMillis(1);values.set(0,Item.new(3));return values.at(0).value+values.at(1).value;}
+fn build(): async Vec<Item> {var values=Vec<Item>.new();values.push(Item.new(1));yieldNow();values.push(Item.new(2));return values;}
+fn main(): async i32 {var values=build();sleepMillis(1);values.set(0,Item.new(3));return values.at(0).value+values.at(1).value;}
 "#,
     );
     let run = project.run(&["run", "main.cl"]);
@@ -677,16 +708,25 @@ fn destructor_cannot_suspend() {
 }
 
 #[test]
+fn constructors_reject_suspension() {
+    let project =
+        Project::new("class C { new() { yieldNow(); } } fn main(): async { let c = C.new(); }");
+    let result = project.run(&["check", "main.cl"]);
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("E0950"));
+}
+
+#[test]
 fn partial_class_construction_drains_only_initialized_fields_after_wait() {
     let project = Project::new(
         r#"
 class Item {value:i32;new(n:i32){self.value=n;}drop(){print(self.value);}}
 class Pair {
     first:Item; second:Item;
-    new(){self.first=Item.new(1);yieldNow();assert(false);self.second=Item.new(2);}
+    new(){self.first=Item.new(1);assert(false);self.second=Item.new(2);}
     drop(){print(9);}
 }
-fn main(){let pair=Pair.new();}
+fn main(): async {yieldNow();let pair=Pair.new();}
 "#,
     );
     let run = project.run(&["run", "main.cl"]);
@@ -723,10 +763,10 @@ fn llvm_continuations_return_resources_without_application_rust() {
 }
 
 #[test]
-fn promoted_parameters_keep_worker_phases() {
+fn local_parameter_copies_keep_worker_phases() {
     let project = Project::new(
         "use core.time.{yield_now};
-         fn spin(n: u64): u64 { var n; var s: u64 = 0; while n > 0 { s += n; n -= 1; } return s; }
+         fn spin(input: u64): u64 { var n = input; var s: u64 = 0; while n > 0 { s += n; n -= 1; } return s; }
          fn job(): async u64 { yield_now(); let r = spin(1000); return r; }
          fn main(): async i32 { let a = spawn(job()); return (a.join() % 251) as i32; }",
     );
@@ -777,5 +817,72 @@ fn var_parameters_keep_worker_phases() {
         String::from_utf8_lossy(&output.stderr).contains("submitted=1"),
         "{}",
         String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn shared_tasks_commit_consistent_snapshots() {
+    let project = Project::new(
+        r#"fn update(n: shared i32, stats: shared {requests:u64, errors:u64}): async i32 {
+            var i = 0;
+            while i < 50 {
+                n.edit(v => { v += 1; });
+                stats.edit(s => { s.requests += 2; s.errors += 1; });
+                assert(stats.read(s => s.requests == s.errors * 2));
+                yieldNow();
+                i += 1;
+            }
+            return 0;
+        }
+        fn main(): async i32 {
+            let count: shared i32 = shared 0;
+            let stats = shared { requests: 0u64, errors: 0u64 };
+            let alias = stats;
+            let a = spawn(update(count, stats));
+            let b = spawn(update(count, alias));
+            a.join();
+            b.join();
+            assert(stats.read(s => s.requests) == 200u64);
+            return count.read(n => n);
+        }"#,
+    );
+    let result = project.run(&["run", "main.cl"]);
+    assert_eq!(
+        result.status.code(),
+        Some(100),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+}
+
+#[test]
+fn nested_shared_edits_and_pure_calls_use_native_frames() {
+    let project = Project::new(
+        r#"fn twice(n:u64):u64 { return n*2; }
+           fn update(stats:shared {a:{n:u64},b:{n:u64}}):async i32 {
+               stats.edit(s=>{s.a.n+=1; s.b.n=twice(s.a.n);});
+               return 0;
+           }
+           fn main():async i32 {
+               let stats=shared {a:{n:0u64}, b:{n:0u64}};
+               let x=spawn(update(stats));
+               let y=spawn(update(stats));
+               x.join();
+               y.join();
+               return stats.read(s=>s.a.n+s.b.n) as i32;
+           }"#,
+    );
+    let result = std::process::Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&project.0)
+        .env("CLUST_RUSTC", project.0.join("missing-rustc"))
+        .env("CLUST_CARGO", project.0.join("missing-cargo"))
+        .args(["run", "main.cl"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        result.status.code(),
+        Some(6),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
     );
 }

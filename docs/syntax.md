@@ -4,7 +4,9 @@ Normative sources, in order of precedence: [SPEC.md](../SPEC.md), the [language 
 
 ## Target grammar
 
-Use `fn f(arg: T): R` and `fn f(arg: T): async R`. A mutating lambda has type `var (T) => async R`. Read the [signature and effect rules](language-transition.md#function-and-callable-contracts) and compare the [paired sources](../examples/README.md). The grammar below describes the current parser.
+See the [new declaration and array syntax](semantics/declarations.md) for target changes pending parser migration.
+
+Use `fn f(arg: T): R` and `fn f(arg: T): async R`. Capture mutation is inferred under the [behavior revision](semantics/behavior.md). Earlier forms below describe parser coverage only. Read the [signature and effect rules](language-transition.md#function-and-callable-contracts) and compare the [paired sources](../examples/README.md). The grammar below describes the current parser.
 
 This document describes the implemented synchronous source profile. [Implementation status](implementation-status.md) lists unsupported combinations; [MVP decisions](mvp-decisions.md) records the approved scope.
 
@@ -53,31 +55,6 @@ Every class requires exactly one explicit `new`. It is always public, including 
 
 Classes use single inheritance. Public instance methods override compatible base methods implicitly. Private fields/methods use lexical class access. Constructors and destructors are not virtual. Ordinary class subtyping needs no `dyn` keyword: Cat can be passed, stored or returned where Animal is expected.
 
-### Cell<T> (accepted, not implemented)
-
-The planned `core.cell` module provides `Cell<T>`, an ordinary generic class with one public field `val`. Access is explicit: `cell.val`, `cell.val += 1`, `cell.val.abs()`. Like every class, a cell is shared, not copied, when it is passed or assigned. Within one task, `val` may be written through any alias while other aliases stay live, so two objects can hold the same cell and both update it:
-
-```clust
-use core.cell.Cell;
-
-class Player {
-    score: Cell<i32>
-    new(score: Cell<i32>) { self.score = score; }
-    pub win(var self) { self.score.val += 1; }
-}
-
-fn main(): i32 {
-    let team = Cell<i32>.new(0);
-    var first = Player.new(team);
-    var second = Player.new(team);
-    first.win();
-    second.win();
-    return team.val;   // 2
-}
-```
-
-For a class-type `T`, writing `val` replaces the held object and destroys the old one exactly once; a borrow of `val` cannot be used after such a write. Ordinary classes keep exclusive mutable access. A `Cell<T>` is task-local: writes from several tasks use a separate synchronized type that is not yet designed. See [Cell<T>](decisions/value-and-class-semantics.md#cellt).
-
 ## Bindings, Expressions and Control Flow
 
 ```clust
@@ -87,7 +64,7 @@ while total < 3 { total += 1; }
 if answer > total { println(answer); } else { println(total); }
 ```
 
-`let` provides read access; `var` additionally requires write permission and exclusivity. Local mutable bindings can be reassigned. Tuple values use `(a, b)`, fixed arrays use `{a, b}` and array types use `{T; N}`. Indexing uses `value[index]`. Value types (numbers, `bool`, `char`, and tuples, fixed arrays and plain-data enums of value types) are copied on assignment and argument passing; class values are reference-like and never copied implicitly. A `var x: T` parameter updates the caller's value without a call-site marker; its argument must be a mutable place, so `bump(4)` and `bump(compute())` are rejected with `E0317` (write `var t = compute(); bump(t);`). Inside a function, a read-only value-type parameter may be made mutable with `var x;` or `var x = x;`, which changes only the callee's copy; a read-only class parameter cannot be promoted. Assigning another object to a `var` local that refers to a class object rebinds the local. Clust has no views and no dereference: the CLI and the language server reject `ref name` and `ref var name` patterns and the prefix `*` form with `E0109`, so a view can no longer be declared or rebound. Update array elements directly, as in `numbers[0] += numbers[1];`, and hold shared mutable state in a class (the planned `Cell<T>` covers the common case). See the [value and class semantics decision](decisions/value-and-class-semantics.md).
+`let` provides read access; `var` additionally requires write permission and exclusivity. Local mutable bindings can be reassigned. Tuple values use `(a, b)`, fixed arrays use `{a, b}` and array types use `{T; N}`. Indexing uses `value[index]`. Value types (numbers, `bool`, `char`, and tuples, fixed arrays and plain-data enums of value types) are copied on assignment and argument passing; class values are reference-like and never copied implicitly. A `var x: T` parameter updates the caller's value without a call-site marker; its argument must be a mutable place, so `bump(4)` and `bump(compute())` are rejected with `E0317` (write `var t = compute(); bump(t);`). Inside a function, a read-only value-type parameter may be made mutable with `var x;` or `var x = x;`, which changes only the callee's copy; a read-only class parameter cannot be promoted. Assigning another object to a `var` local that refers to a class object rebinds the local. Clust has no views and no dereference: the CLI and the language server reject `ref name` and `ref var name` patterns and the prefix `*` form with `E0109`, so a view can no longer be declared or rebound. Update array elements directly, as in `numbers[0] += numbers[1];`, and hold shared mutable state in a class. See the [value and class semantics decision](decisions/value-and-class-semantics.md).
 
 Supported control flow includes if/else, while, loop, break, continue, return and exhaustive match. Conditions are bool. `&&` and `||` short-circuit. `for item in collection { ... }` evaluates its source once and iterates read-only through `len()` and `at(index)`. Vec and String provide this protocol; String iteration yields UTF-8 bytes. The element binding has iteration scope. `continue` advances to the next element; `break` leaves the loop. Mutable iteration and ranges are not implemented.
 

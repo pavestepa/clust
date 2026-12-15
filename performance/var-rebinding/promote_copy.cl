@@ -1,5 +1,5 @@
 fn sum(var xs: {i64; 1024}): i64 {
-    var c = xs;
+    var c = xs.copy();
     c[r0()] += 1;
     var t: i64 = 0;
     var i: usize = 0;

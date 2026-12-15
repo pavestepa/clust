@@ -13,6 +13,7 @@ pub fn lower(program: &h::Program) -> Program {
     let destructors = drop_plan::Destructors::from_functions(&program.functions)
         .expect("checked destructor declarations");
     Program {
+        explicit_copies: program.explicit_copies.clone(),
         classes: program.classes.clone(),
         destructors: destructors.clone(),
         functions: program

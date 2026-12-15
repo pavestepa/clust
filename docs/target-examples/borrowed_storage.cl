@@ -22,7 +22,7 @@ fn main(): i32 {
     let owner = Resource.new(7);
     let alias = owner;
     let holder = Holder.new(Resource.new(7));
-    let array = {alias, alias};
+    let array = [alias, alias];
     let tuple = (alias, Resource.new(3));
     let wrapped = Choice.Some(alias);
     let choice = relay(wrapped);

@@ -13,8 +13,8 @@ impl Parser {
             return Err(self.error("unsafe functions must be implemented in Rust and imported"));
         }
         if method {
-            if self.word("fn") {
-                return Err(self.error("Clust methods omit fn"));
+            if self.eat_word("fn") && (self.word("new") || self.word("drop")) {
+                return Err(self.error("new and drop must omit fn"));
             }
         } else {
             self.expect_word("fn")?;
@@ -70,7 +70,33 @@ impl Parser {
         let body = if declaration_only {
             None
         } else {
-            Some(self.block()?)
+            let checkpoint = self.cells.len();
+            for param in &parameters {
+                if let Some(Type {
+                    kind: TypeKind::Named { path, .. },
+                    ..
+                }) = &param.ty
+                {
+                    if path.first().is_some_and(|s| s.starts_with("$shared_")) {
+                        let PatternKind::Binding { name, .. } = &param.pattern.kind else {
+                            return Err(self.error("shared parameter requires a name"));
+                        };
+                        if param.mutable || c_abi {
+                            return Err(
+                                self.error("shared parameters require ordinary immutable bindings")
+                            );
+                        }
+                        self.cells.push(super::super::shared::Cell::parameter(
+                            name.clone(),
+                            param.span,
+                            &path[0],
+                        ));
+                    }
+                }
+            }
+            let body = self.block()?;
+            self.cells.truncate(checkpoint);
+            Some(body)
         };
         Ok(Function {
             name,
@@ -116,7 +142,27 @@ impl Parser {
                 let pattern = self.pattern()?;
                 self.expect(":")?;
                 self.lines();
-                let ty = self.ty()?;
+                let ty = if self.eat_word("shared") {
+                    let payload = if self.at("{") {
+                        let mut fields = vec![];
+                        self.shared_fields("", &mut fields, Self::name)?;
+                        fields
+                            .into_iter()
+                            .map(|(field, ty)| format!("${field}${ty}"))
+                            .collect::<String>()
+                    } else {
+                        self.name()?
+                    };
+                    Type {
+                        kind: TypeKind::Named {
+                            path: vec![format!("$shared_{payload}")],
+                            arguments: vec![],
+                        },
+                        span: self.last,
+                    }
+                } else {
+                    self.ty()?
+                };
                 (pattern, Some(ty))
             };
             parameters.push(Parameter {

@@ -50,6 +50,41 @@ impl Checker<'_> {
             } = &place.kind
             {
                 if !name.starts_with('$') {
+                    // A field write needs a mutable element view, while a
+                    // normal subscript expression only borrows for reading.
+                    if let a::ExprKind::Index {
+                        value: array,
+                        index,
+                    } = &receiver.kind
+                    {
+                        if matches!(self.expr(array,None,true)?.ty,Type::Class{ref name,..} if self.nominals.origin(name)=="$core_vec")
+                        {
+                            let callee = a::Expr {
+                                kind: a::ExprKind::Member {
+                                    value: array.clone(),
+                                    name: "at_mut".into(),
+                                },
+                                span: receiver.span,
+                            };
+                            let element = a::Expr {
+                                kind: a::ExprKind::Call {
+                                    callee: Box::new(callee),
+                                    types: vec![],
+                                    arguments: vec![(**index).clone()],
+                                },
+                                span: receiver.span,
+                            };
+                            let target = a::Expr {
+                                kind: a::ExprKind::Member {
+                                    value: Box::new(element),
+                                    name: name.clone(),
+                                },
+                                span: place.span,
+                            };
+                            return self
+                                .check_assign(operator, &target, value, source, span, expected);
+                        }
+                    }
                     let checked = self.expr(receiver, None, true)?;
                     if polymorphism::is_polymorphic(&checked.ty) {
                         let callee = a::Expr {

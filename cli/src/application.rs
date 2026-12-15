@@ -72,7 +72,7 @@ pub(crate) fn mixed(
         if t.get(i + 1) == Some(&"!")
             && matches!(t.get(i + 2), Some(&"(" | &"[" | &"{"))
             && word.starts_with(|c: char| c.is_alphabetic() || c == '_')
-            && !matches!(*word, "return" | "if" | "while")
+            && !matches!(*word, "return" | "if" | "while" | "async")
         {
             return Ok(true);
         }

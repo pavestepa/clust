@@ -174,12 +174,40 @@ impl Loader<'_> {
                 }
             }
             let mut rewrite = Rewrite {
+                result_type: None,
+                arrays: Default::default(),
                 globals: &scopes[id],
                 scopes: vec![BTreeSet::new()],
                 modules: &scopes,
                 current: id,
                 error: None,
             };
+            // Collect direct array parameters before rewriting any caller.
+            for item in &unit.items {
+                let ItemKind::Function(f) = &item.kind else {
+                    continue;
+                };
+                if !f.generics.is_empty() {
+                    continue;
+                }
+                for (i, param) in f.parameters.iter().enumerate() {
+                    let Some(mut ty) = param.ty.clone() else {
+                        continue;
+                    };
+                    if !matches!(&ty.kind,TypeKind::Named{path,..} if path==&["Array"]) {
+                        continue;
+                    }
+                    rewrite.ty(&mut ty);
+                    let mut name = f.name.clone();
+                    rewrite.declaration(&mut name);
+                    rewrite
+                        .arrays
+                        .parameters
+                        .entry(name)
+                        .or_default()
+                        .push((i, ty));
+                }
+            }
             for item in &unit.items {
                 if matches!(item.kind, ItemKind::Use(_)) {
                     continue;

@@ -39,15 +39,14 @@ fn typed_lambda_capture_permissions() {
     let project = Project::new(include_str!("../../../examples/clust_closures/main.cl"));
     let result = project.run(&["run", "main.cl"]);
     assert_eq!(result.status.code(), Some(7), "{:?}", result.stderr);
-    for (source, code) in [
-        ("fn main(): i32 {var count=0;var next=() => i32 {count+=1;return count;};return next();}", "E0317"),
-        ("fn main(): i32 {var count=0;let next=var () => i32 {count+=1;return count;};return next();}", "E0317"),
-        ("fn main(): i32 {let next=var () => i32 {return 1;};return next();}", "E0317"),
+    for source in [
+        "fn main(): i32 {var count=0;let next=() => i32 {count+=1;return count;};return next();}",
+        "fn main(): i32 {var count=0;let next: () => i32 = () => i32 {count+=1;return count;};return next();}",
+        "fn main(): i32 {let next=() => i32 {return 1;};return next();}",
     ] {
         fs::write(project.0.join("main.cl"), source).unwrap();
-        let result = project.run(&["check", "main.cl"]);
-        let diagnostics = String::from_utf8_lossy(&result.stderr);
-        assert!(!result.status.success() && diagnostics.contains(code), "{source}: {diagnostics}");
+        let result = project.run(&["run", "main.cl"]);
+        assert_eq!(result.status.code(), Some(1), "{source}: {}",String::from_utf8_lossy(&result.stderr));
     }
 }
 
@@ -55,7 +54,7 @@ fn typed_lambda_capture_permissions() {
 fn captures_and_weak_callbacks_enforce_access_and_escape_rules() {
     for (source, expected) in [
         ("fn main(): i32 {var count=0;var next=var () => i32 {count+=1;return count;};count+=10;return next();}", "E0381"),
-        ("fn main(): i32 {let count=0;let next=var () => i32 {count+=1;return count;};return next();}", "E0405"),
+        ("fn main(): i32 {let count=0;let next=() => i32 {count+=1;return count;};return next();}", "E0317"),
         ("interface Read {call(self): i32;} class Item {value:i32;new() {self.value=1;} pub read(self): i32 {return self.value;}} fn make(item:Item): Read {return () => i32 {return item.read();};} fn main(): i32 {let item=Item.new();let callback=make(item);return callback()+item.read();}", "E038"),
         ("use core.vec.{Vec};class Item {new() {}} fn consume(value:Item): i32 {var values=Vec<Item>.new();values.push(value);return 1;} fn main(): i32 {let item=Item.new();let handle: weak Item=item;handle.with<i32>(consume);return 0;}", "E0404"),
         ("class Item {pub value:i32;new() {self.value=0;}} fn change(var value:Item): i32 {value.value+=1;return value.value;} fn main(): i32 {let item=Item.new();let handle: weak Item=item;handle.with<i32>(change);return 0;}", "E0320"),

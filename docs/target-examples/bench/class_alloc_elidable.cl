@@ -3,7 +3,7 @@ class Node {
     new(initial: i32) { 
         self.value = initial;
     }
-    pub read(self): i32 { return self.value; }
+    pub fn read(self): i32 { return self.value; }
 }
 
 fn main(): i32 {

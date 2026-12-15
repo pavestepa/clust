@@ -14,7 +14,6 @@ struct Scoped {
     function: String,
     captures: Vec<String>,
     types: Vec<a::TypeArgument>,
-    mutable: bool,
 }
 type Scope = BTreeMap<String, Binding>;
 struct Lower<'a> {

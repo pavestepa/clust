@@ -1,6 +1,9 @@
 use super::*;
 
 pub(super) fn expression_diverges(expr: &h::Expr) -> bool {
+    if matches!(&expr.ty, Type::Record { name, .. } if name == "$never") {
+        return true;
+    }
     match &expr.kind {
         h::ExprKind::While { condition, body } => {
             matches!(condition.kind, h::ExprKind::Value(Value::Bool(true))) && !block_breaks(body)

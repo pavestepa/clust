@@ -9,6 +9,31 @@ impl Checker<'_> {
         expected: Option<&Type>,
     ) -> Result<h::Expr> {
         if let a::ExprKind::Name(name) = &callee.kind {
+            if name == "$shared_pure" {
+                let [source] = arguments else {
+                    return Err(error(span, "E0318", "invalid shared call"));
+                };
+                let value = self.expr(source, expected, true)?;
+                let h::ExprKind::Call(id, _) = &value.kind else {
+                    return Err(error(
+                        span,
+                        "E0318",
+                        "shared requires a direct pure function",
+                    ));
+                };
+                let mut mono = self.mono.borrow_mut();
+                if !mono.auditing {
+                    mono.shared_calls.push((*id, span));
+                }
+                return Ok(value);
+            }
+            if name.starts_with("$shared_") {
+                let value = self.shared_call(name, arguments, span)?;
+                if let Some(expected) = expected {
+                    same(expected, &value.ty, span)?;
+                }
+                return Ok(value);
+            }
             if let Some(value) = self.task_builtin(name, types, arguments, span)? {
                 if let Some(expected) = expected {
                     same(expected, &value.ty, span)?;

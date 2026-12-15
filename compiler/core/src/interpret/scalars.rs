@@ -18,6 +18,19 @@ pub fn binary(
     checks: OverflowChecks,
 ) -> std::result::Result<Value, TrapKind> {
     match (operator, &left, &right) {
+        ("str_join", Value::Str(a), Value::Str(b)) => return Ok(Value::Str(format!("{a}{b}"))),
+        ("str_prefix", Value::Str(a), Value::Str(b)) => return Ok(Value::Bool(a.starts_with(b))),
+        ("str_suffix", Value::Str(a), Value::Str(b)) => return Ok(Value::Bool(a.ends_with(b))),
+        ("str_slice", Value::Str(text), Value::Aggregate(range)) => {
+            let [Value::Integer(start), Value::Integer(end)] = range.as_slice() else {
+                return Err(TrapKind::InvalidIr);
+            };
+            return text
+                .get(start.bits() as usize..end.bits() as usize)
+                .map(|s| Value::Str(s.into()))
+                .ok_or(TrapKind::Bounds);
+        }
+        ("str_equal", Value::Str(a), Value::Str(b)) => return Ok(Value::Bool(a == b)),
         ("str_byte_at", Value::Str(text), Value::Integer(index)) => {
             return usize::try_from(index.bits())
                 .ok()

@@ -2,6 +2,7 @@
 //! This is an oracle, not the native runtime or a substitute for Rust source lowering.
 use crate::hir::*;
 mod drop;
+pub(crate) mod shared;
 pub use crate::mir::interpret::DropEvent;
 use crate::reference_memory::{self as memory, Argument, Reference as Place, Slot};
 use clust_frontend::source::Span;
@@ -51,6 +52,7 @@ pub fn execute_traced(
     fuel: u64,
 ) -> (std::result::Result<Value, Trap>, Vec<DropEvent>) {
     let mut engine = Engine {
+        cells:Default::default(),
         program,
         checks,
         fuel,
@@ -88,6 +90,7 @@ pub fn execute_traced(
 }
 
 struct Engine<'a> {
+    cells:crate::interpret::shared::Cells,
     program: &'a Program,
     checks: OverflowChecks,
     fuel: u64,

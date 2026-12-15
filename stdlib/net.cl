@@ -71,7 +71,7 @@ pub class TcpSocket {
         };
         if first.0 == count { return Result.Ok(first.1); }
         if first.0 == 0 || first.0 > count { return Result.Err(-1); }
-        var bytes = first.1;
+        var bytes = first.1.copy();
         var cursor = first.0;
         while cursor < count {
             let block = match self.receive(count - cursor) {

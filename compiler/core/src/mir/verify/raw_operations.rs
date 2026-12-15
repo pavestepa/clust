@@ -290,6 +290,29 @@ pub(super) fn verify_raw(
                     _ => false,
                 }
         }
+        Operation::Unary("shared_new", value) => {
+            matches!(&result,Some(Type::Record{name,..}) if crate::check::shared::handle(name)==result && crate::check::shared::payload(name)==operand_type(f,value))
+        }
+        Operation::Unary("shared_load", cell) | Operation::Binary("shared_commit", cell, _) => {
+            let Some(ty @ Type::Record { .. }) = operand_type(f, cell) else {
+                return Err("invalid shared operand");
+            };
+            let Type::Record { name, .. } = &ty else {
+                unreachable!()
+            };
+            let Some(payload) = crate::check::shared::payload(name) else {
+                return Err("invalid shared type");
+            };
+            crate::check::shared::handle(name) == Some(ty)
+                && match op {
+                    Operation::Binary(_, _, pair) => {
+                        result == Some(Type::Bool)
+                            && operand_type(f, pair)
+                                == Some(Type::Tuple(vec![payload.clone(), payload]))
+                    }
+                    _ => result == Some(payload),
+                }
+        }
         Operation::Unary("str_byte_len", value) => {
             result == Some(Type::Integer(clust_semantics::IntegerType::Usize))
                 && operand_type(f, value) == Some(Type::Str)
@@ -297,6 +320,22 @@ pub(super) fn verify_raw(
         Operation::Unary("write_byte", value) => {
             result == Some(Type::Unit)
                 && operand_type(f, value) == Some(Type::Integer(clust_semantics::IntegerType::U8))
+        }
+        Operation::Binary("str_slice", text, range) => {
+            let index = Type::Integer(clust_semantics::IntegerType::Usize);
+            result == Some(Type::Str)
+                && operand_type(f, text) == Some(Type::Str)
+                && operand_type(f, range) == Some(Type::Tuple(vec![index.clone(), index]))
+        }
+        Operation::Binary("str_join", a, b) => {
+            result == Some(Type::Str)
+                && operand_type(f, a) == Some(Type::Str)
+                && operand_type(f, b) == Some(Type::Str)
+        }
+        Operation::Binary("str_equal" | "str_prefix" | "str_suffix", a, b) => {
+            result == Some(Type::Bool)
+                && operand_type(f, a) == Some(Type::Str)
+                && operand_type(f, b) == Some(Type::Str)
         }
         Operation::Binary("str_byte_at", value, index) => {
             result == Some(Type::Integer(clust_semantics::IntegerType::U8))

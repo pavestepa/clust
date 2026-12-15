@@ -70,19 +70,20 @@ impl Lexer<'_> {
             .peek()
             .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         {
-            valid = false;
+            let suffix = self.pos;
             while self
                 .peek()
                 .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
             {
                 self.bump();
             }
+            valid &= !float && &self.text[suffix..self.pos] == "u64";
         }
         if !valid {
             self.error(
                 start,
                 "E0003",
-                "invalid numeric literal; suffixes are not supported",
+                "invalid numeric literal or unsupported suffix",
             );
         }
         let spelling = self.text[start..self.pos].to_owned();

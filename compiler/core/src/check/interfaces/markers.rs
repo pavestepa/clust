@@ -16,7 +16,7 @@ impl Registry {
                     unreachable!()
                 };
                 self.markers.borrow_mut().insert(name.clone(), Vec::new());
-                for constraint in constraints.iter().filter(|ty| !copy(ty)) {
+                for constraint in constraints.iter().filter(|ty| !copy(ty) && !automatic(ty)) {
                     pending.push((name.clone(), constraint.clone()));
                 }
             }

@@ -467,7 +467,7 @@ listen(cat) // Calls Cat.speak.
 
 A return type of `Animal` MAY return either a `Dog` or a `Cat` on different execution paths. An `Animal` field MAY retain either subclass, and a `Vec<Animal>` MAY contain both at the same time. The representation MUST retain each element's complete concrete object and class dispatch behavior.
 
-Subtype conversion MUST NOT copy only base fields, detach the base subobject, implicitly clone a non-Copy value, or discard derived state. Borrowed representations MUST NOT outlive their complete owner. Owning representations MUST retain ownership of the complete concrete object and run its full destructor chain when ownership ends.
+Subtype conversion MUST NOT copy only base fields, detach the base subobject, implicitly clone a non-Clone value, or discard derived state. Borrowed representations MUST NOT outlive their complete owner. Owning representations MUST retain ownership of the complete concrete object and run its full destructor chain when ownership ends.
 
 Passing a `Dog` through a mutable `Animal` view permits mutations supported by the `Animal` contract, but MUST NOT permit replacing a storage slot declared as `Dog` with a `Cat`. A slot declared as `Animal` may be assigned either subtype according to its ordinary mutability and ownership rules.
 
@@ -740,11 +740,9 @@ Application source also has no view bindings: no `ref` or `ref var` patterns, no
 
 Ordinary access to a value of type `T` provides read access.
 
-Value types are copied on assignment and argument passing. They are integers, floating-point numbers, `bool`, `char`, and tuples, fixed arrays and plain-data enums whose components are all value types.
+Ordinary assignment follows the complete concrete type's Clone contract, including through base classes and interfaces. Without Clone, COLI infers a borrow or transfer. Copy alone never authorizes implicit copying. See Section 9.18.
 
-Classes are reference-like: assigning or passing a class value never copies the object, and COLI infers whether the use borrows it or transfers ownership. An aggregate that contains a class value is not implicitly copied; its class parts follow this rule. More generally, for non-Copy types, using a variable must not automatically imply copying the entire object.
-
-Shared mutable state that must outlive a single call, or be reachable from several places, is held by a class. The standard library is planned to provide the generic class `Cell<T>` in `core.cell`, with one public field `val: T`, for this purpose.
+Use ordinary non-Clone aggregates for task-local aliases and shared T for synchronized access.
 
 At the same time, the compiler may store the value as a fully owned inline value.
 
@@ -796,7 +794,7 @@ The compiler may split access to independent fields when it can prove the absenc
 
 Because application source has no views (Section 9.3), two simultaneous mutable aliases to elements of a value array arise only as arguments of one call. An update that reads one element and writes another is written directly, for example `numbers[0] += numbers[1];`. A call MAY pass two elements of one fixed-size array when at least one of them is a `var` parameter, for example `swap(v[i], v[j])`, if the two places differ only by array indices and no index changes between the arguments. The compiler MUST then check before the call that the indices differ and panic when they are equal; the panic message names both arguments. The check MAY be omitted when the indices are provably different, such as distinct constants or `i` and `i + 1`. Indices that are provably equal, such as `v[i], v[i]`, MUST be rejected at compile time. The rule does not extend to `Vec<T>` elements or to an argument that contains a nested call.
 
-The standard `Cell<T>` is the one exception to exclusive mutable access. Within one task, its `val` field may be written through any alias while other aliases to the cell remain live; the writer still needs a `var` path to its own reference. For a value-type `T` this is sound because reading `val` copies the value and no reference into the cell can be formed. For a class-type `T`, a write replaces the held object and destroys the old one exactly once; a borrow of `val` follows the ordinary class rules, and COLI MUST reject a borrow of `val` that is still used after a write through another alias. Ordinary classes keep the exclusivity rules above. A `Cell<T>` is task-local: sharing it between tasks for writing is rejected, and synchronized writes from several tasks use a separate standard-library type.
+Ordinary aliases retain exclusive write requirements. The [behavior revision](docs/semantics/behavior.md) defines shared state and assignment.
 
 ## 9.7. Ownership Inference
 
@@ -841,7 +839,7 @@ The compiler may internally use equivalents of Rust move, borrow, mutable borrow
 
 However, user code is not required to specify these operations explicitly.
 
-The compiler must not silently clone arbitrary non-Copy objects to repair invalid ownership.
+The compiler must not silently clone arbitrary non-Clone objects to repair invalid ownership.
 
 ## 9.9. Lifetimes
 
@@ -978,13 +976,9 @@ For an inherited class, COLI MUST retain ownership of the complete derived value
 
 ## 9.18. Copy and Clone
 
-Clust must preserve the distinction between types that permit copying and objects that require an explicit cloning operation.
+[Clone] enables automatic independent copying on assignment. [Copy] enables explicit copying. Neither implies the other. The [behavior contract](docs/semantics/behavior.md#independent-capabilities) defines derivation and dispatch. COLI may elide physical copies only when all observations agree.
 
-Copy values may be copied automatically according to the type's semantics.
-
-For other types, the compiler must not implicitly invoke a potentially expensive Clone.
-
-An explicit clone must preserve the documented type semantics and resource ownership rules.
+The application text type is `string`. The only application array type is `Array<T>`. Its assignment always preserves reference semantics. Its explicit copy operation requires T to implement Copy.
 
 ## 9.19. Optimizer Restrictions
 
@@ -1554,7 +1548,7 @@ The following invariants take priority over the convenience of a particular impl
 
 18. **Var denotes mutable access with the corresponding uniqueness requirements. An initialized owner may be promoted in place with var owner; subject to COLI. A read-only value-type parameter is an owner; a read-only class parameter is not.**
 
-19. **The compiler must not implicitly clone arbitrary non-Copy values.**
+19. **The compiler must not implicitly clone arbitrary non-Clone values.**
 
 20. **Weak references do not own objects.**
 
@@ -1594,7 +1588,7 @@ The following invariants take priority over the convenience of a particular impl
 
 38. **Application source has no raw pointers. Native adapters encapsulate address operations.**
 
-39. **Application source has no views or dereference; value types copy, classes are reference-like.**
+39. **Application source has no views or dereference; Clone governs assignment across all aggregate kinds.**
 
 ---
 
@@ -1655,7 +1649,6 @@ The following must be defined:
 - Representation of types with nonstandard layouts.
 - The final syntax of base-qualified calls and metadata for inherited APIs, within the semantics fixed by Section 5.8.
 - Implicit constructor generation, constructor overload resolution, and fallible construction, within the guarantees fixed by Section 5.6.
-- The name and design of the standard-library type for synchronized writes from several tasks; `Cell<T>` (Section 9.6) is task-local.
 
 ## 22.3. Foreign ABI Interoperability
 

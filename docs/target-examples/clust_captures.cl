@@ -1,17 +1,20 @@
-interface Read { call(self): i32; }
+interface Read { fn call(self): i32; }
+
 class Item {
     value: i32
     new(value: i32) { self.value = value; }
-    pub read(self): i32 { return self.value; }
+    pub fn read(self): i32 { return self.value; }
     drop() { println(self.value); }
 }
+
 fn make(): Read {
     let item = Item.new(7);
     return () => i32 { return item.read(); };
 }
+
 fn main(): i32 {
     var count = 0;
-    var next = var () => i32 { count += 1; return count; };
+    let next = () => i32 { count += 1; return count; };
     assert(next() == 1);
     assert(next() == 2);
     assert(count == 2);

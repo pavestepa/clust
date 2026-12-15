@@ -64,7 +64,9 @@ impl Parser {
     fn type_inner(&mut self) -> Result<Type> {
         self.unsupported()?;
         let start = self.current().span;
-        let kind = if self.eat_word("weak") {
+        let kind = if self.eat("!") {
+            TypeKind::Named { path: vec!["$never".into()], arguments: vec![] }
+        } else if self.eat_word("weak") {
             let target = self.ty()?;
             TypeKind::Named {
                 path: vec!["$core_weak".into()],
@@ -186,7 +188,7 @@ impl Parser {
             let primitive = path.len() == 1
                 && [
                     "i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128",
-                    "usize", "f32", "f64", "bool", "char", "str",
+                    "usize", "f32", "f64", "bool", "char", "str", "string",
                 ]
                 .contains(&path[0].as_str());
             let arguments = if self.at("<") && !primitive {

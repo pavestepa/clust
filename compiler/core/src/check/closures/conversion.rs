@@ -21,17 +21,9 @@ impl Lower<'_> {
             if let E::Name(binding) = &callee.kind {
                 if let Some(Binding {
                     scoped: Some(scoped),
-                    mutable,
                     ..
                 }) = scope.get(binding)
                 {
-                    if scoped.mutable && !mutable {
-                        return Err(error(
-                            value.span,
-                            "E0317",
-                            "a mutating closure requires a var binding",
-                        ));
-                    }
                     if !types.is_empty() {
                         return Err(error(
                             value.span,

@@ -160,7 +160,9 @@ impl Rewrite<'_> {
         self.parameters(&mut function.parameters);
         self.ty(&mut function.result);
         if let Some(body) = &mut function.body {
+            let previous = self.result_type.replace(function.result.clone());
             self.block(body);
+            self.result_type = previous;
         }
         self.scopes.pop();
     }

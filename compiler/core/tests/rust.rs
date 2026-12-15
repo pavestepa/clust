@@ -56,7 +56,7 @@ fn rust_accepts_recursive_control_flow_and_aggregate_values() {
         "use compiler_fixtures.record_16.{Box}; pub fn main() -> i32 {let boxed=Box<i32>.create(17);return Box.extract(boxed);}",
         "pub fn predicate(x:i32) -> bool {var y=x;y+=1;return y==4;} pub fn main() -> i32 {let n=3;return match n {x if predicate(x)=>x,_=>0};}",
 
-        "#[Copy] pub enum Option<T> {None,Some(T)} pub fn unwrap<T:Copy>(value:Option<T>,fallback:T) -> T {return match value {Option.Some(x)=>x,Option.None=>fallback};} pub fn main() -> i32 {let value=Option<i32>.Some(8);return unwrap(value,1);}",
+        "#[Copy] pub enum Option<T> {None,Some(T)} pub fn unwrap<T:Clone & Copy>(value:Option<T>,fallback:T) -> T {return match value {Option.Some(x)=>x,Option.None=>fallback};} pub fn main() -> i32 {let value=Option<i32>.Some(8);return unwrap(value,1);}",
 
         "pub fn identity<T>(x:T) -> T {return x;} pub fn main() -> i32 {let a:u8=identity(7);return identity<i32>(a as i32);}",
         "pub fn last<T,const N:usize>(values:{T;N}) -> T {return values[N-1];} pub fn main() -> i32 {return last({1,2,3});}",

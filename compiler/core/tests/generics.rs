@@ -63,7 +63,7 @@ fn generic_structs_and_enums_use_ordinary_layout_and_pattern_lowering() {
 }
 #[test]
 fn infers_function_parameters_through_generic_nominal_arguments() {
-    let source="#[Copy] pub enum Option<T> {None,Some(T)} use compiler_fixtures.record_94.{Fixed}; pub fn unwrap<T:Copy>(value:Option<T>,fallback:T) -> T {return match value {Option.Some(x)=>x,Option.None=>fallback};} pub fn first<T:Copy,const N:usize>(value:Fixed<T,N>) -> T {return value.values[0];} pub fn main() -> i32 {let fixed:Fixed<i32,2>=Fixed {values: {8,9}};let value=Option<i32>.Some(first(fixed));return unwrap(value,1);}";
+    let source="[Clone] pub enum Option<T> {None,Some(T)} use compiler_fixtures.record_94.{Fixed}; pub fn unwrap<T:Clone>(value:Option<T>,fallback:T) -> T {return match value {Option.Some(x)=>x,Option.None=>fallback};} pub fn first<T:Clone & Copy,const N:usize>(value:Fixed<T,N>) -> T {return value.values[0];} pub fn main() -> i32 {let fixed:Fixed<i32,2>=Fixed {values: {8,9}};let value=Option<i32>.Some(first(fixed));return unwrap(value,1);}";
     let p = checked(source).unwrap();
     let Value::Integer(value) =
         interpret::execute(&p, p.main.unwrap(), vec![], OverflowChecks::Checked, 10000).unwrap()

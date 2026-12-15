@@ -10,7 +10,7 @@ pub(super) fn get(id: &str) -> Option<Record> {
         },
         "record_122" => Record {
             name: "Box",
-            generics: "<T:Copy>",
+            generics: "<T:Clone & Copy>",
             fields: &[field!("value", "T", false)],
             methods: &[
                 method!(

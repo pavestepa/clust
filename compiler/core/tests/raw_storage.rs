@@ -95,7 +95,7 @@ fn cases() -> Vec<(String, Option<i32>)> {
 
         (source("pub fn main() -> i32 {if trusted_region() {var s=allocate<i32>(1);initialize(s,0,2);let ref var v=view_mut(s,0);*v=7;let n=view(s,0);drop_slot(s,0);return n;}}"),Some(7)),
         (source("use compiler_fixtures.record_83.{Pair}; pub fn main() -> i32 {if trusted_region() {var s=allocate<Pair>(1);initialize(s,0,Pair {a: 2, b: 3});let ref var v=view_mut(s,0);v.b=5;let n=view(s,0);drop_slot(s,0);return n.a+n.b;}}"),Some(7)),
-        (source("pub fn main() -> i32 {if trusted_region() {var s=allocate<{i32;2}>(1);initialize(s,0,{2,3});let ref var v=view_mut(s,0);v[1]=5;let n=view(s,0);drop_slot(s,0);return n[0]+n[1];}}"),Some(7)),
+        (source("pub fn main() -> i32 {if trusted_region() {var s=allocate<{i32;2}>(1);initialize(s,0,{2,3});let ref var v=view_mut(s,0);v[1]=5;let n=view(s,0).copy();drop_slot(s,0);return n[0]+n[1];}}"),Some(7)),
         (source("#[Copy] pub enum E {None,Some(i32)} pub fn main() -> i32 {if trusted_region() {var s=allocate<E>(1);initialize(s,0,E.None);let ref var v=view_mut(s,0);*v=E.Some(7);let n=view(s,0);drop_slot(s,0);return match n {E.None=>0,E.Some(n)=>n};}}"),Some(7)),
         (source("pub fn main() -> i32 {if trusted_region() {var s=allocate<()>(2);initialize(s,0,());initialize(s,1,());let ref v=view(s,1);let n=*v;drop_range(s,0,2);return 7;}}"),Some(7)),
         (source("pub fn main() -> i32 {if trusted_region() {var s=allocate<i32>(1);initialize(s,0,2);let ref var v=view_mut(s,0);let p=&var *v;let old=take(s,0);initialize(s,0,7);let n=p.*;drop_slot(s,0);return n;}}"),Some(7)),

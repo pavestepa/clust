@@ -101,6 +101,25 @@ impl Checker<'_> {
                 });
             }
             let right = self.expr(right, if shift { None } else { Some(&left.ty) }, true)?;
+            if *operator == "+" && left.ty == Type::Str {
+                let kind = match (&left.kind, &right.kind) {
+                    (h::ExprKind::Value(Value::Str(a)), h::ExprKind::Value(Value::Str(b))) => {
+                        h::ExprKind::Value(Value::Str(format!("{a}{b}")))
+                    }
+                    (h::ExprKind::Value(Value::Str(a)), _) if a.is_empty() => right.kind,
+                    (_, h::ExprKind::Value(Value::Str(b))) if b.is_empty() => left.kind,
+                    _ => h::ExprKind::Binary("str_join", Box::new(left), Box::new(right)),
+                };
+                return finish(kind, Type::Str, span, expected);
+            }
+            if ["==", "!="].contains(operator)
+                && (left.ty == Type::Str || self.nominals.derives_eq(&left.ty))
+            {
+                if let Some(expected) = expected {
+                    same(expected, &Type::Bool, span)?;
+                }
+                return self.derived_comparison(left, right, *operator == "!=", span);
+            }
             if matches!(left.ty, Type::Class { .. }) && ["==", "!="].contains(operator) {
                 if let Some(expected) = expected {
                     same(expected, &Type::Bool, span)?;

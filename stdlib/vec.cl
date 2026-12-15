@@ -55,6 +55,17 @@ pub class Vec<T> {
         self.buffer.set(index, value);
     }
 
+    pub fn copy(self): Vec<T> {
+        var result = Vec<T>.new();
+        result.reserve(self.len());
+        var index: usize = 0;
+        while index < self.len() {
+            result.push(self.at(index).__copy_element());
+            index += 1;
+        }
+        return result;
+    }
+
     pub clear(var self) {
         self.buffer.clear();
     }

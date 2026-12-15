@@ -30,7 +30,13 @@ impl Nominals {
 }
 
 impl Nominals {
-    pub fn marker(&self, name: String, copy: bool) -> Type {
+    pub fn marker(&self, name: String, constraints: &[a::Type]) -> Type {
+        let copy = constraints.iter().any(interfaces::automatic);
+        if constraints.iter().any(interfaces::copy) {
+            self.explicit_copy_markers.borrow_mut().insert(name.clone());
+        } else {
+            self.explicit_copy_markers.borrow_mut().remove(&name);
+        }
         let ty = Type::Record {
             copy,
             name: name.clone(),
@@ -43,6 +49,29 @@ impl Nominals {
 }
 
 impl Nominals {
+    pub fn derives_eq(&self, ty: &Type) -> bool {
+        match ty {
+            Type::Class { name, .. } | Type::Record { name, .. } | Type::Enum { name, .. } =>
+                self.definitions.get(&self.origin(name)).is_some_and(|item| item.attributes.contains(&a::Attribute::Eq)),
+            _ => false,
+        }
+    }
+
+    pub fn explicit_copy(&self, ty: &Type) -> bool {
+        match ty {
+            Type::Class { name, .. } | Type::Record { name, .. } | Type::Enum { name, .. } => {
+                self.explicit_copy_markers.borrow().contains(name)
+                    || self
+                        .definitions
+                        .get(&self.origin(name))
+                        .is_some_and(|item| item.attributes.contains(&a::Attribute::ExplicitCopy))
+            }
+            Type::Tuple(fields) => fields.iter().all(|field| self.explicit_copy(field)),
+            Type::Array(element, _) => self.explicit_copy(element),
+            _ => ty.copyable(),
+        }
+    }
+
     pub fn copyable(&self, ty: &Type) -> bool {
         ty.copyable()
     }

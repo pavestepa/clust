@@ -1,5 +1,5 @@
-use core.vec.{Vec};
-use core.option.{Option};
+use core.option.Option;
+
 class Item {
     pub value: i32
     new(n: i32) { self.value = n; }
@@ -7,7 +7,7 @@ class Item {
 }
 
 fn fetch(): Option<Item> {
-    var buffer = Vec<Item>.new();
+    var buffer: Array<Item> = [];
     buffer.push(Item.new(3));
     buffer.push(Item.new(7));
     return buffer.pop();

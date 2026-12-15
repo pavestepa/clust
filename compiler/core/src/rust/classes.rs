@@ -8,15 +8,50 @@ impl Emitter {
             format!("({address}).read()")
         }
     }
-    pub(super) fn class_copies(&self) -> String {
+    fn copy_dependencies(&self, ty: &Type, needed: &mut std::collections::BTreeSet<usize>) {
+        if !self.resource(ty) || !self.types.contains(ty) || !needed.insert(self.type_id(ty)) {
+            return;
+        }
+        match ty {
+            Type::Class { .. } => {
+                for field in &self.classes[&ty.class_key()].fields {
+                    self.copy_dependencies(&field.ty, needed);
+                }
+            }
+            Type::Record { fields, .. } => {
+                for field in fields {
+                    self.copy_dependencies(&field.ty, needed);
+                }
+            }
+            Type::Tuple(fields) => {
+                for field in fields {
+                    self.copy_dependencies(field, needed);
+                }
+            }
+            Type::Array(element, _) => self.copy_dependencies(element, needed),
+            Type::Enum { variants, .. } => {
+                for field in variants.iter().flat_map(|v| &v.fields) {
+                    self.copy_dependencies(field, needed);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn class_copies(&self, explicit: &[Type]) -> String {
+        let mut needed = std::collections::BTreeSet::new();
+        for ty in explicit {
+            self.copy_dependencies(ty, &mut needed);
+        }
         let mut out = String::new();
         for (id, ty) in self
             .types
             .iter()
             .enumerate()
-            .filter(|(_, t)| t.copyable() && self.resource(t))
+            .filter(|(id, t)| needed.contains(id) || (t.copyable() && self.resource(t)))
         {
             let value = match ty {
+                Type::Record{name,..} if name.starts_with("$shared_")=>"(*p).clone()".into(),
                 Type::Class { .. } => {
                     let payload = self.class_payload(&ty.class_key());
                     let fields = &self.classes[&ty.class_key()].fields;

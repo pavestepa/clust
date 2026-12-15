@@ -29,6 +29,7 @@ mod polymorphism;
 mod privacy;
 mod records;
 mod rust_adapters;
+pub(crate) mod shared;
 mod storage;
 mod text;
 mod type_walk;
@@ -63,6 +64,38 @@ enum Pass {
     Retry(ReturnContracts),
 }
 pub fn check(module: &a::Module) -> std::result::Result<h::Program, Vec<Diagnostic>> {
+    check_inner(module, None)
+}
+
+/// Editor metadata from the converged check pass. Compilation does not retain it.
+#[derive(Default)]
+pub struct TypeArguments(BTreeMap<String, Vec<records::Argument>>);
+impl TypeArguments {
+    pub fn render(&self, name: &str, render: impl Fn(&Type) -> Option<String>) -> Option<String> {
+        let base = name.split('<').next()?.rsplit("::").next()?;
+        let base = if base == "$core_vec" { "Array" } else { base };
+        if base.contains('$') {
+            return None;
+        }
+        if !name.contains('<') {
+            return Some(base.into());
+        }
+        let args = self
+            .0
+            .get(name)?
+            .iter()
+            .map(|arg| match arg {
+                records::Argument::Type(ty) => render(ty),
+                records::Argument::Const(n) => Some(n.to_string()),
+            })
+            .collect::<Option<Vec<_>>>()?;
+        Some(format!("{base}<{}>", args.join(", ")))
+    }
+}
+fn check_inner(
+    module: &a::Module,
+    mut info: Option<&mut TypeArguments>,
+) -> std::result::Result<h::Program, Vec<Diagnostic>> {
     let timings = std::env::var_os("CLUST_COMPILER_TIMINGS").is_some();
     let preparation = std::time::Instant::now();
     let closures = closures::prepare(module).map_err(|e| vec![e])?;
@@ -83,7 +116,13 @@ pub fn check(module: &a::Module) -> std::result::Result<h::Program, Vec<Diagnost
     let consuming = Consuming::default();
     for pass in 0..64 {
         let started = std::time::Instant::now();
-        let result = check_pass(module, &contracts, &consuming, &foreign)?;
+        let result = check_pass(
+            module,
+            &contracts,
+            &consuming,
+            &foreign,
+            info.as_deref_mut(),
+        )?;
         if timings {
             eprintln!(
                 "Clust compiler: contract pass {} {:?}",
@@ -108,11 +147,25 @@ pub fn check(module: &a::Module) -> std::result::Result<h::Program, Vec<Diagnost
 }
 
 pub fn check_clust(module: &a::Module) -> std::result::Result<h::Program, Vec<Diagnostic>> {
+    application(module, None)
+}
+
+pub fn check_for_editor(
+    module: &a::Module,
+) -> std::result::Result<(h::Program, TypeArguments), Vec<Diagnostic>> {
+    let mut args = TypeArguments::default();
+    let program = application(module, Some(&mut args))?;
+    Ok((program, args))
+}
+fn application(
+    module: &a::Module,
+    info: Option<&mut TypeArguments>,
+) -> std::result::Result<h::Program, Vec<Diagnostic>> {
     let prepared = closures::prepare(module).map_err(|e| vec![e])?;
     let module = &prepared;
     inheritance::validate(module).map_err(|error| vec![error])?;
     construction_contracts::validate(module).map_err(|error| vec![error])?;
-    check(module)
+    check_inner(module, info)
 }
 
 #[derive(Clone)]
@@ -136,6 +189,7 @@ struct Checker<'a> {
     promoted_locals: std::collections::BTreeSet<usize>,
     /// Name bindings of value-type `var` parameters. Assigning to one writes
     /// the caller's place; such a parameter is never rebound.
+    readonly_parameters: std::collections::BTreeSet<usize>,
     parameter_views: std::collections::BTreeSet<usize>,
     locals: Vec<h::Local>,
     result: Type,

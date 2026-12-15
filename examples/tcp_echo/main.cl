@@ -1,4 +1,4 @@
-use core.time.{sleep};
+use core.time.sleep;
 use core.net.{listen, connect, TcpSocket};
 use core.result.Result;
 
@@ -18,13 +18,13 @@ fn echo(listener: TcpSocket): async i32 {
 }
 
 fn main(): async i32 {
-    let listener = match listen({127, 0, 0, 1}, 0) {
+    let listener = match listen([127, 0, 0, 1], 0) {
         Result.Ok(value) => value,
         Result.Err(_) => { return 1; },
     };
     let port = listener.local_port();
     let task = spawn(echo(listener));
-    let connection = match connect({127, 0, 0, 1}, port) {
+    let connection = match connect([127, 0, 0, 1], port) {
         Result.Ok(value) => value,
         Result.Err(_) => { return 6; },
     };

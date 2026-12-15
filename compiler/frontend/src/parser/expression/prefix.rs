@@ -58,14 +58,14 @@ impl Parser {
             if async_effect {
                 self.lines();
             }
-            let array_result = if async_effect {
+            let array_result = if has_result {
                 self.async_array_result(false)
             } else {
                 None
             };
             let result = if let Some(result) = array_result {
                 result
-            } else if has_result && !(async_effect && self.at("{")) {
+            } else if has_result && !self.at("{") {
                 self.ty()?
             } else {
                 Type {
@@ -75,7 +75,9 @@ impl Parser {
             };
             let constructor = self.constructor;
             self.constructor = false;
+            let cells = std::mem::take(&mut self.cells);
             let body = self.block()?;
+            self.cells = cells;
             self.constructor = constructor;
             ExprKind::Closure(Box::new(Function {
                 name: "$closure".into(),
@@ -129,14 +131,10 @@ impl Parser {
                     ExprKind::Group(Box::new(first))
                 }
             }
+        } else if self.eat("[") {
+            ExprKind::Array(self.expression_list("]")?)
         } else if self.eat("{") {
             ExprKind::Array(self.expression_list("}")?)
-        } else if self.at("[") {
-            return Err(Diagnostic::new(
-                "E0105",
-                "dynamic array literals are not supported",
-                start,
-            ));
         } else if self.eat_word("new") {
             return Err(self.error("use Type.new(...) to construct a class"));
         } else if self.eat_word("if") {
@@ -234,7 +232,13 @@ impl Parser {
         } else if self.eat_word("self") {
             ExprKind::Name("this".into())
         } else {
-            ExprKind::Name(self.name()?)
+            let name = self.name()?;
+            if let Some(cell) = self.cells.iter().rev().find(|c| c.name == name).cloned() {
+                if !cell.published || self.at(".") {
+                    return self.shared_operation(cell, start);
+                }
+            }
+            ExprKind::Name(name)
         };
         Ok(Expr {
             kind,

@@ -14,7 +14,7 @@ impl Registry {
             return Err(error(
                 source.span,
                 "E0400",
-                "constraint must name an interface or Copy",
+                "constraint must name an interface, Clone or Copy",
             ));
         };
         let name = path.join("::");
@@ -110,8 +110,19 @@ impl Registry {
         constants: &crate::constants::Constants,
         nominals: &records::Nominals,
     ) -> Result<()> {
+        if automatic(source) {
+            return if ty.copyable() && !matches!(ty, Type::Array(..)) {
+                Ok(())
+            } else {
+                Err(error(
+                    source.span,
+                    "E0373",
+                    "generic argument does not satisfy Clone",
+                ))
+            };
+        }
         if copy(source) {
-            return if ty.copyable() {
+            return if nominals.explicit_copy(ty) {
                 Ok(())
             } else {
                 Err(error(

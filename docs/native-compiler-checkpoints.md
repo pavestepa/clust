@@ -67,13 +67,27 @@ Each slice runs the task, worker and file-I/O suites with the application Rust t
 
 ## Tracked language-surface changes
 
+15 December 2026. The static baseline accepts struct, fn methods, square literals, separate Clone and Copy derivations, and divergent results (`!` and `async !`). Read-only parameters reject promotion. Generic constraints remain distinct through forwarding.
+
+| Feature | Implemented | Boundary |
+| --- | --- | --- |
+| Shared state | Local scalar slots, atomic word updates, mutex-protected nested records, snapshot reads and conditional commits | Integer and boolean literals, matching ordered record fields and immutable handle parameters. No arbitrary object graphs or escaping callbacks. |
+| Arrays | Typed growable literals in bindings, explicit returns and direct calls to same-module non-generic functions. Growth through local aliases selects vector storage. Fixed arrays and `Array<T>` copy Copy-only elements independently, including through a generic bound. | Literals without a vector requirement retain fixed storage. Inference is lexical and may require an explicit element type. Native growable elements requiring per-element cleanup remain unsupported. |
+| Immutable string | Byte equality, copy, length, indexing, prefix and suffix checks, UTF-8 checked slices and concatenation. Literal joins fold before MIR. LLVM slices reuse the input bytes. | Dynamic joins retain their backing bytes until executable shutdown. The growable `String` builder remains separate. |
+
+The frontend treats a bare handle use as possible publication. A shared operation loads a snapshot, runs its restricted body without holding a lock and conditionally replaces the entire state. Failed arithmetic cannot publish a draft. Native task frames support spawn, join and cancellation. Published handles share reference-counted storage. Scalar updates use atomic compare-exchange. A record uses one mutex across all field paths. Direct scalar helpers in callbacks must pass a transitive check that excludes cycles, loops and external effects.
+
+See the [behavior tests](../compiler/core/tests/behavior_revision.rs) and [task tests](../cli/tests/commands/native_continuations.rs). Remaining work includes erased capability dispatch, named shared payloads and broader effect inference. Keep superoptimization outside this baseline.
+
+Pending [declaration revision](semantics/declarations.md). Update parsing, checking, formatting, LSP, examples and native conformance tests together. Preserve extend and enum syntax.
+
 These source-level changes follow accepted decisions. They are independent of the backend checkpoints and can land at any point before checkpoint 7.
 
 | Item | Implementation work | Evidence required to close |
 | --- | --- | --- |
 | Remove views from application source | Done. The application grammar rejects `ref` and `ref var` patterns and prefix `*` dereference with `E0109`, so a view can no longer be declared or rebound. Internal views for COLI, base-class views and closure captures remain. The `views`, `borrowed_classes`, `borrowed_results`, `borrowed_storage`, `borrowed_storage_write`, `enum_refinement` and `storage_modes` examples and their targets use plain bindings and keep their exit codes. A value-type `var x: T` parameter is a mutable borrow of the caller's place; immutable and temporary arguments are rejected with `E0317`. | Done: the CLI and language server reject each removed form; a value-type `var` parameter updates the caller in the LLVM backend, the Rust fallback, the HIR and MIR interpreters, and through `(var T) => R` function values. |
 | Disjoint array elements in one call | Done. `f(v[i], v[j])` on a fixed-size array is accepted when the places differ only by indices; `mir::disjoint` inserts an `assert_disjoint` check that panics with the source of both arguments, omitted for distinct constants and `i`/`i + k`. Supported by the LLVM backend, the Rust fallback and both interpreters. | Done: `var_parameters` and CLI tests cover acceptance, the trap in every backend and static rejection of `v[i], v[i]`; in a 20M-call loop the check is within measurement noise (290 ms with it, 310 ms with it removed by hand, 280 ms with a manual copy of the read argument; Rust `split_at_mut` 220 ms). |
-| Add `core.cell` with `Cell<T>` | Define `pub class Cell<T> { pub val: T; new(val: T) { self.val = val; } }` as described in the [Cell<T> decision](decisions/value-and-class-semantics.md#cellt). In the checker, exempt `val` of a `Cell<T>` from exclusive access within one task, while still requiring a `var` path to the writer's reference. For a class-type `T`, lower a write as a replacement with exactly-once destruction and reject a borrow of `val` used after a write through another alias. Reject sharing a cell between tasks for writing. | Two holders of one `Cell<i32>` both write `val` while both stay live, and the final value reflects every write in program order. A value read from `val` before a write keeps its copy. A `Cell<Animal>` written through a second alias destroys the old object exactly once, with identical destructor traces in both native backends. A borrow of a class-typed `val` used after such a write is rejected. A cell captured by two tasks for writing is rejected. The same pattern on an ordinary class, and a write without a `var` path, are still rejected. A local cell that does not escape compiles without a heap allocation. |
+| Array assignment | Preserve aliases for all Array element types. Require Copy elements for explicit copying. Reject Clone-only elements. | Verify alias visibility, independent copies and rejection of noncloneable elements. |
 
 ## Build-time and code-size budget
 

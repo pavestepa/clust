@@ -6,8 +6,11 @@ class Item {
 
 class Holder<T> {
     value: T
-    new (source: T) { let value = source; self.value = value; }
-    pub get(self): T { return self.value; }
+    new(source: T) {
+        let value = source;
+        self.value = value;
+    }
+    pub fn get(self): T { return self.value; }
     drop() {}
 }
 

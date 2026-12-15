@@ -4,7 +4,7 @@ fn factorial(n: i32): i32 {
 }
 
 fn main(): i32 {
-    let values = {1, 2, 3, 4};
+    let values = [1, 2, 3, 4];
     var index: usize = 0;
     var total = 0;
     while index < 4 {

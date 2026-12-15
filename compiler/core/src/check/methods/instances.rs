@@ -35,6 +35,52 @@ impl Checker<'_> {
             _ => return Ok(None),
         };
         let value = self.expr(&receiver, None, true)?;
+        if value.ty == Type::Str {
+            if let Some(result) = self.string_method(&method, &value, types, arguments, span)? {
+                if let Some(expected) = expected {
+                    same(expected, &result.ty, span)?;
+                }
+                return Ok(Some(result));
+            }
+        }
+        // The vector method has already checked T: Copy at its public call
+        // site. Its abstract body audit uses a marker without that bound.
+        if (method == "copy" && matches!(value.ty, Type::Array(..)))
+            || (method == "__copy_element" && self.member_owner.as_deref() == Some("$core_vec"))
+        {
+            if !types.is_empty()
+                || !arguments.is_empty()
+                || (!self.nominals.explicit_copy(&value.ty)
+                    && !(method == "__copy_element" && self.mono.borrow().auditing))
+            {
+                return Err(error(
+                    span,
+                    "E0373",
+                    "array.copy() requires Copy elements and no arguments",
+                ));
+            }
+            if let Some(expected) = expected {
+                same(expected, &value.ty, span)?;
+            }
+            let ty = value.ty.clone();
+            let kind = if ty.copyable() {
+                h::ExprKind::Block(h::Block {
+                    statements: vec![h::Statement::Evaluate(value)],
+                    result: ty.clone(),
+                    construction: vec![],
+                    storage: vec![],
+                    diverges: false,
+                    span,
+                })
+            } else {
+                let mut copies = self.nominals.explicit_copies.borrow_mut();
+                if !copies.contains(&ty) {
+                    copies.push(ty.clone());
+                }
+                h::ExprKind::Unary("explicit_copy", Box::new(value))
+            };
+            return Ok(Some(h::Expr { kind, ty, span }));
+        }
         if let Type::Task(result) = &value.ty {
             if !matches!(method.as_str(), "join" | "cancel")
                 || !types.is_empty()
@@ -79,6 +125,15 @@ impl Checker<'_> {
         else {
             return Ok(None);
         };
+        if method == "copy" && self.nominals.origin(name) == "$core_vec" {
+            let args = self.nominals.arguments(name);
+            let [records::Argument::Type(element)] = args.as_slice() else {
+                return Err(error(span, "E0313", "expected an array element type"));
+            };
+            if !self.nominals.explicit_copy(element) {
+                return Err(error(span, "E0373", "array.copy() requires Copy elements"));
+            }
+        }
         let mut candidate = format!("{}.{}", self.nominals.origin(name), method);
         if let Some(owner) = &self.member_owner {
             let private = class_bases::helper(owner, &self.nominals.origin(name), &method, true);

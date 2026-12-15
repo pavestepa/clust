@@ -15,6 +15,7 @@ pub(super) struct Monomorphization {
     pub templates: BTreeMap<String, a::Function>,
     pub pending: Vec<(Signature, a::Function)>,
     pub next_id: usize,
+    pub shared_calls: Vec<(usize, Span)>,
     pub auditing: bool,
     pub audits: Vec<(Signature, a::Function)>,
     pub audit_keys: std::collections::BTreeSet<String>,
@@ -43,7 +44,7 @@ impl Checker<'_> {
                     if let a::GenericKind::Type { constraints, .. } = &generic.kind {
                         let marker = self.nominals.marker(
                             format!("<generic {audit_key}:{}>", generic.name),
-                            constraints.iter().any(interfaces::copy),
+                            constraints,
                         );
                         abstract_substitution
                             .types

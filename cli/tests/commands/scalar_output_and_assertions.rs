@@ -343,12 +343,12 @@ fn agree_in_all_backends(project: &Project, expected: i64) {
 }
 
 #[test]
-fn parameter_promotion_and_class_rebinding_agree_in_all_backends() {
+fn local_parameter_copies_and_class_rebinding_agree_in_all_backends() {
     let project = Project::new(
         "class C { pub v: i32; new(v: i32) { self.v = v; } }
-         fn promoted(n: i32): i32 { var n; n += 1; return n; }
-         fn shadowed(n: i32): i32 { var n = n; n *= 2; return n; }
-         fn first(xs: {i32; 3}): i32 { var xs; xs[0] += 5; return xs[0]; }
+         fn promoted(input: i32): i32 { var n = input; n += 1; return n; }
+         fn shadowed(input: i32): i32 { var n = input; n *= 2; return n; }
+         fn first(input: {i32; 3}): i32 { var xs = input.copy(); xs[0] += 5; return xs[0]; }
          fn main(): i32 {
              let a = 4;
              let values = {1, 2, 3};
@@ -388,7 +388,7 @@ fn class_parameter_promotion_suggests_a_var_parameter() {
 fn large_read_only_values_agree_in_all_backends() {
     let project = Project::new(
         "fn sum(xs: {i64; 8}): i64 { var t: i64 = 0; var i: usize = 0; while i < 8 { t += xs[i]; i += 1; } return t; }
-         fn bumped(xs: {i64; 8}): i64 { var xs; xs[0] += 100; return sum(xs); }
+         fn bumped(input: {i64; 8}): i64 { var xs = input.copy(); xs[0] += 100; return sum(xs); }
          fn twice(f: ({i64; 8}) => i64, xs: {i64; 8}): i64 { return f(xs) * 2; }
          fn main(): i32 {
              var a: {i64; 8} = {1, 2, 3, 4, 5, 6, 7, 8};
@@ -406,13 +406,12 @@ fn large_read_only_values_agree_in_all_backends() {
 }
 
 #[test]
-fn promoted_large_parameters_write_the_argument_temporary() {
-    // `bump_sum` promotes its parameter and writes the caller's argument
-    // temporary in place. `keep` reads its parameter after copying it, so it
+fn explicit_array_copies_preserve_the_argument() {
+    // `bump_sum` works on a private copy. `keep` reads its parameter after copying it, so it
     // keeps the read-only ABI. The caller's array never changes.
     let project = Project::new(
-        "fn bump_sum(xs: {i64; 8}): i64 { var xs; xs[0] += 100; var t: i64 = 0; var i: usize = 0; while i < 8 { t += xs[i]; i += 1; } return t; }
-         fn keep(xs: {i64; 8}): i64 { let first = xs[0]; var ys = xs; ys[0] += 5; return first + ys[0] + xs[0]; }
+        "fn bump_sum(input: {i64; 8}): i64 { var xs = input.copy(); xs[0] += 100; var t: i64 = 0; var i: usize = 0; while i < 8 { t += xs[i]; i += 1; } return t; }
+         fn keep(xs: {i64; 8}): i64 { let first = xs[0]; var ys = xs.copy(); ys[0] += 5; return first + ys[0] + xs[0]; }
          fn twice(xs: {i64; 8}): i64 { return bump_sum(xs) + bump_sum(xs) + xs[0]; }
          fn main(): i32 {
              var a: {i64; 8} = {1, 2, 3, 4, 5, 6, 7, 8};
@@ -543,4 +542,147 @@ fn equal_indices_trap_in_native_backends() {
     let fallback = Command::new(project.0.join("fallback")).output().unwrap();
     assert_eq!(fallback.status.code(), Some(101));
     assert!(String::from_utf8_lossy(&fallback.stderr).contains("select the same array element"));
+}
+
+#[test]
+fn native_shared_snapshot_with_returned_array_and_async_never() {
+    let project = Project::new(
+        r#"fn serve(): async ! { loop { yieldNow(); } }
+           fn make(flag: bool): Array<i32> {
+               if flag { return [5, 6]; }
+               return [];
+           }
+           fn main(): i32 {
+               let stats = shared { requests: 0u64, errors: 0u64 };
+               let failed = true;
+               stats.edit(s => { s.requests += 1; if failed { s.errors += 1; } });
+               let errors = stats.read(s => s.errors);
+               stats.edit(s => { s.errors += 1; });
+               var a = make(true);
+               a.push(2);
+               let text: string = "é";
+               assert(text == "é");
+               return a[0] + a[2] + (errors as i32) + (text.len() as i32);
+           }"#,
+    );
+    let result = project.run(&["run", "main.cl"]);
+    assert_eq!(
+        result.status.code(),
+        Some(10),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+}
+
+#[test]
+fn native_copy_only_array_elements() {
+    let project = Project::new(
+        r#"[Copy] struct Row { pub id: i32; new(n: i32) { self.id = n; } }
+        fn duplicate<T: Copy>(a: Array<T>): Array<T> { return a.copy(); }
+        fn main(): i32 {
+            var a: Array<Row> = [Row.new(3)];
+            var b = duplicate(a);
+            b[0].id = 7;
+            var x = [Row.new(1)];
+            var y = x.copy();
+            y[0].id = 4;
+            assert(x[0].id == 1);
+            return a[0].id * 10 + b[0].id;
+        }"#,
+    );
+    agree_in_all_backends(&project, 37);
+}
+
+#[test]
+fn immutable_string_slices_agree_in_all_backends() {
+    let project = Project::new(
+        r#"fn main(): i32 {
+            let text: string = "AéZ";
+            let middle = text.copy().slice(1,3);
+            assert(middle == "é");
+            assert(text.starts_with("Aé"));
+            assert(text.ends_with("éZ"));
+            assert(!text.ends_with("longer"));
+            assert(text.slice(4,4).is_empty());
+            return text[3] as i32;
+        }"#,
+    );
+    agree_in_all_backends(&project, 90);
+    fs::write(
+        project.0.join("main.cl"),
+        r#"fn main(): i32 { return "é".slice(0,1).len() as i32; }"#,
+    )
+    .unwrap();
+    let result = project.run(&["run", "main.cl"]);
+    assert_eq!(result.status.code(), Some(101));
+}
+
+#[test]
+fn inferred_arrays_grow_through_aliases_and_copy_independently() {
+    let p = Project::new(
+        r#"fn make(): Array<i32> {
+        var items = [];
+        items.push(3);
+        return items;
+    }
+    fn main(): i32 {
+        var items = [1,2];
+        var alias = items;
+        if true { alias.push(5); }
+        var copy = items.copy();
+        copy.push(7);
+        let empty = make();
+        assert(items.len()==3);
+        assert(empty[0]==3);
+        return items[2] + copy[3];
+    }"#,
+    );
+    agree_in_all_backends(&p, 12);
+}
+
+#[test]
+fn dynamic_string_concatenation_keeps_returned_slices_alive() {
+    let p = Project::new(
+        r#"fn join(a:string,b:string):string {return a+b;}
+    fn main():i32 {
+        let value=join("aé","b");
+        assert(value=="aé"+"b");
+        let slice=value.slice(1,3);
+        assert(join("","abc")=="abc");
+        assert(slice=="é");
+        return value.len() as i32;
+    }"#,
+    );
+    agree_in_all_backends(&p, 4);
+}
+
+#[test]
+fn array_arguments_follow_the_declared_parameter_type() {
+    let p = Project::new(
+        r#"fn main():i32 {
+        let a=[3,4];
+        let b=a;
+        return first(b)+first([5])+size([]);
+    }
+    fn first(xs:Array<i32>):i32 {return xs[0];}
+    fn size(xs:Array<i32>):i32 {return xs.len() as i32;}"#,
+    );
+    agree_in_all_backends(&p, 8);
+}
+
+#[test]
+fn empty_string_joins_preserve_one_evaluation_without_runtime_storage() {
+    let project = Project::new(
+        r#"fn next(var calls:i32):string {calls+=1;return "a"+"é";}
+        fn main():i32 {
+            var calls=0;
+            let value="" + next(calls) + "";
+            assert(value=="aé");
+            return calls;
+        }"#,
+    );
+    let ir = project.run(&["emit-llvm", "main.cl"]);
+    assert!(ir.status.success(), "{}", String::from_utf8_lossy(&ir.stderr));
+    assert!(!String::from_utf8_lossy(&ir.stdout).contains("clust_text_join_v1"));
+    agree_in_all_backends(&project, 1);
 }

@@ -3,7 +3,8 @@ use super::*;
 impl Rewrite<'_> {
     pub(super) fn block(&mut self, block: &mut Block) {
         self.scopes.push(BTreeSet::new());
-        for statement in &mut block.statements {
+        let mut literals = Vec::new();
+        for (index, statement) in block.statements.iter_mut().enumerate() {
             match &mut statement.kind {
                 StatementKind::Binding {
                     pattern, ty, value, ..
@@ -12,16 +13,36 @@ impl Rewrite<'_> {
                         self.ty(ty);
                     }
                     self.expr(value);
+                    if let Some(ty) = ty {
+                        lower_array_literal(ty, value);
+                    }
+                    if let Some(id) = self.array_binding(pattern, ty.as_ref(), value) {
+                        literals.push((index, id));
+                    }
                     self.pattern(pattern);
                 }
                 StatementKind::Promote(value) | StatementKind::Expression(value) => {
                     self.expr(value)
                 }
-                StatementKind::Return(Some(value)) => self.expr(value),
+                StatementKind::Return(Some(value)) => {
+                    self.expr(value);
+                    self.array_result(value);
+                    if let Some(ty) = &self.result_type {
+                        lower_array_literal(ty, value);
+                    }
+                }
                 StatementKind::Unsafe(block) => self.block(block),
                 _ => {}
             }
         }
+        for (index, id) in literals {
+            if let StatementKind::Binding { value, .. } = &mut block.statements[index].kind {
+                if let Some(ty) = self.arrays.vector(id, value.span) {
+                    lower_array_literal(&ty, value);
+                }
+            }
+        }
+        self.arrays.leave(self.scopes.len() - 1);
         self.scopes.pop();
     }
 }
@@ -95,8 +116,21 @@ impl Rewrite<'_> {
             } => {
                 self.expr(callee);
                 self.arguments(types);
-                for value in arguments {
+                for value in arguments.iter_mut() {
                     self.expr(value);
+                }
+                self.array_receiver(callee, arguments);
+                if let ExprKind::Name(name) = &callee.kind {
+                    if !self.scopes.iter().any(|scope| scope.contains(name)) {
+                        if let Some(params) = self.arrays.parameters.get(name).cloned() {
+                            for (i, ty) in params {
+                                if let Some(arg) = arguments.get_mut(i) {
+                                    self.expect_array(arg, &ty);
+                                    lower_array_literal(&ty, arg);
+                                }
+                            }
+                        }
+                    }
                 }
             }
             ExprKind::Index { value, index } => {
@@ -145,4 +179,77 @@ impl Rewrite<'_> {
             }
         }
     }
+}
+
+// A typed array literal owns a growable buffer. Use the same checked
+// constructor and push operations as hand-written library code.
+fn lower_array_literal(ty: &Type, value: &mut Expr) {
+    let TypeKind::Named { path, arguments } = &ty.kind else {
+        return;
+    };
+    if path != &["$core_vec"] {
+        return;
+    }
+    let [TypeArgument::Type(element)] = arguments.as_slice() else {
+        return;
+    };
+    let ExprKind::Array(items) = &mut value.kind else {
+        return;
+    };
+    let span = value.span;
+    let name = format!("$array_{}_{}", span.source.0, span.start);
+    let local = |site| Expr {
+        kind: ExprKind::Name(name.clone()),
+        span: site,
+    };
+    let mut statements = vec![Statement {
+        span: span.synthetic(1),
+        kind: StatementKind::Binding {
+            mutable: true,
+            pattern: Pattern {
+                kind: PatternKind::Binding {
+                    name: name.clone(),
+                    by_ref: false,
+                    mutable: true,
+                },
+                span: span.synthetic(2),
+            },
+            ty: None,
+            value: Expr {
+                kind: ExprKind::New {
+                    ty: ty.clone(),
+                    arguments: Vec::new(),
+                },
+                span: span.synthetic(3),
+            },
+        },
+    }];
+    for mut item in std::mem::take(items) {
+        lower_array_literal(element, &mut item);
+        let site = item.span;
+        let method = Expr {
+            kind: ExprKind::Member {
+                value: Box::new(local(site.synthetic(8))),
+                name: "push".into(),
+            },
+            span: site.synthetic(9),
+        };
+        let call = Expr {
+            kind: ExprKind::Call {
+                callee: Box::new(method),
+                types: Vec::new(),
+                arguments: vec![item],
+            },
+            span: site.synthetic(10),
+        };
+        statements.push(Statement {
+            kind: StatementKind::Expression(call),
+            span: site.synthetic(11),
+        });
+    }
+    statements.push(Statement {
+        kind: StatementKind::Expression(local(span.synthetic(4))),
+        span: span.synthetic(5),
+    });
+    value.kind = ExprKind::Branch(Block { statements, span });
 }

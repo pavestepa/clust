@@ -1,12 +1,12 @@
-interface Read { read(self): i32; }
+interface Read { fn read(self): i32; }
 
-interface Bump { bump(var self); }
+interface Bump { fn bump(var self); }
 
 class Counter: Read, Bump {
     value: i32
     new(value: i32) { self.value = value; }
-    pub read(self): i32 { return self.value; }
-    pub bump(var self): () { self.value += 1; }
+    pub fn read(self): i32 { return self.value; }
+    pub fn bump(var self): () { self.value += 1; }
 }
 
 fn advance<T: Read & Bump>(var value: T): i32 {

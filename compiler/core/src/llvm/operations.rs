@@ -67,6 +67,23 @@ impl Body<'_> {
             Operation::Borrow(p) | Operation::CapturePlace(p) | Operation::StoreView(p) => {
                 Ok(self.place(p, unwind)?.1)
             }
+            Operation::Unary("shared_new", v) => {
+                self.shared_new(v, &self.f.locals[destination.local].ty)
+            }
+            Operation::Unary("shared_load", v) => {
+                self.shared_load(v, &self.f.locals[destination.local].ty)
+            }
+            Operation::Binary("shared_commit", cell, pair) => self.shared_commit(cell, pair),
+            Operation::Copy(p)
+                if shared::payload(&self.f.locals[destination.local].ty).is_some() =>
+            {
+                let (ty, ptr) = self.place(p, unwind)?;
+                let value = self.tmp(format!("load {ty}, ptr {ptr}"));
+                let bits = self.tmp(format!("extractvalue {ty} {value}, 0"));
+                let cell = self.tmp(format!("inttoptr i64 {bits} to ptr"));
+                writeln!(self.out, "  call void @clust_shared_retain_v1(ptr {cell})").unwrap();
+                Ok(value)
+            }
             Operation::Use(a) => Ok(self.operand(a)?.1),
             Operation::LoadView(p) | Operation::Copy(p) | Operation::Move(p) => {
                 let (ty, ptr) = self.place(p, unwind)?;
@@ -214,6 +231,80 @@ impl Body<'_> {
                 )
                 .unwrap();
                 Ok("0".into())
+            }
+            Operation::Binary("str_join", a, b) => {
+                self.declarations
+                    .insert("declare ptr @clust_text_join_v1(ptr,i64,ptr,i64)".into());
+                let (ty, a) = self.operand(a)?;
+                let (_, b) = self.operand(b)?;
+                let x = self.tmp(format!("extractvalue {ty} {a}, 0"));
+                let n = self.tmp(format!("extractvalue {ty} {a}, 1"));
+                let y = self.tmp(format!("extractvalue {ty} {b}, 0"));
+                let m = self.tmp(format!("extractvalue {ty} {b}, 1"));
+                let data = self.tmp(format!(
+                    "call ptr @clust_text_join_v1(ptr {x}, i64 {n}, ptr {y}, i64 {m})"
+                ));
+                let failed = self.tmp(format!("icmp eq ptr {data}, null"));
+                let label = format!("join_ok{}", self.serial);
+                writeln!(
+                    self.out,
+                    "  br i1 {failed}, label %b{unwind}, label %{label}\n{label}:"
+                )
+                .unwrap();
+                let len = self.tmp(format!("add i64 {n}, {m}"));
+                let desc = self.tmp(format!("insertvalue {ty} zeroinitializer, ptr {data}, 0"));
+                Ok(self.tmp(format!("insertvalue {ty} {desc}, i64 {len}, 1")))
+            }
+            Operation::Binary("str_slice", text, range) => {
+                self.declarations
+                    .insert(include_str!("string_boundary.ll").into());
+                let (ty, text) = self.operand(text)?;
+                let (rt, range) = self.operand(range)?;
+                let data = self.tmp(format!("extractvalue {ty} {text}, 0"));
+                let length = self.tmp(format!("extractvalue {ty} {text}, 1"));
+                let start = self.tmp(format!("extractvalue {rt} {range}, 0"));
+                let end = self.tmp(format!("extractvalue {rt} {range}, 1"));
+                let a = self.tmp(format!(
+                    "call i1 @clust.str.boundary(ptr {data}, i64 {length}, i64 {start})"
+                ));
+                let b = self.tmp(format!(
+                    "call i1 @clust.str.boundary(ptr {data}, i64 {length}, i64 {end})"
+                ));
+                let both = self.tmp(format!("and i1 {a}, {b}"));
+                let ordered = self.tmp(format!("icmp ule i64 {start}, {end}"));
+                let valid = self.tmp(format!("and i1 {both}, {ordered}"));
+                let label = format!("slice_ok{}", self.serial);
+                writeln!(
+                    self.out,
+                    "  br i1 {valid}, label %{label}, label %b{unwind}\n{label}:"
+                )
+                .unwrap();
+                let ptr = self.tmp(format!("getelementptr i8, ptr {data}, i64 {start}"));
+                let bytes = self.tmp(format!("sub i64 {end}, {start}"));
+                let result = self.tmp(format!("insertvalue {ty} zeroinitializer, ptr {ptr}, 0"));
+                Ok(self.tmp(format!("insertvalue {ty} {result}, i64 {bytes}, 1")))
+            }
+            Operation::Binary(op @ ("str_equal" | "str_prefix" | "str_suffix"), a, b) => {
+                let (ty, a) = self.operand(a)?;
+                let (_, b) = self.operand(b)?;
+                let len_a = self.tmp(format!("extractvalue {ty} {a}, 1"));
+                let len_b = self.tmp(format!("extractvalue {ty} {b}, 1"));
+                let predicate = if *op == "str_equal" { "eq" } else { "uge" };
+                let same = self.tmp(format!("icmp {predicate} i64 {len_a}, {len_b}"));
+                let count = self.tmp(format!("select i1 {same}, i64 {len_b}, i64 0"));
+                let mut data_a = self.tmp(format!("extractvalue {ty} {a}, 0"));
+                if *op == "str_suffix" {
+                    let offset = self.tmp(format!("sub i64 {len_a}, {count}"));
+                    data_a = self.tmp(format!("getelementptr i8, ptr {data_a}, i64 {offset}"));
+                }
+                let data_b = self.tmp(format!("extractvalue {ty} {b}, 0"));
+                self.declarations
+                    .insert("declare i32 @memcmp(ptr, ptr, i64)".into());
+                let cmp = self.tmp(format!(
+                    "call i32 @memcmp(ptr {data_a}, ptr {data_b}, i64 {count})"
+                ));
+                let equal = self.tmp(format!("icmp eq i32 {cmp}, 0"));
+                Ok(self.tmp(format!("and i1 {same}, {equal}")))
             }
             Operation::Binary("str_byte_at", text, index) => {
                 let (ty, text) = self.operand(text)?;

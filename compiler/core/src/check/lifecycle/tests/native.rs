@@ -30,7 +30,7 @@ fn generated_rust_executes_resource_cleanup() {
             "#[Copy] pub class C {pub value:i32;new(n:i32) {value=n;}} pub fn main() -> i32 {let a=C.new(1);var b=a;b.value=7;return a.value*10+b.value;}",
             "#[Copy] pub class C {pub value:i32;new(n:i32) {value=n;}} #[Copy] pub class Pair {pub left:C;pub right:C;new(a:C,b:C) {left=a;right=b;}} pub fn main() -> i32 {let a=Pair.new(C.new(1),C.new(2));var b=a;b.left.value=7;return a.left.value*10+b.left.value;}",
             "#[Copy] pub class C {pub value:i32;new(n:i32) {value=n;}} #[Copy] pub enum E {Some(C),None} pub fn main() -> i32 {let a=E.Some(C.new(1));var b=a;match b {E.Some(ref var x)=>{x.value=7},E.None=>{}};return match a {E.Some(x)=>x.value,E.None=>0};}",
-            "#[Copy] pub class C {pub value:i32;new(n:i32) {value=n;}} pub fn id(x:C) -> C {return x;} pub fn main() -> i32 {let a={C.new(1),C.new(2)};var b=a;b[0].value=7;let f:(C)=>C=id;var c=f(b[0]);c.value=9;return a[0].value*10+b[0].value+c.value;}",
+            "#[Copy] pub class C {pub value:i32;new(n:i32) {value=n;}} pub fn id(x:C) -> C {return x;} pub fn main() -> i32 {let a={C.new(1),C.new(2)};var b=a.copy();b[0].value=7;let f:(C)=>C=id;var c=f(b[0]);c.value=9;return a[0].value*10+b[0].value+c.value;}",
 
             "pub class C {pub value:i32;new(n:i32) {value=n;};pub bump(var self) -> () {value+=1;};drop() {value+=10;}} pub fn main() -> i32 {var x=C.new(3);x.bump();return x.value;}",
             "pub class C {pub value:i32;new(n:i32) {value=n;};drop() {}} pub fn make(n:i32) -> C {return C.new(n);} pub fn id(x:C) -> C {return x;} pub fn main() -> i32 {var x=make(1);let y=id(x);let n=y.value;x=make(3);return x.value+n;}",
@@ -66,7 +66,7 @@ fn generated_rust_executes_resource_cleanup() {
     let mut rust = String::new();
     let mut expected = Vec::new();
     for (i, source) in cases.iter().enumerate() {
-        let p = analyzed(source).unwrap();
+        let p = analyzed(source).unwrap_or_else(|errors| panic!("{source} {errors:?}"));
         let (result, events) = execute_cleanup(source);
         expected.push((result.map_err(|e| e.kind), events));
         let emitted = crate::rust::emit(&p, clust_semantics::OverflowChecks::Checked).unwrap();

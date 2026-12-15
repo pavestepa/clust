@@ -1,10 +1,12 @@
 mod analysis;
+mod builtins;
 mod call_hints;
 mod document;
 mod editing;
 mod features;
 mod language;
 mod rename;
+mod semantic;
 mod symbols;
 mod transport;
 
@@ -43,6 +45,8 @@ fn main() -> io::Result<()> {
     let mut dirty = None;
     let mut busy = false;
     let mut shutdown = false;
+    let mut coli = false;
+    let mut refresh = Vec::new();
     let mut published = BTreeSet::new();
     loop {
         if dirty.is_some_and(|when| Instant::now() >= when) && !busy && !shutdown {
@@ -85,10 +89,20 @@ fn main() -> io::Result<()> {
                 }
                 published = next;
                 current = a;
+                for feature in &refresh {
+                    transport::write(
+                        &mut output,
+                        json!({"jsonrpc":"2.0","id":format!("refresh-{feature}-{rev}"),"method":format!("workspace/{feature}/refresh")}),
+                    )?;
+                }
                 continue;
             }
             Event::Message(m) => m,
         };
+        // Replies to server-initiated refresh requests have no method.
+        if message.get("method").is_none() {
+            continue;
+        }
         let p = &message["params"];
         let method = message["method"].as_str().unwrap_or("");
         if method == "exit" {
@@ -101,15 +115,23 @@ fn main() -> io::Result<()> {
         if let Some(id) = message.get("id") {
             let result = match method {
                 _ if shutdown => Err((-32600, "Server has shut down")),
-                "initialize" => Ok(
-                    json!({"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"completionProvider":{"triggerCharacters":["."]},"signatureHelpProvider":{"triggerCharacters":["(",","]},"hoverProvider":true,"definitionProvider":true,"referencesProvider":true,"renameProvider":{"prepareProvider":true},"documentFormattingProvider":true,"inlayHintProvider":true,"codeActionProvider":true},"serverInfo":{"name":"clust-lsp","version":env!("CARGO_PKG_VERSION")}}),
-                ),
+                "initialize" => {
+                    for feature in ["semanticTokens", "inlayHint"] {
+                        if p["capabilities"]["workspace"][feature]["refreshSupport"] == true {
+                            refresh.push(feature);
+                        }
+                    }
+                    coli = p["initializationOptions"]["showColiHints"] == true;
+                    Ok(
+                        json!({"capabilities":{"textDocumentSync":{"openClose":true,"change":1},"semanticTokensProvider":{"legend":{"tokenTypes":semantic::LEGEND,"tokenModifiers":["declaration"]},"full":true},"completionProvider":{"triggerCharacters":[".","["]},"signatureHelpProvider":{"triggerCharacters":["(",","]},"hoverProvider":true,"definitionProvider":true,"referencesProvider":true,"renameProvider":{"prepareProvider":true},"documentFormattingProvider":true,"inlayHintProvider":true,"codeActionProvider":true},"serverInfo":{"name":"clust-lsp","version":env!("CARGO_PKG_VERSION")}}),
+                    )
+                }
                 "shutdown" => {
                     shutdown = true;
                     Ok(Value::Null)
                 }
                 m if m.starts_with("textDocument/") => {
-                    features::handle(m, p, &open, &current).map_err(|e| (-32602, e))
+                    features::handle(m, p, &open, &current, coli).map_err(|e| (-32602, e))
                 }
                 _ => Err((-32601, "Method not found")),
             };

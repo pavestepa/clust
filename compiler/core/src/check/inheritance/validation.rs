@@ -82,7 +82,10 @@ impl Hierarchy<'_> {
             else {
                 return Err(error(ty.span, "E0410", "concrete parent must be a class"));
             };
-            if !class {
+            if declaration.attributes.contains(&a::Attribute::Struct) {
+                return Err(error(ty.span, "E0410", "a struct cannot be a base class"));
+            }
+            if !class || item.attributes.contains(&a::Attribute::Struct) {
                 return Err(error(
                     ty.span,
                     "E0410",

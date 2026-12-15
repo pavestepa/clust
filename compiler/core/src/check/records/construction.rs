@@ -58,6 +58,11 @@ impl Nominals {
                         source: span.source,
                     });
                 }
+                if item.attributes.contains(&a::Attribute::ExplicitCopy)
+                    && fields.iter().any(|field| !self.explicit_copy(&field.ty))
+                {
+                    return Err(error(item.span, "E0373", "Copy requires Copy fields"));
+                }
                 let copy = item.attributes.contains(&a::Attribute::Copy);
                 if *class {
                     if copy && fields.iter().any(|f| !f.ty.copyable()) {
@@ -124,6 +129,18 @@ impl Nominals {
                         fields,
                         shape,
                     });
+                }
+                if item.attributes.contains(&a::Attribute::ExplicitCopy)
+                    && checked
+                        .iter()
+                        .flat_map(|v| &v.fields)
+                        .any(|ty| !self.explicit_copy(ty))
+                {
+                    return Err(error(
+                        item.span,
+                        "E0373",
+                        "Copy requires Copy variant payloads",
+                    ));
                 }
                 Ok(Type::Enum {
                     copy: item.attributes.contains(&a::Attribute::Copy),

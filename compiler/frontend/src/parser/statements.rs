@@ -12,14 +12,52 @@ impl Parser {
             p.lines();
             let start = p.expect("{")?;
             let mut statements = Vec::new();
+            let checkpoint = p.cells.len();
             p.separators();
             while !p.at("}") {
                 if p.at_eof() {
                     return Err(p.error("unterminated block"));
                 }
-                statements.push(p.statement(allow_tail)?);
+                if !p.shared_binding(&mut statements)? {
+                    let statement = p.statement(allow_tail)?;
+                    if let StatementKind::Binding {
+                        pattern:
+                            Pattern {
+                                kind: PatternKind::Binding { name, .. },
+                                ..
+                            },
+                        ..
+                    } = &statement.kind
+                    {
+                        if p.cells.iter().any(|c| &c.name == name) {
+                            return Err(p.error("cannot shadow a shared binding"));
+                        }
+                        if let StatementKind::Binding {
+                            value:
+                                Expr {
+                                    kind: ExprKind::Name(original),
+                                    ..
+                                },
+                            mutable: false,
+                            ..
+                        } = &statement.kind
+                        {
+                            if let Some(mut cell) = p
+                                .cells
+                                .iter()
+                                .find(|c| &c.name == original && c.published)
+                                .cloned()
+                            {
+                                cell.name = name.clone();
+                                p.cells.push(cell);
+                            }
+                        }
+                    }
+                    statements.push(statement);
+                }
                 p.separators();
             }
+            p.cells.truncate(checkpoint);
             let end = p.expect("}")?;
             Ok(Block {
                 statements,

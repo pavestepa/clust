@@ -40,6 +40,9 @@ impl Rewrite<'_> {
                 Err(_) => {}
             }
         }
+        if path[0] == "Array" {
+            path[0] = "$core_vec".into();
+        }
     }
 }
 
