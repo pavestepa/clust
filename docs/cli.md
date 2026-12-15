@@ -98,7 +98,7 @@ The historical Rust adapter and Tokio profiles are archived in the [historical R
 
 ## Experimental PURO modes
 
-Native CLI emission reads `CLUST_PURO=off` (default), `analyze` (collect facts without rewriting) or `optimize` (try verified plans and bounded inlining). Set `CLUST_PURO_EXPLAIN=1` for local demands, block obligations and decisions on stderr. `CLUST_COMPILER_TIMINGS=1` also reports analysis and planning time. Use `emit-llvm` to require LLVM coverage. The bootstrap Rust emitter does not consume physical plans.
+Native CLI emission reads `CLUST_PURO=off` (default), `analyze` (collect facts without rewriting) or `optimize` (try verified plans and bounded inlining). Set `CLUST_PURO_EXPLAIN=1` for demand masks, block obligations, tuple layouts, child slot estimates and inlining decisions on stderr. Rebuild both the CLI and runtime archive with `cargo build --release -p clust -p clust-runtime` before using parent-owned async frames. `CLUST_COMPILER_TIMINGS=1` also reports analysis and planning time. Use `emit-llvm` to require LLVM coverage. The bootstrap Rust emitter does not consume physical plans.
 
 ```sh
 CLUST_PURO=analyze CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm performance/todo/clust/main.cl > /tmp/todo.ll

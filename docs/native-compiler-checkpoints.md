@@ -4,17 +4,21 @@
 
 ## PURO research and implementation
 
-**Direction adopted 16 December 2026. The [verified MIR boundary and baseline PURO plan](architecture.md#current-implementation) are implemented. P0–P3 have experimental implementations below. The full gates remain open.** The compiler and runtime are built with Rust. The production target remains direct LLVM compilation with a prebuilt toolchain. The [native migration](#remaining-checkpoints-and-exit-tests) supplies the backend coverage and safety contracts required by PURO. The measured optimizations below predate this planner.
+**Direction adopted 16 December 2026. The [verified MIR boundary and baseline PURO plan](architecture.md#current-implementation) are implemented. P0–P5 have experimental subsets below. The full gates remain open.** The compiler and runtime are built with Rust. The production target remains direct LLVM compilation with a prebuilt toolchain. The [native migration](#remaining-checkpoints-and-exit-tests) supplies the backend coverage and safety contracts required by PURO. The measured optimizations below predate this planner.
 
 **Research question.** Can Clust use consumer demand to eliminate intermediate data and work, preserve every observable obligation and approach hand-optimized Rust on both execution time and memory use within a +50% compilation ceiling?
 
 The primary workload is the [Todo HTTP backend](../performance/todo/README.md). Compare identical Clust source with PURO disabled and enabled, Tokio/Axum/Hyper with Serde, and a handwritten AArch64 control for canonical request bytes. Keep replay, single-request latency and live TCP results separate. The offline Rust control omits Axum and Hyper. The PostgreSQL experiment remains the final migration gate.
 
 - **P0, partial.** The harness validates every response against a state model, measures build and replay time, peak RSS and vector allocation requests, and saves raw samples and optimized IR. See the [first results](../performance/results/2026-12-16/todo/README.md). Axum, TCP and Rust build ratios still require verification.
-- **P1, partial.** Local demand propagates through copies, projection masks and cyclic dependencies. Obligations retain block IDs and successor order. Unknown and recursive callees conservatively demand their inputs. Cross-function demand summaries and precise lifetime costs remain open.
+- **P1, partial.** Local demand propagates through copies, projection masks and cyclic dependencies. Obligations retain block IDs and successor order. A whole-program worklist propagates demand through direct arguments and closed scalar tuple results, including mutual recursion. Unknown calls, return contracts beyond this subset and precise lifetime costs remain open.
 - **P2, experimental.** A bounded symbolic check validates a wrapping sum over fixed unsigned arrays. The [microtest](../performance/bench/puro/reduce.cl) isolates this rewrite. The application uses checked arithmetic and a separate byte predicate inlining experiment. No default rollout or general heap elimination claim follows from either test.
 
 - **P3, first byte plans.** Both Clust builds use call-scoped C buffers and the same application. PURO selects guarded bulk operations for `core.bytes`. See the [paired ARM64 measurements](../performance/results/2026-12-16/todo-bytes/README.md). The API-level rewrite to buffer I/O was manual. Automatic discovery of ordinary byte loops, retained views across suspension and end-to-end TCP remain open.
+
+- **P3, tuple layouts.** Narrow connected groups of homogeneous scalar tuples across direct calls and returns. Recheck MIR and suspension facts. Keep full storage for mutable projections, views, indirect signatures and escaping values.
+- **P4, bounded search.** The byte inlining budget now uses deterministic dynamic programming with tests against exhaustive enumeration. The estimate counts exposed call sites. Profile-based ranking, cache invalidation and general graph search remain open.
+- **P5, async and service validation.** Small direct leaf activations can borrow a single parent slot. Tests cover reuse, faults, cleanup, cancellation, recursion and spawn. The [paired measurements](../performance/results/2026-12-16/puro-frames/README.md) include an allocation probe. The [HTTP comparison](../performance/todo/README.md#paired-axum-hyper-and-postgresql-runs) supports standalone Hyper, Axum and a shared synchronous libpq driver. Live TCP, Rust HTTP builds, database execution and concurrent async queries still need validation.
 
 Next evaluate dynamic buffer retention. Repeat the same trace with helper extraction and a second consumer. Reject any optimization that changes the response stream, fault order or cleanup.
 
