@@ -1075,7 +1075,10 @@ done:\n\
                 return Err("invalid PURO byte operation".into());
             }
             bytes::emit(&mut b.out, b.declarations, f, plan);
-            if plan == crate::puro::BytePlan::Match {
+            if matches!(
+                plan,
+                crate::puro::BytePlan::Match | crate::puro::BytePlan::Find
+            ) {
                 b.out.push_str("}\n");
                 module.push_str(&b.out);
                 continue;

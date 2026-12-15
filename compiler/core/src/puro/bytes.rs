@@ -9,6 +9,7 @@ use clust_semantics::IntegerType;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum BytePlan {
     Match,
+    Find,
     Text,
     Zeros,
     Append,
@@ -20,6 +21,7 @@ enum Arg {
     Read,
     Write,
     Count,
+    Byte,
     Text,
 }
 
@@ -34,6 +36,7 @@ impl BytePlan {
         }
         use Arg::*;
         let (plan, signature): (Self, &[Arg]) = match f.name.as_str() {
+            "$core_bytes_scanByte" => (Self::Find, &[Read, Count, Byte]),
             "$core_bytes_matchText" => (Self::Match, &[Read, Count, Text]),
             "$core_bytes_pushText" => (Self::Text, &[Write, Text]),
             "$core_bytes_appendZeros" => (Self::Zeros, &[Write, Count]),
@@ -41,10 +44,10 @@ impl BytePlan {
             "$core_bytes_copyRange" => (Self::Copy, &[Write, Count, Read, Count, Count]),
             _ => return None,
         };
-        let result = if plan == Self::Match {
-            Type::Bool
-        } else {
-            Type::Unit
+        let result = match plan {
+            Self::Match => Type::Bool,
+            Self::Find => Type::Integer(IntegerType::Usize),
+            _ => Type::Unit,
         };
         if f.result != result || f.parameters.len() != signature.len() {
             return None;
@@ -54,6 +57,7 @@ impl BytePlan {
             let valid = match kind {
                 Read => f.byte_buffer(p) && local.view == Some(Access::Readonly),
                 Write => f.byte_buffer(p) && local.view == Some(Access::Mutable),
+                Byte => local.view.is_none() && local.ty == Type::Integer(IntegerType::U8),
                 Count => local.view.is_none() && local.ty == Type::Integer(IntegerType::Usize),
                 Text => local.view.is_none() && local.ty == Type::Str,
             };

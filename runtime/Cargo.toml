@@ -8,6 +8,7 @@ publish.workspace = true
 [features]
 default = []
 diagnostic = []
+readiness-timing = []
 legacy-tokio = ["dep:clust_tokio"]
 legacy-network-bench = ["legacy-tokio", "clust_tokio/net", "clust_tokio/io-util"]
 

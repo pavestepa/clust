@@ -44,3 +44,12 @@ pub fn copyRange(var out: Array<u8>, offset: usize, data: Array<u8>, start: usiz
         i += 1;
     }
 }
+
+pub fn scanByte(data: Array<u8>, start: usize, byte: u8): usize {
+    var i = start;
+    while i < data.len() {
+        if data.at(i) == byte { return i; }
+        i += 1;
+    }
+    return data.len();
+}

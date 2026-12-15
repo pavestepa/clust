@@ -247,7 +247,20 @@ pub enum Transfer {
     WriteAt(u64),
 }
 #[cfg(unix)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Readiness {
+    Read,
+    Write,
+}
+
+#[cfg(unix)]
 pub enum IoRequest {
+    Wait {
+        cancel: Option<CancelToken>,
+        fd: Fd,
+        interest: Readiness,
+        done: Box<dyn FnOnce(io::Result<()>) -> Step>,
+    },
     Buffer {
         cancel: Option<CancelToken>,
         fd: Fd,
@@ -273,6 +286,20 @@ pub enum IoRequest {
 }
 #[cfg(unix)]
 impl IoRequest {
+    /// Wait for a socket owned by a protocol library without consuming data.
+    /// Readiness is advisory. Retry the nonblocking operation on wakeup.
+    pub fn wait(
+        fd: Fd,
+        interest: Readiness,
+        done: impl FnOnce(io::Result<()>) -> Step + 'static,
+    ) -> Step {
+        Step::Io(Self::Wait {
+            cancel: None,
+            fd,
+            interest,
+            done: Box::new(done),
+        })
+    }
     pub fn buffer(
         fd: Fd,
         buffer: Box<[u8]>,
@@ -302,6 +329,7 @@ impl IoRequest {
     pub fn cancelled(&self) -> bool {
         match self {
             Self::Buffer { cancel, .. }
+            | Self::Wait { cancel, .. }
             | Self::Accept { cancel, .. }
             | Self::Connect { cancel, .. } => cancel.as_ref().is_some_and(CancelToken::cancelled),
         }
@@ -332,6 +360,7 @@ impl IoRequest {
                     buffer,
                 })
             }),
+            Self::Wait { done, .. } => Box::new(move || done(Err(error))),
             Self::Accept { done, .. } => Box::new(move || done(Err(error))),
             Self::Connect { done, .. } => Box::new(move || done(Err(error))),
         }
@@ -344,6 +373,7 @@ impl Step {
     pub fn with_cancel(mut self, token: CancelToken) -> Self {
         if let Self::Io(
             IoRequest::Buffer { cancel, .. }
+            | IoRequest::Wait { cancel, .. }
             | IoRequest::Accept { cancel, .. }
             | IoRequest::Connect { cancel, .. },
         ) = &mut self
@@ -441,18 +471,20 @@ pub fn run_with_driver(
             driver.cancel_requested(&mut ready)?;
         }
         driver.poll(&mut ready)?;
-        let now = Instant::now();
-        // Bound completion processing so an expired-timer burst cannot
-        // indefinitely delay a phase that was already ready.
-        for _ in 0..64 {
-            if timers
-                .first_key_value()
-                .is_none_or(|(&(deadline, _), _)| deadline > now)
-            {
-                break;
+        if !timers.is_empty() {
+            let now = Instant::now();
+            // Bound completion processing so an expired-timer burst cannot
+            // indefinitely delay a phase that was already ready.
+            for _ in 0..64 {
+                if timers
+                    .first_key_value()
+                    .is_none_or(|(&(deadline, _), _)| deadline > now)
+                {
+                    break;
+                }
+                let (_, (phase, _)) = timers.pop_first().unwrap();
+                ready.push_back(phase);
             }
-            let (_, (phase, _)) = timers.pop_first().unwrap();
-            ready.push_back(phase);
         }
         let mut ran = false;
         for _ in 0..64 {

@@ -1,4 +1,4 @@
-use core.bytes.{matchText, pushText};
+use core.bytes.{matchText, pushText, scanByte};
 
 pub fn matchesAt(data: Array<u8>, start: usize, token: str): bool {
     return matchText(data, start, token);
@@ -30,12 +30,7 @@ pub fn decimal(data: Array<u8>, start: usize, end: usize, limit: usize): usize {
 }
 
 pub fn findByte(data: Array<u8>, start: usize, byte: u8): usize {
-    var i = start;
-    while i < data.len() {
-        if data.at(i) == byte { return i; }
-        i += 1;
-    }
-    return data.len();
+    return scanByte(data, start, byte);
 }
 
 fn field(data: Array<u8>, start: usize, end: usize, key: str): bool {

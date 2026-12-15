@@ -1,5 +1,5 @@
 //! The only kernel pointer construction and accepted descriptor conversion.
-use crate::continuation::{BufferCompletion, IoRequest, Phase, Transfer};
+use crate::continuation::{BufferCompletion, IoRequest, Phase, Readiness, Transfer};
 use io_uring::{opcode, squeue, types};
 use std::{
     io,
@@ -9,6 +9,14 @@ use std::{
 
 pub(super) fn entry(request: &mut IoRequest) -> squeue::Entry {
     match request {
+        IoRequest::Wait { fd, interest, .. } => {
+            use rustix::event::PollFlags;
+            let flags = match interest {
+                Readiness::Read => PollFlags::IN,
+                Readiness::Write => PollFlags::OUT,
+            };
+            opcode::PollAdd::new(types::Fd(fd.as_raw_fd()), flags.bits() as u32).build()
+        }
         IoRequest::Connect { fd, encoded, .. } => opcode::Connect::new(
             types::Fd(fd.as_raw_fd()),
             encoded.as_ptr().cast(),
@@ -67,6 +75,7 @@ pub(super) fn complete(request: IoRequest, result: i32) -> Phase {
         ));
     }
     match request {
+        IoRequest::Wait { done, .. } => Box::new(move || done(Ok(()))),
         IoRequest::Connect { fd, done, .. } => {
             if result != 0 {
                 std::process::abort();

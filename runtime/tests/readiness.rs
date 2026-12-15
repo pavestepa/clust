@@ -419,3 +419,222 @@ fn cancellation_and_admission_return_each_buffer_once() {
         assert_eq!(callbacks.get(), 18);
     }
 }
+
+#[test]
+fn library_socket_readiness_does_not_consume_protocol_bytes() {
+    use clust_runtime::continuation::Readiness;
+    for backend in backends() {
+        let mut driver = IoDriver::new(backend, 8).unwrap();
+        let (mut reader, mut writer) = UnixStream::pair().unwrap();
+        let read = Arc::new(OwnedFd::from(reader.try_clone().unwrap()));
+        let write = Arc::new(OwnedFd::from(writer.try_clone().unwrap()));
+        let woke = Rc::new(Cell::new(false));
+        let check = woke.clone();
+        let mut phases: Vec<Phase> = vec![];
+        let token = CancelToken::default();
+        let cancelled = token.clone();
+        let other = read.clone();
+        phases.push(Box::new(move || {
+            IoRequest::wait(other, Readiness::Read, |r| {
+                assert_eq!(
+                    r.unwrap_err().raw_os_error(),
+                    Some(rustix::io::Errno::CANCELED.raw_os_error())
+                );
+                Step::Complete
+            })
+            .with_cancel(cancelled)
+        }));
+        phases.push(Box::new(move || {
+            IoRequest::wait(read, Readiness::Read, move |r| {
+                r.unwrap();
+                let mut bytes = [0; 4];
+                reader.read_exact(&mut bytes).unwrap();
+                assert_eq!(&bytes, b"data");
+                check.set(true);
+                Step::Complete
+            })
+        }));
+        phases.push(Box::new(move || {
+            IoRequest::wait(write, Readiness::Write, move |r| {
+                r.unwrap();
+                token.cancel();
+                writer.write_all(b"data").unwrap();
+                Step::Complete
+            })
+        }));
+        driver.run(phases).unwrap();
+        assert!(woke.get());
+    }
+}
+
+fn enqueue_step(driver: &mut IoDriver, ready: &mut VecDeque<Phase>, step: Step) {
+    let Step::Io(request) = step else {
+        panic!("expected socket operation")
+    };
+    driver.enqueue(request, ready);
+}
+
+#[test]
+fn readiness_rearms_after_partial_queue_and_keeps_socket_flags() {
+    use clust_runtime::continuation::Readiness;
+    for backend in backends() {
+        let (reader, mut peer) = UnixStream::pair().unwrap();
+        let fd = Arc::new(OwnedFd::from(reader));
+        let flags = rustix::fs::fcntl_getfl(&*fd).unwrap();
+        let mut driver = IoDriver::new(backend, 16).unwrap();
+        let mut ready = VecDeque::new();
+        // Keep the byte unread. Each notification handles at most 16 waiters.
+        peer.write_all(&[1]).unwrap();
+        for _ in 0..41 {
+            enqueue_step(
+                &mut driver,
+                &mut ready,
+                IoRequest::wait(fd.clone(), Readiness::Read, |r| {
+                    r.unwrap();
+                    Step::Complete
+                }),
+            );
+        }
+        driver.poll(&mut ready).unwrap();
+        for count in [16, 32, 41] {
+            driver.wait(Some(Duration::from_secs(1))).unwrap();
+            driver.poll(&mut ready).unwrap();
+            assert_eq!(ready.len(), count);
+        }
+        assert!(!driver.pending());
+        assert_eq!(rustix::fs::fcntl_getfl(&*fd).unwrap(), flags);
+        continuation::run(ready);
+    }
+}
+
+#[test]
+fn cancel_before_submission_and_after_delivery_preserves_other_direction() {
+    use clust_runtime::continuation::Readiness;
+    for backend in backends() {
+        for delivered in [false, true] {
+            let (socket, mut peer) = UnixStream::pair().unwrap();
+            let fd = Arc::new(OwnedFd::from(socket));
+            let token = CancelToken::default();
+            let mut driver = IoDriver::new(backend, 8).unwrap();
+            let mut ready = VecDeque::new();
+            peer.write_all(&[42]).unwrap();
+            enqueue_step(
+                &mut driver,
+                &mut ready,
+                IoRequest::wait(fd.clone(), Readiness::Read, |r| {
+                    assert_eq!(
+                        r.unwrap_err().raw_os_error(),
+                        Some(rustix::io::Errno::CANCELED.raw_os_error())
+                    );
+                    Step::Complete
+                })
+                .with_cancel(token.clone()),
+            );
+            enqueue_step(
+                &mut driver,
+                &mut ready,
+                IoRequest::wait(fd.clone(), Readiness::Write, |r| {
+                    r.unwrap();
+                    Step::Complete
+                }),
+            );
+            driver.poll(&mut ready).unwrap();
+            if delivered {
+                driver.wait(Some(Duration::from_secs(1))).unwrap();
+            }
+            token.cancel();
+            driver.cancel_requested(&mut ready).unwrap();
+            driver.poll(&mut ready).unwrap();
+            if driver.pending() {
+                driver.wait(Some(Duration::from_secs(1))).unwrap();
+                driver.poll(&mut ready).unwrap();
+            }
+            assert_eq!(ready.len(), 2);
+            assert!(!driver.pending());
+            continuation::run(ready);
+            // Reuse the same descriptor with a fresh registration.
+            let mut ready = VecDeque::new();
+            enqueue_step(
+                &mut driver,
+                &mut ready,
+                IoRequest::wait(fd, Readiness::Read, |r| {
+                    r.unwrap();
+                    Step::Complete
+                }),
+            );
+            driver.poll(&mut ready).unwrap();
+            driver.wait(Some(Duration::from_secs(1))).unwrap();
+            driver.poll(&mut ready).unwrap();
+            assert_eq!(ready.len(), 1);
+            continuation::run(ready);
+        }
+    }
+}
+
+#[test]
+fn immediate_transfers_cannot_starve_a_ready_socket() {
+    use clust_runtime::continuation::Readiness;
+    for backend in backends() {
+        let (reader, mut peer) = UnixStream::pair().unwrap();
+        let (writer, _sink) = UnixStream::pair().unwrap();
+        let fd = Arc::new(OwnedFd::from(writer));
+        let mut driver = IoDriver::new(backend, 16).unwrap();
+        let mut ready = VecDeque::new();
+        let seen = Rc::new(Cell::new(false));
+        let mark = seen.clone();
+        enqueue_step(
+            &mut driver,
+            &mut ready,
+            IoRequest::wait(Arc::new(reader.into()), Readiness::Read, move |r| {
+                r.unwrap();
+                mark.set(true);
+                Step::Complete
+            }),
+        );
+        driver.poll(&mut ready).unwrap();
+        peer.write_all(&[1]).unwrap();
+        for _ in 0..65 {
+            enqueue_step(
+                &mut driver,
+                &mut ready,
+                IoRequest::buffer(fd.clone(), Box::new([1]), 0..1, Transfer::Send, |c| {
+                    assert_eq!(c.result.unwrap(), 1);
+                    Step::Complete
+                }),
+            );
+            driver.poll(&mut ready).unwrap();
+            continuation::run(ready.drain(..));
+            if seen.get() {
+                break;
+            }
+        }
+        assert!(seen.get());
+        assert!(!driver.pending());
+    }
+}
+
+#[cfg(all(target_os = "macos", feature = "diagnostic"))]
+#[test]
+fn kqueue_submits_ready_filters_together_without_per_socket_deletes() {
+    use clust_runtime::{continuation::Readiness, io::readiness::kqueue_counters};
+    let mut driver = IoDriver::new(Backend::Kqueue, 16).unwrap();
+    let mut phases: Vec<Phase> = Vec::new();
+    let mut peers = Vec::new();
+    for _ in 0..16 {
+        let (reader, mut peer) = UnixStream::pair().unwrap();
+        peer.write_all(&[1]).unwrap();
+        peers.push(peer);
+        phases.push(Box::new(move || {
+            IoRequest::wait(Arc::new(reader.into()), Readiness::Read, |r| {
+                r.unwrap();
+                Step::Complete
+            })
+        }));
+    }
+    let before = kqueue_counters();
+    driver.run(phases).unwrap();
+    let after = kqueue_counters();
+    assert_eq!(after.additions - before.additions, 16);
+    assert_eq!(after.deletions, before.deletions);
+    assert!(after.calls - before.calls < 16);
+}

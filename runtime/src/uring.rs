@@ -35,6 +35,7 @@ impl UringDriver {
         if !ring.params().is_feature_nodrop()
             || !ring.params().is_feature_ext_arg()
             || ![
+                opcode::PollAdd::CODE,
                 opcode::Accept::CODE,
                 opcode::Connect::CODE,
                 opcode::Recv::CODE,
@@ -46,7 +47,7 @@ impl UringDriver {
             .iter()
             .all(|&code| probe.is_supported(code))
         {
-            return Err(io::Error::new(io::ErrorKind::Unsupported,"io_uring requires NODROP, EXT_ARG, accept, recv, send, read, write and cancel support"));
+            return Err(io::Error::new(io::ErrorKind::Unsupported,"io_uring requires NODROP, EXT_ARG, poll, accept, recv, send, read, write and cancel support"));
         }
         let capacity = entries as usize - 1; // reserve one control entry
         Ok(Self {

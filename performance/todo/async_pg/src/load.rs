@@ -1,0 +1,223 @@
+use serde_json::json;
+use std::{io, sync::Arc, time::Instant};
+use tokio::{
+    io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader},
+    net::TcpStream,
+    sync::Semaphore,
+    task::JoinSet,
+};
+
+struct Step {
+    request: Vec<u8>,
+    status: u16,
+    expected: Vec<u8>,
+}
+
+fn workload(id: usize) -> Vec<Step> {
+    let first = format!("Task \"A\" 🌍 {id}{}", "x".repeat(id % 80));
+    let last = format!("Updated \\ {id}\nnext line");
+    let row = |title: &str, done: bool| json!({"title":title,"id":id,"done":done});
+    let mut steps = Vec::new();
+    let mut add = |method: &str, body: String, status, expected: serde_json::Value| {
+        let request = format!("{method} /todos/{id} HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).into_bytes();
+        // Keep the oracle independent from the production Row serializer.
+        let expected = if let Some(title) = expected.get("title") {
+            format!(
+                "{{\"id\":{id},\"title\":{title},\"done\":{}}}",
+                expected["done"]
+            )
+        } else {
+            expected.to_string()
+        };
+        steps.push(Step {
+            request,
+            status,
+            expected: expected.into_bytes(),
+        });
+    };
+    add(
+        "POST",
+        json!({"title":first}).to_string(),
+        201,
+        row(&first, false),
+    );
+    add("GET", String::new(), 200, row(&first, false));
+    add(
+        "PATCH",
+        json!({"done":true}).to_string(),
+        200,
+        row(&first, true),
+    );
+    add(
+        "PATCH",
+        json!({"title":last}).to_string(),
+        200,
+        row(&last, true),
+    );
+    add("GET", String::new(), 200, row(&last, true));
+    add("DELETE", String::new(), 200, json!(null));
+    add("GET", String::new(), 404, json!({"error":true}));
+    steps
+}
+
+struct Client<T> {
+    stream: BufReader<T>,
+    steps: Vec<Step>,
+    line: String,
+    body: Vec<u8>,
+}
+
+impl<T: AsyncRead + AsyncWrite + Unpin> Client<T> {
+    fn new(stream: T, id: usize) -> Self {
+        Self {
+            stream: BufReader::new(stream),
+            steps: workload(id),
+            line: String::new(),
+            body: Vec::new(),
+        }
+    }
+
+    async fn cycle(&mut self, times: &mut Vec<u64>) -> io::Result<()> {
+        for step in &self.steps {
+            let start = Instant::now();
+            self.stream.get_mut().write_all(&step.request).await?;
+            self.line.clear();
+            self.stream.read_line(&mut self.line).await?;
+            let status = self
+                .line
+                .split_whitespace()
+                .nth(1)
+                .and_then(|s| s.parse::<u16>().ok());
+            let mut size = None;
+            let mut json = false;
+            loop {
+                self.line.clear();
+                if self.stream.read_line(&mut self.line).await? == 0 {
+                    return Err(io::Error::other("HTTP connection closed"));
+                }
+                if self.line == "\r\n" {
+                    break;
+                }
+                if let Some((key, value)) = self.line.split_once(':') {
+                    if key.eq_ignore_ascii_case("content-length") {
+                        size = value.trim().parse::<usize>().ok();
+                    }
+                    if key.eq_ignore_ascii_case("content-type") {
+                        json = value.trim() == "application/json";
+                    }
+                }
+            }
+            let n = size
+                .filter(|&n| n <= 2048)
+                .ok_or_else(|| io::Error::other("Invalid Content-Length"))?;
+            self.body.resize(n, 0);
+            self.stream.read_exact(&mut self.body).await?;
+            times.push(start.elapsed().as_nanos() as u64);
+            if status != Some(step.status) || !json || self.body != step.expected {
+                return Err(io::Error::other(format!(
+                    "Expected {} {}, got {:?} {}",
+                    step.status,
+                    String::from_utf8_lossy(&step.expected),
+                    status,
+                    String::from_utf8_lossy(&self.body)
+                )));
+            }
+        }
+        Ok(())
+    }
+}
+
+pub async fn run(port: u16, connections: usize, cycles: usize, warmup: usize) -> io::Result<()> {
+    assert!(cycles >= connections && cycles.is_multiple_of(connections));
+    // Limit the simultaneous handshakes, never the number of open streams.
+    let ramp = Arc::new(Semaphore::new(32));
+    let mut ready = JoinSet::new();
+    for id in 1..=connections {
+        let ramp = ramp.clone();
+        ready.spawn(async move {
+            let permit = ramp.acquire().await.unwrap();
+            let socket = TcpStream::connect(("127.0.0.1", port)).await?;
+            socket.set_nodelay(true)?;
+            drop(permit);
+            let mut client = Client::new(socket, id);
+            for _ in 0..warmup {
+                client.cycle(&mut Vec::new()).await?;
+            }
+            Ok::<_, io::Error>((id, client))
+        });
+    }
+    let mut clients = Vec::new();
+    while let Some(task) = ready.join_next().await {
+        clients.push(task??);
+    }
+    let result = measure(clients, cycles).await?;
+    println!("{result}");
+    Ok(())
+}
+
+async fn measure<T: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
+    mut clients: Vec<(usize, Client<T>)>,
+    cycles: usize,
+) -> io::Result<serde_json::Value> {
+    let connections = clients.len();
+    clients.sort_unstable_by_key(|x| x.0);
+    let per_client = cycles / connections;
+    let mut measured = JoinSet::new();
+    for (id, mut client) in clients {
+        let mut times = Vec::with_capacity(per_client * client.steps.len());
+        measured.spawn(async move {
+            for _ in 0..per_client {
+                client.cycle(&mut times).await?;
+            }
+            Ok::<_, io::Error>((id, times, Instant::now(), client))
+        });
+    }
+    // A current-thread executor cannot poll the spawned tasks until we yield.
+    let start = Instant::now();
+    let mut finished = Vec::new();
+    while let Some(task) = measured.join_next().await {
+        finished.push(task??);
+    }
+    let elapsed = finished
+        .iter()
+        .map(|x| x.2)
+        .max()
+        .unwrap()
+        .duration_since(start);
+    finished.sort_unstable_by_key(|x| x.0);
+    let latencies: Vec<_> = finished.into_iter().map(|x| x.1).collect();
+    Ok(json!({"elapsed_ns":elapsed.as_nanos() as u64, "ns_by_connection":latencies}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Server, Store};
+
+    #[tokio::test]
+    async fn concurrent_keep_alive_crud() {
+        for name in ["coli", "puro", "arm64", "axum", "hyper"] {
+            let store = Store::Memory(Default::default());
+            let server = Server::new(name, store.clone());
+            let mut tasks = JoinSet::new();
+            let mut clients = Vec::new();
+            for id in 1..=1024 {
+                let (client, socket) = tokio::io::duplex(128);
+                let service = server.clone();
+                tasks.spawn(async move { service.serve(socket).await.unwrap() });
+                clients.push((id, Client::new(client, id)));
+            }
+            let sample = measure(clients, 2048).await.unwrap();
+            let latencies = sample["ns_by_connection"].as_array().unwrap();
+            assert_eq!(latencies.len(), 1024);
+            assert!(latencies.iter().all(|v| v.as_array().unwrap().len() == 14));
+            while let Some(task) = tasks.join_next().await {
+                task.unwrap();
+            }
+            let Store::Memory(rows) = store else {
+                unreachable!()
+            };
+            assert!(rows.lock().unwrap().is_empty());
+        }
+    }
+}

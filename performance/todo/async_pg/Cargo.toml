@@ -1,0 +1,33 @@
+[workspace]
+
+[package]
+name = "todo-async"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+default = ["host"]
+host = ["dep:tokio", "dep:hyper", "dep:hyper-util", "dep:axum", "dep:serde", "dep:serde_json", "dep:http-body-util"]
+native = ["dep:clust-runtime"]
+profile = ["native", "clust-runtime/readiness-timing", "dep:serde_json"]
+
+[[bin]]
+name = "todo-async"
+path = "src/main.rs"
+required-features = ["host"]
+
+[[bin]]
+name = "todo-native"
+path = "src/native.rs"
+required-features = ["native"]
+
+[dependencies]
+axum = { version = "0.8", optional = true }
+tokio = { version = "1", features = ["macros", "rt", "net", "io-util", "sync"], optional = true }
+hyper = { version = "1", features = ["http1", "server"], optional = true }
+hyper-util = { version = "0.1", features = ["tokio", "service"], optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+http-body-util = { version = "0.1", optional = true }
+clust-runtime = { path = "../../../runtime", optional = true }

@@ -223,3 +223,42 @@ fn cancellation_unwinds_a_parent_with_a_borrowed_child_slot() {
         assert_eq!(run.stdout, b"93");
     }
 }
+
+#[test]
+fn http_byte_scan_preserves_suffix_and_absent_sentinel() {
+    let project = Project::new(
+        r#"use core.http.{findByte};
+        fn main(): i32 {
+            var data: Array<u8> = [];
+            assert(findByte(data, 0, 0) == 0);
+            data.push(255);
+            data.push(0);
+            data.push(255);
+            assert(findByte(data, 0, 255) == 0);
+            assert(findByte(data, 1, 255) == 2);
+            assert(findByte(data, 0, 0) == 1);
+            assert(findByte(data, 3, 255) == 3);
+            assert(findByte(data, 99, 255) == 3);
+            assert(findByte(data, 1, 13) == 3);
+            return 0;
+        }"#,
+    );
+    for mode in ["off", "optimize"] {
+        let ir = invoke(&project, mode, "emit-llvm");
+        assert!(
+            ir.status.success(),
+            "{}",
+            String::from_utf8_lossy(&ir.stderr)
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&ir.stdout).contains("call ptr @memchr("),
+            mode == "optimize"
+        );
+        let run = invoke(&project, mode, "run");
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+    }
+}

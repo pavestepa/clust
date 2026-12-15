@@ -18,7 +18,24 @@ The primary workload is the [Todo HTTP backend](../performance/todo/README.md). 
 
 - **P3, tuple layouts.** Narrow connected groups of homogeneous scalar tuples across direct calls and returns. Recheck MIR and suspension facts. Keep full storage for mutable projections, views, indirect signatures and escaping values.
 - **P4, bounded search.** The byte inlining budget now uses deterministic dynamic programming with tests against exhaustive enumeration. The estimate counts exposed call sites. Profile-based ranking, cache invalidation and general graph search remain open.
-- **P5, async and service validation.** Small direct leaf activations can borrow a single parent slot. Tests cover reuse, faults, cleanup, cancellation, recursion and spawn. The [paired measurements](../performance/results/2026-12-16/puro-frames/README.md) include an allocation probe. The [HTTP comparison](../performance/todo/README.md#paired-axum-hyper-and-postgresql-runs) supports standalone Hyper, Axum and a shared synchronous libpq driver. Live TCP, Rust HTTP builds, database execution and concurrent async queries still need validation.
+- **P5, async and service validation.** Small direct leaf activations can borrow a single parent slot. Tests cover reuse, faults, cleanup, cancellation, recursion and spawn. The [paired measurements](../performance/results/2026-12-16/puro-frames/README.md) include an allocation probe. The service benchmark and its current limits are recorded below.
+
+### Native networking and PostgreSQL checkpoint, 2026-12-16
+
+The [concurrent benchmark](../performance/todo/README.md#concurrent-postgresql-benchmark) uses pooled nonblocking libpq and language-specific JSON codecs. The earlier [sequential run](../performance/results/postgres/20261215T173523.219840Z/analysis.md) used SQL-generated JSON. The [native server](../performance/todo/README.md#native-clust-networking) uses the Clust continuation scheduler, kqueue, reusable TCP buffers and Clust HTTP handlers with PURO byte scans. Socket-pair tests cover 1,024 clients and delayed dispatch.
+
+| Apple Silicon experiment | Verified samples | Finding |
+| --- | ---: | --- |
+| [Tokio and Hyper host](../performance/results/postgres-async/20261215T175318.319994Z/analysis.md) | 125 | Hosted PURO reached 112,610 requests/s at 1,024 clients with 16 PostgreSQL sessions. |
+| [Seven variants including native Clust](../performance/results/postgres-async/20261215T182034.994173Z/analysis.md) | 245 | At 1,024 clients native PURO reached 113,405 requests/s and 16.06 MiB peak server RSS. Its median p99 was 15.82 ms versus 11.56 ms for native COLI. |
+| [Paired native builds](../performance/results/postgres-async/20261215T184204.973054Z/analysis.md) | 160 | Native PURO throughput rose 31.3% at one client and 4.9% at 1,024. At 1,024 median p99 rose from 11.46 to 12.25 ms. Each build had lower p99 in four rounds. |
+| [Instrumented native builds](../performance/results/postgres-async-profile/20261215T190119.262128Z/analysis.md) | 80 | Across 2,293,760 measured requests the profile matched each client timing to its server stages. At 1,024 clients the slowest 1% of PURO requests averaged 12.58 ms, including 12.23 ms waiting for a session and 6.63 µs from observed PostgreSQL readiness to callback entry. |
+
+The [scheduler probe](../performance/results/2026-12-16/kqueue/README.md) covers batched one-shot kqueue registrations and bounded probe deferral. At one active Unix socket pair, 16,384 ready cycles used 16,385 kevent calls, down from 98,305. Use the paired native builds for throughput comparisons and the [latency profile](../performance/todo/README.md#native-latency-profile) for request attribution.
+
+**PostgreSQL tuning is paused.** Keep the benchmark default at 16 sessions. The pool was nearly fully occupied at 1,024 clients. The readiness interval includes database execution, transport and delays before polling. The profile alone cannot establish whether a larger pool would improve throughput. When resuming, rotate 8, 16 and 32 sessions at fixed load, separate SQL execution from polling delay, then evaluate direct session handoff and pipelining. Linux readiness validation remains open.
+
+### Further PURO work
 
 Next evaluate dynamic buffer retention. Repeat the same trace with helper extraction and a second consumer. Reject any optimization that changes the response stream, fault order or cleanup.
 

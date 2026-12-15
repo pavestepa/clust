@@ -19,6 +19,35 @@ pub(super) fn emit(
   %bytes.len = load i64, ptr %bytes.lenp"
     )
     .unwrap();
+    if plan == BytePlan::Find {
+        // Only form a pointer into initialized bytes. Empty and out-of-range
+        // suffixes return len, exactly as the bundled scalar loop does.
+        declarations.insert("declare ptr @memchr(ptr, i32, i64)".into());
+        let index = a(1);
+        let byte = a(2);
+        writeln!(
+            out,
+            "  %bytes.valid = icmp ult i64 {index}, %bytes.len
+  br i1 %bytes.valid, label %bytes.scan, label %bytes.miss
+bytes.scan:
+  %bytes.base = load ptr, ptr {dst}
+  %bytes.at = getelementptr i8, ptr %bytes.base, i64 {index}
+  %bytes.remaining = sub i64 %bytes.len, {index}
+  %bytes.needle = zext i8 {byte} to i32
+  %bytes.found = call ptr @memchr(ptr %bytes.at, i32 %bytes.needle, i64 %bytes.remaining)
+  %bytes.hit = icmp ne ptr %bytes.found, null
+  br i1 %bytes.hit, label %bytes.position, label %bytes.miss
+bytes.position:
+  %bytes.address = ptrtoint ptr %bytes.found to i64
+  %bytes.origin = ptrtoint ptr %bytes.base to i64
+  %bytes.index = sub i64 %bytes.address, %bytes.origin
+  ret i64 %bytes.index
+bytes.miss:
+  ret i64 %bytes.len"
+        )
+        .unwrap();
+        return;
+    }
     if plan == BytePlan::Match {
         declarations.insert("declare i32 @memcmp(ptr, ptr, i64)".into());
         let index = a(1);
@@ -77,7 +106,7 @@ bytes.source:
             .unwrap();
             n
         }
-        BytePlan::Match => unreachable!(),
+        BytePlan::Match | BytePlan::Find => unreachable!(),
     };
     let offset = if plan == BytePlan::Copy {
         let start = a(1);

@@ -1,5 +1,5 @@
 //! Socket readiness operations are nonblocking; callbacks are returned as phases.
-use crate::continuation::{BufferCompletion, Fd, IoRequest, Phase, Transfer};
+use crate::continuation::{BufferCompletion, Fd, IoRequest, Phase, Readiness, Transfer};
 use rustix::{
     io::Errno,
     net::{self, RecvFlags, SendFlags},
@@ -9,6 +9,7 @@ use std::{io, os::fd::OwnedFd};
 pub(super) fn fd(request: &IoRequest) -> &Fd {
     match request {
         IoRequest::Buffer { fd, .. }
+        | IoRequest::Wait { fd, .. }
         | IoRequest::Accept { fd, .. }
         | IoRequest::Connect { fd, .. } => fd,
     }
@@ -17,6 +18,10 @@ pub(super) fn writing(request: &IoRequest) -> bool {
     matches!(
         request,
         IoRequest::Connect { .. }
+            | IoRequest::Wait {
+                interest: Readiness::Write,
+                ..
+            }
             | IoRequest::Buffer {
                 kind: Transfer::Send,
                 ..
@@ -62,8 +67,12 @@ fn send(fd: &Fd, buf: &[u8]) -> rustix::io::Result<usize> {
     }
 }
 
-pub(super) fn attempt(request: IoRequest) -> Attempt {
+pub(super) fn attempt(request: IoRequest, notified: bool) -> Attempt {
     match request {
+        IoRequest::Wait { .. } if !notified => Attempt::Pending(request),
+        IoRequest::Wait { done, .. } => {
+            Attempt::Complete(super::socket_phase(move || done(Ok(()))))
+        }
         IoRequest::Connect {
             cancel,
             fd,
@@ -125,7 +134,7 @@ pub(super) fn attempt(request: IoRequest) -> Attempt {
                     kind,
                     done,
                 }),
-                result => Attempt::Complete(Box::new(move || {
+                result => Attempt::Complete(super::socket_phase(move || {
                     done(BufferCompletion {
                         result: result.map_err(io::Error::from),
                         buffer,

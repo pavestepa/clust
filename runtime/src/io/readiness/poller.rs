@@ -1,5 +1,5 @@
-//! Level-triggered readiness backends. Registrations retain fd leases until
-//! deletion and use monotonically allocated tokens rather than raw fd identity.
+//! Readiness backends. Registrations retain descriptor leases through delivery
+//! or removal and use monotonic tokens rather than raw descriptor identity.
 use super::Backend;
 use crate::continuation::Fd;
 use rustix::event::{self, PollFd, PollFlags, Timespec};
@@ -26,7 +26,11 @@ pub(super) enum Poller {
     #[cfg(target_os = "linux")]
     Epoll(OwnedFd),
     #[cfg(target_os = "macos")]
-    Kqueue(OwnedFd),
+    Kqueue {
+        fd: OwnedFd,
+        changes: Vec<event::kqueue::Event>,
+        events: Vec<event::kqueue::Event>,
+    },
 }
 
 impl Poller {
@@ -41,7 +45,11 @@ impl Poller {
             Backend::Kqueue => {
                 let fd = event::kqueue::kqueue()?;
                 rustix::io::fcntl_setfd(&fd, rustix::io::FdFlags::CLOEXEC)?;
-                Self::Kqueue(fd)
+                Self::Kqueue {
+                    fd,
+                    changes: Vec::with_capacity(64),
+                    events: Vec::with_capacity(64),
+                }
             }
             _ => {
                 return Err(io::Error::new(
@@ -88,7 +96,11 @@ impl Poller {
                 }
             }
             #[cfg(target_os = "macos")]
-            Self::Kqueue(poller) => {
+            Self::Kqueue {
+                fd: poller,
+                changes,
+                ..
+            } => {
                 use event::kqueue::{self, Event, EventFilter, EventFlags};
                 use std::os::fd::AsRawFd;
                 for (old, new, filter) in [
@@ -102,35 +114,68 @@ impl Poller {
                     if old == new {
                         continue;
                     }
-                    let flags = if new {
-                        EventFlags::ADD | EventFlags::ENABLE
-                    } else {
-                        EventFlags::DELETE
-                    };
-                    let change = Event::new(filter, flags, token as usize as *mut std::ffi::c_void);
-                    // SAFETY: the fd is owned by the registration until delete;
-                    // the opaque token is never dereferenced by this program.
-                    unsafe {
-                        kqueue::kevent(
-                            &*poller,
-                            &[change],
-                            &mut [] as &mut [Event],
-                            Some(Duration::ZERO),
-                        )?;
+                    let data = token as usize as *mut std::ffi::c_void;
+                    if new {
+                        // The file worker's permanent wake socket uses token zero.
+                        let mut flags = EventFlags::ADD | EventFlags::ENABLE;
+                        if token != 0 {
+                            flags |= EventFlags::ONESHOT;
+                        }
+                        changes.push(Event::new(filter, flags, data));
+                        continue;
+                    }
+
+                    // Cancellation can happen before submission or after a
+                    // one-shot event has been copied into the driver's batch.
+                    // Remove every pending reference before dropping the lease.
+                    changes.retain(|change| {
+                        change.udata() != data
+                            || std::mem::discriminant(&change.filter())
+                                != std::mem::discriminant(&filter)
+                    });
+                    let delete = Event::new(filter, EventFlags::DELETE, data);
+                    loop {
+                        #[cfg(feature = "diagnostic")]
+                        super::record_kevent(0, 1);
+                        // SAFETY: the queue holds fd until removal. The opaque
+                        // token is never dereferenced.
+                        match unsafe {
+                            kqueue::kevent(&*poller, &[delete], &mut [] as &mut [Event], None)
+                        } {
+                            Ok(_) | Err(rustix::io::Errno::NOENT) => break,
+                            Err(rustix::io::Errno::INTR) => continue,
+                            Err(error) => return Err(error.into()),
+                        }
                     }
                 }
             }
         }
         Ok(())
     }
-    pub fn wait(&mut self, timeout: Option<Duration>) -> io::Result<Vec<Event>> {
-        let result = self.wait_inner(timeout);
-        match result {
-            Err(error) if error.kind() == io::ErrorKind::Interrupted => Ok(Vec::new()),
+
+    /// The kernel has already removed each delivered one-shot filter. Only
+    /// rearm a direction if there are still operations waiting for it.
+    pub fn remaining(&self, before: Interest, delivered: Interest) -> Interest {
+        #[cfg(target_os = "macos")]
+        if matches!(self, Self::Kqueue { .. }) {
+            return Interest {
+                read: before.read && !delivered.read,
+                write: before.write && !delivered.write,
+            };
+        }
+        let _ = delivered;
+        before
+    }
+
+    pub fn wait(&mut self, timeout: Option<Duration>, output: &mut Vec<Event>) -> io::Result<()> {
+        output.clear();
+        match self.wait_inner(timeout, output) {
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => Ok(()),
             other => other,
         }
     }
-    fn wait_inner(&mut self, timeout: Option<Duration>) -> io::Result<Vec<Event>> {
+
+    fn wait_inner(&mut self, timeout: Option<Duration>, output: &mut Vec<Event>) -> io::Result<()> {
         let time = timeout.map(|duration| {
             let duration = duration.min(Duration::from_millis(i32::MAX as u64));
             Timespec {
@@ -154,20 +199,16 @@ impl Poller {
                     })
                     .collect();
                 event::poll(&mut fds, time.as_ref())?;
-                Ok(map
-                    .keys()
-                    .zip(fds)
-                    .filter_map(|(&token, fd)| {
-                        let flags = fd.revents();
-                        let error =
-                            flags.intersects(PollFlags::ERR | PollFlags::HUP | PollFlags::NVAL);
-                        let interest = Interest {
-                            read: error || flags.contains(PollFlags::IN),
-                            write: error || flags.contains(PollFlags::OUT),
-                        };
-                        (!interest.empty()).then_some((token, interest))
-                    })
-                    .collect())
+                output.extend(map.keys().zip(fds).filter_map(|(&token, fd)| {
+                    let flags = fd.revents();
+                    let error = flags.intersects(PollFlags::ERR | PollFlags::HUP | PollFlags::NVAL);
+                    let interest = Interest {
+                        read: error || flags.contains(PollFlags::IN),
+                        write: error || flags.contains(PollFlags::OUT),
+                    };
+                    (!interest.empty()).then_some((token, interest))
+                }));
+                Ok(())
             }
             #[cfg(target_os = "linux")]
             Self::Epoll(fd) => {
@@ -178,36 +219,41 @@ impl Poller {
                     rustix::buffer::spare_capacity(&mut events),
                     time.as_ref(),
                 )?;
-                Ok(events
-                    .into_iter()
-                    .map(|event| {
-                        let flags = event.flags;
-                        let error = flags.intersects(F::ERR | F::HUP);
-                        (
-                            event.data.u64(),
-                            Interest {
-                                read: error || flags.contains(F::IN),
-                                write: error || flags.contains(F::OUT),
-                            },
-                        )
-                    })
-                    .collect())
+                output.extend(events.into_iter().map(|event| {
+                    let flags = event.flags;
+                    let error = flags.intersects(F::ERR | F::HUP);
+                    (
+                        event.data.u64(),
+                        Interest {
+                            read: error || flags.contains(F::IN),
+                            write: error || flags.contains(F::OUT),
+                        },
+                    )
+                }));
+                Ok(())
             }
             #[cfg(target_os = "macos")]
-            Self::Kqueue(fd) => {
+            Self::Kqueue {
+                fd,
+                changes,
+                events,
+            } => {
                 use event::kqueue::{self, EventFilter, EventFlags};
-                let mut events = Vec::with_capacity(64);
-                // SAFETY: every live registration retains its fd lease.
+                events.clear();
+                #[cfg(feature = "diagnostic")]
+                super::record_kevent(changes.len(), 0);
+                // SAFETY: socket queues and the file worker retain each fd.
+                // Changes only contain idempotent ADDs, safe to replay on EINTR.
                 unsafe {
                     kqueue::kevent(
                         &*fd,
-                        &[],
-                        rustix::buffer::spare_capacity(&mut events),
+                        changes,
+                        rustix::buffer::spare_capacity(events),
                         timeout,
                     )?;
                 }
-                let mut result = Vec::with_capacity(events.len());
-                for event in events {
+                changes.clear();
+                for event in events.iter() {
                     if event.flags().contains(EventFlags::ERROR) {
                         return Err(io::Error::from_raw_os_error(event.data() as i32));
                     }
@@ -219,9 +265,9 @@ impl Poller {
                         },
                         _ => continue,
                     };
-                    result.push((event.udata() as usize as u64, interest));
+                    output.push((event.udata() as usize as u64, interest));
                 }
-                Ok(result)
+                Ok(())
             }
         }
     }

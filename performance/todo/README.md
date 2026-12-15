@@ -42,6 +42,100 @@ State lasts for the process lifetime. IDs start at 1 and are never reused. Each 
 
 The Clust profile accepts HTTP/1.1 with Host, at most 8,192 header bytes, at most 1,024 body bytes, and Content-Length framing. It supports a single literal JSON key per update, validates escapes and UTF-8, and rejects duplicate lengths and transfer coding. Malformed framing ends the stream. The Rust service reserializes titles before measuring length, so noncanonical escape spellings near the size limit can differ. The timed corpus uses canonical payloads. Treat all implementations as research fixtures.
 
+## Concurrent PostgreSQL benchmark
+
+Run on Apple Silicon with native ARM64 Python 3.9+, Cargo, Clang and PostgreSQL development and server tools. Set `PG_CONFIG` to select an installation. Leave `TODO_DATABASE_URL` unset. The runner creates a private UTF-8 cluster on a Unix socket and disposes of it after the run. The server uses a regular table shared by all sessions. PostgreSQL keeps its default durability settings.
+
+```sh
+python3 -B performance/todo/async_bench.py
+```
+
+For a quick live check use `--samples 1 --connections 1 16 --cycles 64`. Use `--build-only` for a release build, codec tests and 1,024 concurrent in-memory HTTP streams per variant without a database. The test store is excluded from the benchmark executable.
+
+If macOS temporarily runs out of local TCP addresses, the runner discards that attempt and retries the same sample after 5, 15, 30 and 60 seconds. Each retry starts a fresh server, truncates the table and repeats warm-up before timing. Other errors stop the run.
+
+Resume an interrupted run with `python3 -B performance/todo/async_bench.py --resume RUN_DIR`, where `RUN_DIR` is the timestamped directory containing `results.json`. The runner restores the original workload settings and verifies the binary hash, host platform, PostgreSQL version, sample order and raw timings. It starts a fresh private cluster, records the restart boundary and continues at the first missing sample. Do not start a second runner against an active directory.
+
+| Parameter | Default |
+| --- | --- |
+| Persistent HTTP/1.1 connections | 1, 16, 64, 256, 1,024 |
+| PostgreSQL sessions per server | 16 preconnected sessions, set with `--pool` |
+| Measured work per sample | 4,096 cycles split evenly across clients, 28,672 requests |
+| Warm-up | One complete cycle per connection before the common start |
+| Repetitions | Five rounds, rotating all five variants through each position |
+
+Each sample starts a new server and a separate load generator on loopback. The default five variants and the load generator each use one Tokio thread. Each connection owns a distinct positive ID and issues one request at a time. A cycle creates a task at `/todos/{id}`, reads it, updates the done flag, changes the title, reads it, deletes it and checks for a 404. The driver validates every status, JSON content type and response byte against a precomputed model. Titles include UTF-8, quotes, backslashes and newlines. The table must be empty after each sample.
+
+The five default variants use the [same pool](async_pg/src/db.rs), FIFO admission, nonblocking libpq, parameterized SQL and one autocommitted query per request. PostgreSQL returns ordinary columns. The [server](async_pg/src/main.rs) uses Hyper for HTTP/1 and adds Axum routing and extractors in the Axum variant. Both Rust variants use Serde JSON. [Clust](async_pg/codec.cl) and [Darwin ARM64](async_pg/codec.s) decode request bodies and serialize responses in their own code through synchronous, call-scoped buffers. Their parsers cover the trusted workload grammar. Both Clust builds use the same source with PURO disabled or enabled. The build checks that only the optimized IR contains fast byte paths.
+
+The default run measures end-to-end HTTP and database performance with a shared Rust async host. It cannot isolate native Clust scheduling or compare independent HTTP stacks. The synchronous experiment below uses a different workload and generates JSON in SQL. Compare variants within one experiment at a fixed connection count.
+
+Each run gets a UTC directory under `performance/results/postgres-async` or `--results`. The runner updates `summary.md`, `samples.csv` and `results.json` after each verified sample. Each `*-ns.json` stores request latencies by connection ID in cycle order. Latency runs from the request write through the final response byte and includes pool wait. Throughput includes client validation. Percentiles use nearest ranks within each sample. The summary reports medians across samples. Peak RSS and CPU time cover the server's lifetime including warm-up. Only use runs marked `complete` for comparisons.
+
+### Native Clust networking
+
+Run the five controls and two native Clust variants together from the repository root.
+
+```sh
+python3 -B performance/todo/async_bench.py --native
+```
+
+The native run uses seven rounds by default, so each variant runs in each position once per concurrency level. The default matrix has 245 samples and 7,024,640 timed requests. For a live smoke test add `--samples 1 --connections 1 16 --cycles 64`. For a build and local tests without TCP or PostgreSQL add `--build-only`. The usual `--resume RUN_DIR` restores native mode and checks both executable hashes.
+
+| Variant | Scheduling and transport | HTTP and JSON |
+| --- | --- | --- |
+| `coli`, `puro` | Tokio and Hyper | Hyper HTTP with Clust JSON |
+| `native-coli`, `native-puro` | Clust continuations and kqueue | Clust request parsing, response headers and JSON |
+
+The [native process](async_pg/src/native.rs) builds separately with only `clust-runtime` as a direct Cargo dependency. The runtime and the benchmark adapter are written in Rust. The adapter finds the end of each HTTP header and passes the bounded input to the [Clust handlers](async_pg/http.cl). They use the [same JSON implementation](async_pg/codec.cl) as the hosted Clust variants. PURO lowers eligible byte operations, including searches for delimiters, to guarded bulk operations. Both native variants reuse the TCP buffers, retain partial requests and preserve the order of pipelined messages. Each connection has at most one database operation in flight.
+
+Both hosts share the [SQL and nonblocking libpq state machine](async_pg/src/pg.rs), session count, FIFO admission policy and load generator. The native pool uses owner-local queues and waits on the PostgreSQL socket through the Clust driver. The load generator still uses Tokio in a separate process. Compare native COLI with native PURO for the effect of compiler planning. Comparing hosted and native Clust also changes HTTP parsing, buffering and pool scheduling. The fixed HTTP/1.1 subset is designed for the local benchmark corpus.
+
+For an additional kqueue test with 1,024 Unix socket pairs and a test store, allow at least 2,176 open descriptors in the shell and run this after building Clust.
+
+```sh
+cargo test --release --locked --manifest-path performance/todo/async_pg/Cargo.toml --no-default-features --features native -- --include-ignored
+```
+
+### Paired native runtime builds
+
+To compare the same application before and after a runtime change, preserve the old `todo-native` executable outside the Cargo build directory before rebuilding. Pass that copy explicitly. The current workspace has a local copy at `target/todo/pre-kqueue` from the last native run. Cargo build artifacts are excluded from Git.
+
+```sh
+python3 -B performance/todo/async_bench.py --native-baseline target/todo/pre-kqueue
+```
+
+This runs the previous and current native servers with both COLI and PURO, rotating all four variants through each position twice over eight rounds. The defaults produce 160 samples and 4,587,520 timed requests. The two servers use the same generator, PostgreSQL cluster, SQL and pool size. The runner records both hashes and rejects identical builds. Pass the same baseline path again with `--resume RUN_DIR` to continue a partial run. Use the same compiler and application source for both builds to isolate runtime changes.
+
+### Native latency profile
+
+Run from the repository root on Apple Silicon with PostgreSQL tools on PATH.
+
+```sh
+python3 -B performance/todo/async_bench.py --profile-native
+```
+
+This builds the instrumented server in a separate target directory and rotates native COLI and PURO over eight rounds. Defaults cover 1, 16, 64, 256 and 1,024 clients with 16 PostgreSQL sessions. The 80 samples contain 2,293,760 measured requests. To focus on queueing, repeat with `--connections 1024 --pool 32` and compare against 16 sessions at the same concurrency. The normal benchmark omits the instrumentation.
+
+The server preallocates one record per request and exports the records after the last client disconnects. The runner joins records to client timings by workload ID and request ordinal, checks completeness and removes each client's warm-up prefix. The timestamped directory under `performance/results/postgres-async-profile` contains the following files.
+
+- `summary.md` shows medians of per-round stage percentiles, then mean stage durations for the slowest 1% of **the same client requests** in each round. Each round has equal weight. Independent stage percentiles cannot be added to reproduce client p99.
+- `samples.csv` and `results.json` preserve the per-round metrics, including the number of queued requests and latencies above 15 ms.
+- Each `*-ns.json` stores the measured `ns_by_connection` and matching `stages_ns_by_connection` arrays. Read `stage_names` for the order of the ten durations in each record. The same indices identify the client and request in both arrays. Resume interrupted runs with `--resume RUN_DIR`.
+
+| Component | Measurement boundary |
+| --- | --- |
+| Pool | Submission to assignment of a session when queued. Immediate acquisition records zero. |
+| PG wait | Sum of read and write waits requested by libpq through completion observed by the readiness driver. Includes admission, database execution during the wait, transport and any delay before the worker observes readiness. |
+| PG queue | From each observed readiness completion to entry into the libpq continuation. |
+| Other queues | Dispatch of receive completions, assigned session handoffs and forked replies. |
+| PG active | Remaining elapsed time handling the database operation, including send, consume and row decoding. |
+| HTTP | Framing, additional fragments, query parsing and response construction. |
+| Send | Response submission through the last successful send, including partial writes. |
+| Outside | Client duration minus the server interval from first receive completion through last send completion. Includes client work and transport outside those boundaries. A delayed timestamp after a syscall can make this residual negative. |
+
+The timestamps are observed in userspace. A high PG wait alone cannot isolate PostgreSQL execution time or kernel notification delay. Profiling adds clock reads and trace storage. Server CPU includes report serialization and RSS includes the trace. Use ordinary builds for throughput and memory comparisons.
+
 ## Five-way PostgreSQL benchmark on Apple Silicon
 
 Use native ARM64 Python on macOS, Cargo, Clang and PostgreSQL with `pg_config` on PATH. The following command runs Clust COLI, Clust PURO, Rust Axum, standalone Rust Hyper and handwritten Darwin AArch64 assembly against the same SQL adapter. The assembly implementation parses the canonical HTTP frames, selects the query, checks the JSON envelope and emits the reply. It does less validation and is intended only for the trusted corpus.
