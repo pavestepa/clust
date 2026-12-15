@@ -1,12 +1,12 @@
 class Counter {
     value: i32
-    new(value: i32) {
+    new (value: i32) {
         self.value = value;
     }
-    pub read(self): i32 {
+    pub fn read(self): i32 {
         return self.value;
     }
-    pub add(var self, amount: i32): () {
+    pub fn add(var self, amount: i32): () {
         self.value += amount;
     }
 }

@@ -1,6 +1,6 @@
 # Clust for VS Code
 
-This document describes the Foundation 1.0 profile or its implementation. The [language transition](../../docs/language-transition.md) governs new language, std and runtime work.
+This document describes the Foundation 1.0 profile or its implementation. The [language transition](https://github.com/pavestepa/clust/blob/main/docs/language-transition.md) governs new language, std and runtime work.
 
 Install the VSIX built for your operating system and architecture through **Extensions: Install from VSIX...** in the command palette. Open a Clust project folder and a `.cl` file. The extension starts its bundled language server. If another extension claims the same suffix, select **Clust** in the language mode picker.
 

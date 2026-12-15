@@ -1,12 +1,12 @@
 class Resource {
     pub value: i32
-    new(value: i32) { self.value = value; }
+    new (value: i32) { self.value = value; }
     drop() {}
 }
 
 class Holder<T> {
     pub value: T
-    new(value: T) { self.value = value; }
+    new (value: T) { self.value = value; }
 }
 
 fn set<T>(var holder: Holder<T>, source: T): () {

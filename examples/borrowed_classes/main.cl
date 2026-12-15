@@ -1,6 +1,6 @@
 class Item {
     pub value: i32
-    new(value: i32) { self.value = value; }
+    new (value: i32) { self.value = value; }
     drop() {}
 }
 
