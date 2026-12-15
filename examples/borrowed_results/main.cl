@@ -1,12 +1,12 @@
 class Cell {
     pub value: i32
-    new(value: i32) { self.value = value; }
+    new (value: i32) { self.value = value; }
 }
 
 class Pair {
     pub left: Cell
     pub right: Cell
-    new(left: Cell, right: Cell) { self.left = left; self.right = right; }
+    new (left: Cell, right: Cell) { self.left = left; self.right = right; }
 
     pub fn first(var self): Cell {
         return self.left;
