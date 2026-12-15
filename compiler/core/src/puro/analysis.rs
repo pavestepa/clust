@@ -60,16 +60,17 @@ impl Flow {
     fn visit(&mut self, t: &T, checks: OverflowChecks) -> Option<Obligation> {
         use Obligation::*;
         match t {
-            T::EndStorage { .. } => return Some(Cleanup),
-            T::Goto(_) | T::ResumePanic | T::Unreachable => return Some(Control),
-            T::Branch { .. } | T::Return(_) => Some(Control),
+            T::EndStorage { .. } => Some(Cleanup),
+            T::Goto(_) | T::ResumePanic | T::Unreachable | T::Branch { .. } | T::Return(_) => {
+                Some(Control)
+            }
             T::CheckPlace { place, .. } => {
                 for p in &place.projections {
                     if let Projection::Index(i) = p {
                         self.require(*i, Demand::Full);
                     }
                 }
-                return Some(Bounds);
+                Some(Bounds)
             }
             T::Evaluate {
                 destination,
@@ -136,8 +137,17 @@ impl Flow {
     }
 }
 
-pub(super) fn analyze(f: &Function, checks: OverflowChecks) -> Summary {
-    let n = f.locals.len();
+fn local_flow(
+    f: &Function,
+    checks: OverflowChecks,
+    program: &mir::Program,
+    links: &mut [Vec<Vec<(usize, usize)>>],
+    caller: usize,
+    closed_results: &[bool],
+) -> Flow {
+    // The final synthetic slot joins demand from all direct callers.
+    let result = f.locals.len();
+    let n = result + 1;
     let mut flow = Flow {
         summary: Summary {
             demand: vec![Demand::Unused; n],
@@ -150,6 +160,44 @@ pub(super) fn analyze(f: &Function, checks: OverflowChecks) -> Summary {
         let t = &block.terminator;
         if let Some(reason) = flow.visit(t, checks) {
             flow.summary.obligations.push((id, reason));
+            if let T::Return(Operand::Local(i)) = t {
+                if closed_results[caller] {
+                    flow.edges[result].push((*i, None));
+                    continue;
+                }
+            }
+            // Calls remain observable even when their return value is dead.
+            // Only transfer demand for closed, by-value argument lists.
+            if let T::Evaluate {
+                operation: Op::Call(id, args),
+                destination,
+                ..
+            } = t
+            {
+                let target = &program.functions[*id];
+                if closed_results[*id] {
+                    if !destination.projections.is_empty() {
+                        // A projected destination needs a complete value. A
+                        // synthetic edge cannot refer to a field as a slot.
+                        flow.require(destination.local, Demand::Full);
+                    }
+                    links[caller][destination.local].push((*id, target.locals.len()));
+                }
+                if destination.projections.is_empty()
+                    && target.foreign_import.is_none()
+                    && target.c_export.is_none()
+                    && target.result_view.is_none()
+                    && args.len() == target.parameters.len()
+                    && args.iter().all(|arg| !matches!(arg, Operand::Address(_)))
+                {
+                    for (arg, &p) in args.iter().zip(&target.parameters) {
+                        if let Operand::Local(i) = arg {
+                            links[*id][p].push((caller, *i));
+                        }
+                    }
+                    continue;
+                }
+            }
             if !matches!(reason, Obligation::Write | Obligation::Bounds) {
                 for i in mir::dataflow::uses(t) {
                     flow.require(i, Demand::Full);
@@ -162,13 +210,68 @@ pub(super) fn analyze(f: &Function, checks: OverflowChecks) -> Summary {
             flow.require(i, Demand::Full);
         }
     }
-    while let Some(out) = flow.pending.pop_front() {
-        for j in 0..flow.edges[out].len() {
-            let (i, projection) = flow.edges[out][j];
-            flow.require(i, projection.unwrap_or(flow.summary.demand[out]));
+    flow
+}
+
+/// One worklist for the program. A new demand bit traverses each edge at
+/// most once, including backedges and mutually recursive parameter flows.
+pub(super) fn analyze(
+    program: &mir::Program,
+    checks: OverflowChecks,
+    indirect: &[bool],
+    effects: &[bool],
+) -> Vec<Summary> {
+    let closed_results: Vec<_> = program
+        .functions
+        .iter()
+        .enumerate()
+        .map(|(id, f)| {
+            super::tuples::eligible(&f.result)
+                && program.main != Some(id)
+                && !indirect[id]
+                && !effects[id]
+                && f.result_view.is_none()
+                && f.foreign_import.is_none()
+                && f.c_export.is_none()
+        })
+        .collect();
+    let mut links: Vec<_> = program
+        .functions
+        .iter()
+        .map(|f| vec![vec![]; f.locals.len() + 1])
+        .collect();
+    let mut flows: Vec<_> = program
+        .functions
+        .iter()
+        .enumerate()
+        .map(|(id, f)| local_flow(f, checks, program, &mut links, id, &closed_results))
+        .collect();
+    let mut work: VecDeque<_> = (0..flows.len()).collect();
+    let mut queued = vec![true; flows.len()];
+    while let Some(id) = work.pop_front() {
+        queued[id] = false;
+        while let Some(out) = flows[id].pending.pop_front() {
+            let demand = flows[id].summary.demand[out];
+            for j in 0..flows[id].edges[out].len() {
+                let (i, projection) = flows[id].edges[out][j];
+                flows[id].require(i, projection.unwrap_or(demand));
+            }
+            for &(caller, i) in &links[id][out] {
+                flows[caller].require(i, demand);
+                if caller != id && !queued[caller] && !flows[caller].pending.is_empty() {
+                    work.push_back(caller);
+                    queued[caller] = true;
+                }
+            }
         }
     }
-    flow.summary
+    flows
+        .into_iter()
+        .map(|mut flow| {
+            flow.summary.demand.pop();
+            flow.summary
+        })
+        .collect()
 }
 
 // A small predicate over a borrowed byte sequence and a static token can

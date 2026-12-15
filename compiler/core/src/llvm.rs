@@ -547,6 +547,7 @@ pub fn emit_module(
         sources,
         &Default::default(),
         &Default::default(),
+        false,
     )
 }
 
@@ -556,6 +557,7 @@ pub(crate) fn emit_planned(
     sources: &[clust_frontend::source::Source],
     inline: &std::collections::BTreeSet<usize>,
     bytes: &std::collections::BTreeMap<usize, crate::puro::BytePlan>,
+    embed_children: bool,
 ) -> Result<Module, String> {
     let aliased = mir::exclusivity::aliased_callees(program);
     let program = &mir::copy_in_out::apply(&mir::exclusivity::insert_checks(program));
@@ -564,6 +566,16 @@ pub(crate) fn emit_planned(
     let mut runtime = false;
     let mut libraries = std::collections::BTreeSet::new();
     mir::verify::verify(program).map_err(|d| format!("{}: {}", d.code, d.message))?;
+    // Recompute storage after ABI lowering, which can add scalar locals.
+    let frames = embed_children.then(|| crate::puro::frames::select(program, &effects));
+    let runtime_entry = if frames
+        .as_ref()
+        .is_some_and(|plans| plans.iter().any(|plan| plan.words != 0))
+    {
+        "clust_runtime_root_v2"
+    } else {
+        "clust_runtime_root_v1"
+    };
     let no_fault = effects::no_fault(program, &effects, checks);
     let worker_phases = if effects.iter().any(|&v| v) {
         let safe = mir::suspension::movable_tasks(program, &effects);
@@ -694,7 +706,7 @@ done:\n\
                 return Err("unsupported root frame ABI".into());
             }
             runtime = true;
-            declarations.insert("declare void @clust_runtime_root_v1(ptr, ptr, ptr, ptr)".into());
+            declarations.insert(format!("declare void @{runtime_entry}(ptr, ptr, ptr, ptr)"));
         }
         let scratch = shared::scratch(f);
         if scratch != 0 {
@@ -1037,6 +1049,8 @@ done:\n\
                     id,
                     &ret,
                     program.main == Some(id),
+                    runtime_entry,
+                    frames.as_ref().map_or(0, |plans| plans[id].words),
                     &mut declarations,
                     &owners,
                     &moved,
@@ -1253,6 +1267,7 @@ done:\n\
                                 *unwind,
                                 &child_owners,
                                 Some(destination.local),
+                                false,
                             )?;
                             continue;
                         }
@@ -1330,6 +1345,9 @@ done:\n\
                                     *unwind,
                                     &child_owners,
                                     None,
+                                    frames
+                                        .as_ref()
+                                        .is_some_and(|plans| plans[id].children.contains(callee)),
                                 )?;
                                 continue;
                             }
@@ -1375,6 +1393,7 @@ done:\n\
                                             *unwind,
                                             &child_owners,
                                             None,
+                                            false,
                                         )?;
                                     } else {
                                         let value = b.operation(

@@ -140,11 +140,13 @@ impl Runnable for Frame {
                         *self.fault_ptr() = true;
                     },
                 },
-                3 => self.stack.push(Activation {
+                // Status 8 borrows a slot in the pinned parent until this
+                // activation pops, including cancellation and fault unwind.
+                3 | 8 => self.stack.push(Activation {
                     address: request.child,
                     result: request.result,
                     resume: request.resume.expect("missing child resume entry"),
-                    heap_owned: true,
+                    heap_owned: status == 3,
                 }),
                 4 => {
                     let token = self.cancel.clone();
@@ -284,4 +286,19 @@ pub unsafe extern "C" fn clust_runtime_root_v1(
     }
     #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     crate::continuation::run([phase]);
+}
+
+/// ABI gate for generated code using parent-owned continuation slots.
+///
+/// # Safety
+/// The v1 root contract applies. Status 8 additionally requires the caller
+/// to retain the child storage until its activation has been popped.
+#[no_mangle]
+pub unsafe extern "C" fn clust_runtime_root_v2(
+    address: *mut c_void,
+    fault: *mut bool,
+    result: *mut c_void,
+    resume: Resume,
+) {
+    unsafe { clust_runtime_root_v1(address, fault, result, resume) }
 }

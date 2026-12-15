@@ -116,3 +116,110 @@ fn buffer_imports_require_scoped_byte_loans() {
         assert!(!p.run(&["check", "main.cl"]).status.success(), "{source}");
     }
 }
+
+#[test]
+fn projected_tuple_keeps_effects_and_faults_in_unused_fields() {
+    for expr in ["trace(4)", "trace(4)/0"] {
+        let project = Project::new(&format!(
+            "fn trace(n:i32):i32 {{print(n);return n;}}
+             fn last(p:(i32,i32,i32)):i32 {{return p.2;}}
+             fn forward(p:(i32,i32,i32)):i32 {{return last(p);}}
+             fn main():i32 {{let p=(trace(2),{expr},trace(7));return forward(p);}}"
+        ));
+        let ir = invoke(&project, "optimize", "emit-llvm");
+        assert!(
+            ir.status.success(),
+            "{}",
+            String::from_utf8_lossy(&ir.stderr)
+        );
+        assert!(!String::from_utf8_lossy(&ir.stdout).contains("{ i32, i32, i32 }"));
+        let reference = invoke(&project, "off", "run");
+        let planned = invoke(&project, "optimize", "run");
+        assert_eq!(
+            reference.status.code(),
+            Some(if expr.contains('/') { 101 } else { 7 })
+        );
+        assert_eq!(planned.status, reference.status);
+        assert_eq!(planned.stdout, reference.stdout);
+        assert_eq!(planned.stderr, reference.stderr);
+    }
+}
+
+#[test]
+fn direct_async_leaves_share_one_slot_and_keep_fault_unwind() {
+    for stop in ["false", "true"] {
+        let project = Project::new(&format!(
+            "class Guard {{new(){{}} drop(){{print(9);}}}}
+            fn pause(n:i32):async i32 {{yieldNow();return n+1;}}
+            fn check(n:i32):async i32 {{sleepMillis(1);assert(!{stop});return n;}}
+            fn main():async i32 {{let g=Guard.new();var n=0;while n<1000 {{n=pause(n);}}
+                assert(n==1000);return check(7);}}"
+        ));
+        let ir = invoke(&project, "optimize", "emit-llvm");
+        assert!(
+            ir.status.success(),
+            "{}",
+            String::from_utf8_lossy(&ir.stderr)
+        );
+        let ir = String::from_utf8(ir.stdout).unwrap();
+        assert_eq!(ir.matches("%child.slot =").count(), 1);
+        assert!(!ir.contains("call ptr @calloc"));
+        let reference = invoke(&project, "off", "run");
+        let planned = invoke(&project, "optimize", "run");
+        assert_eq!(
+            reference.status.code(),
+            Some(if stop == "true" { 101 } else { 7 }),
+            "{}",
+            String::from_utf8_lossy(&reference.stderr)
+        );
+        assert_eq!(planned.status, reference.status);
+        assert_eq!(planned.stdout, b"9");
+        assert_eq!(planned.stderr, reference.stderr);
+    }
+}
+
+#[test]
+fn spawn_and_recursive_activation_stay_heap_owned() {
+    let project = Project::new(
+        "fn leaf():async i32 {yieldNow();return 3;}
+        fn recurse(n:i32):async i32 {if n==0 {return leaf();}return recurse(n-1);}
+        fn main():async i32 {let h=spawn(leaf());return recurse(3)+h.join();}",
+    );
+    let ir = invoke(&project, "optimize", "emit-llvm");
+    assert!(
+        ir.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ir.stderr)
+    );
+    let ir = String::from_utf8(ir.stdout).unwrap();
+    assert!(ir.contains("ret i32 8") && ir.contains("ret i32 4") && ir.contains("ret i32 3"));
+    let run = invoke(&project, "optimize", "run");
+    assert_eq!(
+        run.status.code(),
+        Some(6),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+}
+
+#[test]
+fn cancellation_unwinds_a_parent_with_a_borrowed_child_slot() {
+    let project = Project::new(
+        "class Guard {new(){} drop(){print(9);}}
+         fn timer():async i32 {sleepMillis(30000);return 1;}
+         fn parent():async i32 {let guard=Guard.new();return timer();}
+         fn main():async i32 {let task=spawn(parent());yieldNow();task.cancel();print(3);return 7;}",
+    );
+    let ir = invoke(&project, "optimize", "emit-llvm");
+    assert!(String::from_utf8_lossy(&ir.stdout).contains("ret i32 8"));
+    for mode in ["off", "optimize"] {
+        let run = invoke(&project, mode, "run");
+        assert_eq!(
+            run.status.code(),
+            Some(7),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert_eq!(run.stdout, b"93");
+    }
+}

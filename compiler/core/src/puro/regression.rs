@@ -121,3 +121,60 @@ fn recursive_calls_do_not_disappear_when_their_result_is_unused() {
     assert!(p.explanation.matches(": Call ").count() >= 2);
     assert!(p.physical.is_none());
 }
+
+#[test]
+fn compact_layout_flows_through_recursive_calls_and_shared_consumers() {
+    let v = verify(
+        "fn first(p:(i32,i32,i32),n:i32):i32 {if n==0 {return p.0;} return second(p,n-1);}
+        fn second(p:(i32,i32,i32),n:i32):i32 {if n==0 {return p.2;} return first(p,n-1);}
+        fn main():i32 {let value=(1,2,3); return first(value,2)+first(value,1);}",
+    );
+    let p = Experiment::run(&v, Checked, true, true);
+    assert!(
+        p.explanation.contains("value: Fields(5)"),
+        "{}",
+        p.explanation
+    );
+    let physical = p.physical.as_ref().unwrap();
+    let main = physical.main.unwrap();
+    let eval = |program| mir::interpret::execute(program, main, vec![], Checked, 1000).unwrap();
+    assert_eq!(eval(v.program()), eval(physical));
+    let ir = p.emit(&[]).unwrap().ir;
+    assert!(!ir.contains("{ i32, i32, i32 }"));
+    assert!(ir.contains("{ i32, i32 }"));
+}
+
+#[test]
+fn tuple_abi_stays_fixed_for_indirect_calls_and_mutation() {
+    for source in [
+        "fn get(p:(i32,i32)):i32 {return p.1;} fn main():i32 {let g=get; return g((2,3));}",
+        "fn main():i32 {var pair=(1,2);pair.0=3;return pair.0;}",
+        "fn main():i32 {let pair=(1,2);return pair.0+pair.1;}",
+    ] {
+        let v = verify(source);
+        let p = Experiment::run(&v, Checked, true, true);
+        assert!(p.physical.is_none(), "{}", p.explanation);
+    }
+}
+
+#[test]
+fn factory_result_uses_one_layout_across_all_returns_and_callers() {
+    let v = verify(
+        "fn factory(n:i32):(i32,i32,i32) {if n==0 {return (1,2,3);}return (4,5,6);}
+        fn forward(n:i32):(i32,i32,i32) {return factory(n);}
+        fn main():i32 {let a=forward(0);let b=factory(1);return a.1+b.1;}",
+    );
+    let plan = Experiment::run(&v, Checked, true, true);
+    assert!(
+        plan.explanation
+            .contains("factory result: compact tuple fields 0x2"),
+        "{}",
+        plan.explanation
+    );
+    let physical = plan.physical.as_ref().unwrap();
+    let eval = |program| {
+        mir::interpret::execute(program, physical.main.unwrap(), vec![], Checked, 1000).unwrap()
+    };
+    assert_eq!(eval(v.program()), eval(physical));
+    assert!(!plan.emit(&[]).unwrap().ir.contains("{ i32, i32, i32 }"));
+}

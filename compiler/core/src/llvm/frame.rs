@@ -2,11 +2,14 @@
 //! driver invokes its resume entry. The PC is a verified MIR block number.
 use super::*;
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn header(
     f: &Function,
     id: usize,
     ret: &str,
     root: bool,
+    runtime_entry: &str,
+    child_words: usize,
     declarations: &mut std::collections::BTreeSet<String>,
     owners: &[(usize, usize)],
     moved: &std::collections::BTreeMap<usize, Vec<Vec<mir::Projection>>>,
@@ -23,13 +26,24 @@ pub(super) fn header(
     for paths in moved.values() {
         fields.push(format!("[{} x i8]", paths.len()));
     }
+    let child_field = fields.len();
+    if child_words != 0 {
+        fields.push(format!("[{child_words} x i64]"));
+    }
     let fields = fields.join(", ");
     declarations.insert(format!("%frame{id} = type {{ {fields} }}"));
     let mut ir = String::new();
     if root {
-        writeln!(ir,"define internal {ret} @clust.f{id}(ptr %fault) {{\nentry:\n  %frame = alloca %frame{id}\n  store %frame{id} zeroinitializer, ptr %frame\n  store i32 {}, ptr %frame\n  %result = alloca {ret}\n  store {ret} zeroinitializer, ptr %result\n  call void @clust_runtime_root_v1(ptr %frame, ptr %fault, ptr %result, ptr @clust.resume{id})\n  %value = load {ret}, ptr %result\n  ret {ret} %value\n}}",f.entry).unwrap();
+        writeln!(ir,"define internal {ret} @clust.f{id}(ptr %fault) {{\nentry:\n  %frame = alloca %frame{id}\n  store %frame{id} zeroinitializer, ptr %frame\n  store i32 {}, ptr %frame\n  %result = alloca {ret}\n  store {ret} zeroinitializer, ptr %result\n  call void @{runtime_entry}(ptr %frame, ptr %fault, ptr %result, ptr @clust.resume{id})\n  %value = load {ret}, ptr %result\n  ret {ret} %value\n}}",f.entry).unwrap();
     }
     writeln!(ir,"define internal i32 @clust.resume{id}(ptr %frame, ptr %fault, ptr %result, ptr %delay) {{\nentry:").unwrap();
+    if child_words != 0 {
+        writeln!(
+            ir,
+            "  %child.slot = getelementptr %frame{id}, ptr %frame, i32 0, i32 {child_field}"
+        )
+        .unwrap();
+    }
     Ok(ir)
 }
 
@@ -77,6 +91,7 @@ pub(super) fn child(
     unwind: usize,
     owners: &[(usize, usize)],
     spawned: Option<usize>,
+    embedded: bool,
 ) -> Result<(), String> {
     let mut values = Vec::new();
     for arg in args {
@@ -86,19 +101,31 @@ pub(super) fn child(
             b.operand(arg)?
         });
     }
-    b.declarations
-        .insert("declare ptr @calloc(i64, i64)".into());
-    let size = b.tmp(format!(
-        "ptrtoint ptr getelementptr (%frame{id}, ptr null, i64 1) to i64"
-    ));
-    let frame = b.tmp(format!("call ptr @calloc(i64 1, i64 {size})"));
-    let failed = b.tmp(format!("icmp eq ptr {frame}, null"));
-    writeln!(
-        b.out,
-        "  br i1 {failed}, label %b{unwind}, label %child{}\nchild{}:\n  store i32 {}, ptr {frame}",
-        b.serial, b.serial, f.entry
-    )
-    .unwrap();
+    let frame = if embedded {
+        debug_assert!(spawned.is_none() && owners.is_empty());
+        writeln!(
+            b.out,
+            "  store %frame{id} zeroinitializer, ptr %child.slot\n  store i32 {}, ptr %child.slot",
+            f.entry
+        )
+        .unwrap();
+        "%child.slot".to_owned()
+    } else {
+        b.declarations
+            .insert("declare ptr @calloc(i64, i64)".into());
+        let size = b.tmp(format!(
+            "ptrtoint ptr getelementptr (%frame{id}, ptr null, i64 1) to i64"
+        ));
+        let frame = b.tmp(format!("call ptr @calloc(i64 1, i64 {size})"));
+        let failed = b.tmp(format!("icmp eq ptr {frame}, null"));
+        writeln!(
+            b.out,
+            "  br i1 {failed}, label %b{unwind}, label %child{}\nchild{}:\n  store i32 {}, ptr {frame}",
+            b.serial, b.serial, f.entry
+        )
+        .unwrap();
+        frame
+    };
     if let Some(local) = spawned {
         b.initialize(local);
     }
@@ -137,6 +164,8 @@ pub(super) fn child(
         let result = llvm_type(&f.result)?;
         writeln!(b.out,"  store i64 ptrtoint (ptr getelementptr ({result}, ptr null, i64 1) to i64), ptr %delay").unwrap();
         4
+    } else if embedded {
+        8
     } else {
         3
     };
