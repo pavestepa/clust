@@ -1,6 +1,8 @@
 mod codec;
 mod db;
 mod load;
+#[cfg(test)]
+mod pairs;
 mod pg;
 
 use axum::{

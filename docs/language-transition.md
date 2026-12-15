@@ -10,7 +10,7 @@ The [behavior revision](semantics/behavior.md) supersedes earlier conflicting as
 
 ## Native compiler direction
 
-Clust adopts **PURO (Pure Utility-Reshaping Optimization)** as its primary research direction. A program describes values, control flow and effects. The compiler derives a physical plan for producing what consumers need while preserving everything the program must observe. No new source annotations are required.
+Clust uses **PURO (Pure Utility-Reshaping Optimization)** by default for native compilation. A program describes values, control flow and effects. The compiler derives a physical plan for producing what consumers need while preserving everything the program must observe. No new source annotations are required.
 
 A consumer may need only a field, a predicate, a stream of bytes or a complete owned value. Demand can shrink while obligations remain. Reading only a user ID may remove storage for the name, but malformed input must still fail at the specified point. A transformation must preserve termination behavior, checked faults, effect order, cleanup, identity, synchronization, cancellation and foreign contracts. Unknown calls require conservative assumptions.
 
@@ -24,7 +24,7 @@ LLVM is the selected production backend. Clust lowers the verified plan to LLVM 
 
 Start with strings, arrays, one driver behind a C ABI and one async HTTP → JSON → PostgreSQL → JSON route. Run equivalent Clust and hand-optimized Rust handlers with the same validation, responses, database, query, workload, concurrency and hardware. Measure clean release builds and incremental rebuilds after changing one handler. Record allocations per request, retained bytes with a delayed database response, throughput and p99 latency.
 
-Within Clust, hold the LLVM version, target CPU, optimization pipeline and runtime fixed. Compare ordinary Clust, deterministic PURO and, if available, learned ranking with the same safety checks. Repeat after extracting parsing and formatting into helpers. Report whether gains survive refactoring and whether each variant meets the [+50% build limit](native-compiler-checkpoints.md#build-time-and-code-size-budget). The route is a final experiment. Begin with isolated producers and consumers that already lower to LLVM.
+Within Clust, hold the LLVM version, target CPU, optimization pipeline and runtime fixed. Compare the default PURO plan, the same compiler with planning disabled and any learned ranking with identical safety checks. Repeat after extracting parsing and formatting into helpers. Report whether gains survive refactoring and whether each variant meets the [+50% build limit](native-compiler-checkpoints.md#build-time-and-code-size-budget). The route is a final experiment. Begin with isolated producers and consumers that already lower to LLVM.
 
 ## Function and callable contracts
 

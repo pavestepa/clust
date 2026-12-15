@@ -1,4 +1,5 @@
 use super::*;
+use clust_core::puro::{Mode, PhysicalPlan};
 
 pub(super) fn execute(
     command: &str,
@@ -41,25 +42,24 @@ pub(super) fn execute(
         clust_core::check::check_verified(&module).map_err(|d| render(&loaded.sources, &d))?;
     let plan = clust_core::puro::Plan::baseline(&verified);
     let native_io = plan.requires_runtime();
-    let mode = env::var("CLUST_PURO").unwrap_or_else(|_| "off".into());
-    if !matches!(mode.as_str(), "off" | "analyze" | "optimize") {
-        return Err("CLUST_PURO must be off, analyze or optimize".into());
-    }
+    let mode = match env::var("CLUST_PURO").as_deref() {
+        Err(env::VarError::NotPresent) => Mode::default(),
+        Ok("optimize") => Mode::Optimize,
+        Ok("analyze") => Mode::Analyze,
+        Ok("off") => Mode::Off,
+        _ => return Err("CLUST_PURO must be off, analyze or optimize".into()),
+    };
     let emit_native = || {
-        if mode == "off" {
-            return clust_core::llvm::emit_module(plan.program(), checks, &loaded.sources);
-        }
         let explain = env::var_os("CLUST_PURO_EXPLAIN").is_some();
         let started = std::time::Instant::now();
-        let experiment =
-            clust_core::puro::Experiment::run(&verified, checks, mode == "optimize", explain);
-        if env::var_os("CLUST_COMPILER_TIMINGS").is_some() {
+        let physical = PhysicalPlan::build(&verified, checks, mode, explain);
+        if mode != Mode::Off && env::var_os("CLUST_COMPILER_TIMINGS").is_some() {
             eprintln!("Clust compiler: PURO {:?}", started.elapsed());
         }
         if explain {
-            eprint!("{}", experiment.explanation);
+            eprint!("{}", physical.explanation);
         }
-        experiment.emit(&loaded.sources)
+        physical.emit(&loaded.sources)
     };
     match command {
         "emit-llvm" => print!("{}", emit_native()?.ir),

@@ -15,7 +15,7 @@ clust run src/main.cl -- argument1 argument2
 
 `check` performs the implemented type, ownership and cleanup checks. `emit-llvm` prints verified-program LLVM IR for supported synchronous programs and owner-local resumable functions. File and manifest builds and runs use Clang directly for this subset. Set `CLUST_CLANG` to select its executable. LLVM continuations link the prebuilt `libclust_runtime.a` beside the compiler. Set `CLUST_RUNTIME_LIB` to select another archive for the same host ABI. Build both components with `cargo build --release --locked -p clust -p clust-runtime`. Other programs still fall back to the Rust backend during migration; this fallback is currently silent and requires rustc and Cargo (see [checkpoints](native-compiler-checkpoints.md)). `emit-rust` writes generated Rust to stdout. `build` creates an executable. `run` inherits the working directory and standard streams, forwards arguments after `--`, and returns the executable's exit code. File-based runs remove their temporary build directories after execution or compilation failure. The library does not yet provide a program-argument access API.
 
-Debug and release both check integer overflow by default in the Clust profile. `--release` selects optimization; it does not silently change arithmetic. `--overflow-checks=off` is an explicit experimental policy override.
+Debug and release both use [PURO](#puro) and check integer overflow by default. `--release` selects the backend optimization level. Use `--overflow-checks=off` to request wrapping arithmetic explicitly.
 
 Set `CLUST_COMPILER_TIMINGS=1` to report preparation, each ownership/result-contract pass and final MIR verification times on standard error. This is a diagnostic aid and does not change code generation.
 
@@ -96,11 +96,26 @@ fn main(): async i32 {
 
 The historical Rust adapter and Tokio profiles are archived in the [historical Rust integration record](rust-interop.md#archived-cli-profiles).
 
-## Experimental PURO modes
+## PURO
 
-Native CLI emission reads `CLUST_PURO=off` (default), `analyze` (collect facts without rewriting) or `optimize` (try verified plans and bounded inlining). Set `CLUST_PURO_EXPLAIN=1` for demand masks, block obligations, tuple layouts, child slot estimates and inlining decisions on stderr. Rebuild both the CLI and runtime archive with `cargo build --release -p clust -p clust-runtime` before using parent-owned async frames. `CLUST_COMPILER_TIMINGS=1` also reports analysis and planning time. Use `emit-llvm` to require LLVM coverage. The bootstrap Rust emitter does not consume physical plans.
+Native `build`, `run` and `emit-llvm` use PURO by default for standalone files and manifest projects. The choice applies to debug and release builds, including supported object and archive outputs. COLI checks ownership before physical planning in every mode.
+
+| `CLUST_PURO` | Native behavior |
+| --- | --- |
+| Unset or `optimize` | Use verified PURO transformations and bounded inlining. Fall back to the original verified graph when necessary. |
+| `analyze` | Compute demand and obligations while emitting the same LLVM IR as `off`. |
+| `off` | Bypass PURO for diagnostics and controlled comparisons. |
+
+Set `CLUST_PURO_EXPLAIN=1` to print demand, obligations, storage choices, inlining costs and fallback reasons to stderr. LLVM IR stays on stdout. Build the CLI and runtime together before using parent-owned continuation frames. These commands exercise the default and both diagnostic modes.
 
 ```sh
-CLUST_PURO=analyze CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm performance/todo/clust/main.cl > /tmp/todo.ll
-CLUST_PURO=optimize target/release/clust emit-llvm performance/bench/puro/reduce.cl --overflow-checks=off > /tmp/reduce.ll
+cargo build --release --locked -p clust -p clust-runtime
+CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm performance/logquery/main.cl --release > target/logquery.ll
+CLUST_PURO=analyze CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm performance/logquery/main.cl --release > target/analysis.ll
+CLUST_PURO=off target/release/clust emit-llvm performance/logquery/main.cl --release > target/baseline.ll
+cmp target/analysis.ll target/baseline.ll
 ```
+
+`CLUST_COMPILER_TIMINGS=1` prints per-pass times to stderr. Contract passes include body checks and generic audits. COLI separates loan conflicts from definite initialization. MIR verification separates structure, contracts and ownership. LLVM reports whether verification evidence was reused. PURO timing includes physical MIR validation. See the [timing measurements](../performance/results/2026-12-16/puro-backend/README.md#where-compilation-time-went).
+
+`syntax`, `check`, reference `eval` and `emit-rust` do not run the physical optimizer. The bootstrap Rust emitter also bypasses PURO if native emission is unavailable during `build` or `run`. Use `emit-llvm` to require LLVM coverage.

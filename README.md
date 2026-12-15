@@ -12,11 +12,13 @@ Clust is an experimental native language with classes, methods and automatic mem
 
 Imagine parsing a list of users just to sum their IDs. Clust should be able to validate every record and accumulate the IDs without building a list of user objects. If the last record is invalid, the program must still report the same error. If a caller keeps the list, the compiler must provide the data it needs.
 
-This is the research goal of **PURO (Pure Utility-Reshaping Optimization)**. COLI proves ownership and lifetime constraints. PURO searches for a physical implementation within those constraints. We will compare runtime and memory use with hand-optimized Rust. The initial [build-time ceiling](docs/native-compiler-checkpoints.md#build-time-and-code-size-budget) is +50% for clean and incremental release builds, with parity as the longer-term goal.
+**PURO (Pure Utility-Reshaping Optimization)** is the default optimizer for native Clust programs. COLI proves ownership and lifetime constraints. PURO uses those proofs to choose storage and computation based on how the program uses each value. The compiler retains the original verified implementation whenever it cannot validate an optimization.
 
 ## What runs today
 
-The compiler lowers supported synchronous programs and owner-local continuations to LLVM IR and builds them with Clang. Other programs still fall back to generated Rust and require rustc and Cargo. Clust supports explicit FFI, async result effects, lexical owner promotion and initial COLI-guided placement. An opt-in PURO prototype analyzes consumer demand and tests two bounded optimizations on the [Todo backend and reduction workload](performance/todo/README.md). See the [research and implementation plan](docs/native-compiler-checkpoints.md#puro-research-and-implementation), [compiler design](docs/architecture.md#puro-planner-design) and [runnable examples](examples/README.md).
+`clust build`, `clust run` and `clust emit-llvm` use PURO in both debug and release builds. Supported synchronous programs and owner-local continuations lower to LLVM IR. Clang builds native executables and libraries. Checked integer arithmetic remains the default. During migration, `build` and `run` can still fall back to generated Rust for unsupported programs. Use `emit-llvm` when you need to verify native coverage.
+
+PURO can fuse eligible reductions, borrow byte ranges, compact tuples, replace bounded vectors with stack storage and reuse child continuation slots. These choices require no source annotations. Set `CLUST_PURO_EXPLAIN=1` to see the decisions or `CLUST_PURO=off` to compare against the same compiler without planning. See the [CLI guide](docs/cli.md#puro), [compiler design](docs/architecture.md#puro-planner-design), [current checkpoints](docs/native-compiler-checkpoints.md#puro-research-and-implementation) and [examples](examples/README.md).
 
 ## A counter with the target syntax
 
@@ -55,23 +57,18 @@ The evaluator returns `5`. To build and execute the native version, use `clust r
 
 ## What does native performance look like?
 
-We ran the same integer loop in Clust and handwritten Rust. Each run performed two million updates. Both versions used the same Rust compiler (1.100.0), optimization level 3 and wrapping arithmetic on arm64 macOS. Clust checks integer overflow by default in both debug and release; this comparison disables the checks on both sides (`--overflow-checks=off`) to measure the same arithmetic. The benchmark alternates run order, checks that both results match and reports the median of nine runs. It times only the loop call.
+The [Todo backend](performance/todo/README.md) processed 5,160,960 timed HTTP requests on Apple Silicon with PostgreSQL 16.15. The table shows medians of six runs at 1,024 concurrent clients. Peak RSS covers the server process only.
 
-```mermaid
-xychart-beta
-    title "Integer loop runtime (lower is faster)"
-    x-axis ["Handwritten Rust", "Clust"]
-    y-axis "Milliseconds" 0 --> 3.5
-    bar [2.883, 2.938]
-```
+| Implementation | Requests/s | p99 latency | Peak RSS |
+| --- | ---: | ---: | ---: |
+| Clust with PURO | 117,700 | 12.00 ms | 15.98 MiB |
+| Clust with planning off | 115,451 | 11.70 ms | 15.98 MiB |
+| Rust Hyper | 107,505 | 12.80 ms | 39.27 MiB |
+| Rust Axum | 96,797 | 15.00 ms | 40.08 MiB |
 
-The medians were **2.883 ms for Rust** and **2.938 ms for Clust**. This measures arithmetic throughput on one machine. Allocation-heavy programs exercise different parts of the compiler. [Vector allocation measurements](performance/vec-growth/README.md)
+Results depend on load and runtime. At 64 clients Hyper had 1.5% higher throughput and lower p99 latency than Clust with PURO. Much of the memory advantage also appeared with planning off. The [full results](performance/results/2026-12-16/puro-backend/live/README.md) include all five loads, per-operation latency and retries.
 
-Reproduce the loop comparison from the repository root:
-
-```sh
-cargo test --locked -p clust-core --test performance -- --ignored --nocapture
-```
+The [checked application and algorithm suite](performance/results/2026-12-16/puro-parity/README.md) covers LogQuery, an odd-only prime sieve, edit distance, a histogram and radix sort. The [standalone Todo comparison](performance/results/2026-12-16/puro-backend/README.md#application-builds) measures clean and edited builds with prebuilt dependencies. The [initial build-time ceiling](docs/native-compiler-checkpoints.md#build-time-and-code-size-budget) is 1.50× both Clust with planning off and matched Rust where available.
 
 ## What works today?
 

@@ -27,7 +27,7 @@ fn typed_destructors_allow_fields_but_reject_transitive_whole_replacement() {
         let parsed = clust_frontend::testing::parse_with_items(SourceId(0), source, vec![record]);
         let p = super::super::check(&parsed.module.unwrap())
             .unwrap_or_else(|e| panic!("{body}: {e:?}"));
-        let registry = validate(&p).unwrap();
+        let registry = validate(&p, &crate::mir::lower(&p)).unwrap();
         let destructor = p.functions.iter().find(|f| is_destructor(&f.name)).unwrap();
         assert!(registry
             .entry(&destructor.locals[destructor.parameters[0]].ty)

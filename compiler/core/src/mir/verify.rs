@@ -6,13 +6,14 @@ use clust_frontend::source::Diagnostic;
 use std::collections::BTreeSet;
 
 pub fn verify(program: &Program) -> Result<(), Diagnostic> {
-    verify_inner(program, true)
+    verify_inner(program, true).map(drop)
 }
 
-/// Immutable semantic MIR. Consuming it as raw MIR discards the proof.
+/// Immutable semantic or physical MIR. Consuming it as raw MIR discards the proof.
 pub struct Verified {
     program: Program,
     suspension: Vec<bool>,
+    guards: bool,
 }
 
 impl Verified {
@@ -24,23 +25,51 @@ impl Verified {
         &self.suspension
     }
 
+    // A check-free graph needs no exclusivity rewrite. An ABI rewrite
+    // invalidates this evidence even if it preserves the function count.
+    pub(crate) fn unchanged_for_llvm(&self) -> bool {
+        !self.guards && !copy_in_out::may_rewrite(&self.program)
+    }
+
     pub fn into_program(self) -> Program {
         self.program
     }
 }
 
 pub(crate) fn after_coli(checked: coli::Validated) -> Result<Verified, Diagnostic> {
-    let program = checked.into_program();
+    let (program, guards) = checked.into_parts();
     verify_inner(&program, false)?;
     let suspension = suspension::infer(&program);
     suspension::validate(&program, &suspension)?;
     Ok(Verified {
         program,
+        guards,
         suspension,
     })
 }
 
-fn verify_inner(program: &Program, check_ownership: bool) -> Result<(), Diagnostic> {
+/// Only a full check can bind new evidence to transformed MIR.
+pub(crate) fn physical(program: Program, expected: &[bool]) -> Result<Verified, Diagnostic> {
+    let guards = verify_inner(&program, true)?;
+    let suspension = suspension::infer(&program);
+    if suspension != expected {
+        return Err(Diagnostic::new(
+            "E0401",
+            "physical plan changed suspension effects",
+            program.functions[0].span,
+        ));
+    }
+    suspension::validate(&program, &suspension)?;
+    Ok(Verified {
+        program,
+        suspension,
+        guards,
+    })
+}
+
+fn verify_inner(program: &Program, check_ownership: bool) -> Result<bool, Diagnostic> {
+    let mut guards = false;
+    let mut times = Timings::start();
     let mut exported = BTreeSet::new();
     let weak_registry = program.functions.iter().any(|function| {
         function.blocks.iter().any(|block| {
@@ -246,6 +275,7 @@ fn verify_inner(program: &Program, check_ownership: bool) -> Result<(), Diagnost
             }
         }
     }
+    times.mark("MIR structure");
     let views = returns::infer(program)
         .map_err(|e| Diagnostic::new("E0401", e.message, program.functions[e.function].span))?;
     for (f, inferred) in program.functions.iter().zip(&views) {
@@ -321,6 +351,7 @@ fn verify_inner(program: &Program, check_ownership: bool) -> Result<(), Diagnost
             }
         }
     }
+    times.mark("MIR contracts");
     for f in &program.functions {
         cleanup_exits(f)?;
         if !check_ownership {
@@ -333,11 +364,16 @@ fn verify_inner(program: &Program, check_ownership: bool) -> Result<(), Diagnost
                 f.blocks[*block].span,
             ));
         }
-        if let Some(error) = coli::loan_errors(f, "E0401").next() {
+        if let Some(error) = coli::loan_errors(f, "E0401", &mut guards).next() {
             return Err(error);
         }
     }
-    Ok(())
+    times.mark(if check_ownership {
+        "MIR ownership and exits"
+    } else {
+        "MIR exits"
+    });
+    Ok(guards)
 }
 
 mod cleanup_edges;

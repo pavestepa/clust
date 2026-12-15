@@ -84,6 +84,16 @@ pub fn required_initialized(terminator: &Terminator) -> Vec<Place> {
 
 pub fn place_initialization_errors(function: &Function) -> Vec<(BlockId, Place)> {
     let flow = reachability::analyze(function);
+    if roots::applicable(function) {
+        let errors = roots::errors(function, &flow);
+        #[cfg(debug_assertions)]
+        debug_assert_eq!(errors, projected_errors(function, &flow));
+        return errors;
+    }
+    projected_errors(function, &flow)
+}
+
+fn projected_errors(function: &Function, flow: &reachability::Flow) -> Vec<(BlockId, Place)> {
     use super::super::initialization::{State, Status};
     let mut universe: std::collections::BTreeSet<Place> =
         (0..function.locals.len()).map(Place::local).collect();
@@ -228,4 +238,62 @@ pub fn consumed(function: &Function, operation: &Operation) -> Vec<Place> {
         _ => (),
     }
     places
+}
+
+#[test]
+fn whole_local_solver_matches_move_paths_across_words_and_unwind() {
+    use clust_frontend::{parser::parse_application, source::SourceId};
+    let text = "fn sample(a:i32):i32{return a;} fn main():i32{return sample(0);}";
+    let parsed = parse_application(SourceId(0), text);
+    let mut mir = crate::check::check_verified(&parsed.module.unwrap())
+        .unwrap()
+        .1
+        .into_program();
+    let f = &mut mir.functions[0];
+    f.locals.resize(130, f.locals[0].clone());
+    f.parameters = vec![0];
+    f.entry = 0;
+    for local in [1, 63, 64, 65, 127, 128, 129] {
+        // A successful move initializes the destination and clears the source.
+        // On unwind the destination has never been initialized.
+        let end = |k| Terminator::Return(Operand::Local(k));
+        f.blocks = [
+            Terminator::Evaluate {
+                operation: Operation::Move(Place::local(0)),
+                destination: Place::local(local),
+                next: 1,
+                unwind: 2,
+            },
+            Terminator::Branch {
+                condition: Operand::Local(local),
+                yes: 3,
+                no: 4,
+            },
+            end(local),
+            Terminator::EndStorage {
+                locals: vec![local],
+                next: 4,
+            },
+            end(local),
+        ]
+        .into_iter()
+        .map(|terminator| Block {
+            terminator,
+            span: f.span,
+        })
+        .collect();
+        let flow = reachability::analyze(f);
+        assert!(roots::applicable(f));
+        let errors = roots::errors(f, &flow);
+        assert_eq!(errors, projected_errors(f, &flow));
+        assert_eq!(
+            errors,
+            vec![(2, Place::local(local)), (4, Place::local(local))]
+        );
+        let Terminator::Evaluate { destination, .. } = &mut f.blocks[0].terminator else {
+            unreachable!()
+        };
+        destination.projections.push(Projection::Field(0));
+        assert!(!roots::applicable(f));
+    }
 }

@@ -682,7 +682,11 @@ fn empty_string_joins_preserve_one_evaluation_without_runtime_storage() {
         }"#,
     );
     let ir = project.run(&["emit-llvm", "main.cl"]);
-    assert!(ir.status.success(), "{}", String::from_utf8_lossy(&ir.stderr));
+    assert!(
+        ir.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ir.stderr)
+    );
     assert!(!String::from_utf8_lossy(&ir.stdout).contains("clust_text_join_v1"));
     agree_in_all_backends(&project, 1);
 }

@@ -2,6 +2,10 @@ use super::*;
 
 pub(crate) fn provenance(function: &Function) -> Provenance {
     let flow = reachability::analyze(function);
+    on_flow(function, &flow)
+}
+
+pub(super) fn on_flow(function: &Function, flow: &reachability::Flow) -> Provenance {
     let count = function.blocks.len();
     let mut incoming = vec![None::<Bindings>; count];
     let mut initial = Bindings::new();

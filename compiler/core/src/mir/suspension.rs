@@ -295,7 +295,11 @@ pub fn validate(program: &Program, effects: &[bool]) -> Result<(), Diagnostic> {
             let site = function.blocks.iter().find(|block| matches!(
                 &block.terminator, Terminator::Evaluate { operation, .. } if suspends(operation, effects)
             )).map_or(function.span, |block| block.span);
-            return Err(Diagnostic::new("E0950", "a suspending call requires an explicit async result on its caller", site));
+            return Err(Diagnostic::new(
+                "E0950",
+                "a suspending call requires an explicit async result on its caller",
+                site,
+            ));
         }
         let liveness = dataflow::liveness(function);
         for (block_id, block) in function.blocks.iter().enumerate() {

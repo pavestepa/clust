@@ -7,26 +7,51 @@ use std::rc::Rc;
 pub(super) type Body = Rc<a::Function>;
 pub(super) mod substitute;
 use substitute::Substitution;
+// Type checking takes a rollback snapshot before each body and speculative
+// storage check. Copy a table only on its first mutation after a snapshot.
+// Each table has independent value semantics, including nested retries.
+#[derive(Clone, Default)]
+pub(super) struct Snapshot<T>(Rc<T>);
+
+impl<T> From<T> for Snapshot<T> {
+    fn from(value: T) -> Self {
+        Self(Rc::new(value))
+    }
+}
+
+impl<T> std::ops::Deref for Snapshot<T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        &self.0
+    }
+}
+
+impl<T: Clone> std::ops::DerefMut for Snapshot<T> {
+    fn deref_mut(&mut self) -> &mut T {
+        Rc::make_mut(&mut self.0)
+    }
+}
+
 #[derive(Clone, Default)]
 pub(super) struct Monomorphization {
     pub result_contracts: Rc<ReturnContracts>,
     pub consuming: Consuming,
     pub ownership_errors: Vec<Diagnostic>,
-    pub entry_keys: BTreeMap<usize, String>,
+    pub entry_keys: Snapshot<BTreeMap<usize, String>>,
     pub result_requests: BTreeMap<String, Type>,
-    pub pending_results: std::collections::BTreeSet<usize>,
-    pub bodies: BTreeMap<usize, Body>,
-    pub entries: BTreeMap<String, Signature>,
-    pub templates: BTreeMap<String, Body>,
+    pub pending_results: Snapshot<std::collections::BTreeSet<usize>>,
+    pub bodies: Snapshot<BTreeMap<usize, Body>>,
+    pub entries: Snapshot<BTreeMap<String, Signature>>,
+    pub templates: Snapshot<BTreeMap<String, Body>>,
     pub pending: Vec<(Signature, Body)>,
     pub next_id: usize,
     pub shared_calls: Vec<(usize, Span)>,
     pub auditing: bool,
-    pub audits: Vec<(Signature, Body)>,
-    pub audit_keys: std::collections::BTreeSet<String>,
-    pub instances: BTreeMap<String, Signature>,
-    pub class_destructor_payloads: std::collections::BTreeSet<String>,
-    pub destructor_types: std::collections::BTreeSet<String>,
+    pub audits: Snapshot<Vec<(Signature, Body)>>,
+    pub audit_keys: Snapshot<std::collections::BTreeSet<String>>,
+    pub instances: Snapshot<BTreeMap<String, Signature>>,
+    pub class_destructor_payloads: Snapshot<std::collections::BTreeSet<String>>,
+    pub destructor_types: Snapshot<std::collections::BTreeSet<String>>,
 }
 impl Checker<'_> {
     pub(super) fn generic_call(

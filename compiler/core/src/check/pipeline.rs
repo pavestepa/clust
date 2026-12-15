@@ -40,7 +40,8 @@ pub(super) fn check_pass(
         templates: templates
             .into_iter()
             .map(|(key, body)| (key, body.into()))
-            .collect(),
+            .collect::<BTreeMap<_, _>>()
+            .into(),
         result_contracts: contracts.clone().into(),
         next_id: declarations.len(),
         consuming: consuming.clone(),

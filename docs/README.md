@@ -7,7 +7,7 @@
 3. [Native compiler checkpoints](native-compiler-checkpoints.md) is the single current delivery plan and status record.
 4. The current documents below refine these sources for one topic each. Historical documents are kept as records and are not normative.
 
-Start with the [PURO research and implementation plan](native-compiler-checkpoints.md#puro-research-and-implementation), [planner design](architecture.md#puro-planner-design), [application experiment](language-transition.md#application-performance-experiment) and [examples](../examples/README.md).
+Native builds use [PURO by default](cli.md#puro). See the [live Todo benchmark](../performance/results/2026-12-16/puro-backend/live/README.md), [PURO research and implementation plan](native-compiler-checkpoints.md#puro-research-and-implementation), [planner design](architecture.md#puro-planner-design), [application experiment](language-transition.md#application-performance-experiment), [LogQuery and Rust experiments](../performance/logquery/README.md), [checked parity benchmarks](../performance/parity/README.md) and [examples](../examples/README.md).
 
 ## Current documents
 

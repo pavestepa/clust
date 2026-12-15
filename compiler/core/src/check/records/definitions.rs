@@ -51,8 +51,10 @@ impl Nominals {
 impl Nominals {
     pub fn derives_eq(&self, ty: &Type) -> bool {
         match ty {
-            Type::Class { name, .. } | Type::Record { name, .. } | Type::Enum { name, .. } =>
-                self.definitions.get(&self.origin(name)).is_some_and(|item| item.attributes.contains(&a::Attribute::Eq)),
+            Type::Class { name, .. } | Type::Record { name, .. } | Type::Enum { name, .. } => self
+                .definitions
+                .get(&self.origin(name))
+                .is_some_and(|item| item.attributes.contains(&a::Attribute::Eq)),
             _ => false,
         }
     }

@@ -33,6 +33,13 @@ pub(super) fn runtime(out: &mut String) {
             ),
         ],
     );
+    let tcp = inline_modules(
+        include_str!("../../../../runtime/src/io/tcp.rs"),
+        &[(
+            "mod buffered;",
+            include_str!("../../../../runtime/src/io/tcp/buffered.rs"),
+        )],
+    );
     let io = inline_modules(
         include_str!("../../../../runtime/src/io.rs"),
         &[
@@ -41,10 +48,7 @@ pub(super) fn runtime(out: &mut String) {
                 "pub mod socket;",
                 include_str!("../../../../runtime/src/io/socket.rs"),
             ),
-            (
-                "pub mod tcp;",
-                include_str!("../../../../runtime/src/io/tcp.rs"),
-            ),
+            ("pub mod tcp;", &tcp),
         ],
     );
     let uring = inline_modules(

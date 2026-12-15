@@ -51,7 +51,7 @@ impl Emitter {
             .filter(|(id, t)| needed.contains(id) || (t.copyable() && self.resource(t)))
         {
             let value = match ty {
-                Type::Record{name,..} if name.starts_with("$shared_")=>"(*p).clone()".into(),
+                Type::Record { name, .. } if name.starts_with("$shared_") => "(*p).clone()".into(),
                 Type::Class { .. } => {
                     let payload = self.class_payload(&ty.class_key());
                     let fields = &self.classes[&ty.class_key()].fields;

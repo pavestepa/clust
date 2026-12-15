@@ -308,3 +308,104 @@ pub(super) fn byte_predicate(program: &mir::Program, f: &Function, facts: &Summa
     }
     reads_token
 }
+
+// Cost hint only. Constant propagation and arithmetic simplification remain
+// LLVM's responsibility. No value or range inferred here enters a proof.
+pub(super) fn literal_arguments(program: &mir::Program, calls: &[usize]) -> Vec<u64> {
+    use crate::hir::Value;
+    let mut masks = vec![0; program.functions.len()];
+    for (id, &count) in calls.iter().enumerate() {
+        if (2..=8).contains(&count) {
+            masks[id] = u64::MAX;
+        }
+    }
+    for f in &program.functions {
+        if !f.blocks.iter().any(
+            |b| matches!(b.terminator, T::Evaluate{operation:Op::Call(id,_),..} if masks[id]!=0),
+        ) {
+            continue;
+        }
+        let mut literal = vec![false; f.locals.len()];
+        let mut defined = literal.clone();
+        for b in &f.blocks {
+            if let T::Evaluate {
+                operation,
+                destination,
+                ..
+            } = &b.terminator
+            {
+                let k = destination.local;
+                literal[k] = !defined[k]
+                    && matches!(operation, Op::Use(Operand::Constant(Value::Integer(_))));
+                defined[k] = true;
+            }
+        }
+        for b in &f.blocks {
+            if let T::Evaluate {
+                operation: Op::Call(id, args),
+                ..
+            } = &b.terminator
+            {
+                let mut mask = 0;
+                for (i, arg) in args.iter().take(64).enumerate() {
+                    if matches!(arg, Operand::Constant(Value::Integer(_)))
+                        || matches!(arg,Operand::Local(k) if literal[*k])
+                    {
+                        mask |= 1 << i;
+                    }
+                }
+                masks[*id] &= mask;
+            }
+        }
+    }
+    masks
+}
+
+// Bound growth to non-recursive arithmetic leaves whose limits or divisors
+// are constants at every direct call. Require an actual use of the parameter.
+pub(super) fn arithmetic_leaf(program: &mir::Program, f: &Function, mask: u64) -> bool {
+    if mask == 0 || f.blocks.len() > 512 || f.foreign_import.is_some() || f.c_export.is_some() {
+        return false;
+    }
+    let mut parameter = vec![false; f.locals.len()];
+    for (i, &k) in f.parameters.iter().take(64).enumerate() {
+        parameter[k] = mask & (1 << i) != 0 && f.locals[k].view.is_none();
+    }
+    let mut operands = Vec::new();
+    let mut copies = vec![None; f.locals.len()];
+    for b in &f.blocks {
+        let T::Evaluate {
+            operation,
+            destination,
+            ..
+        } = &b.terminator
+        else {
+            continue;
+        };
+        match operation {
+            Op::Call(id, _) | Op::CallView { function: id, .. }
+                if program.functions[*id].name.starts_with("$core_vec.") => {}
+            Op::Call(..)
+            | Op::CallView { .. }
+            | Op::CallIndirect(..)
+            | Op::Spawn(..)
+            | Op::CallStorage { .. } => return false,
+            Op::Binary("/" | "%" | ">" | "<" | ">=" | "<=", _, Operand::Local(k)) => {
+                operands.push(*k)
+            }
+            Op::Copy(p) if p.projections.is_empty() => copies[destination.local] = Some(p.local),
+            Op::Use(Operand::Local(k)) => copies[destination.local] = Some(*k),
+            _ => (),
+        }
+    }
+    operands.into_iter().any(|mut k| {
+        for _ in 0..8 {
+            if parameter[k] {
+                return true;
+            }
+            let Some(source) = copies[k] else { break };
+            k = source;
+        }
+        false
+    })
+}

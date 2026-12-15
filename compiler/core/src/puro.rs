@@ -1,12 +1,14 @@
 //! Physical planning starts from immutable, verified semantic MIR.
 //! The baseline preserves all operations and borrows the original storage.
-//! Experimental transformations require translation validation and fresh MIR checks.
+//! PURO optimizes by default. Rewrites require translation validation and fresh MIR checks.
 mod analysis;
 mod bytes;
 pub(crate) use bytes::BytePlan;
 pub(crate) mod frames;
+mod observer;
 mod proof;
 mod reduce;
+pub(crate) mod regions;
 mod search;
 mod tuples;
 
@@ -15,6 +17,16 @@ pub use analysis::{Demand, Obligation, Summary};
 use clust_semantics::OverflowChecks;
 use std::fmt::Write;
 
+/// Native planning policy. All modes require the same verified semantic MIR.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Mode {
+    #[default]
+    Optimize,
+    Analyze,
+    Off,
+}
+
+/// The original graph supplies runtime requirements even when LLVM cannot emit it.
 pub struct Plan<'a> {
     source: &'a Verified,
 }
@@ -40,24 +52,39 @@ impl<'a> Plan<'a> {
     }
 }
 
+#[derive(Default)]
+pub(crate) struct Inlining {
+    pub functions: std::collections::BTreeSet<usize>,
+    pub sites: std::collections::BTreeMap<(usize, usize), usize>,
+}
+
 /// Keep the overflow policy paired with the physical plan until emission.
-pub struct Experiment<'a> {
+pub struct PhysicalPlan<'a> {
     source: &'a Verified,
-    physical: Option<mir::Program>,
+    physical: Option<Verified>,
     embed_children: bool,
+    storage: regions::Layouts,
     checks: OverflowChecks,
-    inline: std::collections::BTreeSet<usize>,
+    inline: Inlining,
     bytes: std::collections::BTreeMap<usize, BytePlan>,
     pub explanation: String,
 }
 
-impl<'a> Experiment<'a> {
-    pub fn run(
-        source: &'a Verified,
-        checks: OverflowChecks,
-        optimize: bool,
-        explain: bool,
-    ) -> Self {
+impl<'a> PhysicalPlan<'a> {
+    pub fn build(source: &'a Verified, checks: OverflowChecks, mode: Mode, explain: bool) -> Self {
+        if mode == Mode::Off {
+            return Self {
+                source,
+                physical: None,
+                embed_children: false,
+                storage: Default::default(),
+                inline: Default::default(),
+                bytes: Default::default(),
+                checks,
+                explanation: String::new(),
+            };
+        }
+        let optimize = mode == Mode::Optimize;
         let program = source.program();
         let mut physical = None;
         let mut explanation = String::new();
@@ -76,6 +103,7 @@ impl<'a> Experiment<'a> {
                 }
             }
         }
+        let literals = optimize.then(|| analysis::literal_arguments(program, &calls));
         let indirect = mir::copy_in_out::indirect_targets(program);
         let summaries = analysis::analyze(program, checks, &indirect, source.suspension());
         let embed_children = optimize && source.suspension().contains(&true);
@@ -140,7 +168,9 @@ impl<'a> Experiment<'a> {
             }
             let decision = if !optimize {
                 "analysis only"
-            } else if let Some(plan) = BytePlan::select(f).filter(|_| !source.suspension()[id]) {
+            } else if let Some(plan) = BytePlan::discover(f, &program.functions, checks)
+                .filter(|_| !source.suspension()[id])
+            {
                 bytes.insert(id, plan);
                 if plan == BytePlan::Match && calls[id] > 0 {
                     candidates.push(search::Candidate {
@@ -149,7 +179,13 @@ impl<'a> Experiment<'a> {
                         benefit: calls[id],
                     });
                 }
-                "bounded byte operation"
+                if plan == BytePlan::Count {
+                    "verified byte count loop"
+                } else if BytePlan::select(f).is_none() {
+                    "verified byte search loop"
+                } else {
+                    "bounded byte operation"
+                }
             } else if !source.suspension()[id]
                 && calls[id] > 0
                 && analysis::byte_predicate(program, f, facts)
@@ -160,6 +196,18 @@ impl<'a> Experiment<'a> {
                     benefit: calls[id],
                 });
                 "byte predicate eligible for inlining"
+            } else if !source.suspension()[id]
+                && !indirect[id]
+                && literals
+                    .as_ref()
+                    .is_some_and(|m| analysis::arithmetic_leaf(program, f, m[id]))
+            {
+                candidates.push(search::Candidate {
+                    id,
+                    cost: calls[id].saturating_mul(f.blocks.len()),
+                    benefit: calls[id],
+                });
+                "literal arithmetic parameter eligible for inlining"
             } else if checks != OverflowChecks::Wrapping {
                 "preserve checked arithmetic"
             } else if source.suspension()[id] || !facts.demand.contains(&Demand::Indexed) {
@@ -180,6 +228,17 @@ impl<'a> Experiment<'a> {
                 writeln!(explanation, "  decision: {decision}").unwrap();
             }
         }
+        let mut storage = if optimize {
+            regions::select(
+                program,
+                source.suspension(),
+                checks,
+                &mut physical,
+                explain.then_some(&mut explanation),
+            )
+        } else {
+            Default::default()
+        };
         let inline = search::choose(&candidates, search::GROWTH);
         if explain {
             for c in &candidates {
@@ -195,14 +254,49 @@ impl<'a> Experiment<'a> {
                 .unwrap();
             }
         }
-        if let Some(candidate) = &physical {
-            if mir::verify::verify(candidate).is_err()
-                || mir::suspension::infer(candidate) != source.suspension()
-                || mir::suspension::validate(candidate, source.suspension()).is_err()
-            {
-                physical = None;
-                if explain {
-                    explanation.push_str("PURO rejected physical MIR, using baseline\n");
+        let physical = physical.and_then(|candidate| {
+            match mir::verify::physical(candidate, source.suspension()) {
+                Ok(verified) => Some(verified),
+                Err(error) => {
+                    storage.clear();
+                    if explain {
+                        writeln!(
+                            explanation,
+                            "PURO rejected physical MIR, using baseline: {}",
+                            error.message
+                        )
+                        .unwrap();
+                    }
+                    None
+                }
+            }
+        });
+        let spent: usize = candidates
+            .iter()
+            .filter(|c| inline.contains(&c.id))
+            .map(|c| c.cost)
+            .sum();
+        let mut inline = Inlining {
+            functions: inline,
+            ..Default::default()
+        };
+        if !storage.is_empty() {
+            let graph = physical.as_ref().unwrap_or(source).program();
+            regions::forwarding_sites(
+                graph,
+                &storage,
+                source.suspension(),
+                &mut inline,
+                search::GROWTH.saturating_sub(spent),
+            );
+            if explain {
+                for (&(caller, block), &callee) in &inline.sites {
+                    writeln!(
+                        explanation,
+                        "PURO {}: inline=true at block {} forwarding readonly range to {}",
+                        graph.functions[caller].name, block, graph.functions[callee].name
+                    )
+                    .unwrap();
                 }
             }
         }
@@ -210,6 +304,7 @@ impl<'a> Experiment<'a> {
             source,
             physical,
             embed_children,
+            storage,
             inline,
             bytes,
             checks,
@@ -221,25 +316,33 @@ impl<'a> Experiment<'a> {
         &self,
         sources: &[clust_frontend::source::Source],
     ) -> Result<crate::llvm::Module, String> {
-        let original = self.source.program();
+        let original = self.source;
         if self.embed_children
+            || !self.storage.is_empty()
             || self.physical.is_some()
-            || !self.inline.is_empty()
+            || !self.inline.functions.is_empty()
+            || !self.inline.sites.is_empty()
             || !self.bytes.is_empty()
         {
             let candidate = self.physical.as_ref().unwrap_or(original);
-            if let Ok(module) = crate::llvm::emit_planned(
-                candidate,
+            match crate::llvm::emit_planned(
+                crate::llvm::Input::Verified(candidate),
                 self.checks,
                 sources,
                 &self.inline,
                 &self.bytes,
                 self.embed_children,
+                &self.storage,
             ) {
-                return Ok(module);
+                Ok(module) => return Ok(module),
+                Err(reason) if !self.explanation.is_empty() => {
+                    eprintln!("PURO emission fallback: {reason}")
+                }
+                Err(_) => (),
             }
         }
-        crate::llvm::emit_module(original, self.checks, sources)
+        // Never re-enter the planner on an empty or rejected plan.
+        crate::llvm::emit_baseline(crate::llvm::Input::Verified(original), self.checks, sources)
     }
 }
 

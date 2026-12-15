@@ -29,7 +29,8 @@ PROFILE_EXE = CRATE / "target/profile/release/todo-native"
 NATIVE = ("native-coli", "native-puro")
 BASELINE = {"before-coli": "native-coli", "before-puro": "native-puro"}
 LABELS = {**LABELS, "before-coli": "Baseline COLI", "before-puro": "Baseline PURO",
-          "native-coli": "Native Clust COLI", "native-puro": "Native Clust PURO"}
+          "native-coli": "Native Clust COLI", "native-puro": "Native Clust PURO",
+          "native-scratch": "PURO with test buffers"}
 LEVELS = (1, 16, 64, 256, 1024)
 VARIANTS = ("axum", "hyper", "coli", "puro", "arm64")
 STEPS = ("insert", "read", "update_done", "update_title", "read", "delete", "read_missing")
@@ -38,19 +39,19 @@ FIELDS = ("connections", "variant", "round", "position", "pool", "requests", "el
           "server_cpu_ms", "raw")
 
 
-def build(native=False, profile=False):
+def build(native=False, profile=False, *, server_env=None):
     run(["cargo", "build", "--release", "--locked", "-p", "clust",
          "--target-dir", COMPILER.parents[1]])
     common = ["--release", "--locked", "--manifest-path", CRATE / "Cargo.toml"]
     args = [*common, "--target-dir", CRATE / "target"]
-    run(["cargo", "test", *args])
-    run(["cargo", "build", *args])
+    run(["cargo", "test", *args], env=server_env)
+    run(["cargo", "build", *args], env=server_env)
     if native:
         target = (PROFILE_EXE if profile else NATIVE_EXE).parents[1]
         args = [*common, "--target-dir", target, "--no-default-features",
                 "--features", "profile" if profile else "native"]
-        run(["cargo", "test", *args])
-        run(["cargo", "build", *args])
+        run(["cargo", "test", *args], env=server_env)
+        run(["cargo", "build", *args], env=server_env)
 
 
 def ensure_descriptors(connections, pool):
@@ -99,6 +100,8 @@ def check_address_error(stderr, role):
 
 
 def server_command(name, args, connections=None):
+    if name in getattr(args, "live_controls", {}):
+        return [args.live_controls[name], "serve", str(args.pool), "native-puro"]
     if args.profile_native:
         requests = (args.cycles + connections * args.warmup) * len(STEPS)
         return [PROFILE_EXE, "serve", str(args.pool), name, str(connections), str(requests)]
@@ -126,7 +129,7 @@ def read_profile(stream, timeout):
 def attempt(dsn, name, connections, args, log):
     sql(dsn, "TRUNCATE todo")
     env = dict(os.environ, TODO_DATABASE_URL=dsn)
-    if name in NATIVE or name in BASELINE:
+    if name in NATIVE or name in BASELINE or name in getattr(args, "live_controls", {}):
         env["CLUST_IO_BACKEND"] = "kqueue"
     profile = None
     server = sp.Popen(server_command(name, args, connections),
@@ -210,6 +213,11 @@ def save(output, data):
         lines[4] = ("Native Clust uses its continuation scheduler, kqueue and Clust HTTP handlers. "
                     "The other variants use Tokio and Hyper. Each server runs one owner thread "
                     "and uses the same SQL, pool size and load generator. RSS excludes client and database.")
+    if "live_controls" in data:
+        lines[4] = ("HTTP/1.1 over loopback TCP with a private PostgreSQL cluster. "
+                    "Native Clust uses kqueue. Hyper and Axum use Tokio. "
+                    "The buffer control uses four fixed test slots on one thread. "
+                    "Server RSS excludes the client and database.")
     if "baseline_sha256" in data:
         lines[4] = ("Paired native comparison on kqueue. Baseline uses the supplied executable. "
                     "Native Clust uses the current build. Both use the same generator and database. "
@@ -245,6 +253,8 @@ def save(output, data):
 
 
 def variants_for(args):
+    if getattr(args, "live_controls", None):
+        return ("hyper", "axum", *NATIVE, *args.live_controls)
     if args.profile_native:
         return NATIVE
     if args.native_baseline:
@@ -294,6 +304,15 @@ def benchmark(args):
         config.update(variants=list(variants_for(args)), native_backend="kqueue",
                       native_sha256=hashlib.sha256(native_exe.read_bytes()).hexdigest(),
                       native_bytes=native_exe.stat().st_size)
+    if getattr(args, "live_controls", None):
+        config["live_controls"] = {
+            name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for name, path in args.live_controls.items()
+        }
+        config["compiler_sha256"] = hashlib.sha256(COMPILER.read_bytes()).hexdigest()
+        hashes = [config["native_sha256"], *config["live_controls"].values()]
+        if len(set(hashes)) != len(hashes):
+            raise ValueError("Expected distinct native control executables")
     if args.native_baseline:
         config["baseline_sha256"] = hashlib.sha256(args.native_baseline.read_bytes()).hexdigest()
         if config["baseline_sha256"] == config["native_sha256"]:
@@ -332,6 +351,7 @@ def benchmark(args):
     finally:
         save(output, data)
     print("Summary:", output / "summary.md")
+    return output
 
 
 def main():

@@ -9,63 +9,73 @@ pub struct Liveness {
 }
 pub fn liveness(function: &Function) -> Liveness {
     let flow = reachability::analyze(function);
-    let mut input = vec![Locals::new(); function.blocks.len()];
+    live_on(function, &flow)
+}
+
+// Only predecessors of a changed input set need to be reconsidered. The
+// transfer distinguishes normal assignment from its unwind edge.
+pub(super) fn live_on(function: &Function, flow: &reachability::Flow) -> Liveness {
+    let count = function.blocks.len();
+    let mut input = vec![Locals::new(); count];
     let mut output = input.clone();
-    loop {
-        let mut changed = false;
-        for (id, block) in function.blocks.iter().enumerate().rev() {
-            if !flow.reachable[id] {
-                continue;
-            }
-            let mut live = Locals::new();
-            for next in &flow.successors[id] {
-                live.extend(&input[*next]);
-            }
-            output[id] = live.clone();
-            if let Terminator::Evaluate {
-                destination,
-                next,
-                unwind,
-                ..
-            } = &block.terminator
-            {
-                live = input[*next].clone();
-                if destination.projections.is_empty() {
-                    live.remove(&destination.local);
-                }
-                live.extend(&input[*unwind]);
-            }
-            if let Terminator::EndStorage { locals, .. } = &block.terminator {
-                for local in locals {
-                    live.remove(local);
-                }
-            }
-            live.extend(uses(&block.terminator));
-            match &block.terminator {
-                Terminator::EndStorage { locals, .. } => {
-                    live.extend(locals.iter().filter(|l| function.drop_reads.contains(l)))
-                }
-                Terminator::Evaluate { destination, .. }
-                    if destination.projections.is_empty()
-                        && function.drop_reads.contains(&destination.local) =>
-                {
-                    live.insert(destination.local);
-                }
-                _ => {}
-            }
-            if input[id] != live {
-                input[id] = live;
-                changed = true;
-            }
-        }
-        if !changed {
-            return Liveness {
-                live_in: input,
-                live_out: output,
-            };
+    let mut readers = vec![vec![]; count];
+    let mut queued = flow.reachable.clone();
+    let mut work = std::collections::VecDeque::new();
+    for id in (0..count).rev().filter(|&i| flow.reachable[i]) {
+        work.push_back(id);
+        for &next in &flow.successors[id] {
+            readers[next].push(id);
         }
     }
+    while let Some(id) = work.pop_front() {
+        queued[id] = false;
+        let term = &function.blocks[id].terminator;
+        let mut live = Locals::new();
+        for &next in &flow.successors[id] {
+            live.extend(&input[next]);
+        }
+        output[id].clone_from(&live);
+        match term {
+            Terminator::Evaluate {
+                destination,
+                unwind,
+                ..
+            } if destination.projections.is_empty() => {
+                let k = destination.local;
+                if function.drop_reads.contains(&k) {
+                    live.insert(k);
+                } else if !input[*unwind].contains(&k) {
+                    live.remove(&k);
+                }
+            }
+            Terminator::EndStorage { locals, .. } => {
+                for &k in locals {
+                    if function.drop_reads.contains(&k) {
+                        live.insert(k);
+                    } else {
+                        live.remove(&k);
+                    }
+                }
+            }
+            _ => {}
+        }
+        live.extend(uses(term));
+        if live != input[id] {
+            input[id] = live;
+            for &prior in &readers[id] {
+                if !queued[prior] {
+                    work.push_back(prior);
+                    queued[prior] = true;
+                }
+            }
+        }
+    }
+    Liveness {
+        live_in: input,
+        live_out: output,
+    }
 }
+
 pub fn uses(terminator: &Terminator) -> Locals {
     let mut result = Locals::new();
     match terminator {
@@ -151,6 +161,7 @@ fn place_uses(place: &Place, output: &mut Locals) {
 }
 
 mod initialization;
+mod roots;
 pub use self::initialization::consumed;
 pub use self::initialization::initialization_errors;
 pub use self::initialization::place_initialization_errors;

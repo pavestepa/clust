@@ -37,7 +37,8 @@ pub(super) fn owners(
             {
                 let supported = matches!(
                     operation,
-                    Operation::Spawn(..) | Operation::AllocateClass(_)
+                    Operation::Spawn(..)
+                        | Operation::AllocateClass(_)
                         | Operation::Call(..)
                         | Operation::CallIndirect(..)
                         | Operation::CompleteClass(Operand::Local(_))
@@ -46,7 +47,12 @@ pub(super) fn owners(
                         | Operation::Enum(..)
                         | Operation::Move(_)
                 );
-                let supported=supported || (shared::payload(&f.locals[destination.local].ty).is_some() && matches!(operation,Operation::Unary("shared_new",_) | Operation::Copy(_)));
+                let supported = supported
+                    || (shared::payload(&f.locals[destination.local].ty).is_some()
+                        && matches!(
+                            operation,
+                            Operation::Unary("shared_new", _) | Operation::Copy(_)
+                        ));
                 if !supported {
                     return Err("resource initialization requires general cleanup".into());
                 }

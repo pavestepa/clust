@@ -76,7 +76,11 @@ fn plain_bytes(ty: &Type) -> Option<u64> {
         Type::Char | Type::F32 => Some(4),
         Type::F64 => Some(8),
         Type::Array(element, count) => plain_bytes(element)?.checked_mul(*count),
-        Type::Tuple(fields) => fields.iter().map(plain_bytes).sum(),
+        // Heterogeneous fields can introduce internal and tail padding.
+        // Leave those aggregates to LLVM's typed load/store layout.
+        Type::Tuple(fields) if fields.iter().all(|field| Some(field) == fields.first()) => {
+            plain_bytes(fields.first()?)?.checked_mul(fields.len() as u64)
+        }
         _ => None,
     }
 }
@@ -120,6 +124,9 @@ fn in_place_parameters(
             reference_aliases(f, &[], None).in_place
         })
         .collect();
+    if result.iter().all(|parameters| parameters.is_empty()) {
+        return result;
+    }
     // Every direct caller must pass a local that is dead after the call.
     for f in &program.functions {
         let live = mir::dataflow::liveness(f);
@@ -184,6 +191,13 @@ fn reference_aliases(
         if !f.locals[p].mutable && parameter_by_reference(&f.locals[p]).is_some() {
             aliases.insert(p, (p, None));
         }
+    }
+    // Only large by-reference parameters or arguments can be promoted.
+    if aliases.is_empty() && calls.is_none_or(|(functions,_)| !f.blocks.iter().any(|b| {
+        matches!(&b.terminator, Terminator::Evaluate {operation: Operation::Call(id,_), ..}
+          if functions[*id].parameters.iter().any(|&p| parameter_by_reference(&functions[*id].locals[p]).is_some()))
+    })) {
+        return Aliases::default();
     }
     let mut assignments = vec![0usize; f.locals.len()];
     let mut whole = vec![0usize; f.locals.len()];
@@ -541,31 +555,81 @@ pub fn emit_module(
     checks: OverflowChecks,
     sources: &[clust_frontend::source::Source],
 ) -> Result<Module, String> {
+    emit_baseline(Input::Raw(program), checks, sources)
+}
+
+/// The default path for compiler-owned, verified MIR. Raw MIR entry points
+/// verify their input independently and never manufacture a COLI proof.
+pub fn emit_verified(
+    verified: &mir::verify::Verified,
+    checks: OverflowChecks,
+    sources: &[clust_frontend::source::Source],
+) -> Result<Module, String> {
+    crate::puro::PhysicalPlan::build(verified, checks, crate::puro::Mode::default(), false)
+        .emit(sources)
+}
+
+pub(crate) enum Input<'a> {
+    Raw(&'a mir::Program),
+    Verified(&'a mir::verify::Verified),
+}
+
+pub(crate) fn emit_baseline(
+    input: Input<'_>,
+    checks: OverflowChecks,
+    sources: &[clust_frontend::source::Source],
+) -> Result<Module, String> {
     emit_planned(
-        program,
+        input,
         checks,
         sources,
         &Default::default(),
         &Default::default(),
         false,
+        &Default::default(),
     )
 }
 
 pub(crate) fn emit_planned(
-    program: &mir::Program,
+    input: Input<'_>,
     checks: OverflowChecks,
     sources: &[clust_frontend::source::Source],
-    inline: &std::collections::BTreeSet<usize>,
+    inline: &crate::puro::Inlining,
     bytes: &std::collections::BTreeMap<usize, crate::puro::BytePlan>,
     embed_children: bool,
+    storage: &crate::puro::regions::Layouts,
 ) -> Result<Module, String> {
-    let aliased = mir::exclusivity::aliased_callees(program);
-    let program = &mir::copy_in_out::apply(&mir::exclusivity::insert_checks(program));
+    let mut times = mir::Timings::start();
+    let original = match input {
+        Input::Raw(p) => p,
+        Input::Verified(v) => v.program(),
+    };
+    let aliased = mir::exclusivity::aliased_callees(original);
+    let unchanged = matches!(input,Input::Verified(v) if v.unchanged_for_llvm());
+    let lowered;
+    let program = if unchanged {
+        original
+    } else {
+        let guards = mir::exclusivity::insert_checks(original);
+        times.mark("LLVM exclusivity");
+        lowered = mir::copy_in_out::apply(&guards);
+        times.mark("LLVM value ABI");
+        &lowered
+    };
     let effects = mir::suspension::infer(program);
     let in_place = in_place_parameters(program, &effects);
     let mut runtime = false;
     let mut libraries = std::collections::BTreeSet::new();
-    mir::verify::verify(program).map_err(|d| format!("{}: {}", d.code, d.message))?;
+    times.mark("LLVM parameter planning");
+    if !unchanged {
+        mir::verify::verify(program).map_err(|d| format!("{}: {}", d.code, d.message))?;
+        times.mark("LLVM verification");
+    } else {
+        times.mark("LLVM reused verification");
+    }
+    if !crate::puro::regions::validate(program, &effects, storage) {
+        return Err("invalid PURO storage plan after ABI lowering".into());
+    }
     // Recompute storage after ABI lowering, which can add scalar locals.
     let frames = embed_children.then(|| crate::puro::frames::select(program, &effects));
     let runtime_entry = if frames
@@ -627,6 +691,10 @@ done:\n\
     if pending.is_empty() {
         pending.extend(0..program.functions.len());
     }
+    let columns: std::collections::BTreeSet<_> = storage
+        .values()
+        .flat_map(|layout| layout.columns.values().copied())
+        .collect();
     let mut hints = reductions::Hints::default();
     let mut seen = std::collections::BTreeSet::new();
     while let Some(id) = pending.pop() {
@@ -651,7 +719,16 @@ done:\n\
             {
                 return Err("native Vec elements require per-element cleanup".into());
             }
-            module.push_str(&vector::method(element, f, id, &mut declarations)?);
+            module.push_str(&vector::method(element, f, id, None, &mut declarations)?);
+            for &(_, index) in columns.range((id, 0)..=(id, usize::MAX)) {
+                module.push_str(&vector::method(
+                    element,
+                    f,
+                    id,
+                    Some(index),
+                    &mut declarations,
+                )?);
+            }
             continue;
         }
         if let Some(method) = string::method(f) {
@@ -664,7 +741,13 @@ done:\n\
                 .iter()
                 .filter_map(|l| program.destructors.entry(&l.ty)),
         );
-        for block in &program.functions[id].blocks {
+        let region = storage.get(&id);
+        for (pc, block) in f.blocks.iter().enumerate() {
+            // Fixed stack storage has no growth call. A different owner
+            // that needs the same helper will still enqueue its own use.
+            if region.is_some_and(|r| r.growth.contains_key(&pc)) {
+                continue;
+            }
             if let Terminator::Evaluate {
                 operation:
                     Operation::Spawn(callee, _)
@@ -1059,7 +1142,7 @@ done:\n\
                 format!(
                     "define internal {ret} @clust.f{id}({}){} {{\nentry:\n",
                     args.join(", "),
-                    if inline.contains(&id) {
+                    if inline.functions.contains(&id) {
                         " alwaysinline"
                     } else {
                         ""
@@ -1070,14 +1153,33 @@ done:\n\
             declarations: &mut declarations,
             literals: &mut literals,
         };
+        if let Some(region) = region {
+            for &(root, count) in region.stack.values() {
+                if b.tracked(&f.locals[root].ty) {
+                    return Err("tracked PURO vector".into());
+                }
+                let element = llvm_type(f.vector_element(root).ok_or("missing PURO element")?)?;
+                writeln!(b.out,"  %puro.stack{root} = alloca [{count} x {element}]\n  %puro.view{root} = alloca {}",vector::LAYOUT).unwrap();
+            }
+            for root in region.views.values() {
+                if b.tracked(&f.locals[*root].ty) {
+                    return Err("tracked PURO buffer".into());
+                }
+                writeln!(b.out, "  %puro.view{root} = alloca {}", vector::LAYOUT).unwrap();
+            }
+        }
         if let Some(&plan) = bytes.get(&id) {
-            if resumable || crate::puro::BytePlan::select(f) != Some(plan) {
+            if resumable
+                || crate::puro::BytePlan::discover(f, &program.functions, checks) != Some(plan)
+            {
                 return Err("invalid PURO byte operation".into());
             }
             bytes::emit(&mut b.out, b.declarations, f, plan);
             if matches!(
                 plan,
-                crate::puro::BytePlan::Match | crate::puro::BytePlan::Find
+                crate::puro::BytePlan::Match
+                    | crate::puro::BytePlan::Find
+                    | crate::puro::BytePlan::Count
             ) {
                 b.out.push_str("}\n");
                 module.push_str(&b.out);
@@ -1472,7 +1574,47 @@ done:\n\
                             continue;
                         }
                     }
-                    let value = if let Some(value) = reads.emit(&mut b, n, *unwind)? {
+                    if let Some(&(root, count)) = region.and_then(|r| r.stack.get(&n)) {
+                        let layout = vector::LAYOUT;
+                        let base = b.tmp(format!(
+                            "insertvalue {layout} zeroinitializer, ptr %puro.stack{root}, 0"
+                        ));
+                        let descriptor =
+                            b.tmp(format!("insertvalue {layout} {base}, i64 {count}, 2"));
+                        writeln!(b.out, "  store {layout} {descriptor}, ptr %puro.view{root}")
+                            .unwrap();
+                    }
+                    let value = if let Some(&root) = region.and_then(|r| r.views.get(&n)) {
+                        bytes::view(&mut b, root, operation, destination, *unwind, checks)?
+                    } else if let Some(root) = region.and_then(|r| r.reads.get(&n)) {
+                        format!("%puro.view{root}")
+                    } else if let Some(&root) = region.and_then(|r| r.growth.get(&n)) {
+                        vector::stack_growth(&mut b, root, operation)?
+                    } else if let Some(&(_, index)) = region.and_then(|r| r.columns.get(&n)) {
+                        b.planned_operation(
+                            operation,
+                            checks,
+                            &ty,
+                            *unwind,
+                            destination,
+                            operations::Hint::Column(index),
+                        )?
+                    } else if matches!(operation,Operation::Call(target,_) if inline.sites.get(&(id,n))==Some(target))
+                    {
+                        b.planned_operation(
+                            operation,
+                            checks,
+                            &ty,
+                            *unwind,
+                            destination,
+                            operations::Hint::Inline,
+                        )?
+                    } else if let Some(slot) = region.and_then(|r| r.loads.get(&n)) {
+                        // This pointer addresses the scalar itself. Applying the
+                        // original tuple offset would read outside the column.
+                        let element = b.tmp(format!("load ptr, ptr %l{slot}"));
+                        b.tmp(format!("load {ty}, ptr {element}"))
+                    } else if let Some(value) = reads.emit(&mut b, n, *unwind)? {
                         value
                     } else if let Some(value) = loops.sum(&mut b, n)? {
                         value
@@ -1617,6 +1759,7 @@ done:\n\
         .unwrap();
     }
     module.push_str(&glue.bodies);
+    times.mark("LLVM body emission");
     module.push_str(&fault_table(&sites, &mut literals, &mut declarations));
     for (text, id) in literals {
         let mut bytes = String::new();

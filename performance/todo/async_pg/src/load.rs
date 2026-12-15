@@ -195,6 +195,49 @@ mod tests {
     use crate::{Server, Store};
 
     #[tokio::test]
+    #[ignore = "requires inherited sockets from socket_bench.py"]
+    async fn socket_server() {
+        let store = Store::Memory(Default::default());
+        let server = Server::new(&std::env::var("TODO_PAIR_VARIANT").unwrap(), store.clone());
+        let mut tasks = JoinSet::new();
+        for socket in crate::pairs::streams() {
+            let stream = tokio::net::UnixStream::from_std(socket).unwrap();
+            let service = server.clone();
+            tasks.spawn(async move { service.serve(stream).await.unwrap() });
+        }
+        while let Some(task) = tasks.join_next().await {
+            task.unwrap();
+        }
+        let Store::Memory(rows) = store else {
+            unreachable!()
+        };
+        assert!(rows.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    #[ignore = "requires inherited sockets from socket_bench.py"]
+    async fn socket_client() {
+        let cycles: usize = std::env::var("TODO_PAIR_CYCLES").unwrap().parse().unwrap();
+        let sockets = crate::pairs::streams();
+        assert!(cycles > 0 && cycles.is_multiple_of(sockets.len()));
+        let mut warm = JoinSet::new();
+        for (i, socket) in sockets.into_iter().enumerate() {
+            let stream = tokio::net::UnixStream::from_std(socket).unwrap();
+            warm.spawn(async move {
+                let mut client = Client::new(stream, i + 1);
+                client.cycle(&mut Vec::new()).await.unwrap();
+                (i + 1, client)
+            });
+        }
+        let mut clients = Vec::new();
+        while let Some(task) = warm.join_next().await {
+            clients.push(task.unwrap());
+        }
+        let result = measure(clients, cycles).await.unwrap();
+        println!("SOCKET_SAMPLE {result}");
+    }
+
+    #[tokio::test]
     async fn concurrent_keep_alive_crud() {
         for name in ["coli", "puro", "arm64", "axum", "hyper"] {
             let store = Store::Memory(Default::default());

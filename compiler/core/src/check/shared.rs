@@ -8,7 +8,7 @@ pub(crate) fn payload(name: &str) -> Option<Type> {
             .split('$')
             .skip(2)
             .step_by(2)
-            .map(|ty| scalar(ty))
+            .map(scalar)
             .collect::<Option<Vec<_>>>()?;
         return (!fields.is_empty()).then_some(Type::Tuple(fields));
     }

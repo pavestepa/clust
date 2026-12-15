@@ -1,11 +1,18 @@
 use super::*;
 
-pub(in super::super) fn validate(program: &h::Program) -> Result<Destructors> {
+pub(in super::super) fn validate(
+    program: &h::Program,
+    mir: &crate::mir::Program,
+) -> Result<Destructors> {
     if !program.functions.iter().any(|f| is_destructor(&f.name)) {
         return Ok(Destructors::default());
     }
-    let mir = crate::mir::lower(program);
-    let summaries = effects::infer(&mir);
+    let roots = program
+        .functions
+        .iter()
+        .enumerate()
+        .filter_map(|(id, f)| is_destructor(&f.name).then_some(id));
+    let summaries = effects::infer_from(mir, roots);
     let mut registry = Destructors::default();
     for (id, function) in program.functions.iter().enumerate() {
         if !is_destructor(&function.name) {

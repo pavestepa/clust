@@ -1,6 +1,44 @@
 # Todo backend experiment
 
-The [Clust service](clust/main.cl) uses the bundled [HTTP](../../stdlib/http.cl) and [JSON](../../stdlib/json.cl) helpers. The same source builds with ordinary COLI and with the experimental PURO planner. Compare the [byte buffer results](../results/2026-12-16/todo-bytes/README.md) with the [first local run](../results/2026-12-16/todo/README.md).
+The [Clust service](clust/main.cl) uses the bundled [HTTP](../../stdlib/http.cl) and [JSON](../../stdlib/json.cl) helpers. PURO runs by default after COLI verification. The comparison builds the same source with planning enabled and disabled. Compare the [byte buffer results](../results/2026-12-16/todo-bytes/README.md) with the [first local run](../results/2026-12-16/todo/README.md).
+
+## Live TCP and PostgreSQL in one command
+
+See the [verified live measurements](../results/2026-12-16/puro-backend/live/README.md) for all six variants, per-operation latency and the comparison with the in-memory runs.
+
+Run [live.py](live.py) in a local terminal on Apple Silicon with Cargo, Clang, Python 3.9+ and a PostgreSQL server installation. No running database is required.
+
+```sh
+python3 -B performance/todo/live.py
+```
+
+The launcher selects a complete PostgreSQL installation from `PG_CONFIG`, the current PATH or Homebrew. It clears inherited database connection settings for its child processes. Each run creates a private temporary PostgreSQL cluster on a Unix socket, starts HTTP servers on loopback TCP, validates the CRUD responses and empty table after each sample, then stops the cluster. It does not connect to your existing database. Leave other benchmarks stopped while it runs.
+
+The default matrix includes native COLI, native PURO, native PURO with bounded test buffers, Rust Hyper and Rust Axum. When the exact previous compiler used for the socket comparison is available under `target/parity/before`, the launcher also builds a previous PURO server. It rotates all variants across 1, 16, 64, 256 and 1,024 connections with 16 database sessions. Each sample has one warm-up cycle per connection and 4,096 timed cycles of seven requests each. The server builds use release optimization and checked overflow. The bounded buffer control is experimental.
+
+- `--check` builds and runs offline tests without starting a listener or database.
+- `--quick` runs one short functional round at 1 and 16 connections.
+- `--resume` verifies the latest interrupted run and continues missing samples on a fresh cluster. Keep the compiler, binaries and tools unchanged.
+
+Each launch writes a log under `target/todo-live`. The timestamped directories in `target/todo-live/runs` contain `results.json`, `samples.csv`, `summary.md` and per-connection latency files. The launcher recomputes all sample statistics from the raw files before updating `target/todo-live/latest.txt`. A partial run stays available for inspection. Use the same command with `--resume` after an interrupted run.
+
+## Checked Todo comparison without a listener
+
+See the [concurrent and sequential results](../results/2026-12-16/puro-backend/README.md). Run each command separately from the repository root on Apple Silicon. Use native Python 3.9 or later with assertions enabled, the release Rust toolchain, locked Cargo dependencies, Clang and `pg_config` for the async crate. A PostgreSQL server is unnecessary. The previous compiler is optional. Add `--previous /absolute/path/to/clust` to each command for a same-source comparison with an earlier release binary.
+
+```sh
+python3 -B performance/todo/socket_bench.py
+python3 -B performance/todo/socket_bench.py --probe
+python3 -B performance/todo/socket_bench.py --scratch --cycles 16384 --samples 12 --connections 1 64 1024
+python3 -B performance/todo/backend_bench.py
+```
+
+- [Socket comparison](socket_bench.py) starts distinct server and load-generator processes with preconnected Unix socket pairs. It exercises the existing async handlers against process-local test storage. Use `--connections 1 16 --cycles 64 --samples 1` for a smoke run. The default 1,024-stream run needs at least 2,080 open descriptors. Each test endpoint consumes inherited sockets exclusively. The launcher owns the descriptor list and runs the ignored endpoint tests. Running them alone cannot supply the streams.
+- `--probe` links [allocation counters](allocations.c) only into separate native test builds. It counts Clust vector storage requests over 65 seven-request cycles, including warm-up. These counters exclude allocations in the runtime and Rust host.
+- `--scratch` adds a [single-threaded buffer reuse control](scratch.c) for a separate experiment. It redirects the native Clust vector allocator to four 4 KiB slots. Invalid frees, capacity violations, excess simultaneous allocations or outstanding buffers at shutdown fail the run. Only use this with the bounded test workload. The raw per-step arrays store p50 and p99 in microseconds, in that order.
+- [Sequential comparison](backend_bench.py) measures checked application builds and HTTP replay. Its [synchronous Rust control](sync.rs) uses the Clust C transport, httparse and the existing Rust store with Serde. It obtains Rust dependency paths from the locked Axum build. The edit lowers the maximum number of creations by one. Both limits are exercised before timing. Use `--builds 1 --samples 1` for a short run.
+
+The scripts write `sockets.json`, `allocations.json`, `scratch.json` and `backend.json` under `target/todo-backend`. The two servers use distinct routing and storage implementations. The shared Hyper codec controls isolate the codec boundary. Compare native PURO to native COLI to isolate planning. Keep these results separate from the live database runs below.
 
 ## Run from the repository root
 

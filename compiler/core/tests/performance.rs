@@ -1,11 +1,13 @@
-//! A reproducible probe, not a universal performance guarantee or a timing CI gate.
+//! Explicit bootstrap probe for a scalar kernel and its Rust reference.
 use clust_core::{check::check, rust::emit};
 use clust_frontend::{parser::parse, source::SourceId};
 use clust_semantics::OverflowChecks;
 #[test]
 #[ignore = "explicit optimized comparison against equivalent handwritten Rust"]
 fn arithmetic_loop_against_handwritten_rust() {
-    let source = "pub fn kernel(var value:u64,count:u64) -> u64 {var i:u64=0;while i<count {value=(value ^ (value >> 13))*6364136223846793005+1;i+=1;};return value;}";
+    // A mutable local matches the Rust kernel. A var parameter would also
+    // return its final value in the generated copy-in/copy-out result.
+    let source = "pub fn kernel(seed:u64,count:u64) -> u64 {var value=seed;var i:u64=0;while i<count {value=(value ^ (value >> 13))*6364136223846793005+1;i+=1;};return value;}";
     let parsed = parse(SourceId(0), source);
     let program = check(&parsed.module.unwrap()).unwrap();
     let mut generated = emit(&program, OverflowChecks::Wrapping).unwrap();

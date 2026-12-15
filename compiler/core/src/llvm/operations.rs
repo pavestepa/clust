@@ -1,5 +1,12 @@
 use super::*;
 
+#[derive(Clone, Copy)]
+pub(super) enum Hint {
+    Plain,
+    Column(usize),
+    Inline,
+}
+
 impl Body<'_> {
     pub(super) fn operation(
         &mut self,
@@ -8,6 +15,18 @@ impl Body<'_> {
         ty: &str,
         unwind: usize,
         destination: &mir::Place,
+    ) -> Result<String, String> {
+        self.planned_operation(op, checks, ty, unwind, destination, Hint::Plain)
+    }
+
+    pub(super) fn planned_operation(
+        &mut self,
+        op: &Operation,
+        checks: OverflowChecks,
+        ty: &str,
+        unwind: usize,
+        destination: &mir::Place,
+        hint: Hint,
     ) -> Result<String, String> {
         match op {
             Operation::Identity(left, right) => {
@@ -509,7 +528,13 @@ impl Body<'_> {
                         function: id,
                         arguments: ops,
                         ..
-                    } => (format!("@clust.f{id}"), ops, Some(&self.functions[*id])),
+                    } => {
+                        let name = match hint {
+                            Hint::Plain | Hint::Inline => format!("@clust.f{id}"),
+                            Hint::Column(i) => format!("@clust.f{id}.column{i}"),
+                        };
+                        (name, ops, Some(&self.functions[*id]))
+                    }
                     Operation::CallIndirect(callee, ops, _) => (self.operand(callee)?.1, ops, None),
                     _ => unreachable!(),
                 };
@@ -541,7 +566,12 @@ impl Body<'_> {
                     args.push(format!("{t} {v}"));
                 }
                 self.forget_consumed(op);
-                let result = self.tmp(format!("call {ty} {target}({})", args.join(", ")));
+                let suffix = if matches!(hint, Hint::Inline) {
+                    " alwaysinline"
+                } else {
+                    ""
+                };
+                let result = self.tmp(format!("call {ty} {target}({}){suffix}", args.join(", ")));
                 if matches!(op, Operation::Call(id, _) if self.no_fault[*id]) {
                     return Ok(result);
                 }

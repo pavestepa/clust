@@ -350,9 +350,9 @@ impl Glue {
         if string::is_string(ty) || vector::is_vector(ty) {
             return Ok(program.destructors.entry(ty));
         }
-        if shared::payload(ty).is_some(){
-            let id=self.next;
-            self.next+=1;
+        if shared::payload(ty).is_some() {
+            let id = self.next;
+            self.next += 1;
             self.bodies.push_str(&format!("define internal i8 @clust.f{id}(ptr %fault, ptr %slot) {{\n  call void @clust_shared_drop_v1(ptr %slot)\n  ret i8 0\n}}\n"));
             return Ok(Some(id));
         }
@@ -405,8 +405,8 @@ impl Glue {
             }
 
             Type::Task(_) => {
-                let id=self.next;
-                self.next+=1;
+                let id = self.next;
+                self.next += 1;
                 self.bodies.push_str(&format!("define internal i8 @clust.f{id}(ptr %fault, ptr %slot) {{\n  call void @clust_task_drop_v1(ptr %slot)\n  ret i8 0\n}}\n"));
                 return Ok(Some(id));
             }

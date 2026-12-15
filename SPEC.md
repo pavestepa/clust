@@ -66,7 +66,7 @@ Clust is a high-level, statically typed systems programming language with its ow
 
 Developers should be able to express application logic without specifying allocation, intermediate buffers or physical layout. The compiler MUST prove that its choices preserve the language contract. Source types still govern access, identity, dispatch, lifetime and destruction.
 
-PURO (Pure Utility-Reshaping Optimization) is the target strategy for deriving physical implementations from consumer demand and observable obligations. COLI supplies ownership and lifetime proofs. Planner availability, search limits and cost estimates MUST NOT change which well-formed programs are accepted or their specified behavior.
+PURO (Pure Utility-Reshaping Optimization) is the default native compilation strategy for deriving physical implementations from consumer demand and observable obligations. COLI supplies ownership and lifetime proofs. Planner availability, search limits and cost estimates MUST NOT change which well-formed programs are accepted or their specified behavior.
 
 ## 2.2. Key Principles
 
@@ -1374,7 +1374,7 @@ Diagnostics must explain:
 
 Within the safety contract, prioritize application runtime and measure memory cost alongside it. Compare throughput, latency, allocation and retained bytes with equivalent hand-optimized Rust. This is a development goal, not a guarantee for every expression.
 
-The initial release acceptance ceiling is 1.50 times ordinary Clust build time and 1.50 times equivalent Rust build time where available. Apply the [measurement protocol](docs/native-compiler-checkpoints.md#build-time-and-code-size-budget) separately to clean and incremental builds. Reduce overhead toward parity after establishing useful runtime gains.
+The initial release acceptance ceiling is 1.50 times Clust build time with PURO disabled and 1.50 times equivalent Rust build time where available. Apply the [measurement protocol](docs/native-compiler-checkpoints.md#build-time-and-code-size-budget) separately to clean and incremental builds. Reduce overhead toward parity after establishing useful runtime gains.
 
 ## 17.2. Zero-Cost Abstractions
 

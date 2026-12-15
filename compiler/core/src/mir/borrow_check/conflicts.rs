@@ -1,7 +1,8 @@
 use super::*;
 
-pub fn check(function: &Function) -> Vec<Error> {
-    analyze(function).0
+pub fn check(function: &Function) -> (Vec<Error>, bool) {
+    let (errors, pairs, dynamic) = analyze(function);
+    (errors, !pairs.is_empty() || !dynamic.is_empty())
 }
 
 /// Overlapping array elements accepted on the condition that their indices
@@ -40,7 +41,8 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>, Vec<exclusi
         return (Vec::new(), pairs, dynamic);
     }
     let count = function.blocks.len();
-    let provenance = provenance(function);
+    let flow = reachability::analyze(function);
+    let provenance = provenance_analysis::on_flow(function, &flow);
     let orders =
         (!function.drop_reads.is_empty()).then(|| drop_borrows::orders(function, &provenance));
     let Provenance {
@@ -49,7 +51,7 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>, Vec<exclusi
         sites,
     } = provenance;
     let parameter_loans = parameter_loans(function);
-    let live = dataflow::liveness(function);
+    let live = dataflow::live_on(function, &flow);
     // Loan IDs also include synthetic loans for returned components.
     // Index their source blocks once instead of rescanning every loan per block.
     let mut cyclic = vec![false; count];

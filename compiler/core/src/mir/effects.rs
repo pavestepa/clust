@@ -21,10 +21,39 @@ pub struct Summary {
 }
 
 pub fn infer(program: &Program) -> Vec<Summary> {
+    infer_from(program, 0..program.functions.len())
+}
+
+// Only callees reachable from a requested summary can affect it. The
+// traversal includes indirect targets and all recursive edges. Unknown
+// indirect calls are handled conservatively by the transfer below.
+pub(crate) fn infer_from(
+    program: &Program,
+    roots: impl IntoIterator<Item = usize>,
+) -> Vec<Summary> {
+    let mut work: Vec<_> = roots.into_iter().collect();
+    let mut needed = vec![false; program.functions.len()];
+    while let Some(id) = work.pop() {
+        if std::mem::replace(&mut needed[id], true) {
+            continue;
+        }
+        for block in &program.functions[id].blocks {
+            let Terminator::Evaluate { operation, .. } = &block.terminator else {
+                continue;
+            };
+            if let Operation::CallIndirect(_, _, contract) = operation {
+                work.extend(contract.targets.iter().copied());
+            } else if let Some(target) = suspension::callee(operation) {
+                work.push(target);
+            }
+        }
+    }
     let provenance: Vec<_> = program
         .functions
         .iter()
-        .map(borrow_check::provenance)
+        .enumerate()
+        .filter(|(id, f)| needed[*id] && f.parameters.iter().any(|&p| f.locals[p].view.is_some()))
+        .map(|(id, f)| (id, borrow_check::provenance(f)))
         .collect();
     let mut summaries: Vec<_> = program
         .functions
@@ -37,10 +66,11 @@ pub fn infer(program: &Program) -> Vec<Summary> {
     // reaches a fixed point without assuming any recursive call is effect-free.
     loop {
         let mut changed = false;
-        for (id, function) in program.functions.iter().enumerate() {
+        for &(id, ref facts) in &provenance {
+            let function = &program.functions[id];
             let mut summary = summaries[id].clone();
             for (block_id, block) in function.blocks.iter().enumerate() {
-                if !provenance[id].reachable(block_id) {
+                if !facts.reachable(block_id) {
                     continue;
                 }
                 let Terminator::Evaluate {
@@ -52,7 +82,7 @@ pub fn infer(program: &Program) -> Vec<Summary> {
                     continue;
                 };
                 let mut record = |place: &Place, effect: TargetEffects| {
-                    for origin in provenance[id].places(block_id, place) {
+                    for origin in facts.places(block_id, place) {
                         let Some(position) =
                             function.parameters.iter().position(|p| *p == origin.local)
                         else {

@@ -3,7 +3,8 @@
 use super::*;
 impl Emitter {
     pub(super) fn resource(&self, ty: &Type) -> bool {
-        matches!(ty,Type::Record{name,..} if name.starts_with("$shared_")) || self.destructors.plan(ty) != mir::drop_plan::Plan::None
+        matches!(ty,Type::Record{name,..} if name.starts_with("$shared_"))
+            || self.destructors.plan(ty) != mir::drop_plan::Plan::None
     }
     pub(super) fn type_id(&self, ty: &Type) -> usize {
         self.types.iter().position(|t| t == ty).unwrap()

@@ -108,7 +108,7 @@ pub(super) fn verify(
     report("COLI", started);
     let checked = checked?;
     let started = std::time::Instant::now();
-    lifecycle::validate(&program).map_err(|e| vec![e])?;
+    lifecycle::validate(&program, checked.program()).map_err(|e| vec![e])?;
     let mir = crate::mir::verify::after_coli(checked).map_err(|e| vec![e])?;
     report("final verified MIR", started);
     Ok(Pass::Ready(Box::new((program, mir))))

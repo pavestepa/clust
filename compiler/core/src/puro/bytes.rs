@@ -10,6 +10,7 @@ use clust_semantics::IntegerType;
 pub(crate) enum BytePlan {
     Match,
     Find,
+    Count,
     Text,
     Zeros,
     Append,
@@ -26,6 +27,24 @@ enum Arg {
 }
 
 impl BytePlan {
+    pub(crate) fn discover(
+        f: &Function,
+        functions: &[Function],
+        checks: clust_semantics::OverflowChecks,
+    ) -> Option<Self> {
+        Self::select(f).or_else(|| {
+            use super::observer::{prove, Observer};
+            if f.parameters.len() != 3 || !f.byte_buffer(f.parameters[0]) {
+                return None;
+            }
+            match prove(f, functions, checks)? {
+                Observer::Find => Some(Self::Find),
+                Observer::Count => Some(Self::Count),
+                _ => None,
+            }
+        })
+    }
+
     pub(crate) fn select(f: &Function) -> Option<Self> {
         if f.foreign_import.is_some()
             || f.c_export.is_some()
@@ -46,7 +65,7 @@ impl BytePlan {
         };
         let result = match plan {
             Self::Match => Type::Bool,
-            Self::Find => Type::Integer(IntegerType::Usize),
+            Self::Find | Self::Count => Type::Integer(IntegerType::Usize),
             _ => Type::Unit,
         };
         if f.result != result || f.parameters.len() != signature.len() {

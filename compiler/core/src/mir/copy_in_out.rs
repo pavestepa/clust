@@ -39,6 +39,16 @@ pub fn small(ty: &Type) -> bool {
     bytes(ty).is_some_and(|size| size <= MAX_BYTES)
 }
 
+// Every caller or callee change requires at least one such parameter.
+// Conservatively recheck when a signature qualifies but has no direct calls.
+pub(crate) fn may_rewrite(program: &Program) -> bool {
+    program.functions.iter().any(|f| {
+        f.parameters
+            .iter()
+            .any(|&p| f.locals[p].view == Some(Access::Mutable) && small(&f.locals[p].ty))
+    })
+}
+
 fn converted_positions(f: &Function) -> Vec<usize> {
     f.parameters
         .iter()
@@ -124,6 +134,9 @@ fn plan(program: &Program) -> Vec<Vec<usize>> {
                 return Vec::new();
             }
             let positions = converted_positions(f);
+            if positions.is_empty() {
+                return positions;
+            }
             // Every direct call must pass a place at each converted position.
             let calls_ok = program.functions.iter().all(|caller| {
                 caller.blocks.iter().all(|block| match &block.terminator {

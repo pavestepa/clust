@@ -52,7 +52,7 @@ pub fn execute_traced(
     fuel: u64,
 ) -> (std::result::Result<Value, Trap>, Vec<DropEvent>) {
     let mut engine = Engine {
-        cells:Default::default(),
+        cells: Default::default(),
         program,
         checks,
         fuel,
@@ -90,7 +90,7 @@ pub fn execute_traced(
 }
 
 struct Engine<'a> {
-    cells:crate::interpret::shared::Cells,
+    cells: crate::interpret::shared::Cells,
     program: &'a Program,
     checks: OverflowChecks,
     fuel: u64,

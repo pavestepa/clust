@@ -58,3 +58,6 @@ mod mixed;
 mod native_continuations;
 #[path = "commands/puro_bytes.rs"]
 mod puro_bytes;
+
+#[path = "commands/puro_regions.rs"]
+mod puro_regions;

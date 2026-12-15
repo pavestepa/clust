@@ -14,8 +14,12 @@ impl Type {
             // A non-Copy record may declare a destructor even if every field
             // is scalar. Unjoined task results must not skip that destructor.
             Self::Record {
-                copy: true, fields, name
-            } => !name.starts_with("$shared_") && fields.iter().all(|field| field.ty.task_payload()),
+                copy: true,
+                fields,
+                name,
+            } => {
+                !name.starts_with("$shared_") && fields.iter().all(|field| field.ty.task_payload())
+            }
             Self::Enum { variants, .. } => variants
                 .iter()
                 .flat_map(|variant| &variant.fields)
@@ -102,7 +106,9 @@ impl Type {
         !self.copyable()
             || match self {
                 Self::Class { .. } => true,
-                Self::Record { name, fields, .. } => name.starts_with("$shared_") || fields.iter().any(|f| f.ty.owns_storage()),
+                Self::Record { name, fields, .. } => {
+                    name.starts_with("$shared_") || fields.iter().any(|f| f.ty.owns_storage())
+                }
                 Self::Enum { variants, .. } => variants
                     .iter()
                     .flat_map(|v| &v.fields)

@@ -65,7 +65,10 @@ impl Parser {
         self.unsupported()?;
         let start = self.current().span;
         let kind = if self.eat("!") {
-            TypeKind::Named { path: vec!["$never".into()], arguments: vec![] }
+            TypeKind::Named {
+                path: vec!["$never".into()],
+                arguments: vec![],
+            }
         } else if self.eat_word("weak") {
             let target = self.ty()?;
             TypeKind::Named {

@@ -3,7 +3,7 @@
 //! indirect calls and managed payloads always retain the normal heap ABI.
 use crate::hir::Type;
 use crate::mir::{Function, Operation, Program, Terminator};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, VecDeque};
 
 #[derive(Default)]
 pub(crate) struct FramePlan {
@@ -12,8 +12,8 @@ pub(crate) struct FramePlan {
 }
 
 // Upper bound for the native header and scalar slots, including padding.
-// Only leaf activations can be embedded, so no recursive layout is possible.
-fn leaf_words(f: &Function, effects: &[bool]) -> Option<usize> {
+// Nested slots are counted separately in reverse dependency order.
+fn own_words(f: &Function) -> Option<usize> {
     let scalar = |t: &Type| {
         matches!(
             t,
@@ -25,20 +25,17 @@ fn leaf_words(f: &Function, effects: &[bool]) -> Option<usize> {
         || f.locals.len() > 62
         || !f.drop_reads.is_empty()
         || f.locals.iter().any(|l| l.view.is_some() || !scalar(&l.ty))
-        || f.blocks.iter().any(|b| match &b.terminator {
-            Terminator::Evaluate {
-                operation: Operation::Call(id, _),
-                ..
-            } => effects[*id],
-            Terminator::Evaluate {
-                operation:
-                    Operation::CallIndirect(..)
-                    | Operation::Spawn(..)
-                    | Operation::CallView { .. }
-                    | Operation::CallStorage { .. },
-                ..
-            } => true,
-            _ => false,
+        || f.blocks.iter().any(|b| {
+            matches!(
+                &b.terminator,
+                Terminator::Evaluate {
+                    operation: Operation::CallIndirect(..)
+                        | Operation::Spawn(..)
+                        | Operation::CallView { .. }
+                        | Operation::CallStorage { .. },
+                    ..
+                }
+            )
         })
     {
         return None;
@@ -47,39 +44,54 @@ fn leaf_words(f: &Function, effects: &[bool]) -> Option<usize> {
 }
 
 pub(crate) fn select(program: &Program, effects: &[bool]) -> Vec<FramePlan> {
-    let leaves: Vec<_> = program
-        .functions
-        .iter()
-        .enumerate()
-        .map(|(id, f)| {
-            if effects[id] {
-                leaf_words(f, effects)
-            } else {
-                None
-            }
-        })
-        .collect();
-    program
-        .functions
-        .iter()
-        .enumerate()
-        .map(|(id, f)| {
-            let mut plan = FramePlan::default();
-            if effects[id] {
-                for b in &f.blocks {
-                    if let Terminator::Evaluate {
-                        operation: Operation::Call(target, _),
-                        ..
-                    } = b.terminator
-                    {
-                        if let Some(words) = leaves[target] {
-                            plan.words = plan.words.max(words);
-                            plan.children.insert(target);
-                        }
-                    }
+    const MAX_WORDS: usize = 64;
+    let n = program.functions.len();
+    let mut plans: Vec<_> = (0..n).map(|_| FramePlan::default()).collect();
+    let mut callers = vec![vec![]; n];
+    let mut remaining = vec![0usize; n];
+    let mut ready = VecDeque::new();
+    for (id, f) in program.functions.iter().enumerate() {
+        if !effects[id] {
+            continue;
+        }
+        let mut children = BTreeSet::new();
+        for b in &f.blocks {
+            if let Terminator::Evaluate {
+                operation: Operation::Call(target, _),
+                ..
+            } = b.terminator
+            {
+                if effects[target] {
+                    children.insert(target);
                 }
             }
-            plan
-        })
-        .collect()
+        }
+        remaining[id] = children.len();
+        if children.is_empty() {
+            ready.push_back(id);
+        }
+        for child in children {
+            callers[child].push(id);
+        }
+    }
+    // Recursive groups never become ready. A heap parent can still lend
+    // storage to safe direct calls outside the group.
+    while let Some(child) = ready.pop_front() {
+        let Some(words) = own_words(&program.functions[child])
+            .map(|w| w + plans[child].words)
+            .filter(|&w| w <= MAX_WORDS)
+        else {
+            continue;
+        };
+        for &parent in &callers[child] {
+            let plan = &mut plans[parent];
+            plan.words = plan.words.max(words);
+            plan.children.insert(child);
+            remaining[parent] -= 1;
+            if remaining[parent] == 0 {
+                ready.push_back(parent);
+            }
+        }
+    }
+    plans
 }

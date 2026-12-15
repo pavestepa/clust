@@ -1,6 +1,8 @@
 //! Single-owner Clust server. Every suspended operation owns its state.
 #[path = "native/http.rs"]
 mod http;
+#[cfg(all(test, not(feature = "profile")))]
+mod pairs;
 mod pg;
 #[cfg(feature = "profile")]
 #[path = "native/profile.rs"]
@@ -386,6 +388,33 @@ mod tests {
     #[ignore = "requires over 2,048 open descriptors"]
     fn native_1024_socket_pairs() {
         pipelined_crud(1024);
+    }
+
+    #[cfg(not(feature = "profile"))]
+    #[test]
+    #[ignore = "requires inherited sockets from socket_bench.py"]
+    fn socket_server() {
+        let handler = HandlerSet::new(&env::var("TODO_PAIR_VARIANT").unwrap());
+        let store = Rc::new(RefCell::new(std::collections::HashMap::new()));
+        let pool = Rc::new(RefCell::new(Pool {
+            idle: vec![Slot::Test(store.clone())],
+            waiting: VecDeque::new(),
+        }));
+        let initial: Vec<Phase> = crate::pairs::streams()
+            .into_iter()
+            .map(|socket| {
+                let client = Client::new(Arc::new(socket.into()), handler);
+                let owner = pool.clone();
+                Box::new(move || client.read(owner, 0, None)) as Phase
+            })
+            .collect();
+        IoDriver::new(Backend::Kqueue, 2048)
+            .unwrap()
+            .run(initial)
+            .unwrap();
+        assert!(store.borrow().is_empty());
+        assert!(pool.borrow().waiting.is_empty());
+        assert_eq!(pool.borrow().idle.len(), 1);
     }
 
     fn pipelined_crud(connections: usize) {

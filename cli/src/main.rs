@@ -51,7 +51,7 @@ fn run() -> Result<ExitCode, String> {
         cfg!(feature = "legacy-interop-tests") && env!("CARGO_BIN_NAME") == "clust-legacy-test";
     let mut args: Vec<_> = env::args().skip(1).collect();
     if args.is_empty() || args == ["--help"] {
-        println!("Clust 0.1 development\nUsage: clust <syntax|check|eval|emit-llvm|emit-rust|build|run> [file.cl|project-directory|Clust.toml] [options]\nOptions: --release --overflow-checks=on|off --package-name=app\nBuild: --emit=object | --emit=staticlib -o <output>\nRun: [-- <program arguments>]\nThe default input is the current project's Clust.toml.\nsyntax checks grammar only; eval is bounded reference execution.\nTarget: host (64-bit); set CLUST_RUSTC or CLUST_CARGO to select build tools.");
+        println!("Clust 0.1 development\nUsage: clust <syntax|check|eval|emit-llvm|emit-rust|build|run> [file.cl|project-directory|Clust.toml] [options]\nOptions: --release --overflow-checks=on|off --package-name=app\nBuild: --emit=object | --emit=staticlib -o <output>\nRun: [-- <program arguments>]\nNative LLVM emission uses PURO by default (CLUST_PURO=optimize|analyze|off).\nSet CLUST_PURO_EXPLAIN=1 to print planning decisions to stderr.\nThe default input is the current project's Clust.toml.\nsyntax checks grammar only; eval is bounded reference execution.\nTarget: host (64-bit); set CLUST_RUSTC or CLUST_CARGO to select build tools.");
         return Ok(ExitCode::SUCCESS);
     }
     if args == ["--version"] {

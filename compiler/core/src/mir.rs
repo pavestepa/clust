@@ -190,3 +190,19 @@ impl Function {
             )
     }
 }
+
+/// Print exclusive wall times for the parts of a compiler pass when requested.
+pub(crate) struct Timings(Option<std::time::Instant>);
+
+impl Timings {
+    pub(crate) fn start() -> Self {
+        Self(std::env::var_os("CLUST_COMPILER_TIMINGS").map(|_| std::time::Instant::now()))
+    }
+
+    pub(crate) fn mark(&mut self, phase: &str) {
+        if let Some(started) = &mut self.0 {
+            eprintln!("Clust compiler:   {phase} {:?}", started.elapsed());
+            *started = std::time::Instant::now();
+        }
+    }
+}

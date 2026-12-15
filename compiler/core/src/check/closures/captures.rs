@@ -73,7 +73,8 @@ impl Lower<'_> {
             scope,
             &mut mutated,
         );
-        let needs_scope = captures.keys().any(|name| mutated.contains(name)) || (force_scoped && !captures.is_empty())
+        let needs_scope = captures.keys().any(|name| mutated.contains(name))
+            || (force_scoped && !captures.is_empty())
             || captures.iter().any(|(name, (binding, _))| {
                 (binding.mutable && later.contains(name))
                     || (binding.parameter && mutated.contains(name))

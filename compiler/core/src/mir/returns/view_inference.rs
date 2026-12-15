@@ -103,8 +103,8 @@ pub fn infer(program: &Program) -> Result<Vec<Option<Contract>>, Error> {
 
 // A successful return often just copies a scalar or returns a constant.
 // Trace only unique successful predecessors. Stop at joins, entry parameters,
-// indirect reads and calls, where the full provenance solver is required.
-fn direct_result(f: &Function, flow: &reachability::Flow) -> Option<Fact> {
+// indirect reads and calls with origins, where full propagation is required.
+fn direct_result(f: &Function, flow: &reachability::Flow, summaries: &[Fact]) -> Option<Fact> {
     #[derive(Clone, Copy)]
     enum Predecessor {
         Unseen,
@@ -136,9 +136,13 @@ fn direct_result(f: &Function, flow: &reachability::Flow) -> Option<Fact> {
             pending.push(next);
         }
     }
+    let mut result = Fact::default();
     for &(mut id, value) in &returns {
         let mut local = match value {
-            Operand::Constant(_) => continue,
+            Operand::Constant(_) => {
+                result.owned = true;
+                continue;
+            }
             Operand::Local(local) => *local,
             Operand::Address(_) => return None,
         };
@@ -167,22 +171,29 @@ fn direct_result(f: &Function, flow: &reachability::Flow) -> Option<Fact> {
                 | Operation::Unary(..)
                 | Operation::Cast(..)
                 | Operation::Aggregate(_)
-                | Operation::Enum(..) => break,
+                | Operation::Enum(..) => {
+                    result.owned = true;
+                    break;
+                }
+                // A direct call with an empty origin set cannot depend on
+                // argument bindings in this round. Bottom stays bottom until
+                // its callee changes and dirties this caller again.
+                Operation::Call(target, _) if summaries[*target].origins.is_empty() => {
+                    result.owned |= summaries[*target].owned;
+                    result.readonly |= summaries[*target].readonly;
+                    break;
+                }
                 _ => return None,
             }
         }
     }
-    Some(if returns.is_empty() {
-        Fact::default()
-    } else {
-        Fact::owned()
-    })
+    Some(result)
 }
 
 pub(super) fn analyze(f: &Function, summaries: &[Fact]) -> Fact {
     let provenance = std::cell::OnceCell::new();
     let flow = reachability::analyze(f);
-    if let Some(result) = direct_result(f, &flow) {
+    if let Some(result) = direct_result(f, &flow, summaries) {
         return result;
     }
     let mut initial = BTreeMap::new();
