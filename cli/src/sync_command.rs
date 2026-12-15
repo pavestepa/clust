@@ -37,17 +37,32 @@ pub(super) fn execute(
         return Err(render(&loaded.sources, &loaded.diagnostics));
     }
     let module = loaded.module.unwrap();
-    let (program, mir) = clust_core::check::check_clust_with_mir(&module)
-        .map_err(|d| render(&loaded.sources, &d))?;
-    let native_io = clust_core::mir::suspension::requires_runtime(
-        &mir,
-        &clust_core::mir::suspension::infer(&mir),
-    );
+    let (program, verified) =
+        clust_core::check::check_verified(&module).map_err(|d| render(&loaded.sources, &d))?;
+    let plan = clust_core::puro::Plan::baseline(&verified);
+    let native_io = plan.requires_runtime();
+    let mode = env::var("CLUST_PURO").unwrap_or_else(|_| "off".into());
+    if !matches!(mode.as_str(), "off" | "analyze" | "optimize") {
+        return Err("CLUST_PURO must be off, analyze or optimize".into());
+    }
+    let emit_native = || {
+        if mode == "off" {
+            return clust_core::llvm::emit_module(plan.program(), checks, &loaded.sources);
+        }
+        let explain = env::var_os("CLUST_PURO_EXPLAIN").is_some();
+        let started = std::time::Instant::now();
+        let experiment =
+            clust_core::puro::Experiment::run(&verified, checks, mode == "optimize", explain);
+        if env::var_os("CLUST_COMPILER_TIMINGS").is_some() {
+            eprintln!("Clust compiler: PURO {:?}", started.elapsed());
+        }
+        if explain {
+            eprint!("{}", experiment.explanation);
+        }
+        experiment.emit(&loaded.sources)
+    };
     match command {
-        "emit-llvm" => print!(
-            "{}",
-            clust_core::llvm::emit_module(&mir, checks, &loaded.sources)?.ir
-        ),
+        "emit-llvm" => print!("{}", emit_native()?.ir),
         "check" => println!("type check passed"),
         "eval" => {
             let main = program.main.ok_or("no main function")?;
@@ -67,7 +82,7 @@ pub(super) fn execute(
         }
         command => {
             let llvm = if matches!(command, "build" | "run") {
-                clust_core::llvm::emit_module(&mir, checks, &loaded.sources).ok()
+                emit_native().ok()
             } else {
                 None
             };

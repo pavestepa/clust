@@ -7,7 +7,7 @@
 3. [Native compiler checkpoints](native-compiler-checkpoints.md) is the single current delivery plan and status record.
 4. The current documents below refine these sources for one topic each. Historical documents are kept as records and are not normative.
 
-Start with the [native compiler direction](language-transition.md#native-compiler-direction), the [application benchmark design](language-transition.md#application-performance-experiment) and the [target example index](../examples/README.md).
+Start with the [PURO research and implementation plan](native-compiler-checkpoints.md#puro-research-and-implementation), [planner design](architecture.md#puro-planner-design), [application experiment](language-transition.md#application-performance-experiment) and [examples](../examples/README.md).
 
 ## Current documents
 

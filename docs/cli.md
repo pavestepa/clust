@@ -95,3 +95,12 @@ fn main(): async i32 {
 `spawn` transfers eligible owned arguments; `join()` and `cancel()` consume the handle without an await expression and wait for descendant cleanup. Task results are scalars or plain-data aggregates. `core.fs` provides owned file open/create, `read_at` and `write_at`; `core.net` provides owned IPv4 TCP listen/connect/accept and bounded receive/send. Both use the selected native driver. Proven scalar CPU tasks may run on a work-stealing pool (`CLUST_WORKERS`); resource and suspending frames stay pinned to their owner.
 
 The historical Rust adapter and Tokio profiles are archived in the [historical Rust integration record](rust-interop.md#archived-cli-profiles).
+
+## Experimental PURO modes
+
+Native CLI emission reads `CLUST_PURO=off` (default), `analyze` (collect facts without rewriting) or `optimize` (try verified plans and bounded inlining). Set `CLUST_PURO_EXPLAIN=1` for local demands, block obligations and decisions on stderr. `CLUST_COMPILER_TIMINGS=1` also reports analysis and planning time. Use `emit-llvm` to require LLVM coverage. The bootstrap Rust emitter does not consume physical plans.
+
+```sh
+CLUST_PURO=analyze CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm performance/todo/clust/main.cl > /tmp/todo.ll
+CLUST_PURO=optimize target/release/clust emit-llvm performance/bench/puro/reduce.cl --overflow-checks=off > /tmp/reduce.ll
+```

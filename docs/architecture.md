@@ -2,7 +2,45 @@
 
 Normative sources, in order of precedence: [SPEC.md](../SPEC.md), the [language transition](language-transition.md); current plan and status: [native compiler checkpoints](native-compiler-checkpoints.md). This document refines them for its topic.
 
-The table maps the current implementation. The [production design](language-transition.md#native-compiler-direction) adds representation planning before concrete lowering and selects LLVM for direct native compilation. After COLI chooses storage and establishes cleanup, the backend emits LLVM IR with explicit lifetimes and alias information only where Clust can prove the corresponding guarantees. LLVM optimizes that IR and emits target object files for linking. Release pipeline choices prioritize measured application performance while keeping the same Clust source.
+## PURO planner design
+
+The target pipeline retains logical operations in typed HIR and semantic MIR until the compiler knows how their results are used. Prototype this with a side table keyed by MIR values and blocks. Keep the original verified MIR available for fallback. The following interfaces describe the design.
+
+| Concept | Information carried | Example |
+| --- | --- | --- |
+| Logical value | Typed result and source location independent of storage | Parsed user |
+| Demand | What each use needs and how long it needs it | Project ID, compare name, stream bytes, retain user |
+| Obligation | Required event or control dependency on each path | Validate name before returning success |
+| Representation | Storage, lifetime, access and layout | Scalar ID, internal slice, owned record |
+| Transformation | Rewrite with explicit preconditions | Fuse a producer with a reduction |
+| Plan | Compatible choices across a region, including conversions and cleanup | Validate each row and accumulate without a list |
+| Cost | Estimated work, memory traffic, peak live bytes and code size | Copy a field once or retain its backing buffer |
+
+1. **Analyze.** Propagate demand backward from returns, branches and observable effects. Merge field sets at shared uses and preserve the strongest required lifetime. Iterate loops and recursive summaries to a fixed point, widening to full demand on exhaustion. Track effects separately so an unused result cannot erase a required call or a possible divergence.
+2. **Generate.** Use COLI facts about moves, aliases, escape and suspension to filter candidates. Always include the existing verified implementation. Represent required materialization at ABI boundaries explicitly. A shared producer must account for all consumers and execute required effects exactly once.
+3. **Select.** For chains and trees, use dynamic programming keyed by node and required output representation. Add local work, child costs and conversion costs. Track overlapping live ranges for peak memory. Partition larger graphs at shared values, loops and opaque calls, then use bounded heuristics. Cap states, alternatives and specializations per region. Resolve ties by stable IDs. Avoid wall-clock cutoffs that change generated code across machines.
+4. **Verify.** Independently check each rewrite against its preconditions, path ordering, fault sites and COLI evidence. Lower accepted plans to physical MIR and rerun ownership and cleanup verification before LLVM emission. Discard a failed region and its dependent choices, restoring verified MIR. Cost estimates never authorize a rewrite.
+5. **Explain.** Record the source span, demand, obligations, rejected alternatives, selected storage, estimated cost and fallback reason. Cache summaries by semantic inputs, callee summaries, target, options and planner version. Invalidate affected callers on change.
+
+For example, fusing a checked sum into parsing could make an overflow precede a later parse error. If the original parser validates the entire input first, keep the phases separate unless the compiler can prove the same fault order. A wrapping reduction with no visible intermediate effects is a simpler first case.
+
+See the [research checkpoints](native-compiler-checkpoints.md#puro-research-and-implementation) for validation and rollout.
+
+## Current implementation
+
+The application pipeline now has an explicit proof boundary.
+
+1. [COLI contracts](../compiler/core/src/mir/coli/contracts.rs) infer result loans, storage origins and writes on a temporary control-flow graph until the checker converges. This graph uses MIR instructions internally because loan analysis needs branches and unwind edges.
+2. COLI consumes the final graph after initialization checks. Only successful loan and move checks produce a validated graph. Lifecycle checks, [MIR verification](../compiler/core/src/mir/verify.rs) and suspension validation precede publication through `check_verified`.
+3. The CLI passes this immutable graph to the [PURO baseline](../compiler/core/src/puro.rs). It preserves all operations and reuses suspension facts for runtime selection. Extracting raw MIR consumes the verified wrapper. The LLVM backend rechecks its own transformed graph.
+
+The optional [PURO experiment](../compiler/core/src/puro.rs) records backward demand and obligations per function. It joins all definitions of a local. Unmodeled operations conservatively consume their operands. In checked code the planner can request LLVM inlining for small static byte predicates under a 4,096-block growth estimate. The hint preserves checks and has no authority to alter MIR.
+
+The [byte planner](../compiler/core/src/puro/bytes.rs) recognizes five contracts reserved for bundled `core.bytes` functions. It verifies the scalar types, vector element types and access modes before selecting a plan. The [LLVM emitter](../compiler/core/src/llvm/bytes.rs) checks the signature again after backend transformations. Valid ranges with sufficient existing capacity use bulk memory operations. Growth, aliasing of source and destination descriptors and failed range preconditions use the original MIR. This preserves the source growth schedule, partial progress on allocation failure and panic sites. Matching text has a separate false result on invalid bounds. Arbitrary user loops are outside this rule.
+
+The wrapping reduction experiment accepts only synchronous, view-free unsigned leaf functions with fixed arrays of at most 128 elements. It proposes accumulating indexed writes, then validates both executions with a shared table of symbolic terms. Only concrete indices and branch decisions are allowed. A symbolic input never stands in for a known branch outcome. An unmodeled operation, invalid access, different result expression or more than 8,192 steps rejects the proposal. Each program gets at most 32 attempts. The compiler verifies physical MIR and suspension facts again, reverting to the original graph on failure. This does not prove equivalence for arbitrary MIR.
+
+The table maps the existing compiler. The LLVM emitter uses lifetime and alias information only where Clust can prove the corresponding guarantees. Clang optimizes the IR and generates native code.
 
 | Boundary | Input and result | Implementation guide |
 | --- | --- | --- |

@@ -160,3 +160,33 @@ impl Terminator {
         }
     }
 }
+
+impl Function {
+    /// Resolve the element from the bundled vector's owned buffer layout.
+    pub(crate) fn vector_element(&self, local: LocalId) -> Option<&Type> {
+        let receiver = &self.locals.get(local)?.ty;
+
+        if !matches!(receiver, Type::Class { name, .. } if name.starts_with("$core_vec<")) {
+            return None;
+        }
+        let buffer = &self.classes.get(&receiver.class_key())?.fields.first()?.ty;
+        let Type::Record { fields, .. } = buffer else {
+            return None;
+        };
+        let Type::Record { fields, .. } = &fields.first()?.ty else {
+            return None;
+        };
+        let Type::Pointer { pointee, .. } = &fields.first()?.ty else {
+            return None;
+        };
+        Some(pointee)
+    }
+
+    pub(crate) fn byte_buffer(&self, local: LocalId) -> bool {
+        self.locals[local].view.is_some()
+            && matches!(
+                self.vector_element(local),
+                Some(Type::Integer(clust_semantics::IntegerType::U8))
+            )
+    }
+}

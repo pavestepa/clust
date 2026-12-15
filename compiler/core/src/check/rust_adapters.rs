@@ -1,4 +1,4 @@
-//! Explicit scalar Rust adapters. No Clust owner or borrow crosses this ABI.
+//! Scalar adapters and call-scoped C byte buffers. Ownership stays in Clust.
 //! Adapter effects and panics remain calls; reference execution refuses them.
 use super::*;
 pub(super) struct ForeignDeclarations {
@@ -86,6 +86,20 @@ pub(super) fn prepare(module: &a::Module) -> Result<ForeignDeclarations> {
             ));
         }
         for parameter in &function.parameters {
+            if is_c
+                && function.body.is_none()
+                && !parameter.receiver
+                && parameter.ty.as_ref().is_some_and(byte_buffer)
+            {
+                if function.async_effect {
+                    return Err(error(
+                        parameter.span,
+                        "E0505",
+                        "C byte buffers require a synchronous call",
+                    ));
+                }
+                continue;
+            }
             if parameter.mutable || parameter.receiver {
                 return Err(error(
                     parameter.span,
@@ -115,9 +129,9 @@ pub(super) fn prepare(module: &a::Module) -> Result<ForeignDeclarations> {
             exports.insert(function.name.clone(), adapter.path);
             continue;
         }
-        // This typed declaration body is used only for scalar ABI analysis.
+        // This placeholder body supplies a typed result during contract inference.
         // Both reference engines reject adapter entries before reading it;
-        // native code generation emits the actual Rust call instead.
+        // native code generation emits the foreign call instead.
         let mut statements = vec![a::Statement {
             kind: a::StatementKind::Return(Some(result)),
             span: function.span,
@@ -205,4 +219,15 @@ fn scalar_default(ty: &a::Type, is_c: bool, result: bool) -> Result<a::Expr> {
         kind,
         span: ty.span,
     })
+}
+
+fn byte_buffer(ty: &a::Type) -> bool {
+    let a::TypeKind::Named { path, arguments } = &ty.kind else {
+        return false;
+    };
+    let [a::TypeArgument::Type(element)] = arguments.as_slice() else {
+        return false;
+    };
+    path == &["$core_vec"]
+        && matches!(&element.kind, a::TypeKind::Named { path, arguments } if path == &["u8"] && arguments.is_empty())
 }

@@ -60,7 +60,7 @@ struct ReturnInfo {
 }
 type ReturnContracts = BTreeMap<String, ReturnInfo>;
 enum Pass {
-    Ready(Box<(h::Program, crate::mir::Program)>),
+    Ready(Box<(h::Program, crate::mir::verify::Verified)>),
     Retry(ReturnContracts),
 }
 pub fn check(module: &a::Module) -> std::result::Result<h::Program, Vec<Diagnostic>> {
@@ -95,7 +95,7 @@ impl TypeArguments {
 fn check_inner(
     module: &a::Module,
     mut info: Option<&mut TypeArguments>,
-) -> std::result::Result<(h::Program, crate::mir::Program), Vec<Diagnostic>> {
+) -> std::result::Result<(h::Program, crate::mir::verify::Verified), Vec<Diagnostic>> {
     let timings = std::env::var_os("CLUST_COMPILER_TIMINGS").is_some();
     let preparation = std::time::Instant::now();
     let closures = closures::prepare(module).map_err(|e| vec![e])?;
@@ -160,6 +160,13 @@ pub fn check_clust(module: &a::Module) -> std::result::Result<h::Program, Vec<Di
 pub fn check_clust_with_mir(
     module: &a::Module,
 ) -> std::result::Result<(h::Program, crate::mir::Program), Vec<Diagnostic>> {
+    check_verified(module).map(|(typed, mir)| (typed, mir.into_program()))
+}
+
+/// Preserve the ownership and suspension evidence for physical planning.
+pub fn check_verified(
+    module: &a::Module,
+) -> std::result::Result<(h::Program, crate::mir::verify::Verified), Vec<Diagnostic>> {
     application(module, None)
 }
 
@@ -173,7 +180,7 @@ pub fn check_for_editor(
 fn application(
     module: &a::Module,
     info: Option<&mut TypeArguments>,
-) -> std::result::Result<(h::Program, crate::mir::Program), Vec<Diagnostic>> {
+) -> std::result::Result<(h::Program, crate::mir::verify::Verified), Vec<Diagnostic>> {
     let prepared = closures::prepare(module).map_err(|e| vec![e])?;
     let module = &prepared;
     inheritance::validate(module).map_err(|error| vec![error])?;

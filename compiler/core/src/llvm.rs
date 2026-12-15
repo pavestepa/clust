@@ -1,5 +1,6 @@
 //! Direct LLVM emission for synchronous scalar MIR.
 mod body;
+mod bytes;
 mod cleanup;
 mod effects;
 mod foreign;
@@ -540,6 +541,22 @@ pub fn emit_module(
     checks: OverflowChecks,
     sources: &[clust_frontend::source::Source],
 ) -> Result<Module, String> {
+    emit_planned(
+        program,
+        checks,
+        sources,
+        &Default::default(),
+        &Default::default(),
+    )
+}
+
+pub(crate) fn emit_planned(
+    program: &mir::Program,
+    checks: OverflowChecks,
+    sources: &[clust_frontend::source::Source],
+    inline: &std::collections::BTreeSet<usize>,
+    bytes: &std::collections::BTreeMap<usize, crate::puro::BytePlan>,
+) -> Result<Module, String> {
     let aliased = mir::exclusivity::aliased_callees(program);
     let program = &mir::copy_in_out::apply(&mir::exclusivity::insert_checks(program));
     let effects = mir::suspension::infer(program);
@@ -1026,14 +1043,30 @@ done:\n\
                 )?
             } else {
                 format!(
-                    "define internal {ret} @clust.f{id}({}) {{\nentry:\n",
-                    args.join(", ")
+                    "define internal {ret} @clust.f{id}({}){} {{\nentry:\n",
+                    args.join(", "),
+                    if inline.contains(&id) {
+                        " alwaysinline"
+                    } else {
+                        ""
+                    }
                 )
             },
             serial: 0,
             declarations: &mut declarations,
             literals: &mut literals,
         };
+        if let Some(&plan) = bytes.get(&id) {
+            if resumable || crate::puro::BytePlan::select(f) != Some(plan) {
+                return Err("invalid PURO byte operation".into());
+            }
+            bytes::emit(&mut b.out, b.declarations, f, plan);
+            if plan == crate::puro::BytePlan::Match {
+                b.out.push_str("}\n");
+                module.push_str(&b.out);
+                continue;
+            }
+        }
         if f.blocks.iter().any(|b| {
             matches!(
                 b.terminator,

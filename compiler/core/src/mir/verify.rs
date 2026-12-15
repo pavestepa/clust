@@ -9,8 +9,35 @@ pub fn verify(program: &Program) -> Result<(), Diagnostic> {
     verify_inner(program, true)
 }
 
-pub(crate) fn after_coli(checked: coli::Validated<'_>) -> Result<(), Diagnostic> {
-    verify_inner(checked.program(), false)
+/// Immutable semantic MIR. Consuming it as raw MIR discards the proof.
+pub struct Verified {
+    program: Program,
+    suspension: Vec<bool>,
+}
+
+impl Verified {
+    pub fn program(&self) -> &Program {
+        &self.program
+    }
+
+    pub fn suspension(&self) -> &[bool] {
+        &self.suspension
+    }
+
+    pub fn into_program(self) -> Program {
+        self.program
+    }
+}
+
+pub(crate) fn after_coli(checked: coli::Validated) -> Result<Verified, Diagnostic> {
+    let program = checked.into_program();
+    verify_inner(&program, false)?;
+    let suspension = suspension::infer(&program);
+    suspension::validate(&program, &suspension)?;
+    Ok(Verified {
+        program,
+        suspension,
+    })
 }
 
 fn verify_inner(program: &Program, check_ownership: bool) -> Result<(), Diagnostic> {
@@ -41,6 +68,11 @@ fn verify_inner(program: &Program, check_ownership: bool) -> Result<(), Diagnost
             if !adapter.valid_path()
                 || !adapter.valid_type(&f.result, true)
                 || f.parameters.iter().any(|id| {
+                    if f.byte_buffer(*id) {
+                        return !matches!(adapter.abi, h::ForeignAbi::C { .. })
+                            || !adapter.unsafe_
+                            || f.async_effect;
+                    }
                     !adapter.valid_type(&f.locals[*id].ty, false) || f.locals[*id].view.is_some()
                 })
             {

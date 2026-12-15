@@ -7,6 +7,15 @@ pub(super) fn emit_internal(
     structured: Option<(&hir::Program, &std::collections::BTreeSet<usize>)>,
 ) -> Result<String, Diagnostic> {
     mir::verify::verify(program)?;
+    for f in &program.functions {
+        if f.foreign_import.is_some() && f.parameters.iter().any(|&p| f.byte_buffer(p)) {
+            return Err(Diagnostic::new(
+                "E0505",
+                "C byte buffers require the LLVM backend",
+                f.span,
+            ));
+        }
+    }
     let program = &mir::copy_in_out::apply(&mir::exclusivity::insert_checks(program));
     let effects = mir::suspension::infer(program);
     let movable_tasks = mir::suspension::movable_tasks(program, &effects);

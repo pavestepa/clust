@@ -4,13 +4,19 @@
 
 [![Clust code showing Cat and Dog inheriting from Animal and used together in a vector](docs/clust-generic-inheritance.png)](examples/clust_generic_inheritance/main.cl)
 
-Clust is an experimental native application language with classes, methods and automatic memory cleanup. Its first priority is runtime performance while preserving the ease of writing Clust. Hand-optimized Rust is the execution benchmark. Competitive build times are a secondary goal. The current compiler lowers supported synchronous programs and owner-local continuations directly to LLVM IR and builds them with Clang. Other programs still fall back to generated Rust, which needs rustc and Cargo. [Current plan and status](docs/native-compiler-checkpoints.md)
+**Write semantics. Compile consequences.**
+
+Clust is an experimental native language with classes, methods and automatic memory cleanup. You describe what a program must do. The compiler aims to work backward from each use to decide which values need storage, which can flow directly to a consumer and which computations can disappear safely.
 
 ## Language direction
 
-The production compiler will lower checked Clust programs to LLVM IR and use LLVM to optimize them and generate native code. COLI will use ownership, effects and lifetimes to select data representations. A compact model trained offline is proposed to rank legal choices within a fixed compilation budget. The first planned application benchmark follows an HTTP request through JSON and PostgreSQL. [Native compiler direction and evaluation plan](docs/language-transition.md#native-compiler-direction)
+Imagine parsing a list of users just to sum their IDs. Clust should be able to validate every record and accumulate the IDs without building a list of user objects. If the last record is invalid, the program must still report the same error. If a caller keeps the list, the compiler must provide the data it needs.
 
-Clust applications use explicit FFI for foreign libraries. Async result effects, lexical owner promotion and initial COLI-guided placement are implemented. The historical Rust importer is excluded from default builds under the [language transition plan](docs/language-transition.md). Compare [target and runnable examples](examples/README.md).
+This is the research goal of **PURO (Pure Utility-Reshaping Optimization)**. COLI proves ownership and lifetime constraints. PURO searches for a physical implementation within those constraints. We will compare runtime and memory use with hand-optimized Rust. The initial [build-time ceiling](docs/native-compiler-checkpoints.md#build-time-and-code-size-budget) is +50% for clean and incremental release builds, with parity as the longer-term goal.
+
+## What runs today
+
+The compiler lowers supported synchronous programs and owner-local continuations to LLVM IR and builds them with Clang. Other programs still fall back to generated Rust and require rustc and Cargo. Clust supports explicit FFI, async result effects, lexical owner promotion and initial COLI-guided placement. An opt-in PURO prototype analyzes consumer demand and tests two bounded optimizations on the [Todo backend and reduction workload](performance/todo/README.md). See the [research and implementation plan](docs/native-compiler-checkpoints.md#puro-research-and-implementation), [compiler design](docs/architecture.md#puro-planner-design) and [runnable examples](examples/README.md).
 
 ## A counter with the target syntax
 

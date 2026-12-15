@@ -9,21 +9,7 @@ pub(super) fn is_vector(ty: &Type) -> bool {
 }
 
 pub(super) fn element_type(f: &Function) -> Option<&Type> {
-    let receiver = &f.locals[*f.parameters.first()?].ty;
-    if !is_vector(receiver) {
-        return None;
-    }
-    let buffer = &f.classes.get(&receiver.class_key())?.fields.first()?.ty;
-    let Type::Record { fields, .. } = buffer else {
-        return None;
-    };
-    let Type::Record { fields, .. } = &fields.first()?.ty else {
-        return None;
-    };
-    let Type::Pointer { pointee, .. } = &fields.first()?.ty else {
-        return None;
-    };
-    Some(pointee)
+    f.vector_element(*f.parameters.first()?)
 }
 
 pub(super) fn method(

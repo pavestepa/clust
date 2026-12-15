@@ -23,6 +23,10 @@ impl Loader<'_> {
                 if let Some(name) = item_name(&item.kind) {
                     let canonical = if id.is_empty() && name == "main" {
                         "main".into()
+                    } else if id == &["core", "bytes"]
+                        && self.sources[item.span.source.0].name == "core.bytes"
+                    {
+                        format!("$core_bytes_{name}")
                     } else if self.sources[item.span.source.0].name == "core.weak" && name == "Weak"
                     {
                         "$core_weak".into()

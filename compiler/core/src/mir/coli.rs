@@ -4,16 +4,16 @@ use clust_frontend::source::Diagnostic;
 
 /// Evidence scoped to the exact immutable MIR checked by COLI. A transformed
 /// or deserialized program must obtain its own ownership checks.
-pub(crate) struct Validated<'a>(&'a Program);
+pub(crate) struct Validated(Program);
 
-impl<'a> Validated<'a> {
-    pub(super) fn program(self) -> &'a Program {
+impl Validated {
+    pub(super) fn into_program(self) -> Program {
         self.0
     }
 }
 
-pub(crate) fn checked(program: &Program) -> Result<Validated<'_>, Vec<Diagnostic>> {
-    let errors = validate(program);
+pub(crate) fn checked(program: Program) -> Result<Validated, Vec<Diagnostic>> {
+    let errors = validate(&program);
     if errors.is_empty() {
         Ok(Validated(program))
     } else {
@@ -50,4 +50,5 @@ pub(super) fn loan_errors<'a>(
         .into_iter()
         .map(move |e| borrow_check::diagnostic(f, e, code))
 }
+pub(crate) mod contracts;
 pub mod foreign;

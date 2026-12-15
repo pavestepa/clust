@@ -56,3 +56,5 @@ mod scalar_output_and_assertions;
 mod mixed;
 #[path = "commands/native_continuations.rs"]
 mod native_continuations;
+#[path = "commands/puro_bytes.rs"]
+mod puro_bytes;

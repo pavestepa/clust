@@ -4,7 +4,7 @@
 
 **Status:** foundational architecture specification  
 **Version:** Foundation 2.0 transition<br>
-**Date:** December 8, 2026<br>
+**Date:** December 16, 2026<br>
 **Compiler implementation language:** Rust  
 **Current implementation backend:** LLVM IR compiled and linked with Clang; temporary Rust emission for programs outside LLVM coverage<br>
 **Production backend:** LLVM IR optimization and native code generation<br>
@@ -62,17 +62,11 @@ The [Stage 1 checklist](docs/stage-1.md) tracks which requirements have been for
 
 Clust is a high-level, statically typed systems programming language with its own ownership model, standard library and native concurrency semantics.
 
-Clust aims to make safe application code straightforward for humans and AI to write. Runtime performance has first priority while preserving Clust’s current ease of use and safety guarantees. Hand-optimized Rust is the runtime benchmark. Matching or improving Rust’s clean and incremental build times is a secondary goal.
+**Clust source defines observable behavior. The compiler chooses how to compute and represent it.**
 
-The central statement:
+Developers should be able to express application logic without specifying allocation, intermediate buffers or physical layout. The compiler MUST prove that its choices preserve the language contract. Source types still govern access, identity, dispatch, lifetime and destruction.
 
-**Clust lets developers write native application code with automatic ownership, lifetime and placement analysis.**
-
-Clust must minimize the amount of information developers are required to provide about a program's low-level behavior.
-
-The absence of manual memory management does not mean abandoning strict memory guarantees.
-
-Instead, responsibility for proving these guarantees shifts to the compiler.
+PURO (Pure Utility-Reshaping Optimization) is the target strategy for deriving physical implementations from consumer demand and observable obligations. COLI supplies ownership and lifetime proofs. Planner availability, search limits and cost estimates MUST NOT change which well-formed programs are accepted or their specified behavior.
 
 ## 2.2. Key Principles
 
@@ -1098,7 +1092,7 @@ Use explicit native import and export declarations. ABI signatures MUST define v
 
 ## 12.2. Raw pointer access
 
-Clust application source rejects raw pointer types, address formation and dereference. Compiler-selected bundled adapters may use these operations internally. The foreign-call scope authorizes scalar ABI calls.
+Clust application source rejects raw pointer types, address formation and dereference. Compiler-selected bundled adapters may use these operations internally. The foreign-call scope authorizes scalar ABI calls and [synchronous byte buffer imports](docs/ffi.md#borrowed-byte-buffers). An imported C function may borrow the initialized bytes of an `Array<u8>` for the duration of a call. It MUST NOT retain the address, free or resize the allocation, or write through a read-only parameter. A `var` buffer permits in-place mutation within its length. The caller is responsible for the C implementation satisfying these conditions.
 
 ```clust
 extern "C" fn abs(value: i32): i32;
@@ -1378,9 +1372,9 @@ Diagnostics must explain:
 
 ## 17.1. Target Level
 
-Optimize release builds for application performance while preserving source-level convenience. Compare throughput, latency and memory use with equivalent hand-optimized Rust. Track compilation cost separately when evaluating LLVM pipeline changes.
+Within the safety contract, prioritize application runtime and measure memory cost alongside it. Compare throughput, latency, allocation and retained bytes with equivalent hand-optimized Rust. This is a development goal, not a guarantee for every expression.
 
-This is a development goal, not an unconditional guarantee for every source expression.
+The initial release acceptance ceiling is 1.50 times ordinary Clust build time and 1.50 times equivalent Rust build time where available. Apply the [measurement protocol](docs/native-compiler-checkpoints.md#build-time-and-code-size-budget) separately to clean and incremental builds. Reduce overhead toward parity after establishing useful runtime gains.
 
 ## 17.2. Zero-Cost Abstractions
 
@@ -1780,7 +1774,7 @@ The project can be considered to be achieving its primary goal if a developer ca
 
 9. Integrate external libraries through their explicit native ABI.
 
-10. Match a hand-optimized Rust application in throughput, p99 latency and memory use, including after extracting helpers for readability. Track clean and incremental build times against the secondary compilation target.
+10. Match a hand-optimized Rust application in throughput, p99 latency and memory use, including after extracting helpers for readability. Meet the clean and incremental build limits in Section 17.1.
 
 ---
 

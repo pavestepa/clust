@@ -17,7 +17,7 @@ pub(super) fn wrapper(
     };
     if f.parameters
         .iter()
-        .any(|p| !scalar(&f.locals[*p].ty) || f.locals[*p].view.is_some())
+        .any(|p| !f.byte_buffer(*p) && (!scalar(&f.locals[*p].ty) || f.locals[*p].view.is_some()))
         || !(scalar(&f.result) || f.result == Type::Unit)
         || f.async_effect
     {
@@ -26,21 +26,34 @@ pub(super) fn wrapper(
     let symbol = &import.path;
     let ret = llvm_type(&f.result)?;
     let c_ret = if f.result == Type::Unit { "void" } else { &ret };
-    let types = f
-        .parameters
-        .iter()
-        .map(|p| llvm_type(&f.locals[*p].ty))
-        .collect::<Result<Vec<_>, _>>()?;
-    let args = types
-        .iter()
-        .enumerate()
-        .map(|(i, t)| format!("{t} %a{i}"))
-        .collect::<Vec<_>>();
+    let mut types = Vec::new();
+    let mut args = Vec::new();
+    let mut params = vec!["ptr %fault".to_owned()];
+    let mut setup = String::new();
+    for (i, &p) in f.parameters.iter().enumerate() {
+        if f.byte_buffer(p) {
+            // Pass only the initialized interval. The foreign contract forbids
+            // resizing the allocation or retaining the address after return.
+            params.push(format!("ptr %a{i}"));
+            types.extend(["ptr".to_owned(), "i64".to_owned()]);
+            writeln!(setup, "  %data{i} = load ptr, ptr %a{i}").unwrap();
+            writeln!(
+                setup,
+                "  %lenp{i} = getelementptr {}, ptr %a{i}, i32 0, i32 1",
+                vector::LAYOUT
+            )
+            .unwrap();
+            writeln!(setup, "  %len{i} = load i64, ptr %lenp{i}").unwrap();
+            args.extend([format!("ptr %data{i}"), format!("i64 %len{i}")]);
+        } else {
+            let ty = llvm_type(&f.locals[p].ty)?;
+            types.push(ty.clone());
+            args.push(format!("{ty} %a{i}"));
+            params.push(format!("{ty} %a{i}"));
+        }
+    }
     declarations.insert(format!("declare {c_ret} @{symbol}({})", types.join(", ")));
-    let params = std::iter::once("ptr %fault".to_owned())
-        .chain(args.iter().cloned())
-        .collect::<Vec<_>>()
-        .join(", ");
+    let params = params.join(", ");
     let call = format!("call {c_ret} @{symbol}({})", args.join(", "));
     let body = if f.result == Type::Unit {
         format!("{call}\n  ret i8 0")
@@ -48,6 +61,6 @@ pub(super) fn wrapper(
         format!("%result = {call}\n  ret {ret} %result")
     };
     Ok(format!(
-        "define internal {ret} @clust.f{id}({params}) {{\n  {body}\n}}\n"
+        "define internal {ret} @clust.f{id}({params}) {{\n{setup}  {body}\n}}\n"
     ))
 }
