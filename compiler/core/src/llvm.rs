@@ -654,6 +654,42 @@ done:\n\
         let mut owners = cleanup::owners(program, f, &weak_targets, &mut glue)?;
         let mut moved: std::collections::BTreeMap<usize, Vec<Vec<mir::Projection>>> =
             Default::default();
+        // A computed move or replacement needs one flag per element in index order.
+        // Constant-only arrays retain their sparse list of affected paths.
+        let indexed_places = f
+            .blocks
+            .iter()
+            .flat_map(|block| match &block.terminator {
+                Terminator::Evaluate {
+                    destination,
+                    operation: Operation::Move(source),
+                    ..
+                } => [Some(destination), Some(source)],
+                Terminator::Evaluate { destination, .. } => [Some(destination), None],
+                _ => [None, None],
+            })
+            .flatten();
+        for place in indexed_places {
+            if !matches!(place.projections.as_slice(), [mir::Projection::Index(_)])
+                || moved.contains_key(&place.local)
+                || !owners.iter().any(|(id, _)| *id == place.local)
+            {
+                continue;
+            }
+            if let Type::Array(_, count @ 1..=64) = &f.locals[place.local].ty {
+                if glue
+                    .field_write(program, &weak_targets, f, place)?
+                    .is_some()
+                {
+                    moved.insert(
+                        place.local,
+                        (0..*count)
+                            .map(|index| vec![mir::Projection::ConstantIndex(index)])
+                            .collect(),
+                    );
+                }
+            }
+        }
         let mut moved_fields = Vec::new();
         for block in &f.blocks {
             let Terminator::Evaluate {
@@ -672,6 +708,12 @@ done:\n\
             if let Some(mask) = write.mask {
                 moved_fields.push((source.clone(), mask));
             } else if owners.iter().any(|(owner, _)| *owner == source.local) {
+                if matches!(source.projections.as_slice(), [mir::Projection::Index(_)])
+                    && matches!(f.locals[source.local].ty, Type::Array(_, 1..=64))
+                {
+                    // The checked move marks the selected slot when it loads the value.
+                    continue;
+                }
                 if source
                     .projections
                     .iter()
@@ -698,30 +740,47 @@ done:\n\
                     // a destroyed value where the owner's glue drops it again.
                     if write.mask.is_none() {
                         let place = glue::root_place(f, destination);
-                        let direct_element = matches!(
-                            (&f.locals[place.local].ty, place.projections.as_slice()),
-                            (Type::Array(..), [mir::Projection::ConstantIndex(_)])
-                        );
-                        if !direct_element || !owners.iter().any(|(id, _)| *id == place.local) {
-                            return Err("replacing a resource element needs a drop flag".into());
-                        }
-                        let paths = moved.entry(place.local).or_default();
-                        if paths
-                            .iter()
-                            .any(|p| p.starts_with(&place.projections) && p.len() > 1)
+                        if let [mir::Projection::Index(index)] = destination.projections.as_slice()
                         {
-                            return Err(
-                                "replacing a partially moved element needs nested cleanup".into()
-                            );
+                            let paths = moved.get(&destination.local)
+                                .ok_or("computed replacement requires a locally owned array of up to 64 elements")?;
+                            if paths.iter().any(|path| path.len() != 1) {
+                                return Err(
+                                    "replacing a partially moved element needs nested cleanup"
+                                        .into(),
+                                );
+                            }
+                            write.element_flag =
+                                Some((destination.local, glue::FlagIndex::Local(*index)));
+                        } else {
+                            if !glue::static_element_path(
+                                &f.locals[place.local].ty,
+                                &place.projections,
+                            ) || !owners.iter().any(|(id, _)| *id == place.local)
+                            {
+                                return Err("replacing a resource element needs a drop flag".into());
+                            }
+                            let paths = moved.entry(place.local).or_default();
+                            if paths.iter().any(|p| {
+                                p != &place.projections
+                                    && (p.starts_with(&place.projections)
+                                        || place.projections.starts_with(p))
+                            }) {
+                                return Err(
+                                    "replacing a partially moved element needs nested cleanup"
+                                        .into(),
+                                );
+                            }
+                            let index = paths
+                                .iter()
+                                .position(|p| p == &place.projections)
+                                .unwrap_or_else(|| {
+                                    paths.push(place.projections);
+                                    paths.len() - 1
+                                });
+                            write.element_flag =
+                                Some((place.local, glue::FlagIndex::Constant(index)));
                         }
-                        let index = paths
-                            .iter()
-                            .position(|p| p == &place.projections)
-                            .unwrap_or_else(|| {
-                                paths.push(place.projections);
-                                paths.len() - 1
-                            });
-                        write.element_flag = Some((place.local, index));
                     }
                     if let (Some(field), Some(mask)) = (write.constructor, &write.mask) {
                         if !constructed.iter().any(|(k, ..)| *k == field) {
@@ -1060,7 +1119,29 @@ done:\n\
                 } => {
                     let unwind = &(f.blocks.len() + n);
                     let (ty, ptr) = b.place(destination, *unwind)?;
+                    let element_slot = match field_writes
+                        .get(&n)
+                        .and_then(|write| write.element_flag)
+                    {
+                        Some((owner, index)) => {
+                            let index = match index {
+                                glue::FlagIndex::Local(local) => {
+                                    b.operand(&Operand::Local(local))?.1
+                                }
+                                glue::FlagIndex::Constant(index) => index.to_string(),
+                            };
+                            Some(b.tmp(format!("getelementptr i8, ptr %moved{owner}, i64 {index}")))
+                        }
+                        None => None,
+                    };
                     if resumable {
+                        if element_slot.is_some()
+                            && matches!(operation, Operation::Call(callee, _) if effects[*callee])
+                        {
+                            return Err(
+                                "suspended element replacement requires staged writeback".into()
+                            );
+                        }
                         if let Operation::Unary(wait @ ("task_yield" | "task_sleep"), arg) =
                             operation
                         {
@@ -1248,7 +1329,7 @@ done:\n\
                     }
                     if let Some(write) = field_writes.get(&n) {
                         b.forget_consumed(operation);
-                        b.replace_field(write, &ty, &value, &ptr, *unwind);
+                        b.replace_field(write, &ty, &value, &ptr, element_slot, *unwind);
                     } else {
                         writeln!(b.out, "  store {ty} {value}, ptr {ptr}").unwrap();
                     }

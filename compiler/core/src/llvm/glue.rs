@@ -531,12 +531,39 @@ pub(super) struct Mask {
     pub(super) slot: usize,
 }
 
+#[derive(Clone, Copy)]
+pub(super) enum FlagIndex {
+    Constant(usize),
+    Local(usize),
+}
+
 pub(super) struct FieldWrite {
-    pub(super) element_flag: Option<(usize, usize)>,
+    pub(super) element_flag: Option<(usize, FlagIndex)>,
     pub(super) drop: usize,
     pub(super) mask: Option<Mask>,
     /// The field of `this` a constructor initializes.
     pub(super) constructor: Option<usize>,
+}
+
+/// Static paths that the partial destructor can follow through inline aggregates.
+pub(super) fn static_element_path(mut ty: &Type, path: &[mir::Projection]) -> bool {
+    for step in path {
+        ty = match (ty, step) {
+            (Type::Array(element, count), mir::Projection::ConstantIndex(index))
+                if index < count && *count <= 64 =>
+            {
+                element
+            }
+            (Type::Tuple(fields), mir::Projection::Field(index)) => {
+                let Some(field) = fields.get(*index) else {
+                    return false;
+                };
+                field
+            }
+            _ => return false,
+        };
+    }
+    !path.is_empty()
 }
 
 /// Follows views defined once by a borrow or place capture back to the place

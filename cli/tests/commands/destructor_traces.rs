@@ -9,6 +9,7 @@ const FAILING: &str = "class R { pub id: i32; new(id: i32) { self.id = id; } dro
 enum Outcome {
     Exit(i32),
     Panic,
+    Bounds,
     Abort,
 }
 
@@ -34,6 +35,7 @@ fn traces_agree(source: &str, trace: &str, outcome: Outcome) {
             printed.contains(&format!("raw: {code} ")),
             "{printed} {failure}"
         ),
+        Outcome::Bounds => assert!(failure.contains("Bounds"), "{failure}"),
         Outcome::Panic => assert!(failure.contains("Assertion"), "{failure}"),
         Outcome::Abort => assert!(failure.contains("DoublePanic"), "{failure}"),
     }
@@ -63,7 +65,7 @@ fn traces_agree(source: &str, trace: &str, outcome: Outcome) {
 fn check(status: &std::process::ExitStatus, outcome: &Outcome, stderr: &str) {
     match outcome {
         Outcome::Exit(code) => assert_eq!(status.code(), Some(*code), "{stderr}"),
-        Outcome::Panic => assert_eq!(status.code(), Some(101), "{stderr}"),
+        Outcome::Panic | Outcome::Bounds => assert_eq!(status.code(), Some(101), "{stderr}"),
         Outcome::Abort => {
             use std::os::unix::process::ExitStatusExt;
             assert!(
@@ -228,4 +230,95 @@ fn replacing_an_owned_array_element_drops_each_value_once() {
 #[test]
 fn failed_array_element_replacement_leaves_the_element_vacant() {
     traces_agree(&format!("{FAILING}fn main(): i32 {{ var t = {{R.new(4), R.new(2)}}; t[0] = R.new(3); return 0; }}"), "432", Outcome::Panic);
+}
+
+#[test]
+fn computed_array_element_replacement_reuses_the_selected_slot() {
+    traces_agree(&format!("{RESOURCE}fn replace(i: usize): i32 {{ var t = {{R.new(1), R.new(2)}}; t[i] = R.new(3); t[i] = R.new(5); return t[i].id; }} fn main(): i32 {{ return replace(1); }}"), "2315", Outcome::Exit(5));
+}
+
+#[test]
+fn computed_array_element_replacement_unwinds_the_selected_slot() {
+    traces_agree(&format!("{FAILING}fn replace(i: usize): i32 {{ var t = {{R.new(1), R.new(4)}}; t[i] = R.new(3); return 0; }} fn main(): i32 {{ return replace(1); }}"), "431", Outcome::Panic);
+}
+
+#[test]
+fn computed_array_element_replacement_checks_bounds_before_writing() {
+    traces_agree(&format!("{RESOURCE}fn replace(i: usize): i32 {{ var t = {{R.new(1), R.new(2)}}; t[i] = R.new(3); return 0; }} fn main(): i32 {{ return replace(2); }}"), "12", Outcome::Bounds);
+}
+
+#[test]
+fn computed_move_returns_the_owner_and_skips_its_slot() {
+    let source = format!(
+        "{RESOURCE}
+fn take(i: usize): R {{ let t = {{R.new(1), R.new(2), R.new(3)}}; return t[i]; }}
+fn main(): i32 {{ let r = take(1); print(0); return r.id; }}"
+    );
+    traces_agree(&source, "1302", Outcome::Exit(2));
+}
+
+#[test]
+fn out_of_bounds_move_leaves_all_elements_live() {
+    let source = format!(
+        "{RESOURCE}
+fn take(i: usize): R {{ let t = {{R.new(1), R.new(2)}}; return t[i]; }}
+fn main(): i32 {{ let r = take(2); return r.id; }}"
+    );
+    traces_agree(&source, "12", Outcome::Bounds);
+}
+
+#[test]
+fn replacing_a_tuple_field_drops_the_old_owner() {
+    let source = format!(
+        "{RESOURCE}
+fn main(): i32 {{
+    var t = (R.new(1), 7, R.new(2));
+    t.2 = R.new(3);
+    print(0);
+    return t.1 + t.2.id;
+}}"
+    );
+    traces_agree(&source, "2013", Outcome::Exit(10));
+}
+
+#[test]
+fn failed_tuple_replacement_unwinds_without_revisiting_the_field() {
+    let source = format!(
+        "{FAILING}
+fn main(): i32 {{
+    var t = (R.new(1), 7, R.new(4));
+    t.2 = R.new(3);
+    return 0;
+}}"
+    );
+    traces_agree(&source, "431", Outcome::Panic);
+}
+
+#[test]
+fn nested_replacements_preserve_sibling_resources() {
+    let source = format!(
+        "{RESOURCE}
+fn main(): i32 {{
+    var t = (7, {{(R.new(1), R.new(2)), (R.new(3), R.new(4))}});
+    t.1[0].1 = R.new(5);
+    t.1[1].0 = R.new(6);
+    t.1[0].1 = R.new(8);
+    print(0);
+    return t.1[0].1.id;
+}}"
+    );
+    traces_agree(&source, "23501864", Outcome::Exit(8));
+}
+
+#[test]
+fn failed_nested_replacement_skips_only_the_failed_slot() {
+    let source = format!(
+        "{FAILING}
+fn main(): i32 {{
+    var t = (7, {{(R.new(1), R.new(4)), (R.new(2), R.new(3))}});
+    t.1[0].1 = R.new(5);
+    return 0;
+}}"
+    );
+    traces_agree(&source, "45123", Outcome::Panic);
 }

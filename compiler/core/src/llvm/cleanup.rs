@@ -173,6 +173,7 @@ impl Body<'_> {
         ty: &str,
         value: &str,
         ptr: &str,
+        element: Option<String>,
         unwind: usize,
     ) {
         self.serial += 1;
@@ -183,9 +184,6 @@ impl Body<'_> {
                 self.mask_slot(ptr, &mask.class, mask.position, mask.slot),
                 1u64 << mask.field,
             )
-        });
-        let element = write.element_flag.map(|(owner, index)| {
-            self.tmp(format!("getelementptr i8, ptr %moved{owner}, i64 {index}"))
         });
         if let Some((slot, bit)) = &mask {
             let bits = self.tmp(format!("load i64, ptr {slot}"));
