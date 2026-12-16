@@ -161,3 +161,28 @@ fn n12_n13_replacement_and_alias_rebinding_have_exact_cleanup() {
         assert_eq!(values,expected,"{source}");
     }
 }
+
+#[test]
+fn forwarding_ownership_converges_independently_of_declaration_depth() {
+    // All callers precede their callees. Only the last one sees the sink
+    // while initially checking the bodies. The second argument is borrowed.
+    let mut chain = String::new();
+    for i in 0..128 {
+        chain.push_str(&format!(
+            "pub fn relay{i}(x:Cell,y:Cell) -> Hold {{return relay{}(x,y);}} ",
+            i + 1
+        ));
+    }
+    chain.push_str("pub fn relay128(x:Cell,y:Cell) -> Hold {return store(x);} ");
+    let ok = format!("{chain} pub fn main() -> i32 {{let a=Cell {{value: 4}};let b=Cell {{value: 5}};let h=relay0(a,b);return h.cell.value+b.value;}}");
+    let program = check_source(&ok).unwrap();
+    let first = program
+        .functions
+        .iter()
+        .find(|f| f.name == "relay0")
+        .unwrap();
+    assert!(first.locals[first.parameters[0]].view.is_none());
+    assert!(first.locals[first.parameters[1]].view.is_some());
+    let invalid = ok.replace("+b.value", "+a.value");
+    assert!(check_source(&invalid).is_err());
+}

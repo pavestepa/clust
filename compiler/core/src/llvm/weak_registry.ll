@@ -1,6 +1,7 @@
 ; Nodes belong to their object payload. Only observed, still-live owners
 ; appear in the thread-local registry. A token never dereferences a stale node.
-%weak.header = type { ptr, i64, i8 }
+; Allocation kind uses a byte of header padding. Heap nodes start zeroed.
+%weak.header = type { ptr, i64, i8, i8 }
 @clust.weak.head = internal thread_local global ptr null
 @clust.weak.generation = internal thread_local global i64 0
 
@@ -46,7 +47,18 @@ entry:
   %gen = extractvalue { i64, i64 } %token, 1
   %target = inttoptr i64 %addr to ptr
   %head = load ptr, ptr @clust.weak.head
-  br label %scan
+  ; The most recently registered live node is common for nested owners.
+  ; Only load the generation through a checked registry pointer.
+  %present = icmp ne ptr %head, null
+  %same = icmp eq ptr %head, %target
+  %hit = and i1 %present, %same
+  br i1 %hit, label %front, label %scan
+front:
+  %frontp = getelementptr %weak.header, ptr %head, i32 0, i32 1
+  %stamp = load i64, ptr %frontp
+  %fresh = icmp eq i64 %stamp, %gen
+  %found = select i1 %fresh, ptr %head, ptr null
+  ret ptr %found
 scan:
   %p = phi ptr [%head, %entry], [%next, %advance]
   %end = icmp eq ptr %p, null
@@ -72,9 +84,18 @@ entry:
   %genp = getelementptr %weak.header, ptr %target, i32 0, i32 1
   %gen = load i64, ptr %genp
   %registered = icmp ne i64 %gen, 0
-  br i1 %registered, label %scan, label %done
+  br i1 %registered, label %start, label %done
+start:
+  %head = load ptr, ptr @clust.weak.head
+  %first = icmp eq ptr %head, %target
+  br i1 %first, label %front, label %scan
+front:
+  %tail = load ptr, ptr %target
+  store ptr %tail, ptr @clust.weak.head
+  store i64 0, ptr %genp
+  br label %done
 scan:
-  %link = phi ptr [@clust.weak.head, %entry], [%p, %advance]
+  %link = phi ptr [%head, %start], [%p, %advance]
   %p = load ptr, ptr %link
   %match = icmp eq ptr %p, %target
   br i1 %match, label %remove, label %advance

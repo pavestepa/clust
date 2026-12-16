@@ -16,6 +16,8 @@ See the [behavior revision](semantics/behavior.md) for target changes and open d
 | Document | Purpose |
 | --- | --- |
 | [Native compiler checkpoints](native-compiler-checkpoints.md) | Current plan: implemented behavior, remaining checkpoints, build-time budget and acceptance tests. |
+| [Cross-function storage and database results](../performance/results/2026-12-16/puro-db/README.md) | Connected array layouts, mutable field updates, arena reuse and weak identities compared with earlier Clust builds and Rust. |
+| [Field paths and storage](../performance/results/2026-12-16/puro-graph/README.md) | Indexed graph traversal, field reads across calls, capacity selection and native controls against Rust. |
 | [COLI and checked loops](../performance/results/2026-12-16/puro-ranges/README.md) | Current interprocedural analysis, checked sum diagnostics and controlled comparisons with handwritten Rust. |
 | [PURO generalization study](puro-generalization.md) | Research prototype and evidence for nested layouts, interprocedural reductions, concurrent lifetimes and storage selection. |
 | [Implementation status](implementation-status.md) | Tested behavior and conservative restrictions of the current compiler. |

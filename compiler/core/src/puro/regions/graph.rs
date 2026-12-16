@@ -6,14 +6,8 @@ use std::collections::BTreeSet;
 pub(super) struct Graph<'a> {
     pub(super) f: &'a Function,
     pub(super) functions: &'a [Function],
-    defs: Vec<Vec<usize>>,
-    uses: Vec<Vec<usize>>,
-}
-
-pub(super) struct Column {
-    pub calls: BTreeMap<usize, (usize, usize)>,
-    pub loads: BTreeMap<usize, usize>,
-    pub width: usize,
+    pub(super) defs: Vec<Vec<usize>>,
+    pub(super) uses: Vec<Vec<usize>>,
 }
 
 pub(super) struct Site {
@@ -58,7 +52,7 @@ impl<'a> Graph<'a> {
         }
     }
 
-    fn single(&self, k: usize) -> Option<usize> {
+    pub(super) fn single(&self, k: usize) -> Option<usize> {
         let &[b] = self.defs[k].as_slice() else {
             return None;
         };
@@ -178,85 +172,38 @@ impl<'a> Graph<'a> {
         None
     }
 
+    pub(super) fn plain_accesses(&self, sites: &[Site]) -> bool {
+        sites.iter().all(|site| {
+            let name = &self.functions[site.target].name;
+            if name.starts_with("$core_vec.at_mut$") {
+                return false;
+            }
+            if !name.starts_with("$core_vec.at$") {
+                return true;
+            }
+            let Some((_, slot)) = self.op(site.call) else {
+                return false;
+            };
+            self.single(slot) == Some(site.call)
+                && self.uses[slot].iter().all(|&pc| {
+                    let Some((Op::Copy(p), _)) = self.op(pc) else {
+                        return false;
+                    };
+                    let Some(fields) = p.projections.strip_prefix(&[Projection::Dereference])
+                    else {
+                        return false;
+                    };
+                    p.local == slot && fields.iter().all(|p| matches!(p, Projection::Field(_)))
+                })
+        })
+    }
+
     fn copied_element(&self, call: usize) -> Option<()> {
         let (_, slot) = self.op(call)?;
         let copied = self.uses[slot].iter().all(|&b| {
             matches!(self.op(b),Some((Op::Copy(p),_)) if p.local==slot && p.projections==[Projection::Dereference])
         });
         (self.single(slot)? == call && copied).then_some(())
-    }
-
-    // A random access can require materialization while observing a single
-    // column. Every pointer returned by at must end in that exact projection.
-    pub(super) fn column(&self, root: usize, sites: &[Site]) -> Option<Column> {
-        let Type::Tuple(fields) = self.f.vector_element(root)? else {
-            return None;
-        };
-        if !(2..=32).contains(&fields.len())
-            || !fields.iter().all(|t| matches!(t, Type::Integer(_)))
-        {
-            return None;
-        }
-        let mut selected = None;
-        let mut loads = BTreeMap::new();
-        let mut calls = vec![];
-        let mut push = false;
-        for site in sites {
-            if site.argument != 0 {
-                return None;
-            }
-            let callee = &self.functions[site.target];
-            let name = &callee.name;
-            if name.starts_with("$core_vec.len$") {
-                continue;
-            }
-            let (op, slot) = self.op(site.call)?;
-            if name.starts_with("$core_vec.at$") {
-                if !matches!(op, Op::CallView { .. })
-                    || callee.result_view.is_none()
-                    || self.single(slot)? != site.call
-                {
-                    return None;
-                }
-                for &b in &self.uses[slot] {
-                    let (Op::Copy(p), dest) = self.op(b)? else {
-                        return None;
-                    };
-                    let [Projection::Dereference, Projection::Field(i)] = p.projections.as_slice()
-                    else {
-                        return None;
-                    };
-                    if p.local != slot
-                        || selected.replace(*i).is_some_and(|prior| prior != *i)
-                        || fields.get(*i)? != &self.f.locals[dest].ty
-                        || self.f.locals[dest].view.is_some()
-                    {
-                        return None;
-                    }
-                    loads.insert(b, slot);
-                }
-            } else if name.starts_with("$core_vec.push$") || name.starts_with("$core_vec.set$") {
-                if !matches!(op, Op::Call(_, _)) {
-                    return None;
-                }
-                push |= name.starts_with("$core_vec.push$");
-            } else {
-                return None;
-            }
-            calls.push((site.call, site.target));
-        }
-        let index = selected?;
-        let Type::Integer(ty) = fields[index] else {
-            return None;
-        };
-        push.then(|| Column {
-            calls: calls
-                .into_iter()
-                .map(|(call, target)| (call, (target, index)))
-                .collect(),
-            loads,
-            width: ty.bits() as usize / 8,
-        })
     }
 
     // A literal temporary has one consumer, so it cannot be changed through
@@ -392,6 +339,11 @@ impl<'a> Graph<'a> {
         if pushes.is_empty() {
             return None;
         }
+        if pushes.len() == 1 {
+            if let Some(n) = super::super::ranges::cardinality(self.f, def, *pushes.first()?) {
+                return (n <= limit).then_some(n);
+            }
+        }
         let T::Evaluate { next, .. } = self.f.blocks[def].terminator else {
             return None;
         };
@@ -422,14 +374,16 @@ impl<'a> Graph<'a> {
     // A copy must survive a suspension, but its dead backing allocation
     // need not. Only these native operations are known to retain no loan.
     pub(super) fn release(&self, root: usize, sites: &[Site], effects: &[bool]) -> Option<usize> {
-        let mut last = None;
+        let mut copies = Vec::new();
         let mut accesses = BTreeSet::new();
         for s in sites {
             let callee = &self.functions[s.target];
             let bytes = BytePlan::select(callee);
-            if bytes == Some(BytePlan::Append) && s.argument == 1 && last.replace(s.call).is_some()
-            {
-                return None;
+            if bytes == Some(BytePlan::Append) && s.argument == 1 {
+                copies.push(s.call);
+                if copies.len() > 8 {
+                    return None;
+                }
             }
             if bytes.is_none()
                 && !["push", "set", "reserve", "len", "capacity"]
@@ -440,9 +394,23 @@ impl<'a> Graph<'a> {
             }
             accesses.extend([s.borrow, s.call]);
         }
-        let call = last?;
+        // A later read or another copy on either continuation prevents
+        // retirement. Only end storage on the success edge of one last copy.
+        copies
+            .into_iter()
+            .rev()
+            .find(|&call| self.retirable(call, root, &accesses, effects))
+    }
+
+    fn retirable(
+        &self,
+        call: usize,
+        root: usize,
+        accesses: &BTreeSet<usize>,
+        effects: &[bool],
+    ) -> bool {
         let T::Evaluate { next, .. } = self.f.blocks[call].terminator else {
-            return None;
+            return false;
         };
         let mut todo = vec![next];
         let mut seen = BTreeSet::new();
@@ -452,7 +420,7 @@ impl<'a> Graph<'a> {
                 continue;
             }
             if accesses.contains(&b) {
-                return None;
+                return false;
             }
             let t = &self.f.blocks[b].terminator;
             if matches!(t,T::EndStorage{locals,..} if locals.contains(&root)) {
@@ -463,7 +431,7 @@ impl<'a> Graph<'a> {
             }
             todo.extend(t.successors());
         }
-        wait.then_some(call)
+        wait
     }
 
     pub(super) fn view(&self, def: usize, sites: &[Site], readers: &[bool]) -> Option<usize> {

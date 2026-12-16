@@ -1,0 +1,1051 @@
+{
+  "base": "94fe487814d9b76aeb2ab2bb758447699fdac9c1",
+  "before": "879c57abaa4c3bd3c299fd2a1aeceb20d93a78c95955eedf9b4d044d20b91d91",
+  "current": "7c8bc537f86d99663117a220fcbd63245a1437b5f7d53e0b66961c7648f2a4c5",
+  "runtime": "1c84f55e89c1c278d94ef82970140ab2621b2fc0ba5226b052bdb40314a220a2",
+  "input": "51",
+  "system": [
+    "Darwin",
+    "25.6.0",
+    "arm64"
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "fixtures": "054240b160e346e7855c24dcaa0455ee4f00df64",
+  "layouts": [
+    {
+      "label": "uniform-0001",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n17\n34\n14\n31\n11\n28\n8\n25\n5\n22\n2\n19\n36\n16\n33\n13\n30\n10\n27\n7\n24\n4\n21\n1\n18\n35\n15\n32\n12\n29\n9\n26\n5\n23\n3\n20\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: single field vector, cost=13 benefit=100"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-0010",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n6\n2\n2\n2\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: single field vector, cost=13 benefit=100"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-0011",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n2\n17\n2\n34\n2\n14\n2\n31\n2\n11\n2\n28\n2\n8\n2\n25\n2\n5\n2\n22\n2\n2\n2\n19\n2\n36\n2\n16\n2\n33\n2\n13\n2\n30\n2\n10\n2\n27\n2\n7\n2\n24\n2\n4\n2\n21\n2\n1\n2\n18\n2\n35\n2\n15\n2\n32\n2\n12\n2\n29\n2\n9\n2\n26\n2\n5\n6\n23\n2\n3\n2\n20\n2\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=15 benefit=100"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-0100",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n7\n3\n3\n3\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: single field vector, cost=13 benefit=100"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-0101",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n3\n17\n3\n34\n3\n14\n3\n31\n3\n11\n3\n28\n3\n8\n3\n25\n3\n5\n3\n22\n3\n2\n3\n19\n3\n36\n3\n16\n3\n33\n3\n13\n3\n30\n3\n10\n3\n27\n3\n7\n3\n24\n3\n4\n3\n21\n3\n1\n3\n18\n3\n35\n3\n15\n3\n32\n3\n12\n3\n29\n3\n9\n3\n26\n3\n5\n7\n23\n3\n3\n3\n20\n3\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=15 benefit=100"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-0110",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n6\n7\n2\n3\n2\n3\n2\n3\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=15 benefit=100"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-0111",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n2\n3\n17\n2\n3\n34\n2\n3\n14\n2\n3\n31\n2\n3\n11\n2\n3\n28\n2\n3\n8\n2\n3\n25\n2\n3\n5\n2\n3\n22\n2\n3\n2\n2\n3\n19\n2\n3\n36\n2\n3\n16\n2\n3\n33\n2\n3\n13\n2\n3\n30\n2\n3\n10\n2\n3\n27\n2\n3\n7\n2\n3\n24\n2\n3\n4\n2\n3\n21\n2\n3\n1\n2\n3\n18\n2\n3\n35\n2\n3\n15\n2\n3\n32\n2\n3\n12\n2\n3\n29\n2\n3\n9\n2\n3\n26\n2\n3\n5\n6\n7\n23\n2\n3\n3\n2\n3\n20\n2\n3\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=17 benefit=68"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-1000",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n8\n4\n4\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: single field vector, cost=13 benefit=100"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-1001",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n4\n17\n4\n34\n4\n14\n4\n31\n4\n11\n4\n28\n4\n8\n4\n25\n4\n5\n4\n22\n4\n2\n4\n19\n4\n36\n4\n16\n4\n33\n4\n13\n4\n30\n4\n10\n4\n27\n4\n7\n4\n24\n4\n4\n4\n21\n4\n1\n4\n18\n4\n35\n4\n15\n4\n32\n4\n12\n4\n29\n4\n9\n4\n26\n4\n5\n8\n23\n4\n3\n4\n20\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=15 benefit=100"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-1010",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n6\n8\n2\n4\n2\n4\n2\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=15 benefit=100"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-1011",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n2\n4\n17\n2\n4\n34\n2\n4\n14\n2\n4\n31\n2\n4\n11\n2\n4\n28\n2\n4\n8\n2\n4\n25\n2\n4\n5\n2\n4\n22\n2\n4\n2\n2\n4\n19\n2\n4\n36\n2\n4\n16\n2\n4\n33\n2\n4\n13\n2\n4\n30\n2\n4\n10\n2\n4\n27\n2\n4\n7\n2\n4\n24\n2\n4\n4\n2\n4\n21\n2\n4\n1\n2\n4\n18\n2\n4\n35\n2\n4\n15\n2\n4\n32\n2\n4\n12\n2\n4\n29\n2\n4\n9\n2\n4\n26\n2\n4\n5\n6\n8\n23\n2\n4\n3\n2\n4\n20\n2\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=17 benefit=68"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-1100",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n7\n8\n3\n4\n3\n4\n3\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=15 benefit=100"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-1101",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n3\n4\n17\n3\n4\n34\n3\n4\n14\n3\n4\n31\n3\n4\n11\n3\n4\n28\n3\n4\n8\n3\n4\n25\n3\n4\n5\n3\n4\n22\n3\n4\n2\n3\n4\n19\n3\n4\n36\n3\n4\n16\n3\n4\n33\n3\n4\n13\n3\n4\n30\n3\n4\n10\n3\n4\n27\n3\n4\n7\n3\n4\n24\n3\n4\n4\n3\n4\n21\n3\n4\n1\n3\n4\n18\n3\n4\n35\n3\n4\n15\n3\n4\n32\n3\n4\n12\n3\n4\n29\n3\n4\n9\n3\n4\n26\n3\n4\n5\n7\n8\n23\n3\n4\n3\n3\n4\n20\n3\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=17 benefit=68"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-1110",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n6\n7\n8\n2\n3\n4\n2\n3\n4\n2\n3\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=17 benefit=68"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "uniform-1111",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n2\n3\n4\n17\n2\n3\n4\n34\n2\n3\n4\n14\n2\n3\n4\n31\n2\n3\n4\n11\n2\n3\n4\n28\n2\n3\n4\n8\n2\n3\n4\n25\n2\n3\n4\n5\n2\n3\n4\n22\n2\n3\n4\n2\n2\n3\n4\n19\n2\n3\n4\n36\n2\n3\n4\n16\n2\n3\n4\n33\n2\n3\n4\n13\n2\n3\n4\n30\n2\n3\n4\n10\n2\n3\n4\n27\n2\n3\n4\n7\n2\n3\n4\n24\n2\n3\n4\n4\n2\n3\n4\n21\n2\n3\n4\n1\n2\n3\n4\n18\n2\n3\n4\n35\n2\n3\n4\n15\n2\n3\n4\n32\n2\n3\n4\n12\n2\n3\n4\n29\n2\n3\n4\n9\n2\n3\n4\n26\n2\n3\n4\n5\n6\n7\n8\n23\n2\n3\n4\n3\n2\n3\n4\n20\n2\n3\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": []
+      },
+      "asan": false
+    },
+    {
+      "label": "mixed-0001",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n17\n34\n14\n31\n11\n28\n8\n25\n5\n22\n2\n19\n36\n16\n33\n13\n30\n10\n27\n7\n24\n4\n21\n1\n18\n35\n15\n32\n12\n29\n9\n26\n5\n23\n3\n20\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: single field vector, cost=13 benefit=60"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-0010",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n2\n6\n2\n2\n2\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: single field vector, cost=13 benefit=32"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-0011",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n2\n17\n2\n34\n2\n14\n2\n31\n2\n11\n2\n28\n2\n8\n2\n25\n2\n5\n2\n22\n2\n2\n2\n19\n2\n36\n2\n16\n2\n33\n2\n13\n2\n30\n2\n10\n2\n27\n2\n7\n2\n24\n2\n4\n2\n21\n2\n1\n2\n18\n2\n35\n2\n15\n2\n32\n2\n12\n2\n29\n2\n9\n2\n26\n2\n5\n6\n23\n2\n3\n2\n20\n2\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=15 benefit=40"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-0100",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n3\n7\n3\n3\n3\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: single field vector, cost=13 benefit=56"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-0101",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n3\n17\n3\n34\n3\n14\n3\n31\n3\n11\n3\n28\n3\n8\n3\n25\n3\n5\n3\n22\n3\n2\n3\n19\n3\n36\n3\n16\n3\n33\n3\n13\n3\n30\n3\n10\n3\n27\n3\n7\n3\n24\n3\n4\n3\n21\n3\n1\n3\n18\n3\n35\n3\n15\n3\n32\n3\n12\n3\n29\n3\n9\n3\n26\n3\n5\n7\n23\n3\n3\n3\n20\n3\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=15 benefit=76"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-0110",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n2\n3\n6\n7\n2\n3\n2\n3\n2\n3\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=15 benefit=34"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-0111",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n2\n3\n17\n2\n3\n34\n2\n3\n14\n2\n3\n31\n2\n3\n11\n2\n3\n28\n2\n3\n8\n2\n3\n25\n2\n3\n5\n2\n3\n22\n2\n3\n2\n2\n3\n19\n2\n3\n36\n2\n3\n16\n2\n3\n33\n2\n3\n13\n2\n3\n30\n2\n3\n10\n2\n3\n27\n2\n3\n7\n2\n3\n24\n2\n3\n4\n2\n3\n21\n2\n3\n1\n2\n3\n18\n2\n3\n35\n2\n3\n15\n2\n3\n32\n2\n3\n12\n2\n3\n29\n2\n3\n9\n2\n3\n26\n2\n3\n5\n6\n7\n23\n2\n3\n3\n2\n3\n20\n2\n3\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=17 benefit=36"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-1000",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n4\n8\n4\n4\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: single field vector, cost=13 benefit=48"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-1001",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n4\n17\n4\n34\n4\n14\n4\n31\n4\n11\n4\n28\n4\n8\n4\n25\n4\n5\n4\n22\n4\n2\n4\n19\n4\n36\n4\n16\n4\n33\n4\n13\n4\n30\n4\n10\n4\n27\n4\n7\n4\n24\n4\n4\n4\n21\n4\n1\n4\n18\n4\n35\n4\n15\n4\n32\n4\n12\n4\n29\n4\n9\n4\n26\n4\n5\n8\n23\n4\n3\n4\n20\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=15 benefit=64"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-1010",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n2\n4\n6\n8\n2\n4\n2\n4\n2\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=15 benefit=22"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-1011",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n2\n4\n17\n2\n4\n34\n2\n4\n14\n2\n4\n31\n2\n4\n11\n2\n4\n28\n2\n4\n8\n2\n4\n25\n2\n4\n5\n2\n4\n22\n2\n4\n2\n2\n4\n19\n2\n4\n36\n2\n4\n16\n2\n4\n33\n2\n4\n13\n2\n4\n30\n2\n4\n10\n2\n4\n27\n2\n4\n7\n2\n4\n24\n2\n4\n4\n2\n4\n21\n2\n4\n1\n2\n4\n18\n2\n4\n35\n2\n4\n15\n2\n4\n32\n2\n4\n12\n2\n4\n29\n2\n4\n9\n2\n4\n26\n2\n4\n5\n6\n8\n23\n2\n4\n3\n2\n4\n20\n2\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=17 benefit=20"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-1100",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n3\n4\n7\n8\n3\n4\n3\n4\n3\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=15 benefit=58"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-1101",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n3\n4\n17\n3\n4\n34\n3\n4\n14\n3\n4\n31\n3\n4\n11\n3\n4\n28\n3\n4\n8\n3\n4\n25\n3\n4\n5\n3\n4\n22\n3\n4\n2\n3\n4\n19\n3\n4\n36\n3\n4\n16\n3\n4\n33\n3\n4\n13\n3\n4\n30\n3\n4\n10\n3\n4\n27\n3\n4\n7\n3\n4\n24\n3\n4\n4\n3\n4\n21\n3\n4\n1\n3\n4\n18\n3\n4\n35\n3\n4\n15\n3\n4\n32\n3\n4\n12\n3\n4\n29\n3\n4\n9\n3\n4\n26\n3\n4\n5\n7\n8\n23\n3\n4\n3\n3\n4\n20\n3\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=17 benefit=68"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-1110",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n2\n3\n4\n6\n7\n8\n2\n3\n4\n2\n3\n4\n2\n3\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 4: compact row vector, cost=17 benefit=12"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "mixed-1111",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "0\n2\n3\n4\n17\n2\n3\n4\n34\n2\n3\n4\n14\n2\n3\n4\n31\n2\n3\n4\n11\n2\n3\n4\n28\n2\n3\n4\n8\n2\n3\n4\n25\n2\n3\n4\n5\n2\n3\n4\n22\n2\n3\n4\n2\n2\n3\n4\n19\n2\n3\n4\n36\n2\n3\n4\n16\n2\n3\n4\n33\n2\n3\n4\n13\n2\n3\n4\n30\n2\n3\n4\n10\n2\n3\n4\n27\n2\n3\n4\n7\n2\n3\n4\n24\n2\n3\n4\n4\n2\n3\n4\n21\n2\n3\n4\n1\n2\n3\n4\n18\n2\n3\n4\n35\n2\n3\n4\n15\n2\n3\n4\n32\n2\n3\n4\n12\n2\n3\n4\n29\n2\n3\n4\n9\n2\n3\n4\n26\n2\n3\n4\n5\n6\n7\n8\n23\n2\n3\n4\n3\n2\n3\n4\n20\n2\n3\n4\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": []
+      },
+      "asan": false
+    }
+  ],
+  "graph": [
+    {
+      "label": "graph",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "965989967119\n138436\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 6: compact row vector, cost=45 benefit=136"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "graph",
+      "checks": "off",
+      "exit": 0,
+      "stdout": "965989967119\n138436\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [],
+        "prototype": [
+          "PURO main local 6: compact row vector, cost=45 benefit=136"
+        ]
+      },
+      "asan": true
+    }
+  ],
+  "gather": [
+    {
+      "label": "gather",
+      "checks": "on",
+      "exit": 0,
+      "stdout": "2932196441884023040\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [
+          "PURO main local 4: single field vector, cost=11 benefit=24"
+        ],
+        "prototype": [
+          "PURO main local 4: single field vector, cost=12 benefit=40"
+        ]
+      },
+      "asan": true
+    },
+    {
+      "label": "gather",
+      "checks": "off",
+      "exit": 0,
+      "stdout": "2932196441884023040\n",
+      "diagnostic": false,
+      "decisions": {
+        "off": [],
+        "stock": [
+          "PURO main local 4: single field vector, cost=11 benefit=24"
+        ],
+        "prototype": [
+          "PURO main local 4: single field vector, cost=12 benefit=40"
+        ]
+      },
+      "asan": true
+    }
+  ],
+  "tasks": [
+    {
+      "tasks": 1,
+      "late": false,
+      "cancel": false,
+      "mode": "off",
+      "decisions": [],
+      "snapshots": [
+        1048672,
+        0
+      ],
+      "vector_requests": 10,
+      "requested": 1048760,
+      "peak": 1048672,
+      "final": 0,
+      "ir_bytes": 247636
+    },
+    {
+      "tasks": 1,
+      "late": false,
+      "cancel": false,
+      "mode": "stock",
+      "decisions": [],
+      "snapshots": [
+        1048672,
+        0
+      ],
+      "vector_requests": 10,
+      "requested": 1048760,
+      "peak": 1048672,
+      "final": 0,
+      "ir_bytes": 249523
+    },
+    {
+      "tasks": 1,
+      "late": false,
+      "cancel": false,
+      "mode": "prototype",
+      "decisions": [
+        "PURO m0::request local 8: release copied source before suspension, cost=1 benefit=32"
+      ],
+      "snapshots": [
+        96,
+        0
+      ],
+      "vector_requests": 10,
+      "requested": 1048760,
+      "peak": 1048672,
+      "final": 0,
+      "ir_bytes": 250348
+    },
+    {
+      "tasks": 1,
+      "late": false,
+      "cancel": true,
+      "mode": "off",
+      "decisions": [],
+      "snapshots": [
+        1048672,
+        0
+      ],
+      "vector_requests": 10,
+      "requested": 1048760,
+      "peak": 1048672,
+      "final": 0,
+      "ir_bytes": 227939
+    },
+    {
+      "tasks": 1,
+      "late": false,
+      "cancel": true,
+      "mode": "stock",
+      "decisions": [],
+      "snapshots": [
+        1048672,
+        0
+      ],
+      "vector_requests": 10,
+      "requested": 1048760,
+      "peak": 1048672,
+      "final": 0,
+      "ir_bytes": 229827
+    },
+    {
+      "tasks": 1,
+      "late": false,
+      "cancel": true,
+      "mode": "prototype",
+      "decisions": [
+        "PURO m0::request local 8: release copied source before suspension, cost=1 benefit=32"
+      ],
+      "snapshots": [
+        96,
+        0
+      ],
+      "vector_requests": 10,
+      "requested": 1048760,
+      "peak": 1048672,
+      "final": 0,
+      "ir_bytes": 230652
+    },
+    {
+      "tasks": 1,
+      "late": true,
+      "cancel": false,
+      "mode": "off",
+      "decisions": [],
+      "snapshots": [
+        1048672,
+        0
+      ],
+      "vector_requests": 10,
+      "requested": 1048760,
+      "peak": 1048672,
+      "final": 0,
+      "ir_bytes": 250521
+    },
+    {
+      "tasks": 1,
+      "late": true,
+      "cancel": false,
+      "mode": "stock",
+      "decisions": [],
+      "snapshots": [
+        1048672,
+        0
+      ],
+      "vector_requests": 10,
+      "requested": 1048760,
+      "peak": 1048672,
+      "final": 0,
+      "ir_bytes": 252408
+    },
+    {
+      "tasks": 1,
+      "late": true,
+      "cancel": false,
+      "mode": "prototype",
+      "decisions": [],
+      "snapshots": [
+        1048672,
+        0
+      ],
+      "vector_requests": 10,
+      "requested": 1048760,
+      "peak": 1048672,
+      "final": 0,
+      "ir_bytes": 252443
+    },
+    {
+      "tasks": 8,
+      "late": false,
+      "cancel": false,
+      "mode": "off",
+      "decisions": [],
+      "snapshots": [
+        8389376,
+        0
+      ],
+      "vector_requests": 80,
+      "requested": 8390080,
+      "peak": 8389376,
+      "final": 0,
+      "ir_bytes": 383716
+    },
+    {
+      "tasks": 8,
+      "late": false,
+      "cancel": false,
+      "mode": "stock",
+      "decisions": [],
+      "snapshots": [
+        8389376,
+        0
+      ],
+      "vector_requests": 80,
+      "requested": 8390080,
+      "peak": 8389376,
+      "final": 0,
+      "ir_bytes": 385596
+    },
+    {
+      "tasks": 8,
+      "late": false,
+      "cancel": false,
+      "mode": "prototype",
+      "decisions": [
+        "PURO m0::request local 8: release copied source before suspension, cost=1 benefit=32"
+      ],
+      "snapshots": [
+        768,
+        0
+      ],
+      "vector_requests": 80,
+      "requested": 8390080,
+      "peak": 1049344,
+      "final": 0,
+      "ir_bytes": 386421
+    },
+    {
+      "tasks": 8,
+      "late": false,
+      "cancel": true,
+      "mode": "off",
+      "decisions": [],
+      "snapshots": [
+        8389376,
+        0
+      ],
+      "vector_requests": 80,
+      "requested": 8390080,
+      "peak": 8389376,
+      "final": 0,
+      "ir_bytes": 355117
+    },
+    {
+      "tasks": 8,
+      "late": false,
+      "cancel": true,
+      "mode": "stock",
+      "decisions": [],
+      "snapshots": [
+        8389376,
+        0
+      ],
+      "vector_requests": 80,
+      "requested": 8390080,
+      "peak": 8389376,
+      "final": 0,
+      "ir_bytes": 356989
+    },
+    {
+      "tasks": 8,
+      "late": false,
+      "cancel": true,
+      "mode": "prototype",
+      "decisions": [
+        "PURO m0::request local 8: release copied source before suspension, cost=1 benefit=32"
+      ],
+      "snapshots": [
+        768,
+        0
+      ],
+      "vector_requests": 80,
+      "requested": 8390080,
+      "peak": 1049344,
+      "final": 0,
+      "ir_bytes": 357814
+    },
+    {
+      "tasks": 8,
+      "late": true,
+      "cancel": false,
+      "mode": "off",
+      "decisions": [],
+      "snapshots": [
+        8389376,
+        0
+      ],
+      "vector_requests": 80,
+      "requested": 8390080,
+      "peak": 8389376,
+      "final": 0,
+      "ir_bytes": 386601
+    },
+    {
+      "tasks": 8,
+      "late": true,
+      "cancel": false,
+      "mode": "stock",
+      "decisions": [],
+      "snapshots": [
+        8389376,
+        0
+      ],
+      "vector_requests": 80,
+      "requested": 8390080,
+      "peak": 8389376,
+      "final": 0,
+      "ir_bytes": 388481
+    },
+    {
+      "tasks": 8,
+      "late": true,
+      "cancel": false,
+      "mode": "prototype",
+      "decisions": [],
+      "snapshots": [
+        8389376,
+        0
+      ],
+      "vector_requests": 80,
+      "requested": 8390080,
+      "peak": 8389376,
+      "final": 0,
+      "ir_bytes": 388516
+    },
+    {
+      "tasks": 32,
+      "late": false,
+      "cancel": false,
+      "mode": "off",
+      "decisions": [],
+      "snapshots": [
+        33557504,
+        0
+      ],
+      "vector_requests": 320,
+      "requested": 33560320,
+      "peak": 33557504,
+      "final": 0,
+      "ir_bytes": 860965
+    },
+    {
+      "tasks": 32,
+      "late": false,
+      "cancel": false,
+      "mode": "stock",
+      "decisions": [],
+      "snapshots": [
+        33557504,
+        0
+      ],
+      "vector_requests": 320,
+      "requested": 33560320,
+      "peak": 33557504,
+      "final": 0,
+      "ir_bytes": 862842
+    },
+    {
+      "tasks": 32,
+      "late": false,
+      "cancel": false,
+      "mode": "prototype",
+      "decisions": [
+        "PURO m0::request local 8: release copied source before suspension, cost=1 benefit=32"
+      ],
+      "snapshots": [
+        3072,
+        0
+      ],
+      "vector_requests": 320,
+      "requested": 33560320,
+      "peak": 1051648,
+      "final": 0,
+      "ir_bytes": 863667
+    },
+    {
+      "tasks": 32,
+      "late": false,
+      "cancel": true,
+      "mode": "off",
+      "decisions": [],
+      "snapshots": [
+        33557504,
+        0
+      ],
+      "vector_requests": 320,
+      "requested": 33560320,
+      "peak": 33557504,
+      "final": 0,
+      "ir_bytes": 803539
+    },
+    {
+      "tasks": 32,
+      "late": false,
+      "cancel": true,
+      "mode": "stock",
+      "decisions": [],
+      "snapshots": [
+        33557504,
+        0
+      ],
+      "vector_requests": 320,
+      "requested": 33560320,
+      "peak": 33557504,
+      "final": 0,
+      "ir_bytes": 805416
+    },
+    {
+      "tasks": 32,
+      "late": false,
+      "cancel": true,
+      "mode": "prototype",
+      "decisions": [
+        "PURO m0::request local 8: release copied source before suspension, cost=1 benefit=32"
+      ],
+      "snapshots": [
+        3072,
+        0
+      ],
+      "vector_requests": 320,
+      "requested": 33560320,
+      "peak": 1051648,
+      "final": 0,
+      "ir_bytes": 806241
+    },
+    {
+      "tasks": 32,
+      "late": true,
+      "cancel": false,
+      "mode": "off",
+      "decisions": [],
+      "snapshots": [
+        33557504,
+        0
+      ],
+      "vector_requests": 320,
+      "requested": 33560320,
+      "peak": 33557504,
+      "final": 0,
+      "ir_bytes": 863850
+    },
+    {
+      "tasks": 32,
+      "late": true,
+      "cancel": false,
+      "mode": "stock",
+      "decisions": [],
+      "snapshots": [
+        33557504,
+        0
+      ],
+      "vector_requests": 320,
+      "requested": 33560320,
+      "peak": 33557504,
+      "final": 0,
+      "ir_bytes": 865727
+    },
+    {
+      "tasks": 32,
+      "late": true,
+      "cancel": false,
+      "mode": "prototype",
+      "decisions": [],
+      "snapshots": [
+        33557504,
+        0
+      ],
+      "vector_requests": 320,
+      "requested": 33560320,
+      "peak": 33557504,
+      "final": 0,
+      "ir_bytes": 865762
+    }
+  ],
+  "corpus": [
+    {
+      "checks": "on",
+      "count": 68,
+      "unsupported": [
+        "examples/clust_animals/main.cl",
+        "examples/clust_continuations_resources/main.cl",
+        "examples/clust_iteration/main.cl",
+        "examples/clust_weak_identity/main.cl",
+        "examples/file_read/main.cl",
+        "examples/file_write/main.cl",
+        "examples/owned_buffer/main.cl",
+        "examples/tcp_echo/main.cl"
+      ],
+      "changed_ir": [
+        "examples/clust_dynamic/main.cl",
+        "examples/clust_generic_inheritance/main.cl",
+        "examples/clust_vec/main.cl",
+        "examples/clust_weak/main.cl",
+        "examples/clust_weak_backedge/main.cl",
+        "examples/scalar_buffer/main.cl",
+        "examples/typed_array/main.cl",
+        "performance/bench/array_axpy.cl",
+        "performance/bench/puro/observers.cl",
+        "performance/bench/runtime_dot.cl",
+        "performance/bench/vec_axpy.cl",
+        "performance/bench/vec_large.cl",
+        "performance/bench/vec_reuse.cl",
+        "performance/logquery/gather.cl",
+        "performance/logquery/main.cl",
+        "performance/logquery/retention.cl",
+        "performance/parity/distance.cl",
+        "performance/parity/radix.cl",
+        "performance/parity/sieve.cl",
+        "performance/todo/clust/main.cl"
+      ]
+    },
+    {
+      "checks": "off",
+      "count": 68,
+      "unsupported": [
+        "examples/clust_animals/main.cl",
+        "examples/clust_continuations_resources/main.cl",
+        "examples/clust_iteration/main.cl",
+        "examples/clust_weak_identity/main.cl",
+        "examples/file_read/main.cl",
+        "examples/file_write/main.cl",
+        "examples/owned_buffer/main.cl",
+        "examples/tcp_echo/main.cl"
+      ],
+      "changed_ir": [
+        "examples/clust_dynamic/main.cl",
+        "examples/clust_generic_inheritance/main.cl",
+        "examples/clust_vec/main.cl",
+        "examples/clust_weak/main.cl",
+        "examples/clust_weak_backedge/main.cl",
+        "examples/scalar_buffer/main.cl",
+        "examples/typed_array/main.cl",
+        "performance/bench/array_axpy.cl",
+        "performance/bench/puro/observers.cl",
+        "performance/bench/runtime_dot.cl",
+        "performance/bench/vec_axpy.cl",
+        "performance/bench/vec_large.cl",
+        "performance/bench/vec_reuse.cl",
+        "performance/logquery/gather.cl",
+        "performance/logquery/main.cl",
+        "performance/logquery/retention.cl",
+        "performance/parity/distance.cl",
+        "performance/parity/radix.cl",
+        "performance/parity/sieve.cl",
+        "performance/todo/clust/main.cl"
+      ]
+    }
+  ]
+}

@@ -59,6 +59,7 @@ pub(super) fn check_pass(
     }
     report("declarations");
     let mut functions = BTreeMap::new();
+    let mut forwarding = Vec::new();
     loop {
         let before = mono.borrow().next_id;
         let mut deferred = Vec::new();
@@ -72,8 +73,10 @@ pub(super) fn check_pass(
                 &mono,
                 &private_functions,
             );
+            let edges = std::mem::take(&mut mono.borrow_mut().forwarding);
             match checked {
                 Ok(function) => {
+                    forwarding.extend(edges);
                     functions.insert(signature.id, function);
                 }
                 Err(e) if e.code == function_values::PENDING_CALLABLE => {
@@ -99,6 +102,13 @@ pub(super) fn check_pass(
     // Newly inferred consuming parameters change entry modes: errors of this
     // pass may be artifacts of the provisional borrowed entries.
     if *consuming.borrow() != consuming_before {
+        if timings {
+            eprintln!(
+                "Clust compiler:   ownership retry with {} forwarding edges",
+                forwarding.len()
+            );
+        }
+        consume::propagate(consuming, forwarding);
         return Ok(Pass::Retry(contracts.clone()));
     }
     errors.extend(mono.borrow().ownership_errors.clone());
@@ -132,6 +142,12 @@ pub(super) fn check_pass(
             info.complete = false;
         }
         if &next != contracts {
+            if timings {
+                eprintln!(
+                    "Clust compiler:   retry after {} result mode requests",
+                    mono_ref.result_requests.len()
+                );
+            }
             return Ok(Pass::Retry(next));
         }
     }
@@ -151,6 +167,7 @@ pub(super) fn check_pass(
             let before = audit_mono.borrow().next_id;
             let mut deferred = Vec::new();
             while let Some((signature, declaration)) = audit_work.pop_front() {
+                audit_mono.borrow_mut().forwarding.clear();
                 match check_declaration(
                     &declaration,
                     &signature,

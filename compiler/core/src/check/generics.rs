@@ -37,6 +37,7 @@ pub(super) struct Monomorphization {
     pub result_contracts: Rc<ReturnContracts>,
     pub consuming: Consuming,
     pub ownership_errors: Vec<Diagnostic>,
+    pub forwarding: Vec<consume::Forward>,
     pub entry_keys: Snapshot<BTreeMap<usize, String>>,
     pub result_requests: BTreeMap<String, Type>,
     pub pending_results: Snapshot<std::collections::BTreeSet<usize>>,

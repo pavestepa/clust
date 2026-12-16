@@ -32,6 +32,7 @@ struct Walk<'a> {
     table: &'a BTreeMap<String, Vec<bool>>,
     bodies: &'a BTreeMap<usize, generics::Body>,
     consumed: BTreeSet<usize>,
+    forwards: Vec<(usize, usize, usize)>,
 }
 
 impl Walk<'_> {
@@ -42,16 +43,15 @@ impl Walk<'_> {
     }
 
     fn call(&mut self, callee: usize, arguments: &[h::Expr]) {
-        let Some(flags) = self
-            .bodies
-            .get(&callee)
-            .and_then(|d| self.table.get(base_name(&d.name)))
-        else {
+        let Some(body) = self.bodies.get(&callee) else {
             return;
         };
-        for (argument, consuming) in arguments.iter().zip(flags) {
-            if *consuming {
+        let flags = self.table.get(base_name(&body.name));
+        for (pos, argument) in arguments.iter().enumerate() {
+            if flags.and_then(|row| row.get(pos)) == Some(&true) {
                 self.sink(argument);
+            } else if let Some(local) = root(argument, self.names) {
+                self.forwards.push((local, callee, pos));
             }
         }
     }
@@ -180,26 +180,40 @@ pub(super) fn record(
     names: &BTreeMap<usize, usize>,
 ) -> Result<()> {
     let consuming = mono.borrow().consuming.clone();
-    let consumed = {
+    let (consumed, forwards) = {
         let mono = mono.borrow();
         let mut walk = Walk {
             names,
             table: &consuming.borrow(),
             bodies: &mono.bodies,
             consumed: BTreeSet::new(),
+            forwards: vec![],
         };
         walk.block(&function.body);
-        walk.consumed
+        (walk.consumed, walk.forwards)
     };
     let name = base_name(&declaration.name).to_owned();
     for (index, &local) in function.parameters.iter().enumerate() {
         let Some(access) = function.locals[local].view else {
             continue;
         };
-        if !consumed.contains(&local)
-            || function.locals[local].ty.copyable()
+        if function.locals[local].ty.copyable()
             || declaration.parameters.get(index).is_none_or(|p| p.receiver)
         {
+            continue;
+        }
+        if !consumed.contains(&local) {
+            if access == Access::Readonly {
+                let mut m = mono.borrow_mut();
+                for &(_, callee, pos) in forwards.iter().filter(|(k, ..)| *k == local) {
+                    let target = base_name(&m.bodies[&callee].name).to_owned();
+                    m.forwarding.push(Forward {
+                        target: (target, pos),
+                        caller: (name.clone(), index),
+                        arity: function.parameters.len(),
+                    });
+                }
+            }
             continue;
         }
         if access == Access::Mutable {
@@ -216,6 +230,47 @@ pub(super) fn record(
         entry[index] = true;
     }
     Ok(())
+}
+
+/// Transfer only direct parameter roots recognized by the normal body
+/// checker. In particular a field, a fresh local and a mutable borrow are
+/// never promoted by propagation.
+#[derive(Clone)]
+pub(super) struct Forward {
+    target: (String, usize),
+    caller: (String, usize),
+    arity: usize,
+}
+
+// Solve the monotone ownership bits in one worklist, including recursive
+// components. The next ordinary pass still rebuilds and checks each changed
+// entry mode. No provisional HIR is published.
+pub(super) fn propagate(consuming: &Consuming, edges: Vec<Forward>) {
+    let mut table = consuming.borrow_mut();
+    let mut reverse = BTreeMap::<_, Vec<_>>::new();
+    for edge in edges {
+        reverse
+            .entry(edge.target)
+            .or_default()
+            .push((edge.caller, edge.arity));
+    }
+    let mut work: Vec<_> = reverse
+        .keys()
+        .filter(|(name, pos)| table.get(name).and_then(|bits| bits.get(*pos)) == Some(&true))
+        .cloned()
+        .collect();
+    while let Some(key) = work.pop() {
+        for (caller, arity) in reverse.remove(&key).unwrap_or_default() {
+            let bits = table
+                .entry(caller.0.clone())
+                .or_insert_with(|| vec![false; arity]);
+            if let Some(bit) = bits.get_mut(caller.1) {
+                if !std::mem::replace(bit, true) {
+                    work.push(caller);
+                }
+            }
+        }
+    }
 }
 
 mod parameters;

@@ -12,6 +12,83 @@ pub(super) fn element_type(f: &Function) -> Option<&Type> {
     f.vector_element(*f.parameters.first()?)
 }
 
+pub(super) fn suffix(mask: usize) -> String {
+    if mask == 0 {
+        ".sized".to_owned()
+    } else if mask.is_power_of_two() {
+        format!(".column{}", mask.trailing_zeros())
+    } else {
+        format!(".subset{mask:x}")
+    }
+}
+
+fn indices(path: &[usize]) -> String {
+    path.iter()
+        .map(usize::to_string)
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+// Construct an ABI-compatible value for the duration of a proven scoped
+// access. The at call has already performed its original bounds check.
+pub(super) fn restore(
+    b: &mut Body<'_>,
+    slot: usize,
+    base: String,
+    mask: usize,
+    reads: usize,
+) -> Result<String, String> {
+    let logical = &b.f.locals[slot].ty;
+    let ty = llvm_type(logical)?;
+    let fields = crate::puro::regions::leaves(logical, &b.f.classes).ok_or("invalid PURO row")?;
+    let mut value = "zeroinitializer".to_string();
+    let mut offset = 0;
+    for (i, leaf) in fields.iter().enumerate() {
+        if mask >> i & 1 == 0 {
+            continue;
+        }
+        if reads >> i & 1 != 0 {
+            let at = b.tmp(format!("getelementptr i8, ptr {base}, i64 {offset}"));
+            let scalar = llvm_type(&Type::Integer(leaf.ty))?;
+            let item = b.tmp(format!("load {scalar}, ptr {at}, align 1"));
+            value = b.tmp(format!(
+                "insertvalue {ty} {value}, {scalar} {item}, {}",
+                indices(&leaf.path)
+            ));
+        }
+        offset += leaf.bytes();
+    }
+    writeln!(b.out, "  store {ty} {value}, ptr %puro.row{slot}").unwrap();
+    Ok(format!("%puro.row{slot}"))
+}
+
+pub(super) fn scatter(
+    b: &mut Body<'_>,
+    update: crate::puro::regions::WriteBack,
+) -> Result<(), String> {
+    let slot = update.slot;
+    let logical = &b.f.locals[slot].ty;
+    let ty = llvm_type(logical)?;
+    let fields =
+        crate::puro::regions::leaves(logical, &b.f.classes).ok_or("invalid PURO update")?;
+    let row = b.tmp(format!("load {ty}, ptr %puro.row{slot}"));
+    let base = b.tmp(format!("load ptr, ptr %puro.base{slot}"));
+    let mut offset = 0;
+    for (i, leaf) in fields.iter().enumerate() {
+        if update.mask >> i & 1 == 0 {
+            continue;
+        }
+        if update.written >> i & 1 != 0 {
+            let at = b.tmp(format!("getelementptr i8, ptr {base}, i64 {offset}"));
+            let scalar = llvm_type(&Type::Integer(leaf.ty))?;
+            let value = b.tmp(format!("extractvalue {ty} {row}, {}", indices(&leaf.path)));
+            writeln!(b.out, "  store {scalar} {value}, ptr {at}, align 1").unwrap();
+        }
+        offset += leaf.bytes();
+    }
+    Ok(())
+}
+
 pub(super) fn method(
     element: &Type,
     f: &Function,
@@ -33,7 +110,7 @@ pub(super) fn method(
     // Direct calls pass large plain values by address, including the
     // element arguments of push and set. Load before any possible growth.
     let mut loads = String::new();
-    let args = f
+    let mut args = f
         .parameters
         .iter()
         .enumerate()
@@ -53,22 +130,58 @@ pub(super) fn method(
     } else {
         llvm_type(&f.result)?
     };
-    let mut suffix = String::new();
-    let mut input = if method == "set" { "%a2" } else { "%a1" };
-    if let Some(index) = column {
-        let Type::Tuple(fields) = logical else {
-            return Err("invalid PURO column type".into());
+    let suffix = column.map(self::suffix).unwrap_or_default();
+    if column.is_some() && method == "push" {
+        args.push("i64 %initial".into());
+    }
+    let mut input = if method == "set" { "%a2" } else { "%a1" }.to_owned();
+    if let Some(mask) = column.filter(|&mask| mask != 0) {
+        let fields =
+            crate::puro::regions::leaves(logical, &f.classes).ok_or("invalid PURO row type")?;
+        let kept = fields
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| mask >> i & 1 == 1)
+            .map(|(_, leaf)| Ok((indices(&leaf.path), llvm_type(&Type::Integer(leaf.ty))?)))
+            .collect::<Result<Vec<_>, String>>()?;
+        if kept.is_empty() || kept.len() != mask.count_ones() as usize {
+            return Err("invalid PURO row mask".into());
+        }
+        // Packed LLVM structs have no padding, even for mixed integer widths.
+        let compact = if kept.len() == 1 {
+            kept[0].1.clone()
+        } else {
+            format!(
+                "<{{ {} }}>",
+                kept.iter()
+                    .map(|(_, ty)| ty.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
         };
         match method {
             "push" | "set" => {
-                writeln!(loads, "  %item = extractvalue {element} {input}, {index}").unwrap();
-                input = "%item";
+                let mut row = "poison".to_owned();
+                for (rank, (path, ty)) in kept.iter().enumerate() {
+                    let field = format!("%field{rank}");
+                    writeln!(loads, "  {field} = extractvalue {element} {input}, {path}").unwrap();
+                    if kept.len() == 1 {
+                        row = field;
+                    } else {
+                        writeln!(
+                            loads,
+                            "  %pack{rank} = insertvalue {compact} {row}, {ty} {field}, {rank}"
+                        )
+                        .unwrap();
+                        row = format!("%pack{rank}");
+                    }
+                }
+                input = row;
             }
-            "at" if f.result_view.is_some() => (),
+            "at" | "at_mut" if f.result_view.is_some() => (),
             _ => return Err("unsupported PURO column operation".into()),
         }
-        element = llvm_type(fields.get(index).ok_or("invalid PURO column index")?)?;
-        suffix = format!(".column{index}");
+        element = compact;
     }
     let mut out = format!(
         "define internal {result} @clust.f{id}{suffix}(ptr %fault, {}) {{\nentry:\n",
@@ -113,7 +226,17 @@ pub(super) fn method(
                 .insert("declare { i64, i1 } @llvm.umul.with.overflow.i64(i64, i64)".into());
             out.push_str("  %n = load i64, ptr %lenp\n  %cap = load i64, ptr %capp\n");
             let capacity = if method == "push" {
-                out.push_str("  %full = icmp eq i64 %n, %cap\n  br i1 %full, label %grow, label %ready\ngrow:\n  %too_big = icmp ugt i64 %cap, 9223372036854775807\n  br i1 %too_big, label %fail, label %double\ndouble:\n  %twice = shl i64 %cap, 1\n  %empty = icmp eq i64 %cap, 0\n  %newcap = select i1 %empty, i64 4, i64 %twice\n");
+                let initial = if column.is_some() { "%initial" } else { "4" };
+                // A proven count above four is passed only for one push
+                // with exactly that many executions from an empty owner.
+                // Keep geometric growth for other callers of this method.
+                if column.is_some() {
+                    out.push_str("  %exact = icmp ugt i64 %initial, 4\n  %first = icmp eq i64 %n, 0\n  %atcap = icmp eq i64 %n, %cap\n  %full = select i1 %exact, i1 %first, i1 %atcap\n  %pooled = icmp eq i64 %initial, 0\n");
+                } else {
+                    out.push_str("  %full = icmp eq i64 %n, %cap\n");
+                }
+                let fixed = if column.is_some() { "%pooled" } else { "false" };
+                writeln!(out,"  br i1 %full, label %grow, label %ready\ngrow:\n  %too_big = icmp ugt i64 %cap, 9223372036854775807\n  %blocked = or i1 %too_big, {fixed}\n  br i1 %blocked, label %fail, label %double\ndouble:\n  %twice = shl i64 %cap, 1\n  %empty = icmp eq i64 %cap, 0\n  %newcap = select i1 %empty, i64 {initial}, i64 %twice").unwrap();
                 "%newcap"
             } else {
                 out.push_str("  %fits = icmp ule i64 %a1, %cap\n  br i1 %fits, label %ready, label %grow\ngrow:\n");

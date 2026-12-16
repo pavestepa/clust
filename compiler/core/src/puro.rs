@@ -3,6 +3,7 @@
 //! PURO optimizes by default. Rewrites require translation validation and fresh MIR checks.
 mod analysis;
 mod bytes;
+pub(crate) mod conditional;
 pub(crate) use bytes::BytePlan;
 pub(crate) mod frames;
 mod observer;
@@ -55,6 +56,8 @@ impl<'a> Plan<'a> {
 
 #[derive(Default)]
 pub(crate) struct CodegenHints {
+    pub placements: bool,
+    pub explain: bool,
     pub unroll: std::collections::BTreeMap<usize, ranges::Unroll>,
     pub functions: std::collections::BTreeSet<usize>,
     pub sites: std::collections::BTreeMap<(usize, usize), usize>,
@@ -245,7 +248,11 @@ impl<'a> PhysicalPlan<'a> {
         // Keep storage certificates and suspension state tied to their sites.
         let mut peel_budget = 256;
         let mut hint_budget = 512;
-        let mut hints = CodegenHints::default();
+        let mut hints = CodegenHints {
+            placements: optimize,
+            explain,
+            ..Default::default()
+        };
         if optimize && checks == OverflowChecks::Checked {
             for id in 0..program.functions.len() {
                 if source.suspension()[id] || storage.contains_key(&id) || bytes.contains_key(&id) {
@@ -358,7 +365,8 @@ impl<'a> PhysicalPlan<'a> {
         sources: &[clust_frontend::source::Source],
     ) -> Result<crate::llvm::Module, String> {
         let original = self.source;
-        if self.embed_children
+        if self.hints.placements
+            || self.embed_children
             || !self.storage.is_empty()
             || self.physical.is_some()
             || !self.hints.functions.is_empty()

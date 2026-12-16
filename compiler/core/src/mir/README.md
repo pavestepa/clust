@@ -14,6 +14,8 @@ Module entry: [mir](../mir.rs).
 | [drop_borrows](drop_borrows.rs) | Implicit reads made by user destructors, and possible root cleanup orders. The order domain stores may-before pairs, so joins and loops never assume a favorable initialization order. The runtime still uses its dynamic root list. |
 | [drop_plan](drop_plan.rs) | Type-directed destruction recipes. Arrays stay compact even for huge lengths; execution consults initialization state before reading any payload or tag. |
 | [drop_state](drop_state.rs) | Sparse runtime initialization oracle for cleanup. Unlike compile-time facts, these states distinguish incomplete construction from a moved-out subfield. |
+| [objects](objects.rs) | Check strong owner transfers, aliases, call effects and control-flow reentry before placing a weak target in its activation. |
+| [field_paths](field_paths.rs) | Sparse summaries of reads, writes, returned loans, retention and identity on borrowed aggregate parameters. Resolve aliases through provenance and propagate facts over call components. PURO checks all actual uses separately. |
 | [effects](effects.rs) | Effects on borrowed parameter targets, including aliases and recursive calls. A field write cannot replace its containing target. Rebinding a view changes only the local pointer and therefore has no target-write effect. |
 | [initialization](initialization.rs) | Sparse initialization facts for move paths, independent of ownership/access. A caller supplies all queried paths when joining control-flow alternatives. |
 | [interpret](interpret.rs) | Reference execution of explicit CFG, independent of HIR control-flow traversal. |

@@ -106,10 +106,12 @@ Native `build`, `run` and `emit-llvm` use PURO by default for standalone files a
 | `analyze` | Compute demand and obligations while emitting the same LLVM IR as `off`. |
 | `off` | Bypass PURO for diagnostics and controlled comparisons. |
 
-Set `CLUST_PURO_EXPLAIN=1` to print demand, obligations, storage choices, inlining costs and fallback reasons to stderr. LLVM IR stays on stdout. Build the CLI and runtime together before using parent-owned continuation frames. These commands exercise the default and both diagnostic modes.
+Set `CLUST_PURO_EXPLAIN=1` to print demand, obligations, parameter field paths, packed strides, connected owners and parameters, write-back masks, arena sizes, local identity slots, guarded updates, capacity choices, inlining costs and fallback reasons to stderr. LLVM IR stays on stdout. Build the CLI and runtime together before using parent-owned continuation frames. These commands exercise the default and both diagnostic modes.
 
 ```sh
 cargo build --release --locked -p clust -p clust-runtime
+CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm performance/puro-db/database.cl --release > target/database.ll
+CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm performance/puro-graph/graph.cl --release > target/graph.ll
 CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm performance/logquery/main.cl --release > target/logquery.ll
 CLUST_PURO=analyze CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm performance/logquery/main.cl --release > target/analysis.ll
 CLUST_PURO=off target/release/clust emit-llvm performance/logquery/main.cl --release > target/baseline.ll

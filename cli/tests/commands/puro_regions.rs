@@ -811,3 +811,389 @@ fn deep_borrowed_result_keeps_its_origin_and_rejects_an_escape() {
         );
     }
 }
+
+#[test]
+fn graph_walk_follows_returned_alias_and_replaces_shared_edges() {
+    let source = include_str!("../../../performance/puro-graph/graph.cl")
+        .replace(
+            "unsafe* { start = (getchar() as u8) as usize; }",
+            "start = 5;",
+        )
+        .replace("262147", "37")
+        .replace("1048576", "256");
+    let trace = checked_plan(&source);
+    assert!(trace.contains("lookup parameter 0: field effects {(Return, [])}"));
+    assert!(trace.contains("score parameter 0: field effects {(Read, [2])}"));
+    assert!(trace.contains("follow parameter 0: field effects {(Read, [1]), (Read, [5])}"));
+    assert!(trace.contains("field mask 0x26, stride 24 bytes, 1 readonly row snapshots"));
+    assert!(trace.contains("reserve exactly 37 elements"));
+    assert!(trace.contains("direct packed reader m0::follow"));
+    let (ir, out) = compare(&source, true, 0);
+    assert!(ir.contains(".subset26"));
+    let (mut index, mut total) = (5usize, 0);
+    for i in 0..256 {
+        let v = if index == 5 { 257 } else { index };
+        total += v * 7 + 11;
+        index = if i % 4 == 0 {
+            (v / 2 * 22695477 + 1) % 37
+        } else {
+            (v * 1664525 + 1013904223) % 37
+        };
+    }
+    assert_eq!(out, format!("{total}\n{index}\n").as_bytes());
+    for bad in [
+        source.replace("graph.at(index)", "graph.at(37)"),
+        source.replace("graph.set(start", "graph.set(37"),
+    ] {
+        assert!(compare(&bad, true, 101).0.contains(".subset26"));
+    }
+}
+
+const RING: &str = r#"
+class Data {pub cost:u64;pub tag:u64;new(c:u64){cost=c;tag=c+3;}}
+class Node {
+    pub next:usize;
+    pub data:Data;
+    pub parent:usize;
+    new(i:usize,c:u64){next=i;data=Data.new(c);parent=0;}
+    pub link(self):usize {return next;}
+}
+fn weight(n:Node):u64 {return n.data.cost+2;}
+fn relay(n:Node,k:usize):u64 {if k==0 {return weight(n);}return relay(n,k-1);}
+fn main():i32 {
+    var nodes:Array<Node> = [];
+    var i:usize=0;
+    while i<10 {nodes.push(Node.new((i+1)%10,i as u64));i+=1;}
+    var total:u64=0;
+    var j:usize=0;
+    i=0;
+    while i<20 {let n=nodes.at(j);total+=relay(n,2);j=n.link();i+=1;}
+    println(total);
+    return 0;
+}
+"#;
+
+#[test]
+fn recursive_field_paths_keep_nested_payload_and_pin_identity() {
+    let trace = checked_plan(RING);
+    assert!(trace.contains("relay parameter 0: field effects {(Read, [1, 0])}"));
+    assert!(trace.contains("field mask 0x3, stride 16 bytes"));
+    assert_eq!(compare(RING, true, 0).1, b"130\n");
+    let nested = RING.replace(
+        "fn weight(n:Node):u64 {return n.data.cost+2;}",
+        "fn sub(n:Node):Data {return n.data;} fn weight(n:Node):u64 {return sub(n).cost+2;}",
+    );
+    let trace = checked_plan(&nested);
+    assert!(trace.contains("sub parameter 0: field effects {(Return, [1])}"));
+    assert!(trace.contains("field mask 0x3, stride 16 bytes"));
+    assert_eq!(compare(&nested, true, 0).1, b"130\n");
+    let identity = RING.replace(
+        "return n.data.cost+2;",
+        "if same_identity(n,n) {return n.data.cost+2;}return 0;",
+    );
+    let trace = checked_plan(&identity);
+    assert!(trace.contains("(Identity, [])"));
+    assert!(!trace.contains("field mask"));
+    assert_eq!(compare(&identity, true, 0).1, b"130\n");
+}
+
+#[test]
+fn closed_mutable_loans_scatter_only_the_verified_writes() {
+    let source = RING
+        .replace(
+            "fn main()",
+            "fn update(var n:Node) {n.data.cost+=1;} fn edit(var n:Node) {update(n);} fn main()",
+        )
+        .replace(
+            "var total",
+            "var first=nodes.at_mut(1);edit(first);var total",
+        );
+    let trace = checked_plan(&source);
+    assert!(trace.contains("edit parameter 0: field effects {(Read, [1, 0]), (Write, [1, 0])}"));
+    assert!(trace.contains("field mask 0x3, stride 16 bytes"));
+    assert!(trace.contains("write back field mask 0x2"));
+    assert_eq!(compare(&source, true, 0).1, b"132\n");
+    let fault = source.replace("cost+=1;", "cost+=1;assert(false);");
+    assert!(checked_plan(&fault).contains("write back field mask 0x2"));
+    compare(&fault, true, 101);
+    let multiple = source.replace("edit(first);", "edit(first);edit(first);");
+    assert!(!checked_plan(&multiple).contains("write back field mask"));
+    assert_eq!(compare(&multiple, true, 0).1, b"134\n");
+}
+
+#[test]
+fn mixed_width_nested_rows_preserve_updates_bounds_and_unused_effects() {
+    let source = r#"
+    fn observe(i:usize):u64 {if i==36 {print(7);} return i as u64;}
+    fn main():i32 {
+        var a:Array<((u8,u64),(u16,u32))>=[];
+        var i:usize=0;
+        while i<37 {a.push(((i as u8,observe(i)),(4,i as u32)));i+=1;}
+        a.set(6,((1,2),(3,4)));
+        println((a.at(6).0).0);
+        println((a.at(29).1).1);
+        return 0;
+    }"#;
+    assert!(
+        checked_plan(source).contains("field mask 0x9, stride 5 bytes, 0 readonly row snapshots")
+    );
+    let (ir, out) = compare(source, true, 0);
+    assert!(ir.contains(".subset9"));
+    assert_eq!(out, b"71\n29\n");
+    for bad in [
+        source.replace("a.at(6)", "a.at(37)"),
+        source.replace("a.set(6", "a.set(37"),
+    ] {
+        let (ir, out) = compare(&bad, true, 101);
+        assert!(ir.contains(".subset9"));
+        assert_eq!(out, b"7");
+    }
+}
+
+#[test]
+fn projected_by_value_tuple_keeps_logical_call_abi() {
+    let source = r#"
+    fn cost(t:(u32,u32,u32)):u32 {return t.1+3;}
+    fn main():i32 {
+        var a:Array<(u32,u32,u32)>=[];
+        var i:usize=0;
+        while i<89 {a.push((i as u32,3,7));i+=1;}
+        println(cost(a.at(12)));
+        return 0;
+    }"#;
+    assert!(checked_plan(source).contains("field mask 0x2, stride 4 bytes"));
+    let (ir, out) = compare(source, true, 0);
+    assert!(ir.contains(".column1"));
+    assert_eq!(out, b"6\n");
+}
+
+#[test]
+fn proved_count_selects_stack_or_exact_growth_and_rejects_ambiguous_loops() {
+    let source = r#"
+    fn main():i32 {
+        var a:Array<u64>=[];
+        var i:usize=0;
+        while i<89 {a.push(i as u64);i+=1;}
+        println(a.at(12));
+        return 0;
+    }"#;
+    let small = source.replace("<89", "<19");
+    assert!(checked_plan(&small).contains("bounded stack vector"));
+    assert_eq!(compare(&small, true, 0).1, b"12\n");
+    assert!(checked_plan(source).contains("reserve exactly 89 elements"));
+    assert_eq!(compare(source, true, 0).1, b"12\n");
+    for control in [
+        source.replace("usize=0", "usize=1"),
+        source.replace("i+=1", "i+=2"),
+        source.replace("a.push(i as u64);", "if i%2==0 {a.push(i as u64);}"),
+        source.replace("println(a.at(12));", "println(a.capacity());"),
+        source.replace(
+            "a.push(i as u64);",
+            "var j:usize=0;while j<2 {a.push(i as u64);j+=1;}",
+        ),
+    ] {
+        let trace = checked_plan(&control);
+        assert!(
+            !trace.contains("reserve exactly") && !trace.contains("bounded stack vector"),
+            "{control}"
+        );
+        compare(&control, true, 0);
+    }
+}
+
+#[test]
+fn release_after_multiple_copies_requires_source_dead_on_every_exit() {
+    let source = include_str!("../../../performance/puro-study/retention.cl");
+    let late = source.replace("// LATE_READ", "assert(packet.at(97)==77);");
+    let decision = "release copied source before suspension";
+    assert!(checked_plan(source).contains(decision));
+    assert!(!checked_plan(&late).contains(decision));
+    compare(source, true, 0);
+    compare(&late, true, 0);
+}
+
+#[test]
+fn one_reader_can_use_different_packed_offsets_and_the_original_abi() {
+    let source = r#"
+class Data {
+    pub a:u8;
+    pub b:u64;
+    pub c:u32;
+    pub d:u64;
+    new(v:u64){a=v as u8; b=v+10; c=(v+7) as u32; d=v+20;}
+}
+fn read(phase:usize,n:Data):u64 { if phase==0 {return n.b;} return n.d; }
+fn main():i32 {
+    var x:Array<Data>=[];
+    var y:Array<Data>=[];
+    var i:usize=0;
+    while i<37 {x.push(Data.new(i as u64));y.push(Data.new((i+1) as u64));i+=1;}
+    println(x.at(4).a);
+    println(read(0,x.at(5)));
+    println(read(1,y.at(7)));
+    let z=Data.new(100);
+    println(read(1,z));
+    return 0;
+}
+"#;
+    let trace = checked_plan(source);
+    assert_eq!(trace.matches("direct packed reader m0::read").count(), 2);
+    assert!(trace.contains("stride 17 bytes") && trace.contains("stride 16 bytes"));
+    assert_eq!(compare(source, true, 0).1, b"4\n15\n28\n120\n");
+    let fault = source.replace("return n.d;", "return n.d / ((phase - 1) as u64);");
+    assert_eq!(compare(&fault, true, 101).1, b"4\n15\n");
+}
+
+const ROW_NETWORK: &str = r#"
+class Row {
+    pub id:usize; pub price:u64; pub paid:u64; pub extra:u64;
+    new(i:usize) {id=i;price=(i as u64)*3;paid=price+4;extra=price+23;}
+}
+fn get(v:Array<Row>,i:usize):u64 {let r=v.at(i);return r.price+r.paid;}
+fn edit(var v:Array<Row>,i:usize){v.set(i,Row.new(20));}
+fn relay(v:Array<Row>,i:usize):u64 {
+    if i==7 {return get(v,i);}
+    return relay(v,i+1);
+}
+fn main():i32 {
+    var a:Array<Row>=[];
+    var i:usize=0;while i<500 {a.push(Row.new(i));i+=1;}
+    edit(a,7);println(relay(a,3));return 0;
+}
+"#;
+
+#[test]
+fn recursive_readers_and_mutating_helpers_share_a_checked_layout() {
+    let trace = checked_plan(ROW_NETWORK);
+    assert!(trace.contains("3 parameters, stride 16 bytes"), "{trace}");
+    assert!(trace.contains("connected field mask 0x6"));
+    assert_eq!(compare(ROW_NETWORK, true, 0).1, b"124\n");
+    let fault = ROW_NETWORK.replace("edit(a,7)", "edit(a,500)");
+    assert!(checked_plan(&fault).contains("connected field mask 0x6"));
+    compare(&fault, true, 101);
+}
+
+#[test]
+fn a_second_root_with_observable_capacity_pins_the_shared_parameter() {
+    let source = ROW_NETWORK.replace(
+        "edit(a,7);",
+        "var b:Array<Row>=[];b.push(Row.new(1));println(get(b,0));println(b.capacity());edit(a,7);",
+    );
+    assert!(!checked_plan(&source).contains("connected field mask"));
+    assert_eq!(compare(&source, true, 0).1, b"10\n4\n124\n");
+    let shared = source.replace("println(b.capacity());", "");
+    assert!(checked_plan(&shared).contains("2 owners, 3 parameters"));
+    assert_eq!(compare(&shared, true, 0).1, b"10\n124\n");
+}
+
+const ARENA: &str = r#"
+fn main():i32 {
+    var a:Array<u64>=[];
+    var b:Array<u64>=[];
+    var i:usize=0;while i<1024 {a.push(i as u64);i+=1;}
+    println(a.at(45));
+    var j:usize=0;while j<1024 {b.push((j+567) as u64);j+=1;}
+    println(b.at(72));
+    return 0;
+}
+"#;
+
+#[test]
+fn arena_reuses_disjoint_intervals_and_keeps_simultaneous_values_distinct() {
+    assert!(checked_plan(ARENA).contains("heap arena, 2 owners, 8192 bytes"));
+    assert_eq!(compare(ARENA, true, 0).1, b"45\n639\n");
+    let overlap = ARENA.replace("return 0;", "println(a.at(45));return 0;");
+    assert!(checked_plan(&overlap).contains("2 owners, 16384 bytes"));
+    assert_eq!(compare(&overlap, true, 0).1, b"45\n639\n45\n");
+    let small = ARENA.replace("1024", "89");
+    assert!(checked_plan(&small).contains("stack arena, 2 owners, 712 bytes"));
+    assert_eq!(compare(&small, true, 0).1, b"45\n639\n");
+    let fault = ARENA.replace("b.at(72)", "b.at(1024)");
+    assert!(checked_plan(&fault).contains("heap arena"));
+    assert_eq!(compare(&fault, true, 101).1, b"45\n");
+}
+
+#[test]
+fn stack_identity_obeys_generation_cleanup_and_strong_escape() {
+    let cycle = include_str!("../../../examples/clust_weak_backedge/main.cl");
+    assert!(checked_plan(cycle).contains("main: identity slot"));
+    let (ir, out) = compare(cycle, true, 7);
+    assert!(ir.contains("%puro.identity") && !ir.contains("call ptr @calloc"));
+    assert_eq!(out, b"1\n2\n");
+    let fault = cycle.replace(
+        "return parent.read();",
+        "assert(false);return parent.read();",
+    );
+    assert_eq!(compare(&fault, true, 101).1, b"1\n2\n");
+    let expired = include_str!("../../../examples/clust_weak/main.cl");
+    assert_eq!(checked_plan(expired).matches("identity slot").count(), 2);
+    assert_eq!(compare(expired, true, 7).1, b"9\n7\n");
+    let escaped = expired
+        .replace(
+            "fn main()",
+            "fn make(): Item {return Item.new(7);}\nfn main()",
+        )
+        .replace("let item = Item.new(7)", "let item = make()");
+    let trace = checked_plan(&escaped);
+    assert!(!trace.contains("make: identity slot") && trace.contains("expired: identity slot"));
+    let (ir, out) = compare(&escaped, true, 7);
+    assert!(ir.contains("call ptr @calloc"));
+    assert_eq!(out, b"9\n7\n");
+}
+
+#[test]
+fn packed_element_updates_work_across_calls_and_preserve_checked_failures() {
+    let source = ROW_NETWORK.replace("v.set(i,Row.new(20));", "var r=v.at_mut(i);r.price+=7;");
+    let plan = checked_plan(&source);
+    assert!(plan.contains("connected field mask 0x6"));
+    assert!(plan.contains("write back field mask 0x2"));
+    assert_eq!(compare(&source, true, 0).1, b"53\n");
+    let overflow = source.replace("price+=7", "price+=18446744073709551615");
+    assert!(checked_plan(&overflow).contains("write back field mask"));
+    compare(&overflow, true, 101);
+    let bounds = source.replace("edit(a,7)", "edit(a,500)");
+    compare(&bounds, true, 101);
+}
+
+#[test]
+fn guarded_updates_preserve_the_first_active_overflow_and_skip_unsafe_terms() {
+    let source = r#"
+    fn main():i32 {
+        var n:u8 = 0;
+        var sum:u8 = 250;
+        while n < 8 {
+            let value=n;
+            if n < 3 {sum+=value;}
+            n+=1;
+        }
+        println(sum);
+        return 0;
+    }"#;
+    let hint = "guarded scalar update";
+    assert!(checked_plan(source).contains(hint));
+    assert_eq!(compare(source, true, 0).1, b"253\n");
+    let overflow = source.replace("n < 3", "n < 5");
+    assert!(checked_plan(&overflow).contains(hint));
+    compare(&overflow, true, 101);
+    assert_eq!(compare(&overflow, false, 0).1, b"4\n");
+    let product = source
+        .replace("250", "2")
+        .replace("n < 3", "n > 5")
+        .replace("sum+=value", "sum*=value");
+    assert!(checked_plan(&product).contains("neutral 1"));
+    assert_eq!(compare(&product, true, 0).1, b"84\n");
+    let bits = source
+        .replace("sum+=value", "sum&=value")
+        .replace("n < 3", "n > 5");
+    assert!(checked_plan(&bits).contains("neutral -1"));
+    assert_eq!(compare(&bits, true, 0).1, b"2\n");
+    let divide = source
+        .replace("250", "0")
+        .replace("n < 3", "n != 0")
+        .replace("sum+=value", "sum+=8/value");
+    assert!(!checked_plan(&divide).contains(hint));
+    assert_eq!(compare(&divide, true, 0).1, b"19\n");
+    let effect = source.replace("sum+=value", "print(n);sum+=value");
+    assert!(!checked_plan(&effect).contains(hint));
+    assert_eq!(compare(&effect, true, 0).1, b"012253\n");
+}

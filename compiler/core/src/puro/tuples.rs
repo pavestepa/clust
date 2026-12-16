@@ -116,6 +116,11 @@ pub(super) fn select(
                             continue;
                         }
                         Op::Copy(p) if eligible(&f.locals[p.local].ty) => {
+                            // A projected aggregate still arrives in the source ABI.
+                            // Its destination cannot narrow independently of the load.
+                            if !p.projections.is_empty() && eligible(&f.locals[dst.local].ty) {
+                                graph.entry(slot).or_default().fixed = true;
+                            }
                             match p.projections.as_slice() {
                                 [] => connect(&mut graph, (id, p.local), slot),
                                 [Projection::Field(k)] if *k < 64 => {

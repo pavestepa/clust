@@ -15,7 +15,7 @@ enum Form {
     Other,
     Literal(u128),
     Entry(usize),
-    Advanced(usize),
+    Advanced(usize, u128),
     Less(usize, u128, bool),
 }
 
@@ -153,7 +153,7 @@ fn cycles(f: &Function) -> impl Iterator<Item = Cycle> + '_ {
 
 // No fact about an integer stored through another name may survive a write.
 // Include aliases formed before entry, even on paths outside the loop.
-fn exposed(f: &Function) -> BTreeSet<usize> {
+pub(super) fn exposed(f: &Function) -> BTreeSet<usize> {
     let mut ids = BTreeSet::new();
     for b in &f.blocks {
         let T::Evaluate { operation, .. } = &b.terminator else {
@@ -282,13 +282,13 @@ impl<'a> Trace<'a> {
             _ => mask,
         };
         let form = match (op, x.form, y.form) {
-            ("+", Form::Entry(i), Form::Literal(n)) if n > 0 => Form::Advanced(i),
+            ("+", Form::Entry(i), Form::Literal(n)) if n > 0 => Form::Advanced(i, n),
             _ => Form::Other,
         };
         Some(ValueRange { high, form })
     }
 
-    fn run(&mut self, cycle: &Cycle, push: Option<usize>) -> Option<()> {
+    fn run(&mut self, cycle: &Cycle, push: Option<usize>, count_only: bool) -> Option<()> {
         let f = self.f;
         for &pc in &cycle.path {
             let (op, dest) = match &f.blocks[pc].terminator {
@@ -362,6 +362,17 @@ impl<'a> Trace<'a> {
                     );
                     None
                 }
+                // For sizing, construction can be opaque. The counter must
+                // still be unexposed and the push must follow the guard.
+                Op::AllocateClass(_)
+                | Op::CompleteClass(_)
+                | Op::Call(..)
+                | Op::CallView { .. }
+                | Op::Copy(_)
+                    if count_only && Some(pc) != push =>
+                {
+                    None
+                }
                 Op::Borrow(_) | Op::Unary("!" | "~" | "-", _) => None,
                 _ => return None,
             };
@@ -378,7 +389,7 @@ impl<'a> Trace<'a> {
             }
         }
         let (index, _) = self.limit?;
-        (self.locals[index]?.form == Form::Advanced(index)).then_some(())
+        matches!(self.locals[index]?.form, Form::Advanced(i,_) if i==index).then_some(())
     }
 }
 
@@ -406,11 +417,78 @@ pub(super) fn bounds(f: &Function, pushes: &[usize]) -> Option<Bounds> {
     }
     let protected = exposed(f);
     let mut trace = Trace::new(f, &protected);
-    trace.run(&cycle, Some(push))?;
+    trace.run(&cycle, Some(push), false)?;
     Some(Bounds {
         trips: trace.limit?.1,
         terms: trace.pushed?,
     })
+}
+
+// A successful execution produces exactly N rows only when the induction
+// starts at zero, tests a literal bound, and advances by one. Follow copies
+// backwards along the unique entry path. Never use a mere upper bound as
+// the expected size of filtered output.
+pub(super) fn cardinality(f: &Function, def: usize, push: usize) -> Option<usize> {
+    let cycle = cycles(f).find(|c| c.path.contains(&push))?;
+    if cycle.path.contains(&def) || !cycle.closed(f) {
+        return None;
+    }
+    let protected = exposed(f);
+    let mut trace = Trace::new(f, &protected);
+    trace.run(&cycle, Some(push), true)?;
+    let (index, limit) = trace.limit?;
+    if !trace.literal_limit
+        || trace.pushed.is_none()
+        || limit == 0
+        || trace.locals[index]?.form != Form::Advanced(index, 1)
+    {
+        return None;
+    }
+    let mut incoming = vec![None; f.blocks.len()];
+    for (pc, block) in f.blocks.iter().enumerate() {
+        for next in block.terminator.successors() {
+            incoming[next] = Some(if incoming[next].is_none() {
+                pc
+            } else {
+                usize::MAX
+            });
+        }
+    }
+    let mut pc = cycle.preheader;
+    let mut local = index;
+    for _ in 0..MAX_LOOP {
+        if pc == f.entry || protected.contains(&local) || f.locals[local].view.is_some() {
+            return None;
+        }
+        let prev = incoming[pc]?;
+        match &f.blocks.get(prev)?.terminator {
+            T::EndStorage { locals, .. } if !locals.contains(&local) => (),
+            T::Goto(_) => (),
+            T::Evaluate {
+                operation,
+                destination,
+                next,
+                ..
+            } if *next == pc => {
+                if destination.local == local {
+                    if !destination.projections.is_empty() {
+                        return None;
+                    }
+                    local = match operation {
+                        Op::Use(Operand::Constant(Value::Integer(k))) if k.bits() == 0 => {
+                            return limit.try_into().ok()
+                        }
+                        Op::Use(Operand::Local(k)) => *k,
+                        Op::Copy(p) if p.projections.is_empty() => p.local,
+                        _ => return None,
+                    }
+                }
+            }
+            _ => return None,
+        }
+        pc = prev;
+    }
+    None
 }
 
 // A target-specific throughput estimate for small scalar loops. The limit
@@ -505,7 +583,7 @@ impl LoopPlan {
             }
             let protected = protected.get_or_init(|| exposed(f));
             let mut first = Trace::new(f, protected);
-            if first.run(&cycle, None).is_none() || first.limit?.1 < 4 {
+            if first.run(&cycle, None, false).is_none() || first.limit?.1 < 4 {
                 continue;
             }
             let mut later = Trace::new(f, protected);
@@ -514,7 +592,7 @@ impl LoopPlan {
                     x.high = x.high.min(y.high);
                 }
             }
-            if later.run(&cycle, None).is_none() {
+            if later.run(&cycle, None, false).is_none() {
                 continue;
             }
             let peel = cycle.path.len() <= peel_budget && !later.safe.is_subset(&first.safe);

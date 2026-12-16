@@ -9,6 +9,7 @@ mod glue;
 mod layout;
 mod operations;
 mod output;
+mod pool;
 mod reductions;
 mod shared;
 mod string;
@@ -630,6 +631,14 @@ pub(crate) fn emit_planned(
     if !crate::puro::regions::validate(program, &effects, storage) {
         return Err("invalid PURO storage plan after ABI lowering".into());
     }
+    // Connect actual call sites only after copy-in/out and guard insertion.
+    let placed;
+    let storage = if planned.placements {
+        placed = crate::puro::regions::place(program, &effects, storage, planned.explain);
+        &placed
+    } else {
+        storage
+    };
     // Recompute storage after ABI lowering, which can add scalar locals.
     let frames = embed_children.then(|| crate::puro::frames::select(program, &effects));
     let runtime_entry = if frames
@@ -670,6 +679,11 @@ done:\n\
     // Each site is its own constant, so sites of removed code disappear.
     let mut sites: Vec<Option<(String, usize, usize, String)>> = Vec::new();
     let weak_targets = weak::targets(program);
+    let identities = if planned.placements && !weak_targets.is_empty() {
+        mir::objects::stack_identities(program, &effects, &weak_targets, planned.explain)
+    } else {
+        Default::default()
+    };
     let mut weak_destructors = std::collections::BTreeSet::new();
     if !weak_targets.is_empty() {
         module.push_str(include_str!("llvm/weak_registry.ll"));
@@ -697,8 +711,15 @@ done:\n\
         .collect();
     let mut hints = reductions::Hints::default();
     let mut seen = std::collections::BTreeSet::new();
-    while let Some(id) = pending.pop() {
-        if !seen.insert(id) {
+    // Emit specializations only for reachable callers. Each variant keeps
+    // the original scalar control flow and substitutes certified load offsets.
+    let mut variants: Vec<(usize, usize, &crate::puro::regions::Reader)> = vec![];
+    while let Some((id, variant)) = pending.pop().map(|id| (id, None)).or_else(|| {
+        variants
+            .pop()
+            .map(|(owner, pc, r)| (r.target, Some((owner, pc, r))))
+    }) {
+        if variant.is_none() && !seen.insert(id) {
             continue;
         }
 
@@ -742,6 +763,14 @@ done:\n\
                 .filter_map(|l| program.destructors.entry(&l.ty)),
         );
         let region = storage.get(&id);
+        if let Some(region) = region {
+            if variant.is_some() {
+                return Err("nested packed reader".into());
+            }
+            variants.extend(region.readers.iter().map(|(&pc, r)| (id, pc, r)));
+        }
+        let entry_suffix =
+            variant.map_or_else(String::new, |(owner, pc, _)| format!(".packed{owner}.{pc}"));
         for (pc, block) in f.blocks.iter().enumerate() {
             // Fixed stack storage has no growth call. A different owner
             // that needs the same helper will still enqueue its own use.
@@ -1140,7 +1169,7 @@ done:\n\
                 )?
             } else {
                 format!(
-                    "define internal {ret} @clust.f{id}({}){} {{\nentry:\n",
+                    "define internal {ret} @clust.f{id}{entry_suffix}({}){} {{\nentry:\n",
                     args.join(", "),
                     if planned.functions.contains(&id) {
                         " alwaysinline"
@@ -1153,7 +1182,35 @@ done:\n\
             declarations: &mut declarations,
             literals: &mut literals,
         };
+        if let Some(sites) = identities.get(&id) {
+            for &pc in sites {
+                let Terminator::Evaluate {
+                    destination,
+                    operation: Operation::AllocateClass(_),
+                    ..
+                } = &f.blocks[pc].terminator
+                else {
+                    return Err("invalid identity allocation site".into());
+                };
+                let local = &f.locals[destination.local].ty;
+                if !b.tracked(local) {
+                    return Err("invalid identity payload".into());
+                }
+                let ty = llvm_type(local)?;
+                writeln!(b.out, "  %puro.identity{pc} = alloca {ty}.payload").unwrap();
+            }
+        }
         if let Some(region) = region {
+            pool::entry(&mut b, &region.arena);
+            for &slot in region.snapshots.keys() {
+                let ty = llvm_type(&f.locals[slot].ty)?;
+                writeln!(b.out, "  %puro.row{slot} = alloca {ty}").unwrap();
+                if region.readers.values().any(|r| r.slot == slot)
+                    || region.writes.values().any(|r| r.slot == slot)
+                {
+                    writeln!(b.out, "  %puro.base{slot} = alloca ptr").unwrap();
+                }
+            }
             for &(root, count) in region.stack.values() {
                 if b.tracked(&f.locals[root].ty) {
                     return Err("tracked PURO vector".into());
@@ -1306,6 +1363,11 @@ done:\n\
             reads.entry(&mut b.out);
             writeln!(b.out, "  br label %b{}", f.entry).unwrap();
         }
+        let guards = if planned.placements && !resumable {
+            crate::puro::conditional::select(f, planned.explain)
+        } else {
+            Default::default()
+        };
         let loops = if checks == OverflowChecks::Wrapping && !resumable {
             hints.plan(f, &program.functions, &reads)
         } else if let Some(hint) = planned.unroll.get(&id).filter(|_| !resumable) {
@@ -1592,21 +1654,93 @@ done:\n\
                         writeln!(b.out, "  store {layout} {descriptor}, ptr %puro.view{root}")
                             .unwrap();
                     }
-                    let value = if let Some(&root) = region.and_then(|r| r.views.get(&n)) {
-                        bytes::view(&mut b, root, operation, destination, *unwind, checks)?
-                    } else if let Some(root) = region.and_then(|r| r.reads.get(&n)) {
-                        format!("%puro.view{root}")
-                    } else if let Some(&root) = region.and_then(|r| r.growth.get(&n)) {
-                        vector::stack_growth(&mut b, root, operation)?
-                    } else if let Some(&(_, index)) = region.and_then(|r| r.columns.get(&n)) {
+                    if let Some(layout) = region {
+                        pool::prepare(&mut b, &layout.arena, n, *unwind);
+                    }
+                    let update = region.and_then(|r| r.writes.get(&n)).copied();
+                    let value = if identities.get(&id).is_some_and(|s| s.contains(&n)) {
+                        writeln!(
+                            b.out,
+                            "  store {ty}.payload zeroinitializer, ptr %puro.identity{n}"
+                        )
+                        .unwrap();
+                        let tag = b.tmp(format!(
+                            "getelementptr %weak.header, ptr %puro.identity{n}, i32 0, i32 3"
+                        ));
+                        writeln!(b.out, "  store i8 1, ptr {tag}").unwrap();
+                        b.tmp(format!(
+                            "insertvalue {ty} zeroinitializer, ptr %puro.identity{n}, 0"
+                        ))
+                    } else if let Some((parameter, offset)) = variant.and_then(|(_, _, r)| {
+                        r.offsets
+                            .get(&n)
+                            .map(|&offset| (f.parameters[r.argument], offset))
+                    }) {
+                        let address =
+                            b.tmp(format!("getelementptr i8, ptr %a{parameter}, i64 {offset}"));
+                        b.tmp(format!("load {ty}, ptr {address}, align 1"))
+                    } else if let Some(write) =
+                        update.filter(|_| matches!(operation, Operation::Call(..)))
+                    {
                         b.planned_operation(
                             operation,
                             checks,
                             &ty,
                             *unwind,
                             destination,
-                            operations::Hint::Column(index),
+                            operations::Hint::WriteBack(write),
                         )?
+                    } else if let Some(reader) = region.and_then(|r| r.readers.get(&n)) {
+                        b.planned_operation(
+                            operation,
+                            checks,
+                            &ty,
+                            *unwind,
+                            destination,
+                            operations::Hint::Reader {
+                                caller: id,
+                                call: n,
+                                argument: reader.argument,
+                                slot: reader.slot,
+                            },
+                        )?
+                    } else if let Some(&root) = region.and_then(|r| r.views.get(&n)) {
+                        bytes::view(&mut b, root, operation, destination, *unwind, checks)?
+                    } else if let Some(root) = region.and_then(|r| r.reads.get(&n)) {
+                        format!("%puro.view{root}")
+                    } else if let Some(&root) = region.and_then(|r| r.growth.get(&n)) {
+                        vector::stack_growth(&mut b, root, operation)?
+                    } else if let Some(&(_, mask)) = region.and_then(|r| r.columns.get(&n)) {
+                        let base = b.planned_operation(
+                            operation,
+                            checks,
+                            &ty,
+                            *unwind,
+                            destination,
+                            operations::Hint::Column(
+                                mask,
+                                if region.is_some_and(|s| s.arena.members.contains_key(&n)) {
+                                    0
+                                } else {
+                                    region.and_then(|r| r.initial.get(&n)).copied().unwrap_or(4)
+                                },
+                            ),
+                        )?;
+                        if let Some(&reads) =
+                            region.and_then(|r| r.snapshots.get(&destination.local))
+                        {
+                            let slot = destination.local;
+                            if region.is_some_and(|s| {
+                                s.readers.values().any(|r| r.slot == slot)
+                                    || s.writes.values().any(|r| r.slot == slot)
+                            }) {
+                                writeln!(b.out, "  store ptr {base}, ptr %puro.base{slot}")
+                                    .unwrap();
+                            }
+                            vector::restore(&mut b, slot, base, mask, reads)?
+                        } else {
+                            base
+                        }
                     } else if matches!(operation,Operation::Call(target,_) if planned.sites.get(&(id,n))==Some(target))
                     {
                         b.planned_operation(
@@ -1617,11 +1751,14 @@ done:\n\
                             destination,
                             operations::Hint::Inline,
                         )?
-                    } else if let Some(slot) = region.and_then(|r| r.loads.get(&n)) {
-                        // This pointer addresses the scalar itself. Applying the
-                        // original tuple offset would read outside the column.
-                        let element = b.tmp(format!("load ptr, ptr %l{slot}"));
-                        b.tmp(format!("load {ty}, ptr {element}"))
+                    } else if let Some(&(slot, offset)) = region.and_then(|r| r.loads.get(&n)) {
+                        let row = b.tmp(format!("load ptr, ptr %l{slot}"));
+                        let address = b.tmp(format!("getelementptr i8, ptr {row}, i64 {offset}"));
+                        b.tmp(format!("load {ty}, ptr {address}, align 1"))
+                    } else if let Some(&(predicate, neutral)) = guards.terms.get(&n) {
+                        let (_, test) = b.operand(&Operand::Local(predicate))?;
+                        let term = b.operation(operation, checks, &ty, *unwind, destination)?;
+                        b.tmp(format!("select i1 {test}, {ty} {term}, {ty} {neutral}"))
                     } else if let Some(value) = reads.emit(&mut b, n, *unwind)? {
                         value
                     } else if let Some(value) = loops.sum(&mut b, n)? {
@@ -1651,6 +1788,11 @@ done:\n\
                     } else {
                         writeln!(b.out, "  store {ty} {value}, ptr {ptr}").unwrap();
                     }
+                    if let Some(write) =
+                        update.filter(|_| !matches!(operation, Operation::Call(..)))
+                    {
+                        vector::scatter(&mut b, write)?;
+                    }
                     writeln!(b.out, "  br label %b{next}").unwrap();
                 }
                 Terminator::Return(op) => {
@@ -1663,11 +1805,17 @@ done:\n\
                         }
                         _ => b.operand(op)?.1,
                     };
+                    if let Some(layout) = region {
+                        pool::retire(&mut b, &layout.arena);
+                    }
                     if resumable {
                         writeln!(b.out, "  store {ret} {v}, ptr %result\n  ret i32 0").unwrap();
                     } else {
                         writeln!(b.out, "  ret {ret} {v}").unwrap();
                     }
+                }
+                Terminator::Branch { yes, .. } if guards.branches.contains(&n) => {
+                    writeln!(b.out, "  br label %b{yes}").unwrap();
                 }
                 Terminator::Branch { condition, yes, no } => {
                     let (_, v) = b.operand(condition)?;
@@ -1695,11 +1843,16 @@ done:\n\
                 Terminator::ResumePanic if resumable => {
                     b.out.push_str("  store i1 true, ptr %fault\n  ret i32 0\n")
                 }
-                Terminator::ResumePanic => writeln!(
-                    b.out,
-                    "  store i1 true, ptr %fault\n  ret {ret} zeroinitializer"
-                )
-                .unwrap(),
+                Terminator::ResumePanic => {
+                    if let Some(layout) = region {
+                        pool::retire(&mut b, &layout.arena);
+                    }
+                    writeln!(
+                        b.out,
+                        "  store i1 true, ptr %fault\n  ret {ret} zeroinitializer"
+                    )
+                    .unwrap()
+                }
                 Terminator::Unreachable => b.out.push_str("  unreachable\n"),
             }
         }

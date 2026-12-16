@@ -2,7 +2,7 @@
 
 Research note, 16 December 2026. The baseline is `054240b`. This study leaves the shipping compiler unchanged. The [experiment](../performance/puro-study/README.md) contains a patch for an isolated compiler build. The [measurements](../performance/results/2026-12-16/puro-study/README.md) report both improvements and failures against Rust. The [native checkpoints](native-compiler-checkpoints.md) remain the delivery plan.
 
-**Follow-up.** The [implementation report](../performance/results/2026-12-16/puro-ranges/README.md) covers the subsequent COLI changes, forwarding in the default compiler and a controlled investigation of the manual Rust sum. The 512-helper failure and prototype timings below apply to the historical snapshot.
+**Follow-up.** The [implementation report](../performance/results/2026-12-16/puro-ranges/README.md) covers the subsequent COLI changes, forwarding in the default compiler and a controlled investigation of the manual Rust sum. The [field and storage report](../performance/results/2026-12-16/puro-graph/README.md) covers the next implementation in the default compiler. The [database report](../performance/results/2026-12-16/puro-db/README.md) covers the subsequent extension across owners, writes and weak references. The 512-helper failure, single-column restrictions and prototype timings below apply to the historical snapshot.
 
 ## Decision
 

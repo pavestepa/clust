@@ -32,7 +32,7 @@ pub(super) fn destructor(id: usize, user: Option<usize>, fields: Option<usize>) 
     if let Some(fields) = fields {
         writeln!(ir, "  call i8 @clust.f{fields}(ptr %fault, ptr %object)").unwrap();
     }
-    ir.push_str("  call void @free(ptr %object)\n  ret i8 0\n}\n");
+    ir.push_str("  %kindp = getelementptr %weak.header, ptr %object, i32 0, i32 3\n  %kind = load i8, ptr %kindp\n  %owned = icmp eq i8 %kind, 0\n  br i1 %owned, label %deallocate, label %done\ndeallocate:\n  call void @free(ptr %object)\n  br label %done\ndone:\n  ret i8 0\n}\n");
     ir
 }
 

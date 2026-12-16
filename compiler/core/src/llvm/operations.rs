@@ -3,7 +3,14 @@ use super::*;
 #[derive(Clone, Copy)]
 pub(super) enum Hint {
     Plain,
-    Column(usize),
+    WriteBack(crate::puro::regions::WriteBack),
+    Column(usize, usize),
+    Reader {
+        caller: usize,
+        call: usize,
+        argument: usize,
+        slot: usize,
+    },
     Inline,
 }
 
@@ -530,8 +537,15 @@ impl Body<'_> {
                         ..
                     } => {
                         let name = match hint {
-                            Hint::Plain | Hint::Inline => format!("@clust.f{id}"),
-                            Hint::Column(i) => format!("@clust.f{id}.column{i}"),
+                            Hint::Plain | Hint::Inline | Hint::WriteBack(_) => {
+                                format!("@clust.f{id}")
+                            }
+                            Hint::Column(mask, _) => {
+                                format!("@clust.f{id}{}", vector::suffix(mask))
+                            }
+                            Hint::Reader { caller, call, .. } => {
+                                format!("@clust.f{id}.packed{caller}.{call}")
+                            }
                         };
                         (name, ops, Some(&self.functions[*id]))
                     }
@@ -540,6 +554,13 @@ impl Body<'_> {
                 };
                 let mut args = vec!["ptr %fault".to_owned()];
                 for (index, op) in ops.iter().enumerate() {
+                    if let Hint::Reader { argument, slot, .. } = hint {
+                        if index == argument {
+                            let base = self.tmp(format!("load ptr, ptr %puro.base{slot}"));
+                            args.push(format!("ptr {base}"));
+                            continue;
+                        }
+                    }
                     // Must match the callee's parameter list in `emit_module`.
                     let reference = match parameters {
                         Some(callee) => callee
@@ -565,6 +586,11 @@ impl Body<'_> {
                     };
                     args.push(format!("{t} {v}"));
                 }
+                if let Hint::Column(_, initial) = hint {
+                    if parameters.is_some_and(|callee| callee.name.starts_with("$core_vec.push$")) {
+                        args.push(format!("i64 {initial}"));
+                    }
+                }
                 self.forget_consumed(op);
                 let suffix = if matches!(hint, Hint::Inline) {
                     " alwaysinline"
@@ -572,6 +598,9 @@ impl Body<'_> {
                     ""
                 };
                 let result = self.tmp(format!("call {ty} {target}({}){suffix}", args.join(", ")));
+                if let Hint::WriteBack(update) = hint {
+                    vector::scatter(self, update)?;
+                }
                 if matches!(op, Operation::Call(id, _) if self.no_fault[*id]) {
                     return Ok(result);
                 }
