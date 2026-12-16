@@ -1,5 +1,5 @@
 //! Thread a distinct scalar recurrence for each demand at every push.
-use super::super::observer::Observer;
+use super::super::{observer::Observer, ranges};
 use super::*;
 use crate::hir::{Local, Value};
 use crate::mir::{Place, Projection};
@@ -17,6 +17,7 @@ pub(super) struct Stream {
     pushes: Vec<usize>,
     queries: Vec<(usize, usize, Option<Span>)>,
     checked: bool,
+    bounds: Option<ranges::Bounds>,
     inline: Option<observer::Inline>,
 }
 
@@ -36,7 +37,34 @@ impl Stream {
     }
 
     fn deferred(&self, state: &State) -> bool {
-        self.checked && matches!(state, State::Fold("+", ..))
+        let State::Fold("+", seed, ty, field) = *state else {
+            return false;
+        };
+        self.checked
+            && self
+                .bounds
+                .as_ref()
+                .and_then(|b| b.prefix(field, seed, ty))
+                .is_none()
+    }
+
+    pub(super) fn explain(&self, out: &mut String, name: &str, root: usize) {
+        if !self.checked {
+            return;
+        }
+        for state in &self.states {
+            if let State::Fold("+", seed, ty, field) = *state {
+                let proof = self
+                    .bounds
+                    .as_ref()
+                    .and_then(|b| Some((b.prefix(field, seed, ty)?, b.trips)));
+                if let Some((high, trips)) = proof {
+                    writeln!(out,"PURO {name} local {root}: proven checked prefix <= {high}, at most {trips} terms of {ty:?}").unwrap();
+                } else {
+                    writeln!(out,"PURO {name} local {root}: deferred checked addition, insufficient prefix bound for {ty:?}").unwrap();
+                }
+            }
+        }
     }
 
     pub(super) fn propose(
@@ -49,6 +77,7 @@ impl Stream {
         let mut plan = Self {
             states: vec![],
             checked: checks == OverflowChecks::Checked,
+            bounds: None,
             pushes: vec![],
             queries: vec![],
             inline: None,
@@ -118,6 +147,14 @@ impl Stream {
                     plan.states.len() - 1
                 });
             plan.queries.push((s.call, index, site));
+        }
+        if plan.checked
+            && plan
+                .states
+                .iter()
+                .any(|s| matches!(s, State::Fold("+", ..)))
+        {
+            plan.bounds = ranges::bounds(g.f, &plan.pushes);
         }
         (!plan.pushes.is_empty() && (1..=8).contains(&plan.states.len())).then_some(plan)
     }

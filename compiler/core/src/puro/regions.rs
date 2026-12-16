@@ -59,7 +59,7 @@ pub(super) fn select(
     physical: &mut Option<Program>,
     mut log: Option<&mut String>,
 ) -> Layouts {
-    let summaries: Vec<_> = program
+    let mut summaries: Vec<_> = program
         .functions
         .iter()
         .enumerate()
@@ -74,6 +74,7 @@ pub(super) fn select(
             }
         })
         .collect();
+    observer::propagate(&program.functions, effects, &mut summaries);
     let readers = readers(program, effects);
     let mut regions = vec![];
     let mut choices = vec![];
@@ -229,6 +230,9 @@ pub(super) fn select(
                 }
                 Plan::Stream(stream) => {
                     let f = &mut physical.get_or_insert_with(|| program.clone()).functions[id];
+                    if let Some(out) = log.as_deref_mut() {
+                        stream.explain(out, &f.name, root);
+                    }
                     stream.apply(f, def);
                     "streaming reduction"
                 }
@@ -325,7 +329,7 @@ pub(super) fn forwarding_sites(
     program: &Program,
     storage: &Layouts,
     effects: &[bool],
-    inline: &mut super::Inlining,
+    inline: &mut super::CodegenHints,
     mut budget: usize,
 ) {
     let mut inputs = BTreeMap::new();

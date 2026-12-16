@@ -33,27 +33,22 @@ pub(crate) fn infer_from(
 ) -> Vec<Summary> {
     let mut work: Vec<_> = roots.into_iter().collect();
     let mut needed = vec![false; program.functions.len()];
+    let mut edges = vec![Vec::new(); program.functions.len()];
     while let Some(id) = work.pop() {
         if std::mem::replace(&mut needed[id], true) {
             continue;
         }
-        for block in &program.functions[id].blocks {
-            let Terminator::Evaluate { operation, .. } = &block.terminator else {
-                continue;
-            };
-            if let Operation::CallIndirect(_, _, contract) = operation {
-                work.extend(contract.targets.iter().copied());
-            } else if let Some(target) = suspension::callee(operation) {
-                work.push(target);
-            }
-        }
+        edges[id] = calls::callees(&program.functions[id]);
+        work.extend_from_slice(&edges[id]);
     }
     let provenance: Vec<_> = program
         .functions
         .iter()
         .enumerate()
-        .filter(|(id, f)| needed[*id] && f.parameters.iter().any(|&p| f.locals[p].view.is_some()))
-        .map(|(id, f)| (id, borrow_check::provenance(f)))
+        .map(|(id, f)| {
+            (needed[id] && f.parameters.iter().any(|&p| f.locals[p].view.is_some()))
+                .then(|| borrow_check::provenance(f))
+        })
         .collect();
     let mut summaries: Vec<_> = program
         .functions
@@ -62,117 +57,127 @@ pub(crate) fn infer_from(
             parameters: vec![TargetEffects::default(); f.parameters.len()],
         })
         .collect();
-    // Monotone finite domain: recursion (including mutually recursive entries)
-    // reaches a fixed point without assuming any recursive call is effect-free.
-    loop {
-        let mut changed = false;
-        for &(id, ref facts) in &provenance {
-            let function = &program.functions[id];
-            let mut summary = summaries[id].clone();
-            for (block_id, block) in function.blocks.iter().enumerate() {
-                if !facts.reachable(block_id) {
-                    continue;
-                }
-                let Terminator::Evaluate {
-                    operation,
-                    destination,
-                    ..
-                } = &block.terminator
+    // Two monotone bits per parameter and one final round to confirm
+    // convergence. Acyclic functions consume none of this budget.
+    let bits = summaries
+        .iter()
+        .map(|s| 2 * s.parameters.len())
+        .sum::<usize>();
+    calls::solve(&edges, &mut summaries, bits + 1, |id, current| {
+        let Some(facts) = &provenance[id] else {
+            return current[id].clone();
+        };
+        analyze(&program.functions[id], facts, current)
+    })
+    .expect("monotone target effects exceeded their finite height");
+    summaries
+}
+
+fn analyze(
+    function: &Function,
+    facts: &borrow_check::Provenance,
+    summaries: &[Summary],
+) -> Summary {
+    let mut summary = Summary {
+        parameters: vec![TargetEffects::default(); function.parameters.len()],
+    };
+    for (block_id, block) in function.blocks.iter().enumerate() {
+        if !facts.reachable(block_id) {
+            continue;
+        }
+        let Terminator::Evaluate {
+            operation,
+            destination,
+            ..
+        } = &block.terminator
+        else {
+            continue;
+        };
+        let mut record = |place: &Place, effect: TargetEffects| {
+            for origin in facts.places(block_id, place) {
+                let Some(position) = function.parameters.iter().position(|p| *p == origin.local)
                 else {
                     continue;
                 };
-                let mut record = |place: &Place, effect: TargetEffects| {
-                    for origin in facts.places(block_id, place) {
-                        let Some(position) =
-                            function.parameters.iter().position(|p| *p == origin.local)
-                        else {
-                            continue;
-                        };
-                        if function.locals[origin.local].view.is_none() {
-                            continue;
-                        }
-                        let projected = !origin.projections.is_empty();
-                        summary.parameters[position].include(TargetEffects {
-                            replace: effect.replace && !projected,
-                            write_fields: effect.write_fields || (effect.replace && projected),
-                        });
-                    }
-                };
-                // Empty view destinations initialize/rebind the view itself.
-                if !destination.projections.is_empty() {
-                    record(
-                        destination,
-                        TargetEffects {
-                            replace: true,
-                            write_fields: false,
-                        },
-                    );
+                if function.locals[origin.local].view.is_none() {
+                    continue;
                 }
-                match operation {
-                    Operation::Unary("raw_addr_mut", Operand::Address(place)) => record(
-                        place,
-                        TargetEffects {
-                            replace: true,
-                            write_fields: false,
-                        },
-                    ),
-                    Operation::Call(callee, arguments)
-                    | Operation::CallStorage {
-                        function: callee,
-                        arguments,
-                        ..
+                let projected = !origin.projections.is_empty();
+                summary.parameters[position].include(TargetEffects {
+                    replace: effect.replace && !projected,
+                    write_fields: effect.write_fields || (effect.replace && projected),
+                });
+            }
+        };
+        // Empty view destinations initialize/rebind the view itself.
+        if !destination.projections.is_empty() {
+            record(
+                destination,
+                TargetEffects {
+                    replace: true,
+                    write_fields: false,
+                },
+            );
+        }
+        match operation {
+            Operation::Unary("raw_addr_mut", Operand::Address(place)) => record(
+                place,
+                TargetEffects {
+                    replace: true,
+                    write_fields: false,
+                },
+            ),
+            Operation::Call(callee, arguments)
+            | Operation::CallStorage {
+                function: callee,
+                arguments,
+                ..
+            }
+            | Operation::CallView {
+                function: callee,
+                arguments,
+                ..
+            } => {
+                for (position, argument) in arguments.iter().enumerate() {
+                    if let Operand::Address(place) = argument {
+                        record(place, summaries[*callee].parameters[position]);
                     }
-                    | Operation::CallView {
-                        function: callee,
-                        arguments,
-                        ..
-                    } => {
-                        for (position, argument) in arguments.iter().enumerate() {
-                            if let Operand::Address(place) = argument {
-                                record(place, summaries[*callee].parameters[position]);
-                            }
-                        }
-                    }
-                    Operation::CallIndirect(_, arguments, contract) => {
-                        if !contract.targets.is_empty() {
-                            for callee in &contract.targets {
-                                for (position, argument) in arguments.iter().enumerate() {
-                                    if let Operand::Address(place) = argument {
-                                        record(place, summaries[*callee].parameters[position])
-                                    }
-                                }
-                            }
-                            continue;
-                        }
-                        for argument in arguments {
-                            if let Operand::Address(place) = argument {
-                                let mutable = function.locals[place.local]
-                                    .view
-                                    .map_or(function.locals[place.local].mutable, |a| {
-                                        a == Access::Mutable
-                                    });
-                                if mutable {
-                                    record(
-                                        place,
-                                        TargetEffects {
-                                            replace: true,
-                                            write_fields: true,
-                                        },
-                                    );
-                                }
-                            }
-                        }
-                    }
-                    _ => {}
                 }
             }
-            changed |= summary != summaries[id];
-            summaries[id] = summary;
-        }
-        if !changed {
-            return summaries;
+            Operation::CallIndirect(_, arguments, contract) => {
+                if !contract.targets.is_empty() {
+                    for callee in &contract.targets {
+                        for (position, argument) in arguments.iter().enumerate() {
+                            if let Operand::Address(place) = argument {
+                                record(place, summaries[*callee].parameters[position])
+                            }
+                        }
+                    }
+                    continue;
+                }
+                for argument in arguments {
+                    if let Operand::Address(place) = argument {
+                        let mutable = function.locals[place.local]
+                            .view
+                            .map_or(function.locals[place.local].mutable, |a| {
+                                a == Access::Mutable
+                            });
+                        if mutable {
+                            record(
+                                place,
+                                TargetEffects {
+                                    replace: true,
+                                    write_fields: true,
+                                },
+                            );
+                        }
+                    }
+                }
+            }
+            _ => {}
         }
     }
+    summary
 }
 
 /// A finalizing target permits field writes but cannot start another lifetime.

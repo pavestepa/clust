@@ -604,3 +604,210 @@ fn native_commands_use_puro_without_an_environment_override() {
     assert!(!invalid.status.success());
     assert!(String::from_utf8_lossy(&invalid.stderr).contains("CLUST_PURO must be"));
 }
+
+fn checked_plan(source: &str) -> String {
+    let p = Project::new(source);
+    let output = Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&p.0)
+        .env("CLUST_RUSTC", "/missing")
+        .env("CLUST_CARGO", "/missing")
+        .env("CLUST_PURO", "optimize")
+        .env("CLUST_PURO_EXPLAIN", "1")
+        .args(["emit-llvm", "main.cl", "--release", "--overflow-checks=on"])
+        .output()
+        .unwrap();
+    let trace = String::from_utf8(output.stderr).unwrap();
+    assert!(output.status.success(), "{trace}");
+    assert!(
+        !trace.contains("rejected physical") && !trace.contains("emission fallback"),
+        "{trace}"
+    );
+    trace
+}
+
+const CHECKED_RELAY: &str = r#"
+fn total(v:Array<u8>):u8 {
+    var n:u8=5;
+    var j:usize=0;
+    while j<v.len(){n+=v.at(j);j+=1;}
+    return n;
+}
+fn read(v:Array<u8>):u8 {return total(v);}
+fn report(v:Array<u8>):u8 {return read(v);}
+class Guard { new(){} drop(){print(7);} }
+fn main():i32 {
+    let guard=Guard.new();
+    var values:Array<u8>=[];
+    var i:usize=0;
+    while i<10 {values.push(25);i+=1;}
+    print(3);
+    println(report(values));
+    return 0;
+}"#;
+
+#[test]
+fn forwarded_prefix_at_the_integer_limit_preserves_overflow_and_cleanup() {
+    assert!(checked_plan(CHECKED_RELAY).contains("proven checked prefix <= 255"));
+    let (ir, out) = compare(CHECKED_RELAY, true, 0);
+    assert!(!ir.contains("call ptr @realloc"));
+    assert_eq!(out, b"3255\n7");
+    let overflow = CHECKED_RELAY.replace("u8=5", "u8=6");
+    assert!(checked_plan(&overflow).contains("deferred checked addition"));
+    let (ir, out) = compare(&overflow, true, 101);
+    assert!(!ir.contains("call ptr @realloc"));
+    assert_eq!(out, b"37");
+    let (_, out) = compare(
+        &overflow.replace("print(3);", "print(3);assert(false);"),
+        true,
+        101,
+    );
+    assert_eq!(out, b"37");
+    let (_, out) = compare(&overflow, false, 0);
+    assert_eq!(out, b"30\n7");
+}
+
+#[test]
+fn checked_prefix_requires_a_global_trip_bound_and_an_unmodified_observer() {
+    let nested = CHECKED_RELAY.replace(
+        "while i<10 {values.push(25);i+=1;}",
+        "var t:usize=0;while t<2 {i=0;while i<10 {values.push(25);i+=1;}t+=1;}",
+    );
+    assert!(checked_plan(&nested).contains("deferred checked addition"));
+    assert_eq!(compare(&nested, true, 101).1, b"37");
+    let reset = CHECKED_RELAY.replace("i+=1;", "i=(i+1)%12;");
+    assert!(checked_plan(&reset).contains("deferred checked addition"));
+    for body in [
+        "print(8);return total(v);",
+        "return total(v)^1;",
+        "if v.len()==1 {return 1;}return total(v);",
+    ] {
+        let changed = CHECKED_RELAY.replace("return total(v);", body);
+        assert!(!checked_plan(&changed).contains("streaming reduction"));
+        compare(&changed, true, 0);
+    }
+}
+
+#[test]
+fn narrowed_loop_entry_preserves_zero_trip_first_and_later_panics() {
+    let source = r#"
+        class Guard { new(){} drop(){print(9);} }
+        fn step(seed:u16, count:usize):u16 {
+            var n=seed;
+            var i:usize=0;
+            while i<count { n=(n*31+3)&255; i+=1; }
+            return n;
+        }
+        fn main():i32 {
+            let g=Guard.new();
+            println(step(65535,0));
+            println(step(1,8));
+            println(step(65535,1));
+            return 0;
+        }"#;
+    assert!(checked_plan(source).contains("peeled narrowing loop entry"));
+    let out = compare(source, true, 101).1;
+    assert!(out.starts_with(b"65535\n") && out.ends_with(b"9"));
+    // The mask bounds n*31 but the addition can still overflow later.
+    let later = source
+        .replace("n*31+3", "n*31+65000")
+        .replace("step(1,8)", "step(0,8)");
+    assert!(checked_plan(&later).contains("peeled narrowing loop entry"));
+    assert_eq!(compare(&later, true, 101).1, b"65535\n9");
+}
+
+#[test]
+fn deep_relay_is_independent_of_global_provenance_rounds() {
+    use std::fmt::Write;
+    let mut source = String::from("fn add(v:Array<u64>):u64 { var n:u64=3;var i:usize=0;while i<v.len(){n+=v.at(i);i+=1;}return n;}\n");
+    let mut callee = "add".to_string();
+    for i in 0..600 {
+        writeln!(
+            source,
+            "fn hop{i}(v:Array<u64>):u64 {{return {callee}(v);}}"
+        )
+        .unwrap();
+        callee = format!("hop{i}");
+    }
+    writeln!(
+        source,
+        "fn main():i32 {{ var a:Array<u64>=[];a.push(9);println({callee}(a));return 0;}}"
+    )
+    .unwrap();
+    assert!(checked_plan(&source).contains("streaming reduction"));
+    assert_eq!(compare(&source, true, 0).1, b"12\n");
+}
+
+#[test]
+fn checked_loop_hints_preserve_tails_and_fault_sites() {
+    // Neither loop uses an array or a reduction helper. The odd bounds force
+    // LLVM to handle a remainder when it accepts the advisory metadata.
+    let src = r#"
+        fn mix(start:u32):u32 {
+            var n=start;
+            var i:u32=0;
+            while i<131 {n=(n*17+i)&1023;i+=1;}
+            return n;
+        }
+        fn shift(start:u16):u16 {
+            var x:u16=0;
+            var j:u16=0;
+            while j<99 {x=x^((start+j)%13);j+=1;}
+            return x;
+        }
+        fn main():i32 {println(mix(23));println(shift(65437));return 0;}"#;
+    let (ir, _) = compare(src, true, 0);
+    if cfg!(target_arch = "aarch64") {
+        assert_eq!(ir.matches(", !llvm.loop !").count(), 2);
+        for count in [4, 8] {
+            assert!(ir.contains(&format!("!\"llvm.loop.unroll.count\", i32 {count}")));
+        }
+    }
+    let late = src.replace("65437", "65438");
+    assert_eq!(
+        compare(&late, true, 101)
+            .1
+            .iter()
+            .filter(|&&c| c == b'\n')
+            .count(),
+        1
+    );
+    let short = src.replace("131", "13").replace("99", "9");
+    assert!(!checked_plan(&short).contains("checked loop unroll"));
+    let project = Project::new(src);
+    for mode in ["off", "analyze"] {
+        let ir = invoke(&project, mode, "emit-llvm", true);
+        assert!(ir.status.success());
+        assert!(!String::from_utf8_lossy(&ir.stdout).contains("llvm.loop.unroll"));
+    }
+}
+
+#[test]
+fn deep_borrowed_result_keeps_its_origin_and_rejects_an_escape() {
+    use std::fmt::Write;
+    let mut source = String::from(
+        "class Item {pub value:i32;new(v:i32){value=v;}}\nfn origin(v:Item):Item {return v;}\n",
+    );
+    let mut target = "origin".to_string();
+    for i in 0..600 {
+        writeln!(source, "fn relay{i}(v:Item):Item {{return {target}(v);}}").unwrap();
+        target = format!("relay{i}");
+    }
+    let valid = format!(
+        "{source}fn main():i32 {{let a=Item.new(7);let b={target}(a);println(a.value+b.value);return 0;}}"
+    );
+    assert_eq!(compare(&valid, true, 0).1, b"14\n");
+    let invalid = format!(
+        "{source}fn escaping():Item {{let a=Item.new(5);return {target}(a);}}
+        fn main():i32 {{let x=escaping();println(x.value);return 0;}}"
+    );
+    let project = Project::new(&invalid);
+    for mode in ["off", "optimize"] {
+        let out = invoke(&project, mode, "emit-llvm", true);
+        let message = String::from_utf8_lossy(&out.stderr);
+        assert!(!out.status.success() && out.stdout.is_empty());
+        assert!(
+            message.contains("E0395") && message.contains("owner ends its lifetime"),
+            "{message}"
+        );
+    }
+}

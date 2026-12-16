@@ -3,6 +3,7 @@
 use crate::hir::{self as h, Type, Value};
 use clust_frontend::source::Span;
 mod borrow_check;
+pub(crate) mod calls;
 pub(crate) use borrow_check::provenance;
 pub mod cleanup;
 pub mod coli;

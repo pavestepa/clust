@@ -310,6 +310,19 @@ fn dot_product(f: &Function, reads: &vector_reads::Reads, header: usize, latch: 
 }
 
 impl Hints {
+    pub(super) fn unroll(&mut self, count: usize) -> usize {
+        let id = self.next;
+        let property = id + 1;
+        self.next += 2;
+        writeln!(self.metadata, "!{id} = distinct !{{!{id}, !{property}}}").unwrap();
+        writeln!(
+            self.metadata,
+            "!{property} = !{{!\"llvm.loop.unroll.count\", i32 {count}}}"
+        )
+        .unwrap();
+        id
+    }
+
     pub(super) fn plan(
         &mut self,
         f: &Function,
@@ -327,8 +340,7 @@ impl Hints {
             }
             let id = self.next;
             if let Some(count) = period(f, header, latch) {
-                self.next += 2;
-                writeln!(self.metadata,"!{id} = distinct !{{!{id}, !{}}}\n!{} = !{{!\"llvm.loop.unroll.count\", i32 {count}}}",id+1,id+1).unwrap();
+                self.unroll(count as usize);
             } else if cfg!(target_arch = "aarch64") && dot_product(f, reads, header, latch) {
                 self.vector_hint(1, 8);
             } else if cfg!(target_arch = "aarch64") {

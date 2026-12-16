@@ -594,7 +594,7 @@ pub(crate) fn emit_planned(
     input: Input<'_>,
     checks: OverflowChecks,
     sources: &[clust_frontend::source::Source],
-    inline: &crate::puro::Inlining,
+    planned: &crate::puro::CodegenHints,
     bytes: &std::collections::BTreeMap<usize, crate::puro::BytePlan>,
     embed_children: bool,
     storage: &crate::puro::regions::Layouts,
@@ -1142,7 +1142,7 @@ done:\n\
                 format!(
                     "define internal {ret} @clust.f{id}({}){} {{\nentry:\n",
                     args.join(", "),
-                    if inline.functions.contains(&id) {
+                    if planned.functions.contains(&id) {
                         " alwaysinline"
                     } else {
                         ""
@@ -1308,6 +1308,14 @@ done:\n\
         }
         let loops = if checks == OverflowChecks::Wrapping && !resumable {
             hints.plan(f, &program.functions, &reads)
+        } else if let Some(hint) = planned.unroll.get(&id).filter(|_| !resumable) {
+            let mut plan = reductions::Plan::default();
+            if matches!(f.blocks.get(hint.latch).map(|b| &b.terminator),
+                Some(Terminator::Goto(to)) if *to == hint.header)
+            {
+                plan.tags.insert(hint.latch, hints.unroll(hint.count));
+            }
+            plan
         } else {
             reductions::Plan::default()
         };
@@ -1599,7 +1607,7 @@ done:\n\
                             destination,
                             operations::Hint::Column(index),
                         )?
-                    } else if matches!(operation,Operation::Call(target,_) if inline.sites.get(&(id,n))==Some(target))
+                    } else if matches!(operation,Operation::Call(target,_) if planned.sites.get(&(id,n))==Some(target))
                     {
                         b.planned_operation(
                             operation,

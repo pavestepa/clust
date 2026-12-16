@@ -16,6 +16,8 @@ See the [behavior revision](semantics/behavior.md) for target changes and open d
 | Document | Purpose |
 | --- | --- |
 | [Native compiler checkpoints](native-compiler-checkpoints.md) | Current plan: implemented behavior, remaining checkpoints, build-time budget and acceptance tests. |
+| [COLI and checked loops](../performance/results/2026-12-16/puro-ranges/README.md) | Current interprocedural analysis, checked sum diagnostics and controlled comparisons with handwritten Rust. |
+| [PURO generalization study](puro-generalization.md) | Research prototype and evidence for nested layouts, interprocedural reductions, concurrent lifetimes and storage selection. |
 | [Implementation status](implementation-status.md) | Tested behavior and conservative restrictions of the current compiler. |
 | [Syntax](syntax.md) | Source syntax, core forms and supported boundaries. |
 | [Types and members](semantics/types.md) | Nominal types, field typing, member visibility, and constructor signatures. |

@@ -28,38 +28,34 @@ pub fn callee(operation: &Operation) -> Option<usize> {
         _ => None,
     }
 }
+fn local_effect(operation: &Operation) -> bool {
+    wait(operation) || matches!(operation, Operation::CallIndirect(_, _, c) if c.async_effect)
+}
+
 pub fn suspends(operation: &Operation, effects: &[bool]) -> bool {
-    wait(operation)
+    local_effect(operation)
         || callee(operation).is_some_and(|target| effects[target])
         || matches!(operation, Operation::CallIndirect(_, _, contract)
-            if contract.async_effect || contract.targets.iter().any(|target| effects[*target]))
+            if contract.targets.iter().any(|target| effects[*target]))
 }
 
 pub fn infer(program: &Program) -> Vec<bool> {
-    let mut effects = program
-        .functions
-        .iter()
-        .map(|f| f.async_effect)
-        .collect::<Vec<_>>();
-    loop {
-        let mut changed = false;
-        for (id, function) in program.functions.iter().enumerate() {
-            if effects[id] {
-                continue;
-            }
-            let suspends = function.blocks.iter().any(|block| {
-                let Terminator::Evaluate { operation, .. } = &block.terminator else {
-                    return false;
-                };
-                suspends(operation, &effects)
-            });
-            changed |= suspends;
-            effects[id] = suspends;
-        }
-        if !changed {
-            return effects;
-        }
+    let mut effects: Vec<_> =
+        program
+            .functions
+            .iter()
+            .map(|f| {
+                f.async_effect || f.blocks.iter().any(|b| matches!(
+                    &b.terminator, Terminator::Evaluate { operation, .. } if local_effect(operation)
+                ))
+            })
+            .collect();
+    // Synchronous programs need no graph allocation. A spawn is a local
+    // effect. Only calls, including indirect targets, transmit suspension.
+    if effects.contains(&true) && effects.contains(&false) {
+        calls::propagate(&calls::dependencies(program), &mut effects);
     }
+    effects
 }
 
 /// Values needed by either the success continuation or the original failure

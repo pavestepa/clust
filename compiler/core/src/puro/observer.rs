@@ -574,3 +574,130 @@ pub(super) fn inline(
     }
     None
 }
+
+// A transparent call may only reborrow the same readonly vector, call
+// exactly one reader, and return its integer unchanged. No owned locals,
+// branching, extra checks, or observable cleanup on either exit.
+fn forwarded(f: &Function, functions: &[Function]) -> Option<usize> {
+    let &[param] = f.parameters.as_slice() else {
+        return None;
+    };
+    if f.async_effect
+        || f.foreign_import.is_some()
+        || f.c_export.is_some()
+        || f.result_view.is_some()
+        || !matches!(f.result, Type::Integer(_))
+        || !f.drop_reads.is_empty()
+        || f.blocks.len() > 32
+        || f.locals[param].view != Some(Access::Readonly)
+        || f.vector_element(param).is_none()
+    {
+        return None;
+    }
+    let data = &f.locals[param].ty;
+    if f.locals.iter().any(|l| {
+        !matches!((&l.ty, l.view),
+        (ty, Some(Access::Readonly)) if ty == data)
+            && !(l.ty == f.result && l.view.is_none())
+    }) {
+        return None;
+    }
+    let cleanup = |mut b: usize| {
+        for _ in 0..f.blocks.len() {
+            match &f.blocks[b].terminator {
+                T::EndStorage { next, .. } | T::Goto(next) => b = *next,
+                T::ResumePanic => return true,
+                _ => return false,
+            }
+        }
+        false
+    };
+    let mut aliases = BTreeSet::from([param]);
+    let mut call = None;
+    let mut pc = f.entry;
+    for _ in 0..f.blocks.len() {
+        let same =
+            |p: &Place| aliases.contains(&p.local) && p.projections == [Projection::Dereference];
+        pc = match &f.blocks[pc].terminator {
+            T::Goto(next) => *next,
+            T::EndStorage { locals, next } => {
+                for k in locals {
+                    if matches!(call, Some((_, out)) if out == *k) {
+                        return None;
+                    }
+                    aliases.remove(k);
+                }
+                *next
+            }
+            T::Evaluate {
+                operation,
+                destination,
+                next,
+                unwind,
+            } if call.is_none() && destination.projections.is_empty() && cleanup(*unwind) => {
+                let out = destination.local;
+                match operation {
+                    Op::Borrow(p) if same(p) && f.locals[out].view == Some(Access::Readonly) => {
+                        aliases.insert(out);
+                    }
+                    Op::Call(to, args) if matches!(args.as_slice(), [Operand::Address(p)] if same(p)) =>
+                    {
+                        let target = &functions[*to];
+                        let &[arg] = target.parameters.as_slice() else {
+                            return None;
+                        };
+                        if target.result != f.result
+                            || target.locals[arg].ty != *data
+                            || target.locals[arg].view != Some(Access::Readonly)
+                            || f.locals[out].ty != f.result
+                        {
+                            return None;
+                        }
+                        call = Some((*to, out));
+                    }
+                    _ => return None,
+                }
+                *next
+            }
+            T::Return(Operand::Local(k)) => {
+                let (target, out) = call?;
+                return (*k == out).then_some(target);
+            }
+            _ => return None,
+        };
+    }
+    None
+}
+
+// Only proven observers seed the graph. Every other admissible function
+// has one dependency. A mutually recursive chain cannot produce its own proof.
+pub(super) fn propagate(
+    functions: &[Function],
+    effects: &[bool],
+    summaries: &mut [Option<Observer>],
+) {
+    let mut edges = vec![vec![]; functions.len()];
+    let mut any = false;
+    for (id, f) in functions.iter().enumerate() {
+        if effects[id] || summaries[id].is_some() {
+            continue;
+        }
+        if let Some(target) = forwarded(f, functions) {
+            edges[id].push(target);
+            any = true;
+        }
+    }
+    if !any {
+        return;
+    }
+    let mut propagated = summaries.to_vec();
+    let result = crate::mir::calls::solve(&edges, &mut propagated, 1, |id, current| {
+        let Some(&callee) = edges[id].first() else {
+            return summaries[id];
+        };
+        current[callee].filter(|o| matches!(o, Observer::Fold { .. }))
+    });
+    if result.is_ok() {
+        summaries.copy_from_slice(&propagated);
+    }
+}

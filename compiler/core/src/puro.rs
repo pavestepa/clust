@@ -7,6 +7,7 @@ pub(crate) use bytes::BytePlan;
 pub(crate) mod frames;
 mod observer;
 mod proof;
+mod ranges;
 mod reduce;
 pub(crate) mod regions;
 mod search;
@@ -53,7 +54,8 @@ impl<'a> Plan<'a> {
 }
 
 #[derive(Default)]
-pub(crate) struct Inlining {
+pub(crate) struct CodegenHints {
+    pub unroll: std::collections::BTreeMap<usize, ranges::Unroll>,
     pub functions: std::collections::BTreeSet<usize>,
     pub sites: std::collections::BTreeMap<(usize, usize), usize>,
 }
@@ -65,7 +67,7 @@ pub struct PhysicalPlan<'a> {
     embed_children: bool,
     storage: regions::Layouts,
     checks: OverflowChecks,
-    inline: Inlining,
+    hints: CodegenHints,
     bytes: std::collections::BTreeMap<usize, BytePlan>,
     pub explanation: String,
 }
@@ -78,7 +80,7 @@ impl<'a> PhysicalPlan<'a> {
                 physical: None,
                 embed_children: false,
                 storage: Default::default(),
-                inline: Default::default(),
+                hints: Default::default(),
                 bytes: Default::default(),
                 checks,
                 explanation: String::new(),
@@ -239,6 +241,47 @@ impl<'a> PhysicalPlan<'a> {
         } else {
             Default::default()
         };
+        // The first iteration can admit a wider input than every backedge.
+        // Keep storage certificates and suspension state tied to their sites.
+        let mut peel_budget = 256;
+        let mut hint_budget = 512;
+        let mut hints = CodegenHints::default();
+        if optimize && checks == OverflowChecks::Checked {
+            for id in 0..program.functions.len() {
+                if source.suspension()[id] || storage.contains_key(&id) || bytes.contains_key(&id) {
+                    continue;
+                }
+                let f = &physical.as_ref().unwrap_or(program).functions[id];
+                let Some(plan) = ranges::LoopPlan::select(f, peel_budget, hint_budget) else {
+                    continue;
+                };
+                if let Some(hint) = plan.hint {
+                    hint_budget -= hint.cost;
+                    hints.unroll.insert(id, hint);
+                    if explain {
+                        writeln!(
+                            explanation,
+                            "PURO {}: checked loop unroll hint x{} at block {}, cost={}",
+                            f.name, hint.count, hint.latch, hint.cost
+                        )
+                        .unwrap();
+                    }
+                }
+                if let Some(cycle) = plan.peel {
+                    let body = &mut physical.get_or_insert_with(|| program.clone()).functions[id];
+                    let cost = cycle.peel(body);
+                    peel_budget -= cost;
+                    if explain {
+                        writeln!(
+                            explanation,
+                            "PURO {}: peeled narrowing loop entry, cost={cost}",
+                            body.name
+                        )
+                        .unwrap();
+                    }
+                }
+            }
+        }
         let inline = search::choose(&candidates, search::GROWTH);
         if explain {
             for c in &candidates {
@@ -259,6 +302,7 @@ impl<'a> PhysicalPlan<'a> {
                 Ok(verified) => Some(verified),
                 Err(error) => {
                     storage.clear();
+                    hints.unroll.clear();
                     if explain {
                         writeln!(
                             explanation,
@@ -276,21 +320,18 @@ impl<'a> PhysicalPlan<'a> {
             .filter(|c| inline.contains(&c.id))
             .map(|c| c.cost)
             .sum();
-        let mut inline = Inlining {
-            functions: inline,
-            ..Default::default()
-        };
+        hints.functions = inline;
         if !storage.is_empty() {
             let graph = physical.as_ref().unwrap_or(source).program();
             regions::forwarding_sites(
                 graph,
                 &storage,
                 source.suspension(),
-                &mut inline,
+                &mut hints,
                 search::GROWTH.saturating_sub(spent),
             );
             if explain {
-                for (&(caller, block), &callee) in &inline.sites {
+                for (&(caller, block), &callee) in &hints.sites {
                     writeln!(
                         explanation,
                         "PURO {}: inline=true at block {} forwarding readonly range to {}",
@@ -305,7 +346,7 @@ impl<'a> PhysicalPlan<'a> {
             physical,
             embed_children,
             storage,
-            inline,
+            hints,
             bytes,
             checks,
             explanation,
@@ -320,8 +361,9 @@ impl<'a> PhysicalPlan<'a> {
         if self.embed_children
             || !self.storage.is_empty()
             || self.physical.is_some()
-            || !self.inline.functions.is_empty()
-            || !self.inline.sites.is_empty()
+            || !self.hints.functions.is_empty()
+            || !self.hints.sites.is_empty()
+            || !self.hints.unroll.is_empty()
             || !self.bytes.is_empty()
         {
             let candidate = self.physical.as_ref().unwrap_or(original);
@@ -329,7 +371,7 @@ impl<'a> PhysicalPlan<'a> {
                 crate::llvm::Input::Verified(candidate),
                 self.checks,
                 sources,
-                &self.inline,
+                &self.hints,
                 &self.bytes,
                 self.embed_children,
                 &self.storage,

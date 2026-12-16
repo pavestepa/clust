@@ -2,103 +2,66 @@ use super::*;
 
 pub fn infer(program: &Program) -> Result<Vec<Option<Contract>>, Error> {
     let mut summaries = vec![Fact::default(); program.functions.len()];
-    // One synchronous round per dependency distance, as before. Only callers
-    // of changed summaries can observe different inputs in the next round.
-    let mut callers = vec![Vec::new(); summaries.len()];
-    for (id, f) in program.functions.iter().enumerate() {
-        for block in &f.blocks {
-            let Terminator::Evaluate { operation, .. } = &block.terminator else {
-                continue;
-            };
-            match operation {
-                Operation::CallIndirect(_, _, contract) => {
-                    for &target in &contract.targets {
-                        callers[target].push(id);
-                    }
-                }
-                _ => {
-                    if let Some(target) = suspension::callee(operation) {
-                        callers[target].push(id);
-                    }
-                }
-            }
-        }
-    }
-    let mut dirty = vec![true; summaries.len()];
-    for _ in 0..512 {
-        let mut changes = Vec::new();
-        for (id, f) in program.functions.iter().enumerate() {
-            if std::mem::take(&mut dirty[id]) {
-                let fact = analyze(f, &summaries);
-                if fact != summaries[id] {
-                    changes.push((id, fact));
-                }
-            }
-        }
-        if changes.is_empty() {
-            return summaries
-                .into_iter()
-                .enumerate()
-                .map(|(id, fact)| {
-                    let f = &program.functions[id];
-                    if fact.origins.is_empty() {
-                        return Ok(None);
-                    }
-                    if fact.owned {
-                        return Err(Error {
-                            origin: None,
-                            function: id,
-                            message:
-                                "one entry cannot return both an owned value and a borrowed value",
-                        });
-                    }
-                    let mut origins = BTreeSet::new();
-                    for place in fact.origins {
-                        let parameter = place.local;
-                        let Some(_) = f.parameters.get(parameter).filter(|p| {
-                            f.locals[**p].view.is_some()
-                                || place.projections.contains(&Projection::Dereference)
-                        }) else {
-                            let local = f
-                                .parameters
-                                .get(parameter)
-                                .copied()
-                                .unwrap_or_else(|| parameter - f.parameters.len());
-                            return Err(Error {
-                                origin: f.locals.get(local).map(|l| l.span),
-                                function: id,
-                                message:
-                                    "returned borrow depends on an owner destroyed by this function",
-                            });
-                        };
-                        origins.insert(Origin {
-                            parameter,
-                            path: place.projections,
-                        });
-                    }
-                    Ok(Some(Contract {
-                        access: if fact.readonly {
-                            loans::Access::Readonly
-                        } else {
-                            loans::Access::Mutable
-                        },
-                        origins,
-                    }))
-                })
-                .collect();
-        }
-        for (id, fact) in changes {
-            summaries[id] = fact;
-            for &caller in &callers[id] {
-                dirty[caller] = true;
-            }
-        }
-    }
-    Err(Error {
+    calls::solve(
+        &calls::dependencies(program),
+        &mut summaries,
+        512,
+        |id, facts| analyze(&program.functions[id], facts),
+    )
+    .map_err(|function| Error {
         origin: None,
-        function: 0,
+        function,
         message: "recursive result provenance exceeds the supported analysis limit",
-    })
+    })?;
+    // Diagnose in source order only after all contracts have stabilized.
+    summaries
+        .into_iter()
+        .enumerate()
+        .map(|(id, fact)| {
+            let f = &program.functions[id];
+            if fact.origins.is_empty() {
+                return Ok(None);
+            }
+            if fact.owned {
+                return Err(Error {
+                    origin: None,
+                    function: id,
+                    message: "one entry cannot return both an owned value and a borrowed value",
+                });
+            }
+            let mut origins = BTreeSet::new();
+            for place in fact.origins {
+                let parameter = place.local;
+                let Some(_) = f.parameters.get(parameter).filter(|p| {
+                    f.locals[**p].view.is_some()
+                        || place.projections.contains(&Projection::Dereference)
+                }) else {
+                    let local = f
+                        .parameters
+                        .get(parameter)
+                        .copied()
+                        .unwrap_or_else(|| parameter - f.parameters.len());
+                    return Err(Error {
+                        origin: f.locals.get(local).map(|l| l.span),
+                        function: id,
+                        message: "returned borrow depends on an owner destroyed by this function",
+                    });
+                };
+                origins.insert(Origin {
+                    parameter,
+                    path: place.projections,
+                });
+            }
+            Ok(Some(Contract {
+                access: if fact.readonly {
+                    loans::Access::Readonly
+                } else {
+                    loans::Access::Mutable
+                },
+                origins,
+            }))
+        })
+        .collect()
 }
 
 // A successful return often just copies a scalar or returns a constant.

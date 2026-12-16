@@ -7,6 +7,7 @@ Module entry: [mir](../mir.rs).
 | Source | Responsibilities or entry points |
 | --- | --- |
 | [borrow_check](borrow_check.rs) | Flow-sensitive origins and last-use loan checking for local safe views. View slots carry pointers, while their logical type remains the target type. |
+| [calls](calls.rs) | Call dependencies, iterative strongly connected components, bottom-up fixed points and reverse reachability for boolean effects. |
 | [cleanup](cleanup.rs) | Lexical ownership of cleanup records. Initialization order within each scope is dynamic; replacing a root never changes its owning scope. |
 | [coli](coli.rs) | Ownership diagnostics for checked control flow. |
 | [dataflow](dataflow.rs) | Backward liveness with distinct successful and panic edges. |

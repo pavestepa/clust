@@ -1,0 +1,538 @@
+diff --git a/compiler/core/src/llvm/operations.rs b/compiler/core/src/llvm/operations.rs
+index 2d570bf..b0ffc17 100644
+--- a/compiler/core/src/llvm/operations.rs
++++ b/compiler/core/src/llvm/operations.rs
+@@ -531,7 +531,7 @@ impl Body<'_> {
+                     } => {
+                         let name = match hint {
+                             Hint::Plain | Hint::Inline => format!("@clust.f{id}"),
+-                            Hint::Column(i) => format!("@clust.f{id}.column{i}"),
++                            Hint::Column(mask) => format!("@clust.f{id}{}", vector::suffix(mask)),
+                         };
+                         (name, ops, Some(&self.functions[*id]))
+                     }
+diff --git a/compiler/core/src/llvm/vector.rs b/compiler/core/src/llvm/vector.rs
+index eb22fa8..a601cc7 100644
+--- a/compiler/core/src/llvm/vector.rs
++++ b/compiler/core/src/llvm/vector.rs
+@@ -12,6 +12,14 @@ pub(super) fn element_type(f: &Function) -> Option<&Type> {
+     f.vector_element(*f.parameters.first()?)
+ }
+
++pub(super) fn suffix(mask: usize) -> String {
++    if mask.is_power_of_two() {
++        format!(".column{}", mask.trailing_zeros())
++    } else {
++        format!(".subset{mask:x}")
++    }
++}
++
+ pub(super) fn method(
+     element: &Type,
+     f: &Function,
+@@ -55,20 +63,62 @@ pub(super) fn method(
+     };
+     let mut suffix = String::new();
+     let mut input = if method == "set" { "%a2" } else { "%a1" };
+-    if let Some(index) = column {
+-        let Type::Tuple(fields) = logical else {
+-            return Err("invalid PURO column type".into());
++    if let Some(mask) = column {
++        let fields = crate::puro::regions::leaves(logical).ok_or("invalid PURO column type")?;
++        let count = mask.count_ones();
++        if count == 0 || mask >> fields.len() != 0 {
++            return Err("invalid PURO field mask".into());
++        }
++        let path = |k: usize| {
++            fields[k]
++                .path
++                .iter()
++                .map(usize::to_string)
++                .collect::<Vec<_>>()
++                .join(", ")
++        };
++        let first = mask.trailing_zeros() as usize;
++        let scalar = llvm_type(&Type::Integer(fields[first].ty))?;
++        let compact = if count == 1 {
++            scalar.clone()
++        } else {
++            format!("[{count} x {scalar}]")
+         };
+         match method {
+             "push" | "set" => {
+-                writeln!(loads, "  %item = extractvalue {element} {input}, {index}").unwrap();
++                if count == 1 {
++                    let index = path(first);
++                    writeln!(loads, "  %item = extractvalue {element} {input}, {index}").unwrap();
++                } else {
++                    let mut row = "poison".to_owned();
++                    let kept = (0..fields.len()).filter(|index| (mask >> index) & 1 == 1);
++                    for (rank, index) in kept.enumerate() {
++                        let index = path(index);
++                        let name = if rank + 1 == count as usize {
++                            "%item".to_owned()
++                        } else {
++                            format!("%pack{rank}")
++                        };
++                        writeln!(
++                            loads,
++                            "  %field{rank} = extractvalue {element} {input}, {index}"
++                        )
++                        .unwrap();
++                        writeln!(
++                            loads,
++                            "  {name} = insertvalue {compact} {row}, {scalar} %field{rank}, {rank}"
++                        )
++                        .unwrap();
++                        row = name;
++                    }
++                }
+                 input = "%item";
+             }
+             "at" if f.result_view.is_some() => (),
+             _ => return Err("unsupported PURO column operation".into()),
+         }
+-        element = llvm_type(fields.get(index).ok_or("invalid PURO column index")?)?;
+-        suffix = format!(".column{index}");
++        element = compact;
++        suffix = self::suffix(mask);
+     }
+     let mut out = format!(
+         "define internal {result} @clust.f{id}{suffix}(ptr %fault, {}) {{\nentry:\n",
+diff --git a/compiler/core/src/llvm.rs b/compiler/core/src/llvm.rs
+index 89a9518..39d9e1f 100644
+--- a/compiler/core/src/llvm.rs
++++ b/compiler/core/src/llvm.rs
+@@ -1609,10 +1609,15 @@ done:\n\
+                             destination,
+                             operations::Hint::Inline,
+                         )?
+-                    } else if let Some(slot) = region.and_then(|r| r.loads.get(&n)) {
+-                        // This pointer addresses the scalar itself. Applying the
+-                        // original tuple offset would read outside the column.
+-                        let element = b.tmp(format!("load ptr, ptr %l{slot}"));
++                    } else if let Some(&(slot, rank)) = region.and_then(|r| r.loads.get(&n)) {
++                        // The checked at operation returned the base of a compact
++                        // row. The validated rank indexes its homogeneous fields.
++                        let row = b.tmp(format!("load ptr, ptr %l{slot}"));
++                        let element = if rank == 0 {
++                            row
++                        } else {
++                            b.tmp(format!("getelementptr {ty}, ptr {row}, i64 {rank}"))
++                        };
+                         b.tmp(format!("load {ty}, ptr {element}"))
+                     } else if let Some(value) = reads.emit(&mut b, n, *unwind)? {
+                         value
+diff --git a/compiler/core/src/puro/observer.rs b/compiler/core/src/puro/observer.rs
+index 7cae152..4f6ce39 100644
+--- a/compiler/core/src/puro/observer.rs
++++ b/compiler/core/src/puro/observer.rs
+@@ -574,3 +574,125 @@ pub(super) fn inline(
+     }
+     None
+ }
++// A transparent call may only reborrow the same readonly vector, call
++// exactly one reader, and return its integer unchanged. No owned locals,
++// branching, extra checks, or observable cleanup on either exit.
++fn forwarded(f: &Function, functions: &[Function]) -> Option<usize> {
++    let &[param] = f.parameters.as_slice() else {
++        return None;
++    };
++    if f.async_effect
++        || f.foreign_import.is_some()
++        || f.c_export.is_some()
++        || f.result_view.is_some()
++        || !matches!(f.result, Type::Integer(_))
++        || !f.drop_reads.is_empty()
++        || f.blocks.len() > 32
++        || f.locals[param].view != Some(Access::Readonly)
++        || f.vector_element(param).is_none()
++    {
++        return None;
++    }
++    let data = &f.locals[param].ty;
++    if f.locals.iter().any(|l| {
++        !matches!((&l.ty, l.view),
++        (ty, Some(Access::Readonly)) if ty == data)
++            && !(l.ty == f.result && l.view.is_none())
++    }) {
++        return None;
++    }
++    let cleanup = |mut b: usize| {
++        for _ in 0..f.blocks.len() {
++            match &f.blocks[b].terminator {
++                T::EndStorage { next, .. } | T::Goto(next) => b = *next,
++                T::ResumePanic => return true,
++                _ => return false,
++            }
++        }
++        false
++    };
++    let mut aliases = BTreeSet::from([param]);
++    let mut call = None;
++    let mut pc = f.entry;
++    for _ in 0..f.blocks.len() {
++        let same =
++            |p: &Place| aliases.contains(&p.local) && p.projections == [Projection::Dereference];
++        pc = match &f.blocks[pc].terminator {
++            T::Goto(next) => *next,
++            T::EndStorage { locals, next } => {
++                for k in locals {
++                    if matches!(call, Some((_, out)) if out == *k) {
++                        return None;
++                    }
++                    aliases.remove(k);
++                }
++                *next
++            }
++            T::Evaluate {
++                operation,
++                destination,
++                next,
++                unwind,
++            } if call.is_none() && destination.projections.is_empty() && cleanup(*unwind) => {
++                let out = destination.local;
++                match operation {
++                    Op::Borrow(p) if same(p) && f.locals[out].view == Some(Access::Readonly) => {
++                        aliases.insert(out);
++                    }
++                    Op::Call(to, args) if matches!(args.as_slice(), [Operand::Address(p)] if same(p)) =>
++                    {
++                        let target = &functions[*to];
++                        let &[arg] = target.parameters.as_slice() else {
++                            return None;
++                        };
++                        if target.result != f.result
++                            || target.locals[arg].ty != *data
++                            || target.locals[arg].view != Some(Access::Readonly)
++                            || f.locals[out].ty != f.result
++                        {
++                            return None;
++                        }
++                        call = Some((*to, out));
++                    }
++                    _ => return None,
++                }
++                *next
++            }
++            T::Return(Operand::Local(k)) => {
++                let (target, out) = call?;
++                return (*k == out).then_some(target);
++            }
++            _ => return None,
++        };
++    }
++    None
++}
++
++// Only proven folds seed this graph. A cycle of forwarders without a
++// proven source cannot manufacture a summary. Each edge fires at most once.
++pub(super) fn propagate(
++    functions: &[Function],
++    effects: &[bool],
++    summaries: &mut [Option<Observer>],
++) {
++    let mut incoming = vec![vec![]; functions.len()];
++    let mut ready = vec![];
++    for (id, f) in functions.iter().enumerate() {
++        if effects[id] {
++            continue;
++        }
++        if matches!(summaries[id], Some(Observer::Fold { .. })) {
++            ready.push(id);
++        } else if summaries[id].is_none() {
++            if let Some(target) = forwarded(f, functions) {
++                incoming[target].push(id);
++            }
++        }
++    }
++    while let Some(callee) = ready.pop() {
++        for &caller in &incoming[callee] {
++            summaries[caller] = summaries[callee];
++            ready.push(caller);
++        }
++    }
++}
+diff --git a/compiler/core/src/puro/regions/graph.rs b/compiler/core/src/puro/regions/graph.rs
+index e7129a9..a2f14f0 100644
+--- a/compiler/core/src/puro/regions/graph.rs
++++ b/compiler/core/src/puro/regions/graph.rs
+@@ -12,7 +12,7 @@ pub(super) struct Graph<'a> {
+
+ pub(super) struct Column {
+     pub calls: BTreeMap<usize, (usize, usize)>,
+-    pub loads: BTreeMap<usize, usize>,
++    pub loads: BTreeMap<usize, (usize, usize)>,
+     pub width: usize,
+ }
+
+@@ -186,18 +186,11 @@ impl<'a> Graph<'a> {
+         (self.single(slot)? == call && copied).then_some(())
+     }
+
+-    // A random access can require materialization while observing a single
+-    // column. Every pointer returned by at must end in that exact projection.
++    // Collect the projection of every read for this owner. The compact
++    // element stores selected fields in increasing logical index order.
+     pub(super) fn column(&self, root: usize, sites: &[Site]) -> Option<Column> {
+-        let Type::Tuple(fields) = self.f.vector_element(root)? else {
+-            return None;
+-        };
+-        if !(2..=32).contains(&fields.len())
+-            || !fields.iter().all(|t| matches!(t, Type::Integer(_)))
+-        {
+-            return None;
+-        }
+-        let mut selected = None;
++        let fields = leaves(self.f.vector_element(root)?)?;
++        let mut mask = 0usize;
+         let mut loads = BTreeMap::new();
+         let mut calls = vec![];
+         let mut push = false;
+@@ -222,18 +215,19 @@ impl<'a> Graph<'a> {
+                     let (Op::Copy(p), dest) = self.op(b)? else {
+                         return None;
+                     };
+-                    let [Projection::Dereference, Projection::Field(i)] = p.projections.as_slice()
+-                    else {
++                    let [Projection::Dereference, rest @ ..] = p.projections.as_slice() else {
+                         return None;
+                     };
++                    let i = fields.iter().position(|leaf| leaf.path.len() == rest.len()
++                        && leaf.path.iter().zip(rest).all(|(&index, proj)| matches!(proj, Projection::Field(k) if index == *k)))?;
+                     if p.local != slot
+-                        || selected.replace(*i).is_some_and(|prior| prior != *i)
+-                        || fields.get(*i)? != &self.f.locals[dest].ty
++                        || Type::Integer(fields[i].ty) != self.f.locals[dest].ty
+                         || self.f.locals[dest].view.is_some()
+                     {
+                         return None;
+                     }
+-                    loads.insert(b, slot);
++                    mask |= 1usize << i;
++                    loads.insert(b, (slot, i));
+                 }
+             } else if name.starts_with("$core_vec.push$") || name.starts_with("$core_vec.set$") {
+                 if !matches!(op, Op::Call(_, _)) {
+@@ -245,17 +239,26 @@ impl<'a> Graph<'a> {
+             }
+             calls.push((site.call, site.target));
+         }
+-        let index = selected?;
+-        let Type::Integer(ty) = fields[index] else {
++        let count = mask.count_ones() as usize;
++        if count == 0 || count == fields.len() {
+             return None;
+-        };
++        }
++        let ty = fields[mask.trailing_zeros() as usize].ty;
++        // Multi-field offsets use scalar strides. No assumptions about
++        // padding of heterogeneous records or the original tuple ABI.
++        if count > 1 && (ty.bits() > 64 || fields.iter().any(|field| field.ty != ty)) {
++            return None;
++        }
++        for (_, k) in loads.values_mut() {
++            *k = (mask & ((1usize << *k) - 1)).count_ones() as usize;
++        }
+         push.then(|| Column {
+             calls: calls
+                 .into_iter()
+-                .map(|(call, target)| (call, (target, index)))
++                .map(|(call, target)| (call, (target, mask)))
+                 .collect(),
+             loads,
+-            width: ty.bits() as usize / 8,
++            width: count * (ty.bits() as usize / 8),
+         })
+     }
+
+@@ -422,14 +425,16 @@ impl<'a> Graph<'a> {
+     // A copy must survive a suspension, but its dead backing allocation
+     // need not. Only these native operations are known to retain no loan.
+     pub(super) fn release(&self, root: usize, sites: &[Site], effects: &[bool]) -> Option<usize> {
+-        let mut last = None;
++        let mut copies = vec![];
+         let mut accesses = BTreeSet::new();
+         for s in sites {
+             let callee = &self.functions[s.target];
+             let bytes = BytePlan::select(callee);
+-            if bytes == Some(BytePlan::Append) && s.argument == 1 && last.replace(s.call).is_some()
+-            {
+-                return None;
++            if bytes == Some(BytePlan::Append) && s.argument == 1 {
++                if copies.len() == 8 {
++                    return None;
++                }
++                copies.push(s.call);
+             }
+             if bytes.is_none()
+                 && !["push", "set", "reserve", "len", "capacity"]
+@@ -440,9 +445,23 @@ impl<'a> Graph<'a> {
+             }
+             accesses.extend([s.borrow, s.call]);
+         }
+-        let call = last?;
++        // Try each normal continuation, including all of its later unwind
++        // edges. Install at most one retirement site for this owner.
++        copies
++            .into_iter()
++            .rev()
++            .find(|&call| self.retirable(call, root, &accesses, effects))
++    }
++
++    fn retirable(
++        &self,
++        call: usize,
++        root: usize,
++        accesses: &BTreeSet<usize>,
++        effects: &[bool],
++    ) -> bool {
+         let T::Evaluate { next, .. } = self.f.blocks[call].terminator else {
+-            return None;
++            return false;
+         };
+         let mut todo = vec![next];
+         let mut seen = BTreeSet::new();
+@@ -452,7 +471,7 @@ impl<'a> Graph<'a> {
+                 continue;
+             }
+             if accesses.contains(&b) {
+-                return None;
++                return false;
+             }
+             let t = &self.f.blocks[b].terminator;
+             if matches!(t,T::EndStorage{locals,..} if locals.contains(&root)) {
+@@ -463,7 +482,7 @@ impl<'a> Graph<'a> {
+             }
+             todo.extend(t.successors());
+         }
+-        wait.then_some(call)
++        wait
+     }
+
+     pub(super) fn view(&self, def: usize, sites: &[Site], readers: &[bool]) -> Option<usize> {
+diff --git a/compiler/core/src/puro/regions.rs b/compiler/core/src/puro/regions.rs
+index 82b29a6..7652a47 100644
+--- a/compiler/core/src/puro/regions.rs
++++ b/compiler/core/src/puro/regions.rs
+@@ -27,7 +27,7 @@ pub(crate) struct Storage {
+     pub growth: BTreeMap<usize, usize>,
+     // Specialized method calls and the complete set of their scalar reads.
+     pub columns: BTreeMap<usize, (usize, usize)>,
+-    pub loads: BTreeMap<usize, usize>,
++    pub loads: BTreeMap<usize, (usize, usize)>,
+ }
+
+ enum Plan {
+@@ -46,6 +46,36 @@ enum Plan {
+
+ pub(crate) type Layouts = BTreeMap<usize, Storage>;
+
++// A leaf is identified by its complete projection path, not by the last
++// field number alone. Keep type and ordinal stable across MIR and LLVM.
++pub(crate) struct Leaf {
++    pub path: Vec<usize>,
++    pub ty: I,
++}
++
++pub(crate) fn leaves(ty: &Type) -> Option<Vec<Leaf>> {
++    fn walk(ty: &Type, prefix: &mut Vec<usize>, out: &mut Vec<Leaf>) -> Option<()> {
++        match ty {
++            Type::Integer(t) if out.len() < 32 => out.push(Leaf {
++                path: prefix.clone(),
++                ty: *t,
++            }),
++            Type::Tuple(fields) if (2..=32).contains(&fields.len()) && prefix.len() < 4 => {
++                for (i, field) in fields.iter().enumerate() {
++                    prefix.push(i);
++                    walk(field, prefix, out)?;
++                    prefix.pop();
++                }
++            }
++            _ => return None,
++        }
++        Some(())
++    }
++    let mut out = vec![];
++    walk(ty, &mut vec![], &mut out)?;
++    (out.len() >= 2).then_some(out)
++}
++
+ fn growth(program: &Program, site: &Site) -> Option<usize> {
+     let name = &program.functions[site.target].name;
+     (name.starts_with("$core_vec.reserve$") || name.starts_with("$core_vec.push$"))
+@@ -59,7 +89,7 @@ pub(super) fn select(
+     physical: &mut Option<Program>,
+     mut log: Option<&mut String>,
+ ) -> Layouts {
+-    let summaries: Vec<_> = program
++    let mut summaries: Vec<_> = program
+         .functions
+         .iter()
+         .enumerate()
+@@ -74,6 +104,7 @@ pub(super) fn select(
+             }
+         })
+         .collect();
++    observer::propagate(&program.functions, effects, &mut summaries);
+     let readers = readers(program, effects);
+     let mut regions = vec![];
+     let mut choices = vec![];
+@@ -94,19 +125,15 @@ pub(super) fn select(
+             let Some(element) = f.vector_element(destination.local) else {
+                 continue;
+             };
++            let nested = matches!(element, Type::Tuple(fields)
++                if fields.iter().any(|t| matches!(t, Type::Tuple(_))));
+             let width = match element {
+                 Type::Integer(i) => i.bits() as usize / 8,
+-                Type::Tuple(fields)
+-                    if (1..=32).contains(&fields.len())
+-                        && fields.iter().all(|t| matches!(t, Type::Integer(_))) =>
+-                {
+-                    fields
+-                        .iter()
+-                        .map(|t| match t {
+-                            Type::Integer(i) => i.bits() as usize / 8,
+-                            _ => 0,
+-                        })
+-                        .sum()
++                Type::Tuple(_) => {
++                    let Some(items) = leaves(element) else {
++                        continue;
++                    };
++                    items.iter().map(|leaf| leaf.ty.bits() as usize / 8).sum()
+                 }
+                 _ => continue,
+             };
+@@ -142,9 +169,11 @@ pub(super) fn select(
+                     }
+                 }
+             } else {
+-                if let Some(stream) = Stream::propose(g, root, &sites, &summaries, checks) {
+-                    let (cost, benefit) = stream.score(width);
+-                    offer(Plan::Stream(stream), cost, benefit);
++                if !nested {
++                    if let Some(stream) = Stream::propose(g, root, &sites, &summaries, checks) {
++                        let (cost, benefit) = stream.score(width);
++                        offer(Plan::Stream(stream), cost, benefit);
++                    }
+                 }
+                 if let Some(column) = g.column(root, &sites) {
+                     let cost = 8 + column.calls.len() + column.loads.len();
+@@ -223,9 +252,14 @@ pub(super) fn select(
+                 }
+                 Plan::Column(column) => {
+                     let layout = storage.entry(id).or_default();
++                    let multi = column.calls.values().any(|(_, mask)| mask.count_ones() > 1);
+                     layout.columns.extend(column.calls);
+                     layout.loads.extend(column.loads);
+-                    "single field vector"
++                    if multi {
++                        "compact row vector"
++                    } else {
++                        "single field vector"
++                    }
+                 }
+                 Plan::Stream(stream) => {
+                     let f = &mut physical.get_or_insert_with(|| program.clone()).functions[id];

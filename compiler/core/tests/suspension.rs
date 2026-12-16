@@ -28,7 +28,7 @@ fn main(): async i32 {return second(2);}
     );
     assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
     let program = check_clust(&parsed.module.unwrap()).unwrap();
-    let program = mir::lower(&program);
+    let mut program = mir::lower(&program);
     let effects = suspension::infer(&program);
     for (id, function) in program.functions.iter().enumerate() {
         assert_eq!(
@@ -39,4 +39,11 @@ fn main(): async i32 {return second(2);}
         );
     }
     assert!(effects[program.main.unwrap()]);
+
+    // Remove declaration seeds to test propagation from the wait alone.
+    // The recursive callers must still suspend and the pure leaf must not.
+    for f in &mut program.functions {
+        f.async_effect = false;
+    }
+    assert_eq!(suspension::infer(&program), effects);
 }
