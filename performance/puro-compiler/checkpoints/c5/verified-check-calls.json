@@ -1,0 +1,46 @@
+{
+  "cases": {
+    "chain_1024": {
+      "count": 1,
+      "input": "1c083a0b58d2bcd795cd6df0c79930e447c38b8b52fc91059e149d26780a8cfb",
+      "output": "906765bf61573c807dfa32b0a36a54bb0b63c48ab2248556d40a61d87bf124b8"
+    },
+    "chain_16384": {
+      "count": 1,
+      "input": "9f15503c7039958606838268dcaa59cc1df7fc93475b39b464ea9238f1c8bf6e",
+      "output": "fc40150ec8b14ee51e467996a05cf12e56be26c96f21d2ff87ae8c7095bd6b58"
+    },
+    "chain_600": {
+      "count": 1,
+      "input": "f68c1d980a55a4ecdf41daf45d01685e389e7b11bd05422b49ed1c2c08fd2874",
+      "output": "2e9fac4bc0327221ad88c8062f9e1f0c97e1dc6c0260f5bed8e6ac48b00a7ab6"
+    },
+    "exhaustive": {
+      "count": 65536,
+      "input": "60c731c0415c6487057af12d37d6069428610beb4e26667b207b6d90be160226",
+      "output": "b1fe9879b7cfe7f6723975c6c6fab0c2d2ab41f5260246a078928ec5c690f53c"
+    },
+    "limits_and_duplicates": {
+      "count": 7,
+      "input": "8aa474b9f2ab6e7bee87989acc5aacba31aee82849026a5cc52a4c3f696de127",
+      "output": "080d510e8bceaed969fca9c334940afce7c67c4d1b8a2499a7f7248569821632"
+    },
+    "random": {
+      "count": 512,
+      "input": "71c86453df9683c0b8a54f0bf74275b1ab0b39cc986d1846eb4afdd1f1b88294",
+      "output": "be7a768e10e3686c76bbb9e2a702c3d9de8967931988407a9cc76985b9e6e251"
+    }
+  },
+  "host": "5e91abf22012c134e0a101a40e8d097185e283f52b9b4905a5f35df99465dc49",
+  "modes": {
+    "off": "cb21f2d86ef18eed7445a0466db2b10df450c5bedc1fd3484580800141fc24a3",
+    "optimize": "2cd292a79ad7bfe9011fb69ccd205743f195c16dd4c230ba99a99e16be3ddf53"
+  },
+  "oracle": "8027d79c02dfcef58ec29526392feda13e69574e3b82641f167975f129a3edfd",
+  "reference": "3b858b193a01bb11b5b92fae17ff685fddd9a9128420167f0dbbe83c71dbc7d2",
+  "sources": {
+    "calls.cl": "335e490cb804899cb78441bad2ed95182ae5e8e592135ca2a6264d63fe523aae",
+    "graph_probe.cl": "b0a656fc4df862e188305be1785851f48fe9166d6ee4e44089465544b29e1067",
+    "transport.cl": "dc9dd7cfc2447545808e0d21cba89c513e04c122287ca870fda6a40329708253"
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "base": "1fcb467c05262b6a9539cca29259ff76305bf66c",
+  "binary_sha256": "f2a8ffca06f9b404e879eb104bed1a4c4ee6f39d12eb3d5f9aeaeab020060d1c",
+  "modes": {
+    "off": {
+      "build": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "build",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/cursor_test.cl",
+          "--release",
+          "--overflow-checks=on",
+          "-o",
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/host-probes/cursor/tmpvd8hot22/program"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "fa7d3c358daf5c9b52b25f1c5da47b0376b253f12af33d411ae6c1fffddd6ab8"
+      },
+      "check": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "check",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/cursor_test.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47"
+      },
+      "emit-llvm": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "emit-llvm",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/cursor_test.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "9f7ccba5c8acc5ea03fdf84febb8f24702e3eb5aa3c32a27fa65485eb03274c5"
+      },
+      "run": [
+        {
+          "actual_hex": "",
+          "expected_hex": "",
+          "input_hex": "",
+          "pass": true,
+          "status": 0,
+          "stderr": ""
+        }
+      ],
+      "syntax": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "syntax",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/cursor_test.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "adb04440f90e945b045b89bc610c2e1061bed4cfef65691968557f3dc6dd365e"
+      }
+    },
+    "optimize": {
+      "build": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "build",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/cursor_test.cl",
+          "--release",
+          "--overflow-checks=on",
+          "-o",
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/host-probes/cursor/tmp_2cg3p1k/program"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "c8d7ba1a8a7322b08130c1769343666b4de6ecc38d72c5a6a7e92c4759dd9ae7"
+      },
+      "check": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "check",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/cursor_test.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47"
+      },
+      "emit-llvm": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "emit-llvm",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/cursor_test.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "50adfbd01deeaa40fe48b9853288d3f3cdcad017d6ec09bd6f276fc17703db32"
+      },
+      "run": [
+        {
+          "actual_hex": "",
+          "expected_hex": "",
+          "input_hex": "",
+          "pass": true,
+          "status": 0,
+          "stderr": ""
+        }
+      ],
+      "syntax": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "syntax",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/cursor_test.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "adb04440f90e945b045b89bc610c2e1061bed4cfef65691968557f3dc6dd365e"
+      }
+    }
+  },
+  "pass": true,
+  "reference_sha256": "7c8bc537f86d99663117a220fcbd63245a1437b5f7d53e0b66961c7648f2a4c5",
+  "runtime_sha256": "1c84f55e89c1c278d94ef82970140ab2621b2fc0ba5226b052bdb40314a220a2",
+  "sha256": "78239248c1aa9127d12435d0a122babb59ca3b4fca458f530b4640f24dc3ee3a",
+  "source": "performance/puro-compiler/clust/cursor_test.cl"
+}

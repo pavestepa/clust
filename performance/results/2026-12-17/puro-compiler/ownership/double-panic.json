@@ -1,0 +1,31 @@
+{
+  "expected": 86,
+  "observer": "#include <stdlib.h>\n_Noreturn void observed_abort(void) { _Exit(86); }\n",
+  "runs": {
+    "off/C-on": {
+      "ir": "403b5b7852e3c835fc0d664d16ca1e1135b10a51bede97ce66a54e9fcd155048",
+      "status": 86,
+      "stderr": "",
+      "stdout": ""
+    },
+    "off/R": {
+      "ir": "8544968c0539b4623c5da32ed749e7d801badcde282c4e5ace4e66e21c14bc55",
+      "status": 86,
+      "stderr": "",
+      "stdout": ""
+    },
+    "optimize/C-on": {
+      "ir": "403b5b7852e3c835fc0d664d16ca1e1135b10a51bede97ce66a54e9fcd155048",
+      "status": 86,
+      "stderr": "",
+      "stdout": ""
+    },
+    "optimize/R": {
+      "ir": "8544968c0539b4623c5da32ed749e7d801badcde282c4e5ace4e66e21c14bc55",
+      "status": 86,
+      "stderr": "",
+      "stdout": ""
+    }
+  },
+  "source": "class Item {\n    pub id: i32;\n    new(id: i32) { self.id = id; }\n    drop() { print(self.id); assert(self.id!=1); }\n}\nfn main(): i32 {\n    var items: Array<Item> = [];\n    let item = Item.new(1);\n    let handle: weak Item = item;\n    items.push(item);\n    items.reserve(200);\n    assert(handle.is_alive());\n    assert(false);\n    assert(!handle.is_alive());\n    print(0);\n    return 0;\n}\n"
+}

@@ -1,4 +1,4 @@
-//! Prints task mobility for each function. Copy into compiler/core/tests/ and run
+//! Prints task mobility for each function. Copy into compiler/rust/core/tests/ and run
 //! `cargo test -p clust-core --test mobility_probe -- --nocapture`.
 use clust_core::{check::check, mir};
 use clust_frontend::{parser::parse_application, source::SourceId};

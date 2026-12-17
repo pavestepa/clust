@@ -6,9 +6,9 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-clust-frontend = { path = "../compiler/frontend" }
+clust-frontend = { path = "../compiler/rust/frontend" }
 clust = { path = "../cli" }
-clust-core = { path = "../compiler/core" }
+clust-core = { path = "../compiler/rust/core" }
 percent-encoding = "2"
 serde_json = "1"
 

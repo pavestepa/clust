@@ -1,0 +1,105 @@
+{
+  "arms": [
+    "base",
+    "both",
+    "round"
+  ],
+  "build": {
+    "binary": "b67d40663aca8a7a13c0c8d17ba3b3d18a2b297109aa61949c53761a0b70d21b",
+    "bytes": 4422392,
+    "ir": "e6f1b508f7405c54f659c63969d41e665d4752a29dc2ca8ac6194492e3424e00",
+    "ir_bytes": 195562799,
+    "object": "8271256c146865048c3097f3ccd508fcd104f401332d05c89685772e637f3527",
+    "probe": "5193637a601008b9b63ce57340267ab1f4a17c7275f10b717626cb7799b51b8f"
+  },
+  "cases": [
+    "todo-pg/check",
+    "todo-http/check",
+    "compiler/cursor_test/check",
+    "database/check",
+    "graph/check",
+    "router/renamed/check",
+    "router/reordered/check",
+    "todo-pg/emit-llvm",
+    "todo-http/emit-llvm",
+    "todo-pg/syntax"
+  ],
+  "checked_bounds": [
+    5,
+    4096
+  ],
+  "orders": [
+    [
+      "base",
+      "both",
+      "round"
+    ],
+    [
+      "base",
+      "round",
+      "both"
+    ],
+    [
+      "both",
+      "base",
+      "round"
+    ],
+    [
+      "both",
+      "round",
+      "base"
+    ],
+    [
+      "round",
+      "base",
+      "both"
+    ],
+    [
+      "round",
+      "both",
+      "base"
+    ],
+    [
+      "base",
+      "both",
+      "round"
+    ],
+    [
+      "base",
+      "round",
+      "both"
+    ],
+    [
+      "both",
+      "base",
+      "round"
+    ],
+    [
+      "both",
+      "round",
+      "base"
+    ],
+    [
+      "round",
+      "base",
+      "both"
+    ],
+    [
+      "round",
+      "both",
+      "base"
+    ]
+  ],
+  "parent": "d0e00cdba262832f3f8fe771a893ea76b6fbbb90e0bf110fa93b15746ef632a6",
+  "primary": "rss_bytes",
+  "secondary": [
+    "elapsed_ns",
+    "requested",
+    "peak"
+  ],
+  "warmup": [
+    "base",
+    "both",
+    "round"
+  ]
+}

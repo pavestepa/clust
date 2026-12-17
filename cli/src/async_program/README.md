@@ -9,6 +9,6 @@ Module entry: [async_program](../async_program.rs).
 | Source | Responsibilities or entry points |
 | --- | --- |
 | [borrows](borrows.rs) | Infer borrow contracts, then let Rust track each loan inside the generated future. |
-| [command](command.rs) | `BuildOptions`, `execute` |
+| [command](../async_command.rs) | `BuildOptions`, `execute` |
 
 Further reading: [borrows](borrows/README.md).

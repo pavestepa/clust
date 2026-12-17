@@ -61,3 +61,6 @@ mod puro_bytes;
 
 #[path = "commands/puro_regions.rs"]
 mod puro_regions;
+
+#[path = "commands/managed_vectors.rs"]
+mod managed_vectors;

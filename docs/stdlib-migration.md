@@ -6,21 +6,22 @@ The native design proposes a unified `String` and `Array<T>` with compiler-selec
 
 ## Existing bundled modules
 
-| Module | Clust implementation | Remaining bootstrap dependency | Replacement and verification |
+| Module | Clust implementation | Remaining bootstrap dependency | Task and verification |
 | --- | --- | --- | --- |
-| `core.option` | Algebraic type, tests and fallback | None beyond the compiler's enum lowering | Expand combinators and test resource payloads and cleanup. |
-| `core.result` | Algebraic type and status query | None beyond the compiler's enum lowering | Add mapping and error propagation facilities after callable effects are stable. |
-| `core.math` | Checked `i32` minimum, maximum and clamp | None beyond scalar compiler operations | Extend generic numeric contracts and validate boundary values in both arithmetic modes. |
-| `core.vec` | Growth, indexing, transfer and replacement | Compiler-owned `core.storage` and `core.intrinsic` allocation, moves and drop operations | Preserve checked ownership while porting portable storage algorithms; retain only verified raw allocation/layout primitives. Compare growth, failure and destructor order. |
-| `core.string` | UTF-8 bytes, character encoding, iteration and equality | `Vec<u8>`, scalar output and byte output | Port formatting and Unicode algorithms in Clust; provide a portable output stream contract. Test invalid input, allocation failure and UTF-8 preservation. |
-| `core.weak` | Weak identity handle and callback wrapper | Compiler-managed generation registry and drop integration | Preserve expiration-before-destruction, scoped loans and identity reuse under the scheduler. Do not expose a raw registry pointer. |
-| `core.time` | Timer and yield effect wrappers | Native continuation timer scheduler | Define monotonic clock and duration APIs. Preserve timer cancellation and overflow behavior; platform clocks stay behind a native boundary. |
-| `core.fs` | Owned file, path conversion, transfer and retry policies | C stream open/descriptor/close FFI; private file request primitives and platform driver | Extend open/error/metadata and streaming contracts; maintain descriptor and buffer ownership through cancellation. Run the same corpus against every native backend. |
-| `core.net` | Owned IPv4 TCP socket state, exact read and all-write policies | Compiler-owned socket setup and request primitives; C close FFI | Port socket setup behind an explicit platform ABI; add address families, UDP, DNS and portable diagnostics. Retain the cancellation and descriptor lifetime contracts. |
-| `core.cell` (planned) | Not implemented. Generic `Cell<T>` class with one public field `val: T`, for shared mutable state under the [Cell<T> decision](decisions/value-and-class-semantics.md#cellt) | None: an ordinary Clust class, plus a checker rule for shared writes | Tracked in the [checkpoints](native-compiler-checkpoints.md#tracked-language-surface-changes). Test shared writes within a task and that a non-escaping cell needs no heap allocation. |
-| `Task<T>` | Source-visible built-in owner, join, cancellation and descendant draining | MIR suspension lowering and native scheduler | Add resource results and explicit lexical task groups, prove inter-worker mobility and migrate portable orchestration into Clust when the language can express it. |
+| `core.option` | Algebraic type, tests and fallback | None beyond the compiler's enum lowering | [Option combinators and cleanup](todo/result-operations.md) |
+| `core.result` | Algebraic type and status query | None beyond the compiler's enum lowering | [Error propagation](todo/result-operations.md) |
+| `core.math` | Checked `i32` minimum, maximum and clamp | None beyond scalar compiler operations | [Numeric contracts](todo/numeric-library.md) |
+| `core.vec` | Growth, indexing, transfer and replacement | Compiler-owned `core.storage` and `core.intrinsic` allocation, moves and drop operations | [Storage policy](todo/portable-collections.md) |
+| `core.string` | UTF-8 bytes, character encoding, iteration and equality | `Vec<u8>`, scalar output and byte output | [Unicode and output](todo/text-library.md) |
+| `core.weak` | Weak identity handle and callback wrapper | Compiler-managed generation registry and drop integration | [Scoped identity](todo/inherited-weak-identity.md) |
+| `core.time` | Timer and yield effect wrappers | Native continuation timer scheduler | [Clock and duration contracts](todo/time-library.md) |
+| `core.fs` | Owned file, path conversion, transfer and retry policies | C stream open/descriptor/close FFI; private file request primitives and platform driver | [Streaming file operations](todo/filesystem-streams.md) |
+| `core.net` | Owned IPv4 TCP socket state, exact read and all-write policies | Compiler-owned socket setup and request primitives; C close FFI | [Platform networking](todo/networking-library.md) |
+| `Task<T>` | Source-visible built-in owner, join, cancellation and descendant draining | MIR suspension lowering and native scheduler | [Owned results](todo/resource-task-results.md) |
 
-The private storage modules are embedded in `compiler/frontend/src/intrinsic.cl` and `compiler/frontend/src/storage.cl`. Intrinsics are compiler capabilities, not foreign functions available to application source. Each remaining compiler primitive must have an explicit lifetime, failure and cleanup contract.
+The [behavior revision](semantics/behavior.md#shared-t) withdrew the earlier Cell proposal. See [shared state](todo/shared-state.md) and [lexical task groups](todo/task-groups.md) for the corresponding work.
+
+The private storage modules are embedded in `compiler/rust/frontend/src/intrinsic.cl` and `compiler/rust/frontend/src/storage.cl`. Intrinsics are compiler capabilities, not foreign functions available to application source. Each remaining compiler primitive must have an explicit lifetime, failure and cleanup contract.
 
 ## Runtime and foreign boundaries
 
@@ -37,4 +38,4 @@ The Rust compiler implementation, source generator and build tooling are not sta
 
 ## Missing public standard-library modules
 
-Extend the initial TCP API and deliver process and environment access, streaming I/O, formatting and parsing, general iteration and collections, synchronization and channels, explicit task groups, testing and portable platform errors. For every API, classify effect, owner, loan, error, resource lifetime, platform support and benchmark expectations. The required end-to-end conformance programs remain a CLI text processor, a concurrent TCP service and a filesystem pipeline using only public APIs. The bounded file and TCP examples demonstrate subsets, not the complete release gate.
+See the [library task index](todo/README.md#standard-library-migration), [collection semantics](todo/collection-semantics.md), [shared state](todo/shared-state.md), [channels](todo/channels.md) and [task groups](todo/task-groups.md). The [public API conformance programs](todo/stdlib-conformance.md) determine when [legacy adapters](todo/legacy-adapters.md) can be retired. The bounded file and TCP examples cover only part of the release gate.

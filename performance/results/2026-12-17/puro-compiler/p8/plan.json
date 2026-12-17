@@ -1,0 +1,965 @@
+{
+  "base": "1fcb467c05262b6a9539cca29259ff76305bf66c",
+  "baseline": "a89f10177ceb3cf04c7dbe32d9ac6b301336bd7af0abdc8686468df74677b586",
+  "build": "1ba304acc82471875c988bdce6577d115d49d24bb5d1de155eee98afc9a6cdab",
+  "cpu": "arm64",
+  "fields": [
+    "elapsed_ns",
+    "rss_bytes",
+    "user_ns",
+    "system_ns"
+  ],
+  "flags": [
+    "--release",
+    "--overflow-checks=on"
+  ],
+  "inputs": {
+    "branches/8/check": "12943634f6291b1c64b5b8494cd719a27d25a8dfa434887413f141542257c548",
+    "branches/8/emit-llvm": "12943634f6291b1c64b5b8494cd719a27d25a8dfa434887413f141542257c548",
+    "branches/8/syntax": "12943634f6291b1c64b5b8494cd719a27d25a8dfa434887413f141542257c548",
+    "chain/256/check": "dc19c08e819fbc59db8e250b1894829522af4f006f79f775e67115d721111c20",
+    "chain/256/emit-llvm": "dc19c08e819fbc59db8e250b1894829522af4f006f79f775e67115d721111c20",
+    "chain/256/syntax": "dc19c08e819fbc59db8e250b1894829522af4f006f79f775e67115d721111c20",
+    "compiler/cursor_test/check": "78239248c1aa9127d12435d0a122babb59ca3b4fca458f530b4640f24dc3ee3a",
+    "compiler/cursor_test/emit-llvm": "78239248c1aa9127d12435d0a122babb59ca3b4fca458f530b4640f24dc3ee3a",
+    "compiler/cursor_test/syntax": "78239248c1aa9127d12435d0a122babb59ca3b4fca458f530b4640f24dc3ee3a",
+    "compiler/full/emit-llvm": "bb32a746c0d306e07ac6c6b85bfef3795614d26ea9cac4a972492f3498351b8c",
+    "database/check": "6b4b6cc0c21b8b21dc222cf8c272052900b1c9c354dd5138793966d63901cf6a",
+    "database/emit-llvm": "6b4b6cc0c21b8b21dc222cf8c272052900b1c9c354dd5138793966d63901cf6a",
+    "database/syntax": "6b4b6cc0c21b8b21dc222cf8c272052900b1c9c354dd5138793966d63901cf6a",
+    "generic/64/check": "78e3e7aee652e433208b095c2d74363059ab1f0b23d166b1fbce908e5a8626f6",
+    "generic/64/emit-llvm": "78e3e7aee652e433208b095c2d74363059ab1f0b23d166b1fbce908e5a8626f6",
+    "generic/64/syntax": "78e3e7aee652e433208b095c2d74363059ab1f0b23d166b1fbce908e5a8626f6",
+    "graph/check": "ab70915f04b5310bdea2fd331e84a3786ef16eadf51fb92cddf24a454e4b58f4",
+    "graph/emit-llvm": "ab70915f04b5310bdea2fd331e84a3786ef16eadf51fb92cddf24a454e4b58f4",
+    "graph/syntax": "ab70915f04b5310bdea2fd331e84a3786ef16eadf51fb92cddf24a454e4b58f4",
+    "invoice/clean/check": "11079bdcac082d54a91ae6b4be13be90e1b235cb15e8ce4f4a79ce22fd50b86c",
+    "invoice/clean/emit-llvm": "11079bdcac082d54a91ae6b4be13be90e1b235cb15e8ce4f4a79ce22fd50b86c",
+    "invoice/clean/syntax": "11079bdcac082d54a91ae6b4be13be90e1b235cb15e8ce4f4a79ce22fd50b86c",
+    "literal/4096/check": "53c77c1d24116996b1ce3c0152631cda2a645acf19fe48db9c493428d3585777",
+    "literal/4096/emit-llvm": "53c77c1d24116996b1ce3c0152631cda2a645acf19fe48db9c493428d3585777",
+    "literal/4096/syntax": "53c77c1d24116996b1ce3c0152631cda2a645acf19fe48db9c493428d3585777",
+    "router/renamed/check": "0e0c1dd2aa3394c58d74c18f1e87edff2f79fe686a1283929aa6515fa9d1ed73",
+    "router/renamed/emit-llvm": "0e0c1dd2aa3394c58d74c18f1e87edff2f79fe686a1283929aa6515fa9d1ed73",
+    "router/renamed/syntax": "0e0c1dd2aa3394c58d74c18f1e87edff2f79fe686a1283929aa6515fa9d1ed73",
+    "router/reordered/check": "b950dd796bbf77ad7951c161391f761d8bc0dbbee576851e2afd531e1547a74c",
+    "router/reordered/emit-llvm": "b950dd796bbf77ad7951c161391f761d8bc0dbbee576851e2afd531e1547a74c",
+    "router/reordered/syntax": "b950dd796bbf77ad7951c161391f761d8bc0dbbee576851e2afd531e1547a74c",
+    "todo-http/check": "92fbd89b94e0d0278e24dbd0bdce6cc9250112f5aee5665ce3f6730b511aa8bf",
+    "todo-http/emit-llvm": "92fbd89b94e0d0278e24dbd0bdce6cc9250112f5aee5665ce3f6730b511aa8bf",
+    "todo-http/syntax": "92fbd89b94e0d0278e24dbd0bdce6cc9250112f5aee5665ce3f6730b511aa8bf",
+    "todo-pg/check": "028e48d44f306db6311561e58dd1c9e894407fa9fed928064f6a1fd345f74f74",
+    "todo-pg/emit-llvm": "028e48d44f306db6311561e58dd1c9e894407fa9fed928064f6a1fd345f74f74",
+    "todo-pg/syntax": "028e48d44f306db6311561e58dd1c9e894407fa9fed928064f6a1fd345f74f74"
+  },
+  "logical_cpus": 12,
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "primary": "elapsed_ns",
+  "python": "3.9.6",
+  "rounds": 10,
+  "secondary": [
+    "rss_bytes",
+    "requests",
+    "requested",
+    "peak"
+  ],
+  "target": "optimize",
+  "tasks": {
+    "compiler/cursor_test/check": {
+      "batch": 1,
+      "bytes": 1550,
+      "order": [
+        [
+          "reuse",
+          "reserve",
+          "bulk",
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both",
+          "bulk",
+          "reserve",
+          "reuse"
+        ],
+        [
+          "reserve",
+          "both",
+          "reuse",
+          "base",
+          "bulk"
+        ],
+        [
+          "bulk",
+          "base",
+          "reuse",
+          "both",
+          "reserve"
+        ],
+        [
+          "both",
+          "base",
+          "reserve",
+          "bulk",
+          "reuse"
+        ],
+        [
+          "reuse",
+          "bulk",
+          "reserve",
+          "base",
+          "both"
+        ],
+        [
+          "base",
+          "bulk",
+          "both",
+          "reuse",
+          "reserve"
+        ],
+        [
+          "reserve",
+          "reuse",
+          "both",
+          "bulk",
+          "base"
+        ],
+        [
+          "bulk",
+          "reuse",
+          "base",
+          "reserve",
+          "both"
+        ],
+        [
+          "both",
+          "reserve",
+          "base",
+          "reuse",
+          "bulk"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "base",
+        "bulk",
+        "both",
+        "reuse",
+        "reserve"
+      ]
+    },
+    "compiler/full/emit-llvm": {
+      "batch": 1,
+      "bytes": 16477,
+      "order": [
+        [
+          "base",
+          "both"
+        ],
+        [
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both"
+        ],
+        [
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both"
+        ],
+        [
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both"
+        ],
+        [
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both"
+        ],
+        [
+          "both",
+          "base"
+        ]
+      ],
+      "output": "0532b499771dd0f56116dafbed8d4bf1d4278400aad445e9c20f2a71cf161935",
+      "warmup": [
+        "base",
+        "both"
+      ]
+    },
+    "database/check": {
+      "batch": 1,
+      "bytes": 5075,
+      "order": [
+        [
+          "reserve",
+          "both",
+          "reuse",
+          "base",
+          "bulk"
+        ],
+        [
+          "bulk",
+          "base",
+          "reuse",
+          "both",
+          "reserve"
+        ],
+        [
+          "both",
+          "base",
+          "reserve",
+          "bulk",
+          "reuse"
+        ],
+        [
+          "reuse",
+          "bulk",
+          "reserve",
+          "base",
+          "both"
+        ],
+        [
+          "base",
+          "bulk",
+          "both",
+          "reuse",
+          "reserve"
+        ],
+        [
+          "reserve",
+          "reuse",
+          "both",
+          "bulk",
+          "base"
+        ],
+        [
+          "bulk",
+          "reuse",
+          "base",
+          "reserve",
+          "both"
+        ],
+        [
+          "both",
+          "reserve",
+          "base",
+          "reuse",
+          "bulk"
+        ],
+        [
+          "reuse",
+          "reserve",
+          "bulk",
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both",
+          "bulk",
+          "reserve",
+          "reuse"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "base",
+        "bulk",
+        "both",
+        "reuse",
+        "reserve"
+      ]
+    },
+    "graph/check": {
+      "batch": 1,
+      "bytes": 1397,
+      "order": [
+        [
+          "both",
+          "base",
+          "reserve",
+          "bulk",
+          "reuse"
+        ],
+        [
+          "reuse",
+          "bulk",
+          "reserve",
+          "base",
+          "both"
+        ],
+        [
+          "base",
+          "bulk",
+          "both",
+          "reuse",
+          "reserve"
+        ],
+        [
+          "reserve",
+          "reuse",
+          "both",
+          "bulk",
+          "base"
+        ],
+        [
+          "bulk",
+          "reuse",
+          "base",
+          "reserve",
+          "both"
+        ],
+        [
+          "both",
+          "reserve",
+          "base",
+          "reuse",
+          "bulk"
+        ],
+        [
+          "reuse",
+          "reserve",
+          "bulk",
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both",
+          "bulk",
+          "reserve",
+          "reuse"
+        ],
+        [
+          "reserve",
+          "both",
+          "reuse",
+          "base",
+          "bulk"
+        ],
+        [
+          "bulk",
+          "base",
+          "reuse",
+          "both",
+          "reserve"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "base",
+        "bulk",
+        "both",
+        "reuse",
+        "reserve"
+      ]
+    },
+    "router/renamed/check": {
+      "batch": 1,
+      "bytes": 3759,
+      "order": [
+        [
+          "base",
+          "bulk",
+          "both",
+          "reuse",
+          "reserve"
+        ],
+        [
+          "reserve",
+          "reuse",
+          "both",
+          "bulk",
+          "base"
+        ],
+        [
+          "bulk",
+          "reuse",
+          "base",
+          "reserve",
+          "both"
+        ],
+        [
+          "both",
+          "reserve",
+          "base",
+          "reuse",
+          "bulk"
+        ],
+        [
+          "reuse",
+          "reserve",
+          "bulk",
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both",
+          "bulk",
+          "reserve",
+          "reuse"
+        ],
+        [
+          "reserve",
+          "both",
+          "reuse",
+          "base",
+          "bulk"
+        ],
+        [
+          "bulk",
+          "base",
+          "reuse",
+          "both",
+          "reserve"
+        ],
+        [
+          "both",
+          "base",
+          "reserve",
+          "bulk",
+          "reuse"
+        ],
+        [
+          "reuse",
+          "bulk",
+          "reserve",
+          "base",
+          "both"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "base",
+        "bulk",
+        "both",
+        "reuse",
+        "reserve"
+      ]
+    },
+    "router/reordered/check": {
+      "batch": 1,
+      "bytes": 3760,
+      "order": [
+        [
+          "bulk",
+          "reuse",
+          "base",
+          "reserve",
+          "both"
+        ],
+        [
+          "both",
+          "reserve",
+          "base",
+          "reuse",
+          "bulk"
+        ],
+        [
+          "reuse",
+          "reserve",
+          "bulk",
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both",
+          "bulk",
+          "reserve",
+          "reuse"
+        ],
+        [
+          "reserve",
+          "both",
+          "reuse",
+          "base",
+          "bulk"
+        ],
+        [
+          "bulk",
+          "base",
+          "reuse",
+          "both",
+          "reserve"
+        ],
+        [
+          "both",
+          "base",
+          "reserve",
+          "bulk",
+          "reuse"
+        ],
+        [
+          "reuse",
+          "bulk",
+          "reserve",
+          "base",
+          "both"
+        ],
+        [
+          "base",
+          "bulk",
+          "both",
+          "reuse",
+          "reserve"
+        ],
+        [
+          "reserve",
+          "reuse",
+          "both",
+          "bulk",
+          "base"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "base",
+        "bulk",
+        "both",
+        "reuse",
+        "reserve"
+      ]
+    },
+    "todo-http/check": {
+      "batch": 1,
+      "bytes": 4252,
+      "order": [
+        [
+          "bulk",
+          "reuse",
+          "base",
+          "reserve",
+          "both"
+        ],
+        [
+          "both",
+          "reserve",
+          "base",
+          "reuse",
+          "bulk"
+        ],
+        [
+          "reuse",
+          "reserve",
+          "bulk",
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both",
+          "bulk",
+          "reserve",
+          "reuse"
+        ],
+        [
+          "reserve",
+          "both",
+          "reuse",
+          "base",
+          "bulk"
+        ],
+        [
+          "bulk",
+          "base",
+          "reuse",
+          "both",
+          "reserve"
+        ],
+        [
+          "both",
+          "base",
+          "reserve",
+          "bulk",
+          "reuse"
+        ],
+        [
+          "reuse",
+          "bulk",
+          "reserve",
+          "base",
+          "both"
+        ],
+        [
+          "base",
+          "bulk",
+          "both",
+          "reuse",
+          "reserve"
+        ],
+        [
+          "reserve",
+          "reuse",
+          "both",
+          "bulk",
+          "base"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "base",
+        "bulk",
+        "both",
+        "reuse",
+        "reserve"
+      ]
+    },
+    "todo-http/emit-llvm": {
+      "batch": 1,
+      "bytes": 4252,
+      "order": [
+        [
+          "reserve",
+          "both",
+          "reuse",
+          "base",
+          "bulk"
+        ],
+        [
+          "bulk",
+          "base",
+          "reuse",
+          "both",
+          "reserve"
+        ],
+        [
+          "both",
+          "base",
+          "reserve",
+          "bulk",
+          "reuse"
+        ],
+        [
+          "reuse",
+          "bulk",
+          "reserve",
+          "base",
+          "both"
+        ],
+        [
+          "base",
+          "bulk",
+          "both",
+          "reuse",
+          "reserve"
+        ],
+        [
+          "reserve",
+          "reuse",
+          "both",
+          "bulk",
+          "base"
+        ],
+        [
+          "bulk",
+          "reuse",
+          "base",
+          "reserve",
+          "both"
+        ],
+        [
+          "both",
+          "reserve",
+          "base",
+          "reuse",
+          "bulk"
+        ],
+        [
+          "reuse",
+          "reserve",
+          "bulk",
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both",
+          "bulk",
+          "reserve",
+          "reuse"
+        ]
+      ],
+      "output": "a13c6573f9f8c92f0e773936aa693aad8db61f70fc55629f57c0d6c1c021c20c",
+      "warmup": [
+        "base",
+        "bulk",
+        "both",
+        "reuse",
+        "reserve"
+      ]
+    },
+    "todo-pg/check": {
+      "batch": 1,
+      "bytes": 3736,
+      "order": [
+        [
+          "base",
+          "bulk",
+          "both",
+          "reuse",
+          "reserve"
+        ],
+        [
+          "reserve",
+          "reuse",
+          "both",
+          "bulk",
+          "base"
+        ],
+        [
+          "bulk",
+          "reuse",
+          "base",
+          "reserve",
+          "both"
+        ],
+        [
+          "both",
+          "reserve",
+          "base",
+          "reuse",
+          "bulk"
+        ],
+        [
+          "reuse",
+          "reserve",
+          "bulk",
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both",
+          "bulk",
+          "reserve",
+          "reuse"
+        ],
+        [
+          "reserve",
+          "both",
+          "reuse",
+          "base",
+          "bulk"
+        ],
+        [
+          "bulk",
+          "base",
+          "reuse",
+          "both",
+          "reserve"
+        ],
+        [
+          "both",
+          "base",
+          "reserve",
+          "bulk",
+          "reuse"
+        ],
+        [
+          "reuse",
+          "bulk",
+          "reserve",
+          "base",
+          "both"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "base",
+        "bulk",
+        "both",
+        "reuse",
+        "reserve"
+      ]
+    },
+    "todo-pg/emit-llvm": {
+      "batch": 1,
+      "bytes": 3736,
+      "order": [
+        [
+          "reuse",
+          "reserve",
+          "bulk",
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both",
+          "bulk",
+          "reserve",
+          "reuse"
+        ],
+        [
+          "reserve",
+          "both",
+          "reuse",
+          "base",
+          "bulk"
+        ],
+        [
+          "bulk",
+          "base",
+          "reuse",
+          "both",
+          "reserve"
+        ],
+        [
+          "both",
+          "base",
+          "reserve",
+          "bulk",
+          "reuse"
+        ],
+        [
+          "reuse",
+          "bulk",
+          "reserve",
+          "base",
+          "both"
+        ],
+        [
+          "base",
+          "bulk",
+          "both",
+          "reuse",
+          "reserve"
+        ],
+        [
+          "reserve",
+          "reuse",
+          "both",
+          "bulk",
+          "base"
+        ],
+        [
+          "bulk",
+          "reuse",
+          "base",
+          "reserve",
+          "both"
+        ],
+        [
+          "both",
+          "reserve",
+          "base",
+          "reuse",
+          "bulk"
+        ]
+      ],
+      "output": "c9c6ed8d8cbcf205cdd09062337c3e407ce6fa1fd54a5b71ed030abfacd07dfe",
+      "warmup": [
+        "base",
+        "bulk",
+        "both",
+        "reuse",
+        "reserve"
+      ]
+    },
+    "todo-pg/syntax": {
+      "batch": 3,
+      "bytes": 3736,
+      "order": [
+        [
+          "both",
+          "base",
+          "reserve",
+          "bulk",
+          "reuse"
+        ],
+        [
+          "reuse",
+          "bulk",
+          "reserve",
+          "base",
+          "both"
+        ],
+        [
+          "base",
+          "bulk",
+          "both",
+          "reuse",
+          "reserve"
+        ],
+        [
+          "reserve",
+          "reuse",
+          "both",
+          "bulk",
+          "base"
+        ],
+        [
+          "bulk",
+          "reuse",
+          "base",
+          "reserve",
+          "both"
+        ],
+        [
+          "both",
+          "reserve",
+          "base",
+          "reuse",
+          "bulk"
+        ],
+        [
+          "reuse",
+          "reserve",
+          "bulk",
+          "both",
+          "base"
+        ],
+        [
+          "base",
+          "both",
+          "bulk",
+          "reserve",
+          "reuse"
+        ],
+        [
+          "reserve",
+          "both",
+          "reuse",
+          "base",
+          "bulk"
+        ],
+        [
+          "bulk",
+          "base",
+          "reuse",
+          "both",
+          "reserve"
+        ]
+      ],
+      "output": "adb04440f90e945b045b89bc610c2e1061bed4cfef65691968557f3dc6dd365e",
+      "warmup": [
+        "base",
+        "bulk",
+        "both",
+        "reuse",
+        "reserve"
+      ]
+    }
+  },
+  "tools": {
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "c8": "99cb007c5a4885992d2dce0496c40926a7489ca71f5bf762924a52a210a10967",
+  "compiler": [
+    "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+    "Target: arm64-apple-darwin25.6.0",
+    "Thread model: posix",
+    "InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin"
+  ],
+  "flags": [
+    "--release",
+    "--overflow-checks=on"
+  ],
+  "host": "1e8eb637671c922c943ff20cf9b55e64085b39944d8769a5160f41cafd1f6ef5",
+  "inputs": {
+    "emit.rs": "7a9ab3b0a67061be1896a8da96d360cd1490123aae0d0e8f8b3445b90fb77bcd",
+    "host.patch": "661a7120eb1139e10f95b84ba5e1fce27ed11083116fa97a356b5d34acf3d427",
+    "plan.rs": "1733f251dc38dce7508cdf7db042f4063a7a5353d4cd120088f6cb5592c4852d"
+  },
+  "plans": [
+    "P8 bulk f1670 $core_vec.copy$g1670 Plan { bulk: Some((31, 4)), spare: None, grow: None }",
+    "P8 reuse f1670 $core_vec.copy$g1670 Plan { bulk: Some((31, 4)), spare: None, grow: None }",
+    "P8 reuse f786 m122::analyze Plan { bulk: None, spare: Some((294, 47)), grow: None }",
+    "P8 reuse f1316 m107::Summary.update Plan { bulk: None, spare: Some((190, 23)), grow: None }",
+    "P8 reserve f785 m122::visit Plan { bulk: None, spare: None, grow: Some((98, 54)) }",
+    "P8 both f1670 $core_vec.copy$g1670 Plan { bulk: Some((31, 4)), spare: None, grow: None }",
+    "P8 both f786 m122::analyze Plan { bulk: None, spare: Some((294, 47)), grow: None }",
+    "P8 both f785 m122::visit Plan { bulk: None, spare: None, grow: Some((98, 54)) }",
+    "P8 both f1316 m107::Summary.update Plan { bulk: None, spare: Some((190, 23)), grow: None }"
+  ],
+  "probe": "02acdce61fd33c9312539ff8615372f67e56b493a12b07c115e6365997f38060",
+  "probes": {
+    "both": "006edfcefbc14a062361e98a5e29bcdd45e43f8685c3af8c284e6bbe77420788",
+    "bulk": "ebef949410ead4e6b1850c251dd94fe4a605b7ee56c523bde6db764d46edb74e",
+    "reserve": "a24a66fc13b55cd7756cbb8416b1459edc57fcdc38646be58fa5427b574612a4",
+    "reuse": "2dae68cbc683158b81f4df7827d95a3d61e45b3a4f452507e85d7829da7786f6"
+  },
+  "variants": {
+    "base": {
+      "binary": "5291945409e3d87d117f81dab28df7d99149f81e1fdeef53af539d31a8b3d48a",
+      "bytes": 4405512,
+      "ir": "0532b499771dd0f56116dafbed8d4bf1d4278400aad445e9c20f2a71cf161935",
+      "ir_bytes": 195556369,
+      "object": "edd7dc7ed666d68eae8a2f6774bf3996a98e40670945d6bb87deb010913c31b7"
+    },
+    "both": {
+      "binary": "a2da5fa8d83f80f3ca6b694fcc84f633e62b8ab403f687709d18a88770b1243d",
+      "bytes": 4422392,
+      "ir": "e15b7ea9fa1934a32a9ff0773b4e9ab79937c9d71792f9e9cff90ae369697a26",
+      "ir_bytes": 195562626,
+      "object": "ff0583d5e097f5ebc70904c18e5f92197baa44cec409acb503b2030fcb40c6c9"
+    },
+    "bulk": {
+      "binary": "30d0721fb00a0760f937fab1985e855026645c7c98690c4344252f4417038cee",
+      "bytes": 4422280,
+      "ir": "c51159f31a61cfb3a7d2856e8bdb8528d6868a1d0790a7b4578df0eae8f7985d",
+      "ir_bytes": 195556809,
+      "object": "3d461c3fbada86148fa76d35a842d186e8cbfe1b964292dbfccb31640782116e"
+    },
+    "reserve": {
+      "binary": "c437471284a465e04b7e98a6d02f720a6bee66edfa03e65d3477b3d8e6b5ac8c",
+      "bytes": 4405512,
+      "ir": "8ca9720ea17c122eaf6a2954d374dc3c14a8be6f64a5ba3a1ddbd39ed939cb03",
+      "ir_bytes": 195557067,
+      "object": "54ef768a51be53ef40270dcc7e7d44bc9fce20cd752e171c8d752fa1f2a977bb"
+    },
+    "reuse": {
+      "binary": "97258141d45e9068c018346f3c44815e61d98a9822524bc0d6d6a23415b622a9",
+      "bytes": 4422392,
+      "ir": "a084851a99a2ae812f438abd1caa3f276487edbdd03fcbbd9a5ddbb9403b54b5",
+      "ir_bytes": 195561928,
+      "object": "530670a809b870b94c9f012e1834d5ddb5b30677352e2197a37462587b3d0661"
+    }
+  }
+}

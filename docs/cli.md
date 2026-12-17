@@ -6,20 +6,37 @@ The default source profile uses `.cl`, `new`, `self`, methods without `fn`, and 
 
 ## Commands
 
+Build the toolchain from the repository root with Rust 1.88 or newer, Python 3.9 or newer, Clang and `ar`. Use a matching runtime archive for continuation programs.
+
 ```sh
-clust check src/main.cl
-clust emit-rust src/main.cl
-clust build src/main.cl -o application
-clust run src/main.cl -- argument1 argument2
+cargo build --release --locked -p clust -p clust-runtime
+export PATH="$PWD/target/release:$PATH"
+clust check examples/clust_counter/main.cl
+clust emit-llvm examples/clust_counter/main.cl --coli-only
+clust build examples/clust_counter/main.cl -o target/counter
+clust run examples/clust_counter/main.cl -- argument1 argument2
 ```
 
-`check` performs the implemented type, ownership and cleanup checks. `emit-llvm` prints verified-program LLVM IR for supported synchronous programs and owner-local resumable functions. File and manifest builds and runs use Clang directly for this subset. Set `CLUST_CLANG` to select its executable. LLVM continuations link the prebuilt `libclust_runtime.a` beside the compiler. Set `CLUST_RUNTIME_LIB` to select another archive for the same host ABI. Build both components with `cargo build --release --locked -p clust -p clust-runtime`. Other programs still fall back to the Rust backend during migration; this fallback is currently silent and requires rustc and Cargo (see [checkpoints](native-compiler-checkpoints.md)). `emit-rust` writes generated Rust to stdout. `build` creates an executable. `run` inherits the working directory and standard streams, forwards arguments after `--`, and returns the executable's exit code. File-based runs remove their temporary build directories after execution or compilation failure. The library does not yet provide a program-argument access API.
+| Compiler option | Effect |
+| --- | --- |
+| None | Use the [Clust implementation](../compiler/README.md) with PURO. No P14 selector runs. |
+| `--coli-only` | Disable PURO for the input program. Keep ownership, initialization, lifetime and cleanup checks, ABI lowering and Clang optimization. |
+| `--by-rust-compile` | Select the [Rust implementation](../compiler/rust/). Supported programs still use LLVM. This option selects the compiler implementation, independently of the optimizer. |
+| Both | Run the Rust compiler with PURO disabled. |
 
-Debug and release both use [PURO](#puro) and check integer overflow by default. `--release` selects the backend optimization level. Use `--overflow-checks=off` to request wrapping arithmetic explicitly.
+Both flags work before the command or in its options. `clust --version` reports the selected implementation. Options after the `run` separator `--` belong to the program. `--release` selects the backend optimization level. Debug and release both check integer overflow by default. Use `--overflow-checks=off` for wrapping arithmetic.
 
-Set `CLUST_COMPILER_TIMINGS=1` to report preparation, each ownership/result-contract pass and final MIR verification times on standard error. This is a diagnostic aid and does not change code generation.
+`syntax` checks the entry grammar. `check` also verifies module resolution, types, ownership and cleanup. `emit-llvm` prints LLVM IR on stdout. `build` produces an executable, an object with `--emit=object`, or a static library with `--emit=staticlib`. Native async libraries are unsupported. `run` inherits the current directory and standard streams, forwards arguments after `--` and returns the program exit code. File runs remove temporary build products.
 
-`syntax` and bounded reference `eval` are development commands. Reference execution reports `ForeignFunction` for external calls. Use native `run` for FFI.
+The Clust compiler reports an unsupported LLVM operation directly. It can discard an invalid PURO plan and retry baseline LLVM. The Rust implementation can also generate Rust during `build` or `run` when LLVM emission fails. Use `emit-llvm` to require LLVM on either implementation. `eval` and `emit-rust` always use the Rust reference implementation, even without the flag. Evaluation reports `ForeignFunction` for external calls.
+
+```sh
+clust run examples/clust_weak_identity/main.cl --by-rust-compile
+clust eval examples/clust_counter/main.cl --by-rust-compile
+clust emit-rust examples/clust_counter/main.cl --by-rust-compile
+```
+
+Set `CLUST_CLANG` or `CLUST_AR` to choose the application compiler driver or archiver. Continuations link `libclust_runtime.a` beside the CLI unless `CLUST_RUNTIME_LIB` specifies another matching archive. See [PURO modes](#puro) for diagnostic settings.
 
 ## Project Manifest
 
@@ -43,7 +60,9 @@ clust run --release
 clust build path/to/project -o application
 ```
 
-With no input, the CLI reads `Clust.toml` in the current directory. A directory or an explicit `Clust.toml` path can also be supplied. Cargo builds use `--offline`, generate Rust and a Cargo manifest under `target/clust/generated`, retain Cargo's lockfile, and put executables under `target/clust/artifacts/debug` or `release`. Registry dependencies must already be cached. `CLUST_RUSTC` and `CLUST_CARGO` select the build tools. Object emission currently takes a source-file input rather than a manifest.
+With no input the CLI reads `Clust.toml` in the current directory. A directory or an explicit manifest path also works. Native project builds write to `target/clust/artifacts/debug` or `release`. A requested `-o` path gets a copy. The native parser supports the documented manifest schema. General TOML compatibility remains open.
+
+Only the Rust fallback can create generated Cargo projects under `target/clust/generated`. Those builds run offline and require cached dependencies. `CLUST_RUSTC` and `CLUST_CARGO` select those tools.
 
 ## Foreign calls
 
@@ -72,7 +91,7 @@ Use `use core.vec.Vec;` and `use core.string.String;` to access the bundled coll
 - `for value in collection` performs read-only iteration with `len` and `at`. String elements are bytes.
 - `weak T`: created implicitly from an owner where `weak T` is expected; supports `is_alive` and `with<R>(callback)`. The `core.weak` import and the `Weak<T>.new(target)` form are retired in application source. See [weak semantics](semantics/closures-and-weak.md).
 
-Runnable fixtures include `clust_animals`, `clust_dynamic`, `clust_generic_inheritance`, `clust_generic_dynamic`, `clust_string`, `clust_iteration`, `clust_closures`, `clust_captures`, `clust_weak`, `clust_weak_identity` and `clust_weak_backedge`. Their nonzero exit codes are expected return values, not compiler failures.
+Runnable fixtures include `clust_animals`, `clust_dynamic`, `clust_generic_inheritance`, `clust_generic_dynamic`, `clust_string`, `clust_iteration`, `clust_closures`, `clust_captures`, `clust_weak`, `clust_weak_identity` and `clust_weak_backedge`. Use `--by-rust-compile` for `clust_weak_identity` and the [three I/O examples](../examples/README.md#compiler-coverage). Several examples return a nonzero result as the process exit code.
 
 ## Native async applications
 
@@ -92,7 +111,7 @@ fn main(): async i32 {
 }
 ```
 
-`spawn` transfers eligible owned arguments; `join()` and `cancel()` consume the handle without an await expression and wait for descendant cleanup. Task results are scalars or plain-data aggregates. `core.fs` provides owned file open/create, `read_at` and `write_at`; `core.net` provides owned IPv4 TCP listen/connect/accept and bounded receive/send. Both use the selected native driver. Proven scalar CPU tasks may run on a work-stealing pool (`CLUST_WORKERS`); resource and suspending frames stay pinned to their owner.
+`spawn` transfers eligible owned arguments; `join()` and `cancel()` consume the handle without an await expression and wait for descendant cleanup. Task results are scalars or plain-data aggregates. `core.fs` provides owned file open/create, `read_at` and `write_at`; `core.net` provides owned IPv4 TCP listen/connect/accept and bounded receive/send. Both use the selected native driver. The current [file and TCP examples](../examples/README.md#compiler-coverage) require `--by-rust-compile` to generate the application code around this runtime. Proven scalar CPU tasks may run on a work-stealing pool (`CLUST_WORKERS`); resource and suspending frames stay pinned to their owner.
 
 The historical Rust adapter and Tokio profiles are archived in the [historical Rust integration record](rust-interop.md#archived-cli-profiles).
 
@@ -106,7 +125,7 @@ Native `build`, `run` and `emit-llvm` use PURO by default for standalone files a
 | `analyze` | Compute demand and obligations while emitting the same LLVM IR as `off`. |
 | `off` | Bypass PURO for diagnostics and controlled comparisons. |
 
-Set `CLUST_PURO_EXPLAIN=1` to print demand, obligations, parameter field paths, packed strides, connected owners and parameters, write-back masks, arena sizes, local identity slots, guarded updates, capacity choices, inlining costs and fallback reasons to stderr. LLVM IR stays on stdout. Build the CLI and runtime together before using parent-owned continuation frames. These commands exercise the default and both diagnostic modes.
+The explicit `--coli-only` flag takes precedence over `CLUST_PURO`. Set `CLUST_PURO_EXPLAIN=1` to print demand, obligations, parameter field paths, packed strides, connected owners and parameters, write-back masks, arena sizes, local identity slots, guarded updates, capacity choices, inlining costs and fallback reasons to stderr. LLVM IR stays on stdout. Build the CLI and runtime together before using parent-owned continuation frames. These commands exercise the default and both diagnostic modes.
 
 ```sh
 cargo build --release --locked -p clust -p clust-runtime
@@ -118,6 +137,6 @@ CLUST_PURO=off target/release/clust emit-llvm performance/logquery/main.cl --rel
 cmp target/analysis.ll target/baseline.ll
 ```
 
-`CLUST_COMPILER_TIMINGS=1` prints per-pass times to stderr. Contract passes include body checks and generic audits. COLI separates loan conflicts from definite initialization. MIR verification separates structure, contracts and ownership. LLVM reports whether verification evidence was reused. PURO timing includes physical MIR validation. See the [timing measurements](../performance/results/2026-12-16/puro-backend/README.md#where-compilation-time-went).
+With `--by-rust-compile`, `CLUST_COMPILER_TIMINGS=1` prints per-pass times to stderr. Contract passes include body checks and generic audits. COLI separates loan conflicts from definite initialization. MIR verification separates structure, contracts and ownership. LLVM reports whether verification evidence was reused. PURO timing includes physical MIR validation. See the [timing measurements](../performance/results/2026-12-16/puro-backend/README.md#where-compilation-time-went).
 
-`syntax`, `check`, reference `eval` and `emit-rust` do not run the physical optimizer. The bootstrap Rust emitter also bypasses PURO if native emission is unavailable during `build` or `run`. Use `emit-llvm` to require LLVM coverage.
+`syntax`, `check`, reference `eval` and `emit-rust` do not run the physical optimizer. The explicit Rust fallback also bypasses PURO if native emission is unavailable during `build` or `run`. Use `emit-llvm` to require LLVM coverage.

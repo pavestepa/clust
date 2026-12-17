@@ -26,6 +26,7 @@ version = "0.1.0"
 dependencies = [
  "clust-core",
  "clust-frontend",
+ "clust-native",
  "clust-runtime",
  "clust-semantics",
  "proc-macro2",
@@ -60,6 +61,15 @@ dependencies = [
  "clust-frontend",
  "percent-encoding",
  "serde_json",
+]
+
+[[package]]
+name = "clust-native"
+version = "0.1.0"
+dependencies = [
+ "clust-core",
+ "clust-frontend",
+ "clust-semantics",
 ]
 
 [[package]]

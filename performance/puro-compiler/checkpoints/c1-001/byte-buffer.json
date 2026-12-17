@@ -1,0 +1,181 @@
+{
+  "base": "1fcb467c05262b6a9539cca29259ff76305bf66c",
+  "modes": {
+    "off": {
+      "build": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference-target/release/clust",
+          "build",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/fixtures/byte-buffer.cl",
+          "--release",
+          "--overflow-checks=on",
+          "-o",
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/probes/byte-buffer/tmpybs_lmqd/program"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "24c80720c4aab54db1bd3103b97eb5ee2ff8705a98a46540f1458433fda8d6d9"
+      },
+      "check": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference-target/release/clust",
+          "check",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/fixtures/byte-buffer.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47"
+      },
+      "emit-llvm": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference-target/release/clust",
+          "emit-llvm",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/fixtures/byte-buffer.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "101c3ede89a66907bf23cc255acaed0a312a2562f1b8f427b7db5616e9893e28"
+      },
+      "run": [
+        {
+          "actual_hex": "300a310a",
+          "expected_hex": "300a310a",
+          "input_hex": "",
+          "pass": true,
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "actual_hex": "370a320a",
+          "expected_hex": "370a320a",
+          "input_hex": "776f72640d0a40",
+          "pass": true,
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "actual_hex": "380a330a",
+          "expected_hex": "380a330a",
+          "input_hex": "c3a90d0acebb0d0a",
+          "pass": true,
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "actual_hex": "370a340a",
+          "expected_hex": "370a340a",
+          "input_hex": "610d0a620d630a",
+          "pass": true,
+          "status": 0,
+          "stderr": ""
+        }
+      ],
+      "syntax": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference-target/release/clust",
+          "syntax",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/fixtures/byte-buffer.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "adb04440f90e945b045b89bc610c2e1061bed4cfef65691968557f3dc6dd365e"
+      }
+    },
+    "optimize": {
+      "build": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference-target/release/clust",
+          "build",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/fixtures/byte-buffer.cl",
+          "--release",
+          "--overflow-checks=on",
+          "-o",
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/probes/byte-buffer/tmpra5jmyi9/program"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "f2b166e64ad499eba59c889ed9ad44987c4337a44d58df717b6ea568cd362a5d"
+      },
+      "check": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference-target/release/clust",
+          "check",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/fixtures/byte-buffer.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47"
+      },
+      "emit-llvm": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference-target/release/clust",
+          "emit-llvm",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/fixtures/byte-buffer.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "101c3ede89a66907bf23cc255acaed0a312a2562f1b8f427b7db5616e9893e28"
+      },
+      "run": [
+        {
+          "actual_hex": "300a310a",
+          "expected_hex": "300a310a",
+          "input_hex": "",
+          "pass": true,
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "actual_hex": "370a320a",
+          "expected_hex": "370a320a",
+          "input_hex": "776f72640d0a40",
+          "pass": true,
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "actual_hex": "380a330a",
+          "expected_hex": "380a330a",
+          "input_hex": "c3a90d0acebb0d0a",
+          "pass": true,
+          "status": 0,
+          "stderr": ""
+        },
+        {
+          "actual_hex": "370a340a",
+          "expected_hex": "370a340a",
+          "input_hex": "610d0a620d630a",
+          "pass": true,
+          "status": 0,
+          "stderr": ""
+        }
+      ],
+      "syntax": {
+        "args": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference-target/release/clust",
+          "syntax",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/fixtures/byte-buffer.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout_sha256": "adb04440f90e945b045b89bc610c2e1061bed4cfef65691968557f3dc6dd365e"
+      }
+    }
+  },
+  "pass": true,
+  "reference_sha256": "7c8bc537f86d99663117a220fcbd63245a1437b5f7d53e0b66961c7648f2a4c5",
+  "sha256": "b23f1639ee7189e77d4451ba428ea4d48050166802c8b57f735e574e4cbdbf21",
+  "source": "performance/puro-compiler/fixtures/byte-buffer.cl"
+}

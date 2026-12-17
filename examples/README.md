@@ -2,15 +2,29 @@
 
 Run `clust check examples/clust_counter/main.cl` or `clust run examples/clust_counter/main.cl` from the repository root. Several examples return a computed value as the process exit code. The counter returns 5.
 
-Start with [method declarations](clust_counter/main.cl), [implicit cloning](classes/main.cl), [array aliases and explicit copies](typed_array/main.cl), [UTF-8 strings](clust_string/main.cl) and [tasks sharing a counter](clust_async/main.cl). The two columns link to the documentation and runnable copies of each example.
+Start with [method declarations](clust_counter/main.cl), [implicit cloning](classes/main.cl), [array aliases and explicit copies](typed_array/main.cl), [UTF-8 strings](clust_string/main.cl) and [tasks sharing a counter](clust_async/main.cl). The table links the documentation to the source files.
+
+## Compiler coverage
+
+All examples support `clust check`. Four currently require `--by-rust-compile` for `build` or `run`. Both compilers report the LLVM limitation when asked for `emit-llvm`.
+
+| Example | LLVM limitation |
+| --- | --- |
+| [clust_weak_identity](clust_weak_identity/main.cl) | The target of a weak identity must be a concrete class. |
+| [file_read](file_read/main.cl) and [file_write](file_write/main.cl) | The file request uses an unsupported aggregate element. |
+| [tcp_echo](tcp_echo/main.cl) | The child suspension requires a nested continuation frame. |
+
+For example, `clust run examples/clust_weak_identity/main.cl --by-rust-compile` prints 1 and 9 on separate lines and returns 14.
+
+## Example index
 
 | Target example | Runnable profile |
 | --- | --- |
 | [arithmetic](../docs/target-examples/arithmetic.cl) | [Current compiler](arithmetic/main.cl) |
 | [ffi](../docs/target-examples/ffi.cl) | [Current compiler](ffi/main.cl) |
-| [file_read](../docs/target-examples/file_read.cl) | [Current compiler](file_read/main.cl) |
-| [file_write](../docs/target-examples/file_write.cl) | [Current compiler](file_write/main.cl) |
-| [tcp_echo](../docs/target-examples/tcp_echo.cl) | [Current compiler](tcp_echo/main.cl) |
+| [file_read](../docs/target-examples/file_read.cl) | [Rust fallback](file_read/main.cl) |
+| [file_write](../docs/target-examples/file_write.cl) | [Rust fallback](file_write/main.cl) |
+| [tcp_echo](../docs/target-examples/tcp_echo.cl) | [Rust fallback](tcp_echo/main.cl) |
 | [borrowed_callables](../docs/target-examples/borrowed_callables.cl) | [Current compiler](borrowed_callables/main.cl) |
 | [borrowed_classes](../docs/target-examples/borrowed_classes.cl) | [Current compiler](borrowed_classes/main.cl) |
 | [borrowed_results](../docs/target-examples/borrowed_results.cl) | [Current compiler](borrowed_results/main.cl) |
@@ -35,7 +49,7 @@ Start with [method declarations](clust_counter/main.cl), [implicit cloning](clas
 | [clust_vec](../docs/target-examples/clust_vec.cl) | [Current compiler](clust_vec/main.cl) |
 | [clust_weak](../docs/target-examples/clust_weak.cl) | [Current compiler](clust_weak/main.cl) |
 | [clust_weak_backedge](../docs/target-examples/clust_weak_backedge.cl) | [Current compiler](clust_weak_backedge/main.cl) |
-| [clust_weak_identity](../docs/target-examples/clust_weak_identity.cl) | [Current compiler](clust_weak_identity/main.cl) |
+| [clust_weak_identity](../docs/target-examples/clust_weak_identity.cl) | [Rust fallback](clust_weak_identity/main.cl) |
 | [destructors](../docs/target-examples/destructors.cl) | [Current compiler](destructors/main.cl) |
 | [enum_refinement](../docs/target-examples/enum_refinement.cl) | [Current compiler](enum_refinement/main.cl) |
 | [function_values](../docs/target-examples/function_values.cl) | [Current compiler](function_values/main.cl) |

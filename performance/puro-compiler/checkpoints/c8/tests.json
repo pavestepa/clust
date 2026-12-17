@@ -1,0 +1,928 @@
+{
+  "applications": {
+    "database": {
+      "backedge-off": {
+        "answers": {
+          "0": "645281985580175\n",
+          "1": "643737626435644\n",
+          "127": "644333162991458\n",
+          "255": "644331062289890\n",
+          "81": "643677794567756\n"
+        },
+        "source": "82eef650ad6f322e9374a7f96ad35348f588e28ca01cd248f04813fcb710d138"
+      },
+      "backedge-on": {
+        "answers": {
+          "0": "645281985580175\n",
+          "1": "643737626435644\n",
+          "127": "644333162991458\n",
+          "255": "644331062289890\n",
+          "81": "643677794567756\n"
+        },
+        "source": "82eef650ad6f322e9374a7f96ad35348f588e28ca01cd248f04813fcb710d138"
+      },
+      "database-off": {
+        "answers": {
+          "0": "45457284720327\n1462686099\n184517119\n32768\n",
+          "1": "45522427467908\n1463664356\n185813811\n32768\n",
+          "127": "43870118157756\n1398912385\n177959717\n32768\n",
+          "255": "41037003766585\n1320496743\n165141054\n32768\n",
+          "81": "44606903211712\n1429409871\n179301501\n32768\n"
+        },
+        "source": "6b4b6cc0c21b8b21dc222cf8c272052900b1c9c354dd5138793966d63901cf6a"
+      },
+      "database-on": {
+        "answers": {
+          "0": "45457284720327\n1462686099\n184517119\n32768\n",
+          "1": "45522427467908\n1463664356\n185813811\n32768\n",
+          "127": "43870118157756\n1398912385\n177959717\n32768\n",
+          "255": "41037003766585\n1320496743\n165141054\n32768\n",
+          "81": "44606903211712\n1429409871\n179301501\n32768\n"
+        },
+        "source": "6b4b6cc0c21b8b21dc222cf8c272052900b1c9c354dd5138793966d63901cf6a"
+      },
+      "windows-off": {
+        "answers": {
+          "0": "2253887391662080\n2253918204067840\n",
+          "1": "2253158923894784\n2251302568984576\n",
+          "127": "2250776024449024\n2251203784736768\n",
+          "255": "2252966323552256\n2253591786553344\n",
+          "81": "2251562185916416\n2251143655194624\n"
+        },
+        "source": "d8178cecd6ca98155c4282c3714958363642abc547e7d4b3dd05faf8c88876ab"
+      },
+      "windows-on": {
+        "answers": {
+          "0": "2253887391662080\n2253918204067840\n",
+          "1": "2253158923894784\n2251302568984576\n",
+          "127": "2250776024449024\n2251203784736768\n",
+          "255": "2252966323552256\n2253591786553344\n",
+          "81": "2251562185916416\n2251143655194624\n"
+        },
+        "source": "d8178cecd6ca98155c4282c3714958363642abc547e7d4b3dd05faf8c88876ab"
+      }
+    },
+    "guards": {
+      "output": "3899924608\n3345735552\n565334662\n503332864\n1508917248\n1274019840\n4042801152\n2934423552\n1137923649\n369115136\n1106264064\n1005584384\n",
+      "pairs": 786432,
+      "source": "24b79ce830fd97a57d3e386d69d334355e04c6bd77795a7b5e10d8fa86bc151b"
+    },
+    "sums": {
+      "after-off": {
+        "status": 2,
+        "stderr": ""
+      },
+      "after-on": {
+        "status": 101,
+        "stderr": "$TMP/after.cl:4:28: Clust panic\n"
+      },
+      "before-off": {
+        "status": 101,
+        "stderr": "$TMP/before.cl:13:1: Clust panic\n"
+      },
+      "before-on": {
+        "status": 101,
+        "stderr": "$TMP/before.cl:13:1: Clust panic\n"
+      }
+    },
+    "todo": {
+      "native-http": {
+        "client": "07062642aa37a5fb738718c1a4b0b39e716878abed1cda06bdd20c8385bcdcd1",
+        "output": "line\noneHTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 40\r\n\r\n{\"id\":17,\"title\":\"abc\\n\\\"d\",\"done\":true}",
+        "source": "92fbd89b94e0d0278e24dbd0bdce6cc9250112f5aee5665ce3f6730b511aa8bf"
+      },
+      "postgres": {
+        "client": "07062642aa37a5fb738718c1a4b0b39e716878abed1cda06bdd20c8385bcdcd1",
+        "output": "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 9\r\n\r\n{\"id\":17}HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: 9\r\n\r\n{\"id\":17}HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nContent-Length: 14\r\n\r\n{\"error\":true}HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: 14\r\n\r\n{\"error\":true}",
+        "source": "028e48d44f306db6311561e58dd1c9e894407fa9fed928064f6a1fd345f74f74"
+      }
+    }
+  },
+  "cli": [
+    {
+      "command": [
+        "syntax",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "syntax",
+        ".",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "syntax",
+        "<root>/Clust.toml",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "syntax",
+        "<root>/src/main.cl",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "check",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "check",
+        ".",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "check",
+        "<root>/src/main.cl",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "emit-llvm",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "emit-llvm",
+        ".",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "emit-llvm",
+        "<root>/Clust.toml",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "emit-llvm",
+        "<root>/src/main.cl",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "run",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "run",
+        ".",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "run",
+        "<root>/Clust.toml",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "run",
+        "<root>/src/main.cl",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "run",
+        "--overflow-checks=on",
+        "--",
+        "a b",
+        "--release",
+        ""
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "run",
+        "--overflow-checks=off",
+        "--",
+        "a b",
+        "--release",
+        ""
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "build"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "build",
+        "<root>/Clust.toml",
+        "-o",
+        "<root>/copied hello-world"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "build",
+        "--emit=object"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "build",
+        "<root>/Clust.toml",
+        "--emit=object",
+        "-o",
+        "<root>/copied hello-world.o"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "build",
+        "--emit=staticlib"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "build",
+        "<root>/Clust.toml",
+        "--emit=staticlib",
+        "-o",
+        "<root>/copied libhello-world.a"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "build",
+        ".",
+        "-o",
+        "<root>/src/main.cl"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "build",
+        ".",
+        "-o",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "build",
+        ".",
+        "-o",
+        "<root>/src/calc.cl"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "build",
+        "-o"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "run",
+        "--emit=object"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "--package-name="
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "emit-llvm",
+        "--bad"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "syntax",
+        "--overflow-checks=other"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "--version"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "check"
+      ],
+      "mode": "bad",
+      "status": 1
+    },
+    {
+      "command": [
+        "check"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "run",
+        "--release"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "check"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "run",
+        "--release"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "check"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "run",
+        "--release"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "run",
+        "--release",
+        "--",
+        "a b",
+        "--release",
+        ""
+      ],
+      "mode": "optimize",
+      "status": 42
+    },
+    {
+      "command": [
+        "build",
+        "--release"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "run",
+        "--release"
+      ],
+      "mode": "optimize",
+      "status": 101
+    },
+    {
+      "command": [
+        "run"
+      ],
+      "mode": "optimize",
+      "status": 23
+    },
+    {
+      "command": [
+        "build",
+        "--emit=object"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "run",
+        "<root>/src/main.cl",
+        "--",
+        "arg one",
+        "arg two"
+      ],
+      "mode": "optimize",
+      "status": 65
+    }
+  ],
+  "guard_modes": [
+    "on-optimize",
+    "off-optimize",
+    "on-off",
+    "off-off"
+  ],
+  "host": "5e91abf22012c134e0a101a40e8d097185e283f52b9b4905a5f35df99465dc49",
+  "host_delta": {
+    "differing_lines": 1,
+    "samples": [
+      {
+        "line": 5895068,
+        "off": "define internal i1 @clust.f533(ptr noalias %fault, ptr %a0, i64 %a2, { ptr, i64 } %a4) {\n",
+        "optimize": "define internal i1 @clust.f533(ptr noalias %fault, ptr %a0, i64 %a2, { ptr, i64 } %a4) alwaysinline {\n"
+      }
+    ]
+  },
+  "interpreters": {
+    "binary": "821f91410e963ff641e624c9f0cc75d41389f8e7937f782c7d1d4ab00ed912d9",
+    "cases": [
+      {
+        "result": 42,
+        "source": "a5e97e3aefb94653a10e30e61a9cff8704f9563578eb7dfd53501d3893fad5d9"
+      },
+      {
+        "result": 55,
+        "source": "de1cf0614795b2ac9bc9c2486fee052d06a59110dccf19fa0a3af42b4d66acfe"
+      },
+      {
+        "result": 46,
+        "source": "aa961014833068a40b9229c3da55015b42c241a04ec4a3bdc740752b2bf8d227"
+      },
+      {
+        "result": 19,
+        "source": "7ac1309d6c298c9db02993a2f7233caf6b4fb3f48aef9eefd3ab4126258c63d1"
+      },
+      {
+        "result": 30,
+        "source": "b80d0b5f1365f2238a4922e5b25c7fb1000246ded620e3ff5fb50e14d8552ddc"
+      }
+    ],
+    "modes": [
+      "on",
+      "off"
+    ],
+    "oracle": "cb2e08d1a1d1dabe7ccca2bfb4d6ef4633bfd974a91408d02c49385ebcd33ffc"
+  },
+  "reference_to_self": {
+    "driver": true,
+    "driver.ll": true,
+    "driver.o": true
+  },
+  "regions": {
+    "direct-off": {
+      "explanation": "595bcbb03e270376c67af41e0d436a3359306f02b53f48c1396c2f6728870608",
+      "ir": "bf3d16f686f2bf1638711759197c269929a920e2cea8be0738b8533f5ef6114a",
+      "scatter": true,
+      "source": "d0e7452e4d7f833a1b9c46cba4088bebabf561bb6cf9d71d6e0889b42dc3ef55",
+      "status": 0,
+      "stdout": "586900065999e00dfd03caec2bd5eb43dd939f082db4718edecd72fabfdcdbec",
+      "streaming": false
+    },
+    "direct-on": {
+      "explanation": "a95f55ac64323d762f1001ed9340f3e366170f15921fbd5bb2445aa3a9f0c04d",
+      "ir": "3b0dbe5e660577fb5030fe3a7e364636c3e9fd2858205d7953d51569b87cd072",
+      "scatter": true,
+      "source": "d0e7452e4d7f833a1b9c46cba4088bebabf561bb6cf9d71d6e0889b42dc3ef55",
+      "status": 0,
+      "stdout": "586900065999e00dfd03caec2bd5eb43dd939f082db4718edecd72fabfdcdbec",
+      "streaming": false
+    },
+    "effect-off": {
+      "explanation": "5d6ff3928bf9236b2f48e40ec57e8e4df2bfdba967cf3f18074a96922484931e",
+      "ir": "5c32bf354dda185d4c047575a72406c285b760fc32674c0f0896bd165f0ff1a6",
+      "scatter": false,
+      "source": "a97eed022b448747b44a6e1f534fef4639ca5bf0f614caca5565eb66a905efcc",
+      "status": 0,
+      "stdout": "bb57cfe4b570bcd6a2ca0e881eeb58aefdd1b8703583592944e65ee1112b9850",
+      "streaming": false
+    },
+    "effect-on": {
+      "explanation": "37eb1f4511c2ae8dd545fd00f52a7e37bf754a30fa9b970b0d1f33d403e6312d",
+      "ir": "61776fa5aaf9154b36795c3d7d41ae968f85a6006b226a69e5dfc31b61821c61",
+      "scatter": false,
+      "source": "a97eed022b448747b44a6e1f534fef4639ca5bf0f614caca5565eb66a905efcc",
+      "status": 0,
+      "stdout": "bb57cfe4b570bcd6a2ca0e881eeb58aefdd1b8703583592944e65ee1112b9850",
+      "streaming": false
+    },
+    "fault-off": {
+      "explanation": "e62fa512d036fdd6af942370c36e18d06159fa3ab562042bcc65212ea2d9f2b5",
+      "ir": "f81f103b884796f28645c353b7b729b713ff7b39f59789850c366310793cda65",
+      "scatter": true,
+      "source": "ca69135dad2d614aece43d1abfed96da879b2dcaea013ee4491fe9d3abce6b11",
+      "status": 101,
+      "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "streaming": false
+    },
+    "fault-on": {
+      "explanation": "c6e19cfb8d297304cb95d742f7fa571cea84b98d841f86f45ec872aa67634e2f",
+      "ir": "5124affedfd909ca035161b0f0ab077d22e4b872db44e964e68719bfa8aa0345",
+      "scatter": true,
+      "source": "ca69135dad2d614aece43d1abfed96da879b2dcaea013ee4491fe9d3abce6b11",
+      "status": 101,
+      "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "streaming": false
+    },
+    "fold-off": {
+      "explanation": "4017694f6fb478d85d883916116361c57475fb0c0a8d4432fe445928af713b25",
+      "ir": "ac371fd2d9018a12749610e296f0af9fa00b49938a0226cb02124edc9a0691c7",
+      "scatter": false,
+      "source": "abbeb33b194a496a9c5203f2602af26eed773667f284f6e693fde742552dc8ab",
+      "status": 0,
+      "stdout": "d03d79db2eb6863813c68ca1519f1b0be40c9ea5704904a88141e7d70b99bff8",
+      "streaming": true
+    },
+    "fold-on": {
+      "explanation": "38dcb45df882ba09577fd9cf8078d2fcd933b262241cdfdb36c6eb5c7a952521",
+      "ir": "4f9938513a759e4d3f2b7d8307e6d5691751f9fa21f1c37881e7ce35a10c9f6d",
+      "scatter": false,
+      "source": "abbeb33b194a496a9c5203f2602af26eed773667f284f6e693fde742552dc8ab",
+      "status": 0,
+      "stdout": "d03d79db2eb6863813c68ca1519f1b0be40c9ea5704904a88141e7d70b99bff8",
+      "streaming": false
+    },
+    "helper-off": {
+      "explanation": "5696136bc3b875d6be2f30168dc93fd08ee04fbbc5e6306003fa90c786128b9c",
+      "ir": "0e2d3d314524c07ec402a9a05b88dcb5eaa0458ef561e502386dc79f59e1c3ed",
+      "scatter": true,
+      "source": "2ac0b7c50d30c4cd9db5689cbf747706587d513ab1b7550addadaf1f685a29f0",
+      "status": 0,
+      "stdout": "586900065999e00dfd03caec2bd5eb43dd939f082db4718edecd72fabfdcdbec",
+      "streaming": false
+    },
+    "helper-on": {
+      "explanation": "02bc49cfdafd258280446aaf737d64011d26bfe652bbd5cf2a7f054706222fb2",
+      "ir": "cba2d77e792d49ffcc1d667e1d40999724ec4a27470c801b486264d904f63ea2",
+      "scatter": true,
+      "source": "2ac0b7c50d30c4cd9db5689cbf747706587d513ab1b7550addadaf1f685a29f0",
+      "status": 0,
+      "stdout": "586900065999e00dfd03caec2bd5eb43dd939f082db4718edecd72fabfdcdbec",
+      "streaming": false
+    },
+    "index-off": {
+      "explanation": "83e358e29c99e23c358a17ba4fc30804d4fffa46085c3cde6e7c307017344b1f",
+      "ir": "14cea7e0c7b9a4aebc87b9bd360c0ac1494c1d5d854ed60d1afcd3c5d450779e",
+      "scatter": false,
+      "source": "d2880e214fb193ce01b21f8df68b7a8fc2966eaf267ea1f9470f7ce4da78c674",
+      "status": 0,
+      "stdout": "a306d474f23cc0ae3e8f804fc65b390307bdb39f0f526a5c2e7f8e5a900a4d3a",
+      "streaming": false
+    },
+    "index-on": {
+      "explanation": "240ee483c2c1e5630edfa3a1bf4e24e82ed46923fc39d11af7d61b81e1ee009c",
+      "ir": "48d42bd3a9ec01d08b56185be495098701f4eee904b75abb5ca63ace9103118c",
+      "scatter": false,
+      "source": "d2880e214fb193ce01b21f8df68b7a8fc2966eaf267ea1f9470f7ce4da78c674",
+      "status": 0,
+      "stdout": "a306d474f23cc0ae3e8f804fc65b390307bdb39f0f526a5c2e7f8e5a900a4d3a",
+      "streaming": false
+    },
+    "read-off": {
+      "explanation": "cd13eb4825c525ae531385903981f10ffb913d26ca48d2fd5495589f725f2f88",
+      "ir": "18f2193ffebae32344a853af4c6628d9ed680b36a4df4435b0188426247f536c",
+      "scatter": false,
+      "source": "ae577c6ddabaddda23e35988caf019c221e6476858498d4fb37648a7289d275c",
+      "status": 0,
+      "stdout": "f5bde7eb9f6c71611dc5726e8aca3eb4eba3e386da49e0a4ed5c295a90a73a0d",
+      "streaming": false
+    },
+    "read-on": {
+      "explanation": "bc889b2822062633b609565bb4c2e413dc68c052c97e4a08e32f27ef882c32a1",
+      "ir": "0115a68d4656ee2004df4273e1296615a25c68521b2ecbcf026e90c6233da4b4",
+      "scatter": false,
+      "source": "ae577c6ddabaddda23e35988caf019c221e6476858498d4fb37648a7289d275c",
+      "status": 0,
+      "stdout": "f5bde7eb9f6c71611dc5726e8aca3eb4eba3e386da49e0a4ed5c295a90a73a0d",
+      "streaming": false
+    },
+    "stride-off": {
+      "explanation": "5ee239ebc977ac775c8c00163e2df4ef25c59811b327252252d35a7aadc8a491",
+      "ir": "54696f6da413a3457d0a47f39a07b89b17983c7e78403271371601264ee97d70",
+      "scatter": false,
+      "source": "24f33e187427497fb40589f8c2e182eea1d2e6ce4a12a15ea5b590f3c045d4a4",
+      "status": 0,
+      "stdout": "38c39c6e42cee2651fb82537c9815407e95eb97e766fe1a694977c2749392269",
+      "streaming": false
+    },
+    "stride-on": {
+      "explanation": "38dcb45df882ba09577fd9cf8078d2fcd933b262241cdfdb36c6eb5c7a952521",
+      "ir": "c9113cadc4ab848f730dcf58d5321352f64c2fbfeb880bd771f05f75667c38b1",
+      "scatter": false,
+      "source": "24f33e187427497fb40589f8c2e182eea1d2e6ce4a12a15ea5b590f3c045d4a4",
+      "status": 0,
+      "stdout": "38c39c6e42cee2651fb82537c9815407e95eb97e766fe1a694977c2749392269",
+      "streaming": false
+    },
+    "two-off": {
+      "explanation": "fccf32f19be96fa31fcc10ddfa852d9b709b126a1d5f6bd91b0436daf25fa86c",
+      "ir": "6779dda6ad2ce071c333794cdedb56df921a22052500ba0d3f30bc4dea0c667d",
+      "scatter": false,
+      "source": "f50f78cea2b7330ea430cfe0685d2293cb365fb1b83ec089ccb23b6240662258",
+      "status": 0,
+      "stdout": "e726b440cc164001999e718b51780d80314709efe06e7857282377be9111127b",
+      "streaming": false
+    },
+    "two-on": {
+      "explanation": "b3231b26fa18f1536bed2a23b71729387cdbf32c563aadd30242cbcc321922ed",
+      "ir": "c325852468ded0cf60b3accf2a130369d87f5cc8a78c3c6b144b46ddb640175a",
+      "scatter": false,
+      "source": "f50f78cea2b7330ea430cfe0685d2293cb365fb1b83ec089ccb23b6240662258",
+      "status": 0,
+      "stdout": "e726b440cc164001999e718b51780d80314709efe06e7857282377be9111127b",
+      "streaming": false
+    }
+  },
+  "runtime": "1c84f55e89c1c278d94ef82970140ab2621b2fc0ba5226b052bdb40314a220a2",
+  "stages": {
+    "C-off": {
+      "binary": "5ea2a4b12de69b2522f0197b9898e7457e71cecf16cc597875e99567dcf13af7",
+      "cli": 60,
+      "graphs": {
+        "ir": "82f8f8570418432bceec9859135f7012b8a9225f3823fc2c257681c4436a9b4b",
+        "mode": "off",
+        "physical": 13,
+        "previous": 181,
+        "program": "46480bc02506ae1124812bf907a69e54251af2c0c52bc91309c69f089f175624",
+        "source": "15f1f35df9b611506cdf7669c28f0db2fb48d8890e359dc1cfaab3e30f670bb4",
+        "status": 0,
+        "total": 194
+      },
+      "native": {
+        "off": 50,
+        "optimize": 50
+      },
+      "receipt": "da01d013aa39a952a30a7719832f3d473170f18b93d4359be0839a4dc492d787"
+    },
+    "C-on": {
+      "binary": "5291945409e3d87d117f81dab28df7d99149f81e1fdeef53af539d31a8b3d48a",
+      "cli": 60,
+      "graphs": {
+        "ir": "82f8f8570418432bceec9859135f7012b8a9225f3823fc2c257681c4436a9b4b",
+        "mode": "optimize",
+        "physical": 13,
+        "previous": 181,
+        "program": "b0af1d4ecc2d26cd0a9de805e263079d7257aaf69db709022ce6e7d0b1879212",
+        "source": "15f1f35df9b611506cdf7669c28f0db2fb48d8890e359dc1cfaab3e30f670bb4",
+        "status": 0,
+        "total": 194
+      },
+      "native": {
+        "off": 50,
+        "optimize": 50
+      },
+      "receipt": "a786691309a9b3d6e64367600eac78e9060d6eb6d9b534969b56e904226a082c"
+    },
+    "S2": {
+      "binary": "5291945409e3d87d117f81dab28df7d99149f81e1fdeef53af539d31a8b3d48a",
+      "cli": 60,
+      "graphs": {
+        "ir": "82f8f8570418432bceec9859135f7012b8a9225f3823fc2c257681c4436a9b4b",
+        "mode": "optimize",
+        "physical": 13,
+        "previous": 181,
+        "program": "415e187dcb0f546212e4f1048d5355e38e612cf72d71595c5bd4e94dab5f263c",
+        "source": "15f1f35df9b611506cdf7669c28f0db2fb48d8890e359dc1cfaab3e30f670bb4",
+        "status": 0,
+        "total": 194
+      },
+      "native": {
+        "off": 50,
+        "optimize": 50
+      },
+      "receipt": "ed528a5562dd0ce6c8f0ecccbaffb91fd8e0b0dd922dff9f8d23ed2be572061c"
+    },
+    "S3": {
+      "binary": "5291945409e3d87d117f81dab28df7d99149f81e1fdeef53af539d31a8b3d48a",
+      "cli": 60,
+      "graphs": {
+        "ir": "82f8f8570418432bceec9859135f7012b8a9225f3823fc2c257681c4436a9b4b",
+        "mode": "optimize",
+        "physical": 13,
+        "previous": 181,
+        "program": "e1bc6fe2e303dda8d9778400efbe801db1a3e4693a464ebfdeda0ac5926a1008",
+        "source": "15f1f35df9b611506cdf7669c28f0db2fb48d8890e359dc1cfaab3e30f670bb4",
+        "status": 0,
+        "total": 194
+      },
+      "native": {
+        "off": 50,
+        "optimize": 50
+      },
+      "receipt": "bede237f37fe136356c2ce2f1b276904fca3b7439c1c34219c24a9f405ea4333"
+    }
+  }
+}

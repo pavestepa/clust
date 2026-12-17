@@ -1,0 +1,1423 @@
+{
+  "applications": {
+    "database": {
+      "backedge-off": {
+        "answers": {
+          "0": "645281985580175\n",
+          "1": "643737626435644\n",
+          "81": "643677794567756\n",
+          "127": "644333162991458\n",
+          "255": "644331062289890\n"
+        },
+        "binary": "0994e36e175f1fdc9875d69070cc0aa8ec609ee44e5c6daaf280bbf4a17051bd",
+        "source": "82eef650ad6f322e9374a7f96ad35348f588e28ca01cd248f04813fcb710d138"
+      },
+      "backedge-on": {
+        "answers": {
+          "0": "645281985580175\n",
+          "1": "643737626435644\n",
+          "81": "643677794567756\n",
+          "127": "644333162991458\n",
+          "255": "644331062289890\n"
+        },
+        "binary": "5b735ca3c5db8b0f73d634776e715391b3ae6c452867815128853ea4673b404d",
+        "source": "82eef650ad6f322e9374a7f96ad35348f588e28ca01cd248f04813fcb710d138"
+      },
+      "database-off": {
+        "answers": {
+          "0": "45457284720327\n1462686099\n184517119\n32768\n",
+          "1": "45522427467908\n1463664356\n185813811\n32768\n",
+          "81": "44606903211712\n1429409871\n179301501\n32768\n",
+          "127": "43870118157756\n1398912385\n177959717\n32768\n",
+          "255": "41037003766585\n1320496743\n165141054\n32768\n"
+        },
+        "binary": "38243a976b8a9bbcd68729ece419e9d24192647da57994c3158db14ce2a95055",
+        "source": "6b4b6cc0c21b8b21dc222cf8c272052900b1c9c354dd5138793966d63901cf6a"
+      },
+      "database-on": {
+        "answers": {
+          "0": "45457284720327\n1462686099\n184517119\n32768\n",
+          "1": "45522427467908\n1463664356\n185813811\n32768\n",
+          "81": "44606903211712\n1429409871\n179301501\n32768\n",
+          "127": "43870118157756\n1398912385\n177959717\n32768\n",
+          "255": "41037003766585\n1320496743\n165141054\n32768\n"
+        },
+        "binary": "e1b89c2f348225049c9c0ddcb8af49bd122905d8e929ca18e43c791443a225cc",
+        "source": "6b4b6cc0c21b8b21dc222cf8c272052900b1c9c354dd5138793966d63901cf6a"
+      },
+      "windows-off": {
+        "answers": {
+          "0": "2253887391662080\n2253918204067840\n",
+          "1": "2253158923894784\n2251302568984576\n",
+          "81": "2251562185916416\n2251143655194624\n",
+          "127": "2250776024449024\n2251203784736768\n",
+          "255": "2252966323552256\n2253591786553344\n"
+        },
+        "binary": "ebf08e4244178dbb44a1dbce7c010ec7e2da62da5125aeaac3a7c2bfe0f75cdb",
+        "source": "d8178cecd6ca98155c4282c3714958363642abc547e7d4b3dd05faf8c88876ab"
+      },
+      "windows-on": {
+        "answers": {
+          "0": "2253887391662080\n2253918204067840\n",
+          "1": "2253158923894784\n2251302568984576\n",
+          "81": "2251562185916416\n2251143655194624\n",
+          "127": "2250776024449024\n2251203784736768\n",
+          "255": "2252966323552256\n2253591786553344\n"
+        },
+        "binary": "85201e2a2b57a84b2dc649237ff53ec68e34d46281df9365cd96a4c539416ef5",
+        "source": "d8178cecd6ca98155c4282c3714958363642abc547e7d4b3dd05faf8c88876ab"
+      }
+    },
+    "guards": {
+      "output": "3899924608\n3345735552\n565334662\n503332864\n1508917248\n1274019840\n4042801152\n2934423552\n1137923649\n369115136\n1106264064\n1005584384\n",
+      "pairs": 786432,
+      "results": {
+        "off-off": {
+          "guarded": 0,
+          "ir": "bc49b289d000c2616f636534564b640999610edf5cd1e117163f50ce96afbb25"
+        },
+        "off-optimize": {
+          "guarded": 12,
+          "ir": "3c487f266c165fd365743c2592f8665ef0afcf6666c6412f4ac1d743c17102b7"
+        },
+        "on-off": {
+          "guarded": 0,
+          "ir": "cbe3ff76a22b4dc96c212e24015ee33656a96316ad01ac5064ac473f284fd450"
+        },
+        "on-optimize": {
+          "guarded": 12,
+          "ir": "2cc8b69daac6259a1488643dcf97ee89acebfd4ad0ae86ff467c8e953af9f2f7"
+        }
+      },
+      "source": "24b79ce830fd97a57d3e386d69d334355e04c6bd77795a7b5e10d8fa86bc151b"
+    },
+    "sums": {
+      "after-off": {
+        "ir": "1470057e6d4f1a5346ddd9ba5bbe3818b73ba2a8fafa7341ec711c2f991c558f",
+        "status": 2,
+        "stderr": ""
+      },
+      "after-on": {
+        "ir": "3d08421502a70ce2fa53df94725aabd6b24321a96a1005fd4c91bdd03d1d08ec",
+        "status": 101,
+        "stderr": "$TMP/after.cl:4:28: Clust panic\n"
+      },
+      "before-off": {
+        "ir": "967604dc6380719654b56444635fabda52e618c135c230caa9d662aa408df852",
+        "status": 101,
+        "stderr": "$TMP/before.cl:13:1: Clust panic\n"
+      },
+      "before-on": {
+        "ir": "b890e4c1d9ba8540a69b2fac919e0509fdec36671e9cfc82de577bdc94f1cab6",
+        "status": 101,
+        "stderr": "$TMP/before.cl:13:1: Clust panic\n"
+      }
+    },
+    "todo": {
+      "native-http": {
+        "client": "07062642aa37a5fb738718c1a4b0b39e716878abed1cda06bdd20c8385bcdcd1",
+        "object": "516d24c678ed46a8dee578a0ed3d9720cc9c36210c97390d9242324c999e5118",
+        "output": "line\noneHTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 40\r\n\r\n{\"id\":17,\"title\":\"abc\\n\\\"d\",\"done\":true}",
+        "source": "92fbd89b94e0d0278e24dbd0bdce6cc9250112f5aee5665ce3f6730b511aa8bf"
+      },
+      "postgres": {
+        "client": "07062642aa37a5fb738718c1a4b0b39e716878abed1cda06bdd20c8385bcdcd1",
+        "object": "b40805eb0f0ecab5810e7e10b44248c031a8dc24eb91c5bf6ff447e281568df7",
+        "output": "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 9\r\n\r\n{\"id\":17}HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: 9\r\n\r\n{\"id\":17}HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nContent-Length: 14\r\n\r\n{\"error\":true}HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: 14\r\n\r\n{\"error\":true}",
+        "source": "028e48d44f306db6311561e58dd1c9e894407fa9fed928064f6a1fd345f74f74"
+      }
+    }
+  },
+  "binary": "5291945409e3d87d117f81dab28df7d99149f81e1fdeef53af539d31a8b3d48a",
+  "cli": [
+    {
+      "command": [
+        "syntax",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "syntax",
+        ".",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "syntax",
+        "<root>/Clust.toml",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "syntax",
+        "<root>/src/main.cl",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "check",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "check",
+        ".",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "check",
+        "<root>/src/main.cl",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "emit-llvm",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "emit-llvm",
+        ".",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "emit-llvm",
+        "<root>/Clust.toml",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "emit-llvm",
+        "<root>/src/main.cl",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "run",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "run",
+        ".",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "run",
+        "<root>/Clust.toml",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "run",
+        "<root>/src/main.cl",
+        "--release",
+        "--package-name=demo"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "run",
+        "--overflow-checks=on",
+        "--",
+        "a b",
+        "--release",
+        ""
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "run",
+        "--overflow-checks=off",
+        "--",
+        "a b",
+        "--release",
+        ""
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "build"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "build",
+        "<root>/Clust.toml",
+        "-o",
+        "<root>/copied hello-world"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "build",
+        "--emit=object"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "build",
+        "<root>/Clust.toml",
+        "--emit=object",
+        "-o",
+        "<root>/copied hello-world.o"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "build",
+        "--emit=staticlib"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "build",
+        "<root>/Clust.toml",
+        "--emit=staticlib",
+        "-o",
+        "<root>/copied libhello-world.a"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "build",
+        ".",
+        "-o",
+        "<root>/src/main.cl"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "build",
+        ".",
+        "-o",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "build",
+        ".",
+        "-o",
+        "<root>/src/calc.cl"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "build",
+        "-o"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "run",
+        "--emit=object"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "--package-name="
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "emit-llvm",
+        "--bad"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "syntax",
+        "--overflow-checks=other"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "--version"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "check"
+      ],
+      "mode": "bad",
+      "status": 1
+    },
+    {
+      "command": [
+        "check"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "run",
+        "--release"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "check"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "run",
+        "--release"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "check"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "run",
+        "--release"
+      ],
+      "mode": "optimize",
+      "status": 17
+    },
+    {
+      "command": [
+        "run",
+        "--release",
+        "--",
+        "a b",
+        "--release",
+        ""
+      ],
+      "mode": "optimize",
+      "status": 42
+    },
+    {
+      "command": [
+        "build",
+        "--release"
+      ],
+      "mode": "optimize",
+      "status": 0
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "check",
+        "<root>/Clust.toml"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "run",
+        "--release"
+      ],
+      "mode": "optimize",
+      "status": 101
+    },
+    {
+      "command": [
+        "run"
+      ],
+      "mode": "optimize",
+      "status": 23
+    },
+    {
+      "command": [
+        "build",
+        "--emit=object"
+      ],
+      "mode": "optimize",
+      "status": 1
+    },
+    {
+      "command": [
+        "run",
+        "<root>/src/main.cl",
+        "--",
+        "arg one",
+        "arg two"
+      ],
+      "mode": "optimize",
+      "status": 65
+    }
+  ],
+  "graphs": {
+    "ir": "82f8f8570418432bceec9859135f7012b8a9225f3823fc2c257681c4436a9b4b",
+    "mode": "optimize",
+    "physical": 13,
+    "previous": 181,
+    "program": "415e187dcb0f546212e4f1048d5355e38e612cf72d71595c5bd4e94dab5f263c",
+    "source": "15f1f35df9b611506cdf7669c28f0db2fb48d8890e359dc1cfaab3e30f670bb4",
+    "status": 0,
+    "total": 194
+  },
+  "native": {
+    "off": {
+      "binary": "5291945409e3d87d117f81dab28df7d99149f81e1fdeef53af539d31a8b3d48a",
+      "observations": {
+        "alias-panic": {
+          "kind": "checked",
+          "source": "b72639f7b059bc6e0caf84ca1330f6b2081261af5cc8bf570f44e75223f548c7",
+          "status": 101,
+          "stderr": "$TMP/example.cl:4:9: Clust panic: `a[i], a[j]` select the same array element\n",
+          "stdout": ""
+        },
+        "array-move": {
+          "kind": "checked",
+          "source": "b3b91b9eda1ad674de55f7aee402b9cd637bd13600a3daa0dffb38a2192554db",
+          "status": 2,
+          "stderr": "",
+          "stdout": "1302"
+        },
+        "array-move-bounds": {
+          "kind": "checked",
+          "source": "6795bedd196f4797e4d2df189d2a56d43c0108cfb7fdbdd00b69cd41893c15c5",
+          "status": 101,
+          "stderr": "$TMP/example.cl:2:62: Clust panic\n",
+          "stdout": "123"
+        },
+        "array-replace": {
+          "kind": "checked",
+          "source": "fbac5088346024c97c612a4f0b40f1a05b6a506a457591b7963de02895f3a422",
+          "status": 5,
+          "stderr": "",
+          "stdout": "2315"
+        },
+        "array-replace-unwind": {
+          "kind": "checked",
+          "source": "c3862bc88a226140318f596a0b4204f52277a7a7a054e417fbbd95176df83b7b",
+          "status": 101,
+          "stderr": "$TMP/example.cl:1:67: Clust panic\n",
+          "stdout": "431"
+        },
+        "array-static": {
+          "kind": "checked",
+          "source": "a3e220930c04e52ede4ddc1283122bcaf83231be4646e0db35942027bb1c68ed",
+          "status": 3,
+          "stderr": "",
+          "stdout": "1032"
+        },
+        "async-effect": {
+          "kind": "refusal",
+          "source": "165132b1f511fb11fe52c34a8de4b332aa3b7553afb2465dbd68558db9a812a0",
+          "status": 1,
+          "stderr": "$TMP/example.cl:1:70: error[E0390]: callable effects exceed the expected signature\n",
+          "stdout": ""
+        },
+        "async-partial": {
+          "kind": "checked",
+          "source": "bb828e22b012cc017d27bbd5320b644ac464d64bc96b368bcca7b952394d4210",
+          "status": 7,
+          "stderr": "",
+          "stdout": ""
+        },
+        "bounds": {
+          "kind": "checked",
+          "source": "89166bff76575c20a6b2dfd2ab028de952659e3658079d60258b24694feb4f7c",
+          "status": 101,
+          "stderr": "$TMP/example.cl:1:48: Clust panic\n",
+          "stdout": ""
+        },
+        "bytes": {
+          "kind": "checked",
+          "source": "c3c7410582f1290d9459b7fe953214c2c19d2f8211be718b83da48bb7d535f2c",
+          "status": 0,
+          "stderr": "",
+          "stdout": "a\u0000b\n"
+        },
+        "cancel": {
+          "kind": "checked",
+          "source": "6eb62af5b781100c2897e7bf796d9ad69fefb63975d8490c72d52a834df39459",
+          "status": 2,
+          "stderr": "",
+          "stdout": ""
+        },
+        "checked": {
+          "kind": "checked",
+          "source": "f2ba12682c37218791e9462b5aa18d214fbc958baa552c91b1b53f734027fcef",
+          "status": 101,
+          "stderr": "$TMP/example.cl:1:30: Clust panic\n",
+          "stdout": ""
+        },
+        "clust_animals": {
+          "kind": "checked",
+          "source": "0233337ed81ae17ae3ec7bb5ad8a7058f69e0be51bc06a2e54653189f09b0d9a",
+          "status": 5,
+          "stderr": "",
+          "stdout": "20\n10\n30\n10\n"
+        },
+        "clust_continuations_resources": {
+          "kind": "checked",
+          "source": "550329409a7847e198de30d1312aeee357eb06bc5c7240d8235c090a059c8c5e",
+          "status": 0,
+          "stderr": "",
+          "stdout": "40\n1\n1\n"
+        },
+        "clust_iteration": {
+          "kind": "checked",
+          "source": "35dbb6389148e3ac6c26735cd72a8b1478ea760dbac6c043b631a5860ee3edcf",
+          "status": 16,
+          "stderr": "",
+          "stdout": "8\n9\n"
+        },
+        "clust_string": {
+          "kind": "checked",
+          "source": "29429b6be59c00538c40d8b16dd47617891a9aed6070a2b7499141ad05f57e0b",
+          "status": 0,
+          "stderr": "",
+          "stdout": "Hello, \ud83c\udf0d\n"
+        },
+        "clust_vec": {
+          "kind": "checked",
+          "source": "2dd87eb6843eec0e2f6538d0158742f3f9aa24518215eca1bfc196999aa9b152",
+          "status": 9,
+          "stderr": "",
+          "stdout": ""
+        },
+        "clust_weak": {
+          "kind": "checked",
+          "source": "26096f01852c49a5fb3cf3f8750814282eb11e8503fac9e6aa52e52872e8ef7e",
+          "status": 7,
+          "stderr": "",
+          "stdout": "9\n7\n"
+        },
+        "clust_weak_backedge": {
+          "kind": "checked",
+          "source": "58c0f4bb3cddaf4ac5b9be5928d763b93fc9cde8dd5ef75fe779fe0bab4d2427",
+          "status": 7,
+          "stderr": "",
+          "stdout": "1\n2\n"
+        },
+        "constructor-unwind": {
+          "kind": "checked",
+          "source": "b7d00889f9c7bb69d7cbcb3f0c6d3be3c5f1435546f5dd6b1b80cb860cf8b2aa",
+          "status": 101,
+          "stderr": "$TMP/example.cl:9:32: Clust panic\n",
+          "stdout": "1\n"
+        },
+        "copy-in-out": {
+          "kind": "checked",
+          "source": "38e621f619ff8a89e2e7aef885496ddfa4cfcda34e9509d996370fb1d1830387",
+          "status": 42,
+          "stderr": "",
+          "stdout": ""
+        },
+        "disjoint": {
+          "kind": "checked",
+          "source": "6eee9261bfddecd57837d8a01754819da65248849cb04fbc9c51333967910a20",
+          "status": 6,
+          "stderr": "",
+          "stdout": ""
+        },
+        "ffi": {
+          "kind": "checked",
+          "source": "df9c16536c5f5038f1efdd5e4e3b924bf82dc0a44bb16c23dfee536fd066e678",
+          "status": 7,
+          "stderr": "",
+          "stdout": ""
+        },
+        "indirect": {
+          "kind": "checked",
+          "source": "3eecd9a326f8e9cd29fdcbcd23e6b471ed39ca6c3b2fd6c66fa1ba7f5a121d79",
+          "status": 7,
+          "stderr": "",
+          "stdout": ""
+        },
+        "indirect-argument": {
+          "kind": "checked",
+          "source": "a1a55bccd1dc68935513d1e52a3381c52d78d5eb76ad913a363b0d6692fcee09",
+          "status": 7,
+          "stderr": "",
+          "stdout": ""
+        },
+        "invalid-entry": {
+          "kind": "refusal",
+          "source": "8b46e2d2c74733400c75031546a02f77e1dda28342604daeeae04e5730bfed90",
+          "status": 1,
+          "stderr": "$TMP/example.cl:1:1: error[E0303]: main must be safe, have no parameters and return () or i32\n",
+          "stdout": ""
+        },
+        "mixed-export": {
+          "kind": "refusal",
+          "source": "a5a388138f0c8c8be4dae81707ffc305d2ba600d252355c70f915fe48d0844d1",
+          "status": 1,
+          "stderr": "combined executable and C exports require separate fault conventions\n",
+          "stdout": ""
+        },
+        "object": {
+          "kind": "C client",
+          "source": "827a1f9f086e65621f8061659e017745cacfa6b7e34b0c00f7115b253102af6d",
+          "status": 42,
+          "stderr": "",
+          "stdout": ""
+        },
+        "owned-string": {
+          "kind": "checked",
+          "source": "aa4971d539ec06dbeb61c47d487520795910074cae7461c2bcf5954510c0ad22",
+          "status": 42,
+          "stderr": "",
+          "stdout": ""
+        },
+        "owned_buffer": {
+          "kind": "checked",
+          "source": "b0f66b5007c642ddab95957787f40cd11b65ba8a90f360e018a8cd3804668eaa",
+          "status": 7,
+          "stderr": "",
+          "stdout": ""
+        },
+        "owning-return-copy-class": {
+          "kind": "checked",
+          "source": "46f25c8d17dafd9e995d5faf3c734263fa0bba804e96d19db7ed8de0b765fac1",
+          "status": 2,
+          "stderr": "",
+          "stdout": ""
+        },
+        "owning-return-owner": {
+          "kind": "checked",
+          "source": "97ea2b6d8b32ec4d4c88d43a086cd04675604247053c01f0cee4786b4f33aeb4",
+          "status": 2,
+          "stderr": "",
+          "stdout": ""
+        },
+        "owning-return-success": {
+          "kind": "checked",
+          "source": "1300476cf996ca252eb09372ee5168900aa94ad2344ec55d0f8ef80ca937410f",
+          "status": 2,
+          "stderr": "",
+          "stdout": "11\n1\n"
+        },
+        "owning-return-unwind": {
+          "kind": "checked",
+          "source": "9f59b96d16d9184d2974ce953eb333a7e5dd00f22794e222cb3bbea256f5906b",
+          "status": 101,
+          "stderr": "$TMP/example.cl:16:5: Clust panic\n",
+          "stdout": "11\n2\n"
+        },
+        "replacement": {
+          "kind": "checked",
+          "source": "c3d8ec2b2d4d017a9e7ebe80a434648e75d363f018a8dca86e14eb6f035e0551",
+          "status": 7,
+          "stderr": "",
+          "stdout": "1\n3\n2\n"
+        },
+        "return": {
+          "kind": "checked",
+          "source": "6fb62a0d87c102e23aa422ad8c849836626d6b12774f511e65941911d422a4ae",
+          "status": 42,
+          "stderr": "",
+          "stdout": ""
+        },
+        "shared": {
+          "kind": "checked",
+          "source": "90423dd833f1a98720d576fae8aef7d2bb3585b3ff07ddf295f50b18c9dfc881",
+          "status": 1,
+          "stderr": "",
+          "stdout": ""
+        },
+        "staticlib": {
+          "kind": "C client",
+          "source": "827a1f9f086e65621f8061659e017745cacfa6b7e34b0c00f7115b253102af6d",
+          "status": 42,
+          "stderr": "",
+          "stdout": ""
+        },
+        "string-bounds": {
+          "kind": "checked",
+          "source": "afe5a0f4a139ecc4346574a6f0fa343a0eed3a10f814968541d5959aea12cd06",
+          "status": 101,
+          "stderr": "$TMP/example.cl:2:64: Clust panic\n",
+          "stdout": ""
+        },
+        "suspend": {
+          "kind": "checked",
+          "source": "360e34665d4640f3d9ee14375870cffc1512101e3262a2bf4222b37c9d942a0c",
+          "status": 42,
+          "stderr": "",
+          "stdout": ""
+        },
+        "tuple-replace": {
+          "kind": "checked",
+          "source": "879599491ca38839348a44f33660e0cb30490a0db82b36145b8b4bfb12ae486f",
+          "status": 3,
+          "stderr": "",
+          "stdout": "1032"
+        },
+        "unwind": {
+          "kind": "checked",
+          "source": "07b8866000ae67d1e0eb60bb013a1ff71035d7ce2fdfa04e29371eba29dd2821",
+          "status": 101,
+          "stderr": "$TMP/example.cl:11:5: Clust panic\n",
+          "stdout": "1\n3\n2\n"
+        },
+        "weak-identity": {
+          "kind": "refusal",
+          "source": "57425ebbe0ad994c2a13777496835b487f0697e45a85b6d55be27fe7289e4463",
+          "status": 1,
+          "stderr": "native weak identity requires a concrete class target\n",
+          "stdout": ""
+        },
+        "wide-output": {
+          "kind": "refusal",
+          "source": "258e7e0203cecfa3d88ea094095fe4bf359bbc74fa206d75c51ba2702aa9cc14",
+          "status": 1,
+          "stderr": "wide integer output needs decimal conversion\n",
+          "stdout": ""
+        },
+        "wrapping": {
+          "kind": "wrapping",
+          "source": "f2ba12682c37218791e9462b5aa18d214fbc958baa552c91b1b53f734027fcef",
+          "status": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      },
+      "passed": [
+        "return",
+        "bytes",
+        "checked",
+        "wrapping",
+        "bounds",
+        "replacement",
+        "unwind",
+        "suspend",
+        "copy-in-out",
+        "owning-return-owner",
+        "owning-return-copy-class",
+        "owning-return-success",
+        "owning-return-unwind",
+        "disjoint",
+        "alias-panic",
+        "owned-string",
+        "string-bounds",
+        "indirect",
+        "indirect-argument",
+        "cancel",
+        "shared",
+        "constructor-unwind",
+        "array-replace",
+        "array-replace-unwind",
+        "array-move",
+        "array-move-bounds",
+        "array-static",
+        "tuple-replace",
+        "clust_weak",
+        "clust_weak_backedge",
+        "clust_continuations_resources",
+        "owned_buffer",
+        "clust_vec",
+        "clust_iteration",
+        "clust_animals",
+        "ffi",
+        "clust_string",
+        "async-partial",
+        "mixed-export",
+        "async-effect",
+        "invalid-entry",
+        "wide-output",
+        "weak-identity",
+        "object",
+        "staticlib",
+        "missing-main",
+        "protect-source",
+        "protect-symlink",
+        "missing-clust_clang",
+        "missing-clust_ar"
+      ],
+      "total": 50
+    },
+    "optimize": {
+      "binary": "5291945409e3d87d117f81dab28df7d99149f81e1fdeef53af539d31a8b3d48a",
+      "observations": {
+        "alias-panic": {
+          "kind": "checked",
+          "source": "b72639f7b059bc6e0caf84ca1330f6b2081261af5cc8bf570f44e75223f548c7",
+          "status": 101,
+          "stderr": "$TMP/example.cl:4:9: Clust panic: `a[i], a[j]` select the same array element\n",
+          "stdout": ""
+        },
+        "array-move": {
+          "kind": "checked",
+          "source": "b3b91b9eda1ad674de55f7aee402b9cd637bd13600a3daa0dffb38a2192554db",
+          "status": 2,
+          "stderr": "",
+          "stdout": "1302"
+        },
+        "array-move-bounds": {
+          "kind": "checked",
+          "source": "6795bedd196f4797e4d2df189d2a56d43c0108cfb7fdbdd00b69cd41893c15c5",
+          "status": 101,
+          "stderr": "$TMP/example.cl:2:62: Clust panic\n",
+          "stdout": "123"
+        },
+        "array-replace": {
+          "kind": "checked",
+          "source": "fbac5088346024c97c612a4f0b40f1a05b6a506a457591b7963de02895f3a422",
+          "status": 5,
+          "stderr": "",
+          "stdout": "2315"
+        },
+        "array-replace-unwind": {
+          "kind": "checked",
+          "source": "c3862bc88a226140318f596a0b4204f52277a7a7a054e417fbbd95176df83b7b",
+          "status": 101,
+          "stderr": "$TMP/example.cl:1:67: Clust panic\n",
+          "stdout": "431"
+        },
+        "array-static": {
+          "kind": "checked",
+          "source": "a3e220930c04e52ede4ddc1283122bcaf83231be4646e0db35942027bb1c68ed",
+          "status": 3,
+          "stderr": "",
+          "stdout": "1032"
+        },
+        "async-effect": {
+          "kind": "refusal",
+          "source": "165132b1f511fb11fe52c34a8de4b332aa3b7553afb2465dbd68558db9a812a0",
+          "status": 1,
+          "stderr": "$TMP/example.cl:1:70: error[E0390]: callable effects exceed the expected signature\n",
+          "stdout": ""
+        },
+        "async-partial": {
+          "kind": "checked",
+          "source": "bb828e22b012cc017d27bbd5320b644ac464d64bc96b368bcca7b952394d4210",
+          "status": 7,
+          "stderr": "",
+          "stdout": ""
+        },
+        "bounds": {
+          "kind": "checked",
+          "source": "89166bff76575c20a6b2dfd2ab028de952659e3658079d60258b24694feb4f7c",
+          "status": 101,
+          "stderr": "$TMP/example.cl:1:48: Clust panic\n",
+          "stdout": ""
+        },
+        "bytes": {
+          "kind": "checked",
+          "source": "c3c7410582f1290d9459b7fe953214c2c19d2f8211be718b83da48bb7d535f2c",
+          "status": 0,
+          "stderr": "",
+          "stdout": "a\u0000b\n"
+        },
+        "cancel": {
+          "kind": "checked",
+          "source": "6eb62af5b781100c2897e7bf796d9ad69fefb63975d8490c72d52a834df39459",
+          "status": 2,
+          "stderr": "",
+          "stdout": ""
+        },
+        "checked": {
+          "kind": "checked",
+          "source": "f2ba12682c37218791e9462b5aa18d214fbc958baa552c91b1b53f734027fcef",
+          "status": 101,
+          "stderr": "$TMP/example.cl:1:30: Clust panic\n",
+          "stdout": ""
+        },
+        "clust_animals": {
+          "kind": "checked",
+          "source": "0233337ed81ae17ae3ec7bb5ad8a7058f69e0be51bc06a2e54653189f09b0d9a",
+          "status": 5,
+          "stderr": "",
+          "stdout": "20\n10\n30\n10\n"
+        },
+        "clust_continuations_resources": {
+          "kind": "checked",
+          "source": "550329409a7847e198de30d1312aeee357eb06bc5c7240d8235c090a059c8c5e",
+          "status": 0,
+          "stderr": "",
+          "stdout": "40\n1\n1\n"
+        },
+        "clust_iteration": {
+          "kind": "checked",
+          "source": "35dbb6389148e3ac6c26735cd72a8b1478ea760dbac6c043b631a5860ee3edcf",
+          "status": 16,
+          "stderr": "",
+          "stdout": "8\n9\n"
+        },
+        "clust_string": {
+          "kind": "checked",
+          "source": "29429b6be59c00538c40d8b16dd47617891a9aed6070a2b7499141ad05f57e0b",
+          "status": 0,
+          "stderr": "",
+          "stdout": "Hello, \ud83c\udf0d\n"
+        },
+        "clust_vec": {
+          "kind": "checked",
+          "source": "2dd87eb6843eec0e2f6538d0158742f3f9aa24518215eca1bfc196999aa9b152",
+          "status": 9,
+          "stderr": "",
+          "stdout": ""
+        },
+        "clust_weak": {
+          "kind": "checked",
+          "source": "26096f01852c49a5fb3cf3f8750814282eb11e8503fac9e6aa52e52872e8ef7e",
+          "status": 7,
+          "stderr": "",
+          "stdout": "9\n7\n"
+        },
+        "clust_weak_backedge": {
+          "kind": "checked",
+          "source": "58c0f4bb3cddaf4ac5b9be5928d763b93fc9cde8dd5ef75fe779fe0bab4d2427",
+          "status": 7,
+          "stderr": "",
+          "stdout": "1\n2\n"
+        },
+        "constructor-unwind": {
+          "kind": "checked",
+          "source": "b7d00889f9c7bb69d7cbcb3f0c6d3be3c5f1435546f5dd6b1b80cb860cf8b2aa",
+          "status": 101,
+          "stderr": "$TMP/example.cl:9:32: Clust panic\n",
+          "stdout": "1\n"
+        },
+        "copy-in-out": {
+          "kind": "checked",
+          "source": "38e621f619ff8a89e2e7aef885496ddfa4cfcda34e9509d996370fb1d1830387",
+          "status": 42,
+          "stderr": "",
+          "stdout": ""
+        },
+        "disjoint": {
+          "kind": "checked",
+          "source": "6eee9261bfddecd57837d8a01754819da65248849cb04fbc9c51333967910a20",
+          "status": 6,
+          "stderr": "",
+          "stdout": ""
+        },
+        "ffi": {
+          "kind": "checked",
+          "source": "df9c16536c5f5038f1efdd5e4e3b924bf82dc0a44bb16c23dfee536fd066e678",
+          "status": 7,
+          "stderr": "",
+          "stdout": ""
+        },
+        "indirect": {
+          "kind": "checked",
+          "source": "3eecd9a326f8e9cd29fdcbcd23e6b471ed39ca6c3b2fd6c66fa1ba7f5a121d79",
+          "status": 7,
+          "stderr": "",
+          "stdout": ""
+        },
+        "indirect-argument": {
+          "kind": "checked",
+          "source": "a1a55bccd1dc68935513d1e52a3381c52d78d5eb76ad913a363b0d6692fcee09",
+          "status": 7,
+          "stderr": "",
+          "stdout": ""
+        },
+        "invalid-entry": {
+          "kind": "refusal",
+          "source": "8b46e2d2c74733400c75031546a02f77e1dda28342604daeeae04e5730bfed90",
+          "status": 1,
+          "stderr": "$TMP/example.cl:1:1: error[E0303]: main must be safe, have no parameters and return () or i32\n",
+          "stdout": ""
+        },
+        "mixed-export": {
+          "kind": "refusal",
+          "source": "a5a388138f0c8c8be4dae81707ffc305d2ba600d252355c70f915fe48d0844d1",
+          "status": 1,
+          "stderr": "combined executable and C exports require separate fault conventions\n",
+          "stdout": ""
+        },
+        "object": {
+          "kind": "C client",
+          "source": "827a1f9f086e65621f8061659e017745cacfa6b7e34b0c00f7115b253102af6d",
+          "status": 42,
+          "stderr": "",
+          "stdout": ""
+        },
+        "owned-string": {
+          "kind": "checked",
+          "source": "aa4971d539ec06dbeb61c47d487520795910074cae7461c2bcf5954510c0ad22",
+          "status": 42,
+          "stderr": "",
+          "stdout": ""
+        },
+        "owned_buffer": {
+          "kind": "checked",
+          "source": "b0f66b5007c642ddab95957787f40cd11b65ba8a90f360e018a8cd3804668eaa",
+          "status": 7,
+          "stderr": "",
+          "stdout": ""
+        },
+        "owning-return-copy-class": {
+          "kind": "checked",
+          "source": "46f25c8d17dafd9e995d5faf3c734263fa0bba804e96d19db7ed8de0b765fac1",
+          "status": 2,
+          "stderr": "",
+          "stdout": ""
+        },
+        "owning-return-owner": {
+          "kind": "checked",
+          "source": "97ea2b6d8b32ec4d4c88d43a086cd04675604247053c01f0cee4786b4f33aeb4",
+          "status": 2,
+          "stderr": "",
+          "stdout": ""
+        },
+        "owning-return-success": {
+          "kind": "checked",
+          "source": "1300476cf996ca252eb09372ee5168900aa94ad2344ec55d0f8ef80ca937410f",
+          "status": 2,
+          "stderr": "",
+          "stdout": "11\n1\n"
+        },
+        "owning-return-unwind": {
+          "kind": "checked",
+          "source": "9f59b96d16d9184d2974ce953eb333a7e5dd00f22794e222cb3bbea256f5906b",
+          "status": 101,
+          "stderr": "$TMP/example.cl:16:5: Clust panic\n",
+          "stdout": "11\n2\n"
+        },
+        "replacement": {
+          "kind": "checked",
+          "source": "c3d8ec2b2d4d017a9e7ebe80a434648e75d363f018a8dca86e14eb6f035e0551",
+          "status": 7,
+          "stderr": "",
+          "stdout": "1\n3\n2\n"
+        },
+        "return": {
+          "kind": "checked",
+          "source": "6fb62a0d87c102e23aa422ad8c849836626d6b12774f511e65941911d422a4ae",
+          "status": 42,
+          "stderr": "",
+          "stdout": ""
+        },
+        "shared": {
+          "kind": "checked",
+          "source": "90423dd833f1a98720d576fae8aef7d2bb3585b3ff07ddf295f50b18c9dfc881",
+          "status": 1,
+          "stderr": "",
+          "stdout": ""
+        },
+        "staticlib": {
+          "kind": "C client",
+          "source": "827a1f9f086e65621f8061659e017745cacfa6b7e34b0c00f7115b253102af6d",
+          "status": 42,
+          "stderr": "",
+          "stdout": ""
+        },
+        "string-bounds": {
+          "kind": "checked",
+          "source": "afe5a0f4a139ecc4346574a6f0fa343a0eed3a10f814968541d5959aea12cd06",
+          "status": 101,
+          "stderr": "$TMP/example.cl:2:64: Clust panic\n",
+          "stdout": ""
+        },
+        "suspend": {
+          "kind": "checked",
+          "source": "360e34665d4640f3d9ee14375870cffc1512101e3262a2bf4222b37c9d942a0c",
+          "status": 42,
+          "stderr": "",
+          "stdout": ""
+        },
+        "tuple-replace": {
+          "kind": "checked",
+          "source": "879599491ca38839348a44f33660e0cb30490a0db82b36145b8b4bfb12ae486f",
+          "status": 3,
+          "stderr": "",
+          "stdout": "1032"
+        },
+        "unwind": {
+          "kind": "checked",
+          "source": "07b8866000ae67d1e0eb60bb013a1ff71035d7ce2fdfa04e29371eba29dd2821",
+          "status": 101,
+          "stderr": "$TMP/example.cl:11:5: Clust panic\n",
+          "stdout": "1\n3\n2\n"
+        },
+        "weak-identity": {
+          "kind": "refusal",
+          "source": "57425ebbe0ad994c2a13777496835b487f0697e45a85b6d55be27fe7289e4463",
+          "status": 1,
+          "stderr": "native weak identity requires a concrete class target\n",
+          "stdout": ""
+        },
+        "wide-output": {
+          "kind": "refusal",
+          "source": "258e7e0203cecfa3d88ea094095fe4bf359bbc74fa206d75c51ba2702aa9cc14",
+          "status": 1,
+          "stderr": "wide integer output needs decimal conversion\n",
+          "stdout": ""
+        },
+        "wrapping": {
+          "kind": "wrapping",
+          "source": "f2ba12682c37218791e9462b5aa18d214fbc958baa552c91b1b53f734027fcef",
+          "status": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      },
+      "passed": [
+        "return",
+        "bytes",
+        "checked",
+        "wrapping",
+        "bounds",
+        "replacement",
+        "unwind",
+        "suspend",
+        "copy-in-out",
+        "owning-return-owner",
+        "owning-return-copy-class",
+        "owning-return-success",
+        "owning-return-unwind",
+        "disjoint",
+        "alias-panic",
+        "owned-string",
+        "string-bounds",
+        "indirect",
+        "indirect-argument",
+        "cancel",
+        "shared",
+        "constructor-unwind",
+        "array-replace",
+        "array-replace-unwind",
+        "array-move",
+        "array-move-bounds",
+        "array-static",
+        "tuple-replace",
+        "clust_weak",
+        "clust_weak_backedge",
+        "clust_continuations_resources",
+        "owned_buffer",
+        "clust_vec",
+        "clust_iteration",
+        "clust_animals",
+        "ffi",
+        "clust_string",
+        "async-partial",
+        "mixed-export",
+        "async-effect",
+        "invalid-entry",
+        "wide-output",
+        "weak-identity",
+        "object",
+        "staticlib",
+        "missing-main",
+        "protect-source",
+        "protect-symlink",
+        "missing-clust_clang",
+        "missing-clust_ar"
+      ],
+      "total": 50
+    }
+  },
+  "stage": "S2"
+}

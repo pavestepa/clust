@@ -9,6 +9,7 @@ use clust_frontend::{
 mod async_command;
 #[cfg(feature = "legacy-interop-tests")]
 mod mixed_command;
+mod selection;
 mod sync_command;
 use clust_semantics::OverflowChecks;
 use std::{
@@ -49,15 +50,37 @@ fn render(sources: &[Source], errors: &[Diagnostic]) -> String {
 fn run() -> Result<ExitCode, String> {
     let legacy_test =
         cfg!(feature = "legacy-interop-tests") && env!("CARGO_BIN_NAME") == "clust-legacy-test";
-    let mut args: Vec<_> = env::args().skip(1).collect();
+    let selection = selection::Selection::parse(env::args_os().skip(1));
+    let args = selection.args;
     if args.is_empty() || args == ["--help"] {
-        println!("Clust 0.1 development\nUsage: clust <syntax|check|eval|emit-llvm|emit-rust|build|run> [file.cl|project-directory|Clust.toml] [options]\nOptions: --release --overflow-checks=on|off --package-name=app\nBuild: --emit=object | --emit=staticlib -o <output>\nRun: [-- <program arguments>]\nNative LLVM emission uses PURO by default (CLUST_PURO=optimize|analyze|off).\nSet CLUST_PURO_EXPLAIN=1 to print planning decisions to stderr.\nThe default input is the current project's Clust.toml.\nsyntax checks grammar only; eval is bounded reference execution.\nTarget: host (64-bit); set CLUST_RUSTC or CLUST_CARGO to select build tools.");
+        println!("{}", selection::HELP);
         return Ok(ExitCode::SUCCESS);
     }
+    let rust = legacy_test || selection.rust;
     if args == ["--version"] {
-        println!("clust 0.1.0 (development)");
+        let version = env!("CARGO_PKG_VERSION");
+        if rust {
+            println!("clust {version} (development, Rust)");
+        } else {
+            println!(
+                "clust {version} (development, native Clust, bootstrap {})",
+                clust_native::PLAN
+            );
+        }
         return Ok(ExitCode::SUCCESS);
     }
+    // Reference evaluation and Rust text emission have no native equivalent.
+    // Never retry a failed native application command on another compiler.
+    if !rust && args[0] != "eval" && args[0] != "emit-rust" {
+        return clust_native::run(&args, selection.coli_only).map(ExitCode::from);
+    }
+    let mut args = args
+        .into_iter()
+        .map(|arg| {
+            arg.into_string()
+                .map_err(|_| "the Rust compiler requires UTF-8 arguments")
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     if args.len() == 1 || args.get(1).is_some_and(|arg| arg.starts_with('-')) {
         args.insert(1, ".".into());
     }
@@ -180,6 +203,7 @@ fn run() -> Result<ExitCode, String> {
         &package,
         project.as_ref(),
         program_arguments,
+        selection.coli_only,
         async_command::BuildOptions {
             release,
             emit,

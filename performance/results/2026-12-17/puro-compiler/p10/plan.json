@@ -1,0 +1,107 @@
+{
+  "build": "cddbe0fda1a8195980532bbd6ba0e398c1e977acf4a60f5ceccaf6856be60a8b",
+  "fields": [
+    "elapsed_ns",
+    "rss_bytes",
+    "user_ns",
+    "system_ns"
+  ],
+  "flags": [
+    "--release",
+    "--overflow-checks=on"
+  ],
+  "orders": [
+    [
+      "round",
+      "shared",
+      "cold",
+      "both"
+    ],
+    [
+      "both",
+      "cold",
+      "shared",
+      "round"
+    ],
+    [
+      "shared",
+      "both",
+      "round",
+      "cold"
+    ],
+    [
+      "cold",
+      "round",
+      "both",
+      "shared"
+    ],
+    [
+      "cold",
+      "round",
+      "both",
+      "shared"
+    ],
+    [
+      "shared",
+      "both",
+      "round",
+      "cold"
+    ],
+    [
+      "both",
+      "cold",
+      "shared",
+      "round"
+    ],
+    [
+      "round",
+      "shared",
+      "cold",
+      "both"
+    ],
+    [
+      "round",
+      "cold",
+      "shared",
+      "both"
+    ],
+    [
+      "both",
+      "shared",
+      "cold",
+      "round"
+    ]
+  ],
+  "primary": "rss_bytes",
+  "rounds": 10,
+  "scan": "319caacf2298c864425887c29061e4908b6f956533b16dec57ff579aa373c39d",
+  "secondary": [
+    "peak",
+    "elapsed_ns",
+    "count",
+    "requested"
+  ],
+  "target": "optimize",
+  "tasks": {
+    "branches/8/emit-llvm": "a7f97851c27ab774f7929cce15d8c4ea6575379e0a1a7f840e8a7cf8beb8eee7",
+    "chain/256/emit-llvm": "f6097279beaab5d3e8c0fc0c989a6126885ed0b231d58ce1fe6319a94dc1fcc6",
+    "compiler/cursor_test/emit-llvm": "e50ab2f8f27bd05f633c94ff89695d560dc7350417eee720c56873220952281c",
+    "compiler/full/emit-llvm": "0532b499771dd0f56116dafbed8d4bf1d4278400aad445e9c20f2a71cf161935",
+    "database/emit-llvm": "de17dd33e4200c274f4ba8cf226775576ef9a33254109e18b9669a536df38fbd",
+    "generic/64/emit-llvm": "02ae3143f1ed80fc43685417ed29b49520c20c43b42a043eb5117132658b2e51",
+    "graph/emit-llvm": "b26ddc46a5eb5c14fbd7c4c3c8f68a6f1bd40f8d633255b02939f75ddc9ed613",
+    "invoice/clean/emit-llvm": "8b22d913f871791beafadf58e165f847a5acbbaccf43317689cbec4931091957",
+    "literal/4096/emit-llvm": "0c5bf27b9f9b0a4919247d5859dc80bb0c58b82e6482194510851f6868d176b8",
+    "router/renamed/emit-llvm": "590a2a57407a9a4187d9ef65f15b57c39ff2ba261b95e121de8c1a5312fc8630",
+    "router/reordered/emit-llvm": "ab72e53421a6c9c129e951077cc890deefce39935187aa6625b232325e48a63c",
+    "todo-http/emit-llvm": "a13c6573f9f8c92f0e773936aa693aad8db61f70fc55629f57c0d6c1c021c20c",
+    "todo-pg/emit-llvm": "c9c6ed8d8cbcf205cdd09062337c3e407ce6fa1fd54a5b71ed030abfacd07dfe"
+  },
+  "warmup": [
+    "round",
+    "shared",
+    "cold",
+    "both"
+  ],
+  "workloads": "d0e00cdba262832f3f8fe771a893ea76b6fbbb90e0bf110fa93b15746ef632a6"
+}

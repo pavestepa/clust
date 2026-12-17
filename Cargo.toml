@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["compiler/frontend", "compiler/semantics", "compiler/core", "cli", "runtime", "lsp"]
+members = ["compiler/bootstrap", "compiler/rust/frontend", "compiler/rust/semantics", "compiler/rust/core", "cli", "runtime", "lsp"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,3 +13,10 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 all = "warn"
+
+# The build script compiles the complete Clust compiler from source.
+[profile.dev.build-override]
+opt-level = 1
+
+[profile.release.build-override]
+opt-level = 2

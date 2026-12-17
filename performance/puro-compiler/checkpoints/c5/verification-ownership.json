@@ -1,0 +1,92 @@
+{
+  "base": "1fcb467c05262b6a9539cca29259ff76305bf66c",
+  "cases": {
+    "copy-class": {
+      "modes": {
+        "off": {
+          "binary": "cd88b84da585607396487bc211f55b5b6504dbff080997025271c99139f50c9c",
+          "control": "E0401: MIR Copy duplicates a non-Copy owner",
+          "ir": "d36e81db7bf9f0405778143d74ae9ba9050975aca29a73840011ef98e78dce44",
+          "status": 2,
+          "stderr": "",
+          "stdout": ""
+        },
+        "optimize": {
+          "binary": "1325ba7ca1309a9a045eccfa0165f4fc7cf0fbde974cba7caa6f0a3806e9a5d8",
+          "control": "E0401: MIR Copy duplicates a non-Copy owner",
+          "ir": "d36e81db7bf9f0405778143d74ae9ba9050975aca29a73840011ef98e78dce44",
+          "status": 2,
+          "stderr": "",
+          "stdout": ""
+        }
+      },
+      "source": "46f25c8d17dafd9e995d5faf3c734263fa0bba804e96d19db7ed8de0b765fac1"
+    },
+    "owner": {
+      "modes": {
+        "off": {
+          "binary": "f390ceb5298264ab9422d1f8670050defe237c66d0a1d3c0b296624e5c64996c",
+          "control": "E0401: MIR Copy duplicates a non-Copy owner",
+          "ir": "c5cff8d44a86aff0a11cd0ec8e74f34f2c54261d20c56b84cea3ebad992f8b0f",
+          "status": 2,
+          "stderr": "",
+          "stdout": ""
+        },
+        "optimize": {
+          "binary": "1c2ea0994d20987559fec15d85ac3674d635c6a61da3dbb3fa71cad7510589d7",
+          "control": "E0401: MIR Copy duplicates a non-Copy owner",
+          "ir": "c5cff8d44a86aff0a11cd0ec8e74f34f2c54261d20c56b84cea3ebad992f8b0f",
+          "status": 2,
+          "stderr": "",
+          "stdout": ""
+        }
+      },
+      "source": "97ea2b6d8b32ec4d4c88d43a086cd04675604247053c01f0cee4786b4f33aeb4"
+    },
+    "success": {
+      "modes": {
+        "off": {
+          "binary": "0e8541fcee33432249b0c822365c9605ab65d525306f797f0cc488500b1d3651",
+          "control": "E0401: MIR Copy duplicates a non-Copy owner",
+          "ir": "01742117907df90758bc8708ce4ce92fb162d6e3d2b4696443a10d9319c6825e",
+          "status": 2,
+          "stderr": "",
+          "stdout": "11\n1\n"
+        },
+        "optimize": {
+          "binary": "ec44040a9fcbf17eb73f41e5c8c8d9cb82d62090f43d3148554f6c527b4ea7eb",
+          "control": "E0401: MIR Copy duplicates a non-Copy owner",
+          "ir": "01742117907df90758bc8708ce4ce92fb162d6e3d2b4696443a10d9319c6825e",
+          "status": 2,
+          "stderr": "",
+          "stdout": "11\n1\n"
+        }
+      },
+      "source": "1300476cf996ca252eb09372ee5168900aa94ad2344ec55d0f8ef80ca937410f"
+    },
+    "unwind": {
+      "modes": {
+        "off": {
+          "binary": "178cb1af1e743c8c023fc9eb1c07438ea1627a41ebe67ca802c959d0da49e739",
+          "control": "E0401: MIR Copy duplicates a non-Copy owner",
+          "ir": "95afeb6d85805a571f4018149bdc3e6588a23d9edeb64dcadab7d06c784fdcb6",
+          "status": 101,
+          "stderr": "$TMP/unwind.cl:16:5: Clust panic\n",
+          "stdout": "11\n2\n"
+        },
+        "optimize": {
+          "binary": "6d517c25fed99c2181fa0fc5ce55cdc4ade4851c896fe701d8efa9aa3f9fdcca",
+          "control": "E0401: MIR Copy duplicates a non-Copy owner",
+          "ir": "95afeb6d85805a571f4018149bdc3e6588a23d9edeb64dcadab7d06c784fdcb6",
+          "status": 101,
+          "stderr": "$TMP/unwind.cl:16:5: Clust panic\n",
+          "stdout": "11\n2\n"
+        }
+      },
+      "source": "9f59b96d16d9184d2974ce953eb333a7e5dd00f22794e222cb3bbea256f5906b"
+    }
+  },
+  "control": "7c8bc537f86d99663117a220fcbd63245a1437b5f7d53e0b66961c7648f2a4c5",
+  "host": "5e91abf22012c134e0a101a40e8d097185e283f52b9b4905a5f35df99465dc49",
+  "runtime": "1c84f55e89c1c278d94ef82970140ab2621b2fc0ba5226b052bdb40314a220a2"
+}

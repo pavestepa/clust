@@ -1,0 +1,576 @@
+{
+  "build": "47efb75a62afa6325a9182c46bc96329f25f87a286941b24e5e0d9faf54478e7",
+  "fields": [
+    "elapsed_ns",
+    "rss_bytes",
+    "user_ns",
+    "system_ns"
+  ],
+  "flags": [
+    "--release",
+    "--overflow-checks=on"
+  ],
+  "parent": "da4768ae4288655e61aa6de2fc847909c0f1aa6ffb3e5d976d32f30505cce0c1",
+  "primary": "rss_bytes",
+  "rounds": 10,
+  "secondary": [
+    "peak",
+    "elapsed_ns",
+    "count",
+    "requested"
+  ],
+  "target": "optimize",
+  "tasks": {
+    "compiler/cursor_test/check": {
+      "batch": 1,
+      "order": [
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "round",
+        "regions"
+      ]
+    },
+    "compiler/full/emit-llvm": {
+      "batch": 1,
+      "order": [
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ]
+      ],
+      "output": "0532b499771dd0f56116dafbed8d4bf1d4278400aad445e9c20f2a71cf161935",
+      "warmup": [
+        "round",
+        "regions"
+      ]
+    },
+    "database/check": {
+      "batch": 1,
+      "order": [
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "round",
+        "regions"
+      ]
+    },
+    "graph/check": {
+      "batch": 1,
+      "order": [
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "round",
+        "regions"
+      ]
+    },
+    "router/renamed/check": {
+      "batch": 1,
+      "order": [
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "round",
+        "regions"
+      ]
+    },
+    "router/reordered/check": {
+      "batch": 1,
+      "order": [
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "round",
+        "regions"
+      ]
+    },
+    "todo-http/check": {
+      "batch": 1,
+      "order": [
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "round",
+        "regions"
+      ]
+    },
+    "todo-http/emit-llvm": {
+      "batch": 1,
+      "order": [
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ]
+      ],
+      "output": "a13c6573f9f8c92f0e773936aa693aad8db61f70fc55629f57c0d6c1c021c20c",
+      "warmup": [
+        "round",
+        "regions"
+      ]
+    },
+    "todo-pg/check": {
+      "batch": 1,
+      "order": [
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ]
+      ],
+      "output": "87f9ab9ada8c83bb4554ea499a431e21b0c93143a90101ab333d41cec146dd47",
+      "warmup": [
+        "round",
+        "regions"
+      ]
+    },
+    "todo-pg/emit-llvm": {
+      "batch": 1,
+      "order": [
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ]
+      ],
+      "output": "c9c6ed8d8cbcf205cdd09062337c3e407ce6fa1fd54a5b71ed030abfacd07dfe",
+      "warmup": [
+        "round",
+        "regions"
+      ]
+    },
+    "todo-pg/syntax": {
+      "batch": 3,
+      "order": [
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ],
+        [
+          "round",
+          "regions"
+        ],
+        [
+          "regions",
+          "round"
+        ]
+      ],
+      "output": "adb04440f90e945b045b89bc610c2e1061bed4cfef65691968557f3dc6dd365e",
+      "warmup": [
+        "round",
+        "regions"
+      ]
+    }
+  },
+  "workloads": "d0e00cdba262832f3f8fe771a893ea76b6fbbb90e0bf110fa93b15746ef632a6"
+}

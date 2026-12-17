@@ -1,0 +1,484 @@
+{
+  "calls": 19,
+  "cleanup": 55,
+  "contracts": 8,
+  "guards": 4,
+  "host": "5e91abf22012c134e0a101a40e8d097185e283f52b9b4905a5f35df99465dc49",
+  "modes": {
+    "off": {
+      "binary": "603da87dfea16c0b49d31d57993a65eac9f2b25864aa4b5929b7284b28fc9b9d",
+      "ir": "724b684dc96fb5465702090d1b6184a5e45adafc2d8646d124f14b9dab277d8e",
+      "status": 0
+    },
+    "optimize": {
+      "binary": "a791c58290547bc40c9f277ae967f862f85e85f0af14e25bfb283a6a8e3b2d68",
+      "ir": "724b684dc96fb5465702090d1b6184a5e45adafc2d8646d124f14b9dab277d8e",
+      "status": 0
+    }
+  },
+  "provenance": 35,
+  "sources": {
+    "performance/puro-compiler/clust/adapters.cl": {
+      "mode": 420,
+      "sha256": "15e4070b1c85a4b8a355abc8000ff44ebc61e2c58afd1430e3c71d1589f31da6"
+    },
+    "performance/puro-compiler/clust/aggregates.cl": {
+      "mode": 420,
+      "sha256": "066850f71d5f026005f56bcd0bf0155d2047e2c0cbb283d2e42b4c9412e73a56"
+    },
+    "performance/puro-compiler/clust/alphabet.cl": {
+      "mode": 420,
+      "sha256": "bccb6af1f630f774c470010b58a26f472329c9d1dabe0c1eec8e310c8334fa3d"
+    },
+    "performance/puro-compiler/clust/arrays.cl": {
+      "mode": 420,
+      "sha256": "0b033a216df389e8c8750b0cb02c1640006590125e669d103a685e4f5d9307e1"
+    },
+    "performance/puro-compiler/clust/attributes.cl": {
+      "mode": 420,
+      "sha256": "0b291b32989a11865bd3ad6be5588b8f9969608016ef4155e18145d19637ba18"
+    },
+    "performance/puro-compiler/clust/base_calls.cl": {
+      "mode": 420,
+      "sha256": "9cc5b47f56c10b66540c49afb85f989402eaee4c941af34789bffb0503b0acf5"
+    },
+    "performance/puro-compiler/clust/bases.cl": {
+      "mode": 420,
+      "sha256": "dffff9487f36b9201836b4dba9f5425b3bdd8ed0de0d969f1e611eda10994cb2"
+    },
+    "performance/puro-compiler/clust/bodies.cl": {
+      "mode": 420,
+      "sha256": "c423b8956c8c9f2a2890606b623cdca0e7bd2013bdec9423d7db20b93c309ab4"
+    },
+    "performance/puro-compiler/clust/bundle.cl": {
+      "mode": 420,
+      "sha256": "3638264109505e9c2a4468e7407705e4d5cb9b56d6dc8b60f9b57389d6b84c03"
+    },
+    "performance/puro-compiler/clust/calls.cl": {
+      "mode": 420,
+      "sha256": "335e490cb804899cb78441bad2ed95182ae5e8e592135ca2a6264d63fe523aae"
+    },
+    "performance/puro-compiler/clust/captures.cl": {
+      "mode": 420,
+      "sha256": "4e9d976e34e47fb15a7fe91f6ea4e0524b3d59ee7306680573aaf730c6252dd6"
+    },
+    "performance/puro-compiler/clust/cells.cl": {
+      "mode": 420,
+      "sha256": "c8cc420c14fadb4de56b961806b0667e350edf506d8b4e9eca96021d340ad62f"
+    },
+    "performance/puro-compiler/clust/claims.cl": {
+      "mode": 420,
+      "sha256": "7cd2b86138f6f11e56c5881cd039623a1fa950802206fe2a139e13ec2db4f423"
+    },
+    "performance/puro-compiler/clust/cleanup_loans.cl": {
+      "mode": 420,
+      "sha256": "f6615c55e56087400cdbdca8c6fefec4ed9ce07c5e8c4c05386bd532644a63c1"
+    },
+    "performance/puro-compiler/clust/closures.cl": {
+      "mode": 420,
+      "sha256": "daed00415f75b8a231d5c21c11f7c1a98a9d96670ba90ac150da72c8b50a85f6"
+    },
+    "performance/puro-compiler/clust/constants.cl": {
+      "mode": 420,
+      "sha256": "473f4d3321c7aa0b28f7801bbda09b3562b41d6e3b05c1755887368db7fffc96"
+    },
+    "performance/puro-compiler/clust/construction.cl": {
+      "mode": 420,
+      "sha256": "71ca19c84a2104f12da62545622552624dfdb633c5c764b2687fc0f8fb6f3967"
+    },
+    "performance/puro-compiler/clust/construction_state.cl": {
+      "mode": 420,
+      "sha256": "51ff7dbe4d5982166022abe0d8e6e4f4aac100c916dc57b7b20af7fabdd7785e"
+    },
+    "performance/puro-compiler/clust/consume.cl": {
+      "mode": 420,
+      "sha256": "3544d806e3048ad0b3fc899fbb5361652a4644b6a8f77f4a1051cc173e66a6a7"
+    },
+    "performance/puro-compiler/clust/contract_text.cl": {
+      "mode": 420,
+      "sha256": "04a2c201e91357050916a5745023cf5b05acd7a15c6ea50af1b630d2a9f6dc9e"
+    },
+    "performance/puro-compiler/clust/cursor.cl": {
+      "mode": 420,
+      "sha256": "a92c8c74a344038f9dd198a7669a8c95e855e42478370766bb8ea5cab62b4611"
+    },
+    "performance/puro-compiler/clust/cursor_test.cl": {
+      "mode": 420,
+      "sha256": "78239248c1aa9127d12435d0a122babb59ca3b4fca458f530b4640f24dc3ee3a"
+    },
+    "performance/puro-compiler/clust/decimal.cl": {
+      "mode": 420,
+      "sha256": "2ca18071e81096f4290c2bf5cb0472146d133c93290a2358716198f317423e16"
+    },
+    "performance/puro-compiler/clust/defaults.cl": {
+      "mode": 420,
+      "sha256": "79f975a4829b562ae2a8a5334be493fb8280973cdd59d59660c244ef5c5228fe"
+    },
+    "performance/puro-compiler/clust/diagnostic.cl": {
+      "mode": 420,
+      "sha256": "d25e9775468bab38e733af7b52639e08af1a673ad0e6b84d5d486c3dd315eaf2"
+    },
+    "performance/puro-compiler/clust/disk.cl": {
+      "mode": 420,
+      "sha256": "5b56cf4bb6a79a3f4560d778adce478604452b8925a6e78973346c75670299db"
+    },
+    "performance/puro-compiler/clust/dispatch.cl": {
+      "mode": 420,
+      "sha256": "6c122aa3868905d0c0b9b483ce6c3a5a4ddb234aec230900af11efe267774d52"
+    },
+    "performance/puro-compiler/clust/driver.cl": {
+      "mode": 420,
+      "sha256": "3c88a358c642d5b1f1dcfa35e7d670ff50eb7640085c5b2b590537b171d435f5"
+    },
+    "performance/puro-compiler/clust/entries.cl": {
+      "mode": 420,
+      "sha256": "388db83dc459f62780701f4d48ac7b25e651fcdb9aacf2fc6889ddfa27c785a5"
+    },
+    "performance/puro-compiler/clust/environment.cl": {
+      "mode": 420,
+      "sha256": "24212e691a5af6156fd594cb96c0cd14e53c254f57fafe433c2ef672d0e05943"
+    },
+    "performance/puro-compiler/clust/exits.cl": {
+      "mode": 420,
+      "sha256": "e969a2b03acbf86170213ddd11e826b5885ff9e45fe0c02098103ee5dd243118"
+    },
+    "performance/puro-compiler/clust/expressions.cl": {
+      "mode": 420,
+      "sha256": "65a789b47aaf1880d42693b562c638874058070c0d0dfc0519b725fed9fdf0ca"
+    },
+    "performance/puro-compiler/clust/flow.cl": {
+      "mode": 420,
+      "sha256": "e4d04f757981e00ee456650feddadde894f9eaf5bc03b60415b2ab4ec2ee0cc1"
+    },
+    "performance/puro-compiler/clust/flow_probe.cl": {
+      "mode": 420,
+      "sha256": "e5c162aa9b8db816070481ca56cfa5537b8a9a0594d09559db703fdd0c01f6fa"
+    },
+    "performance/puro-compiler/clust/forwarding.cl": {
+      "mode": 420,
+      "sha256": "753a83ff6e731c6784d01673a139c1d1471efeada4c157f1b2fb3c2400023676"
+    },
+    "performance/puro-compiler/clust/functions.cl": {
+      "mode": 420,
+      "sha256": "a695b9fd7428dc575bb7b29aa28ada03ab59a759f68126c46276014b8e2599c0"
+    },
+    "performance/puro-compiler/clust/future.cl": {
+      "mode": 420,
+      "sha256": "846b96becf8965de3a4e0a16268d8a794cc6d3bdbef69b66025c3182b17ca007"
+    },
+    "performance/puro-compiler/clust/graph_probe.cl": {
+      "mode": 420,
+      "sha256": "b0a656fc4df862e188305be1785851f48fe9166d6ee4e44089465544b29e1067"
+    },
+    "performance/puro-compiler/clust/hierarchy.cl": {
+      "mode": 420,
+      "sha256": "339335d58ab1ddf7d6151bbc734cfc27f57417e5a47d336152392f14c35f7344"
+    },
+    "performance/puro-compiler/clust/hir.cl": {
+      "mode": 420,
+      "sha256": "46faa893b1f206ad6c6ffa949944ade0f67a97a32fe8d3653d11954690d01806"
+    },
+    "performance/puro-compiler/clust/initialize.cl": {
+      "mode": 420,
+      "sha256": "f09c149bdaf1875ff21731e0bfb3dc22c632dd973836cfb2c294a1ad5a3d160b"
+    },
+    "performance/puro-compiler/clust/instantiation.cl": {
+      "mode": 420,
+      "sha256": "a5e22f7e28dcd1d52248229287db1085149d4aafdc197c3b9c9410cb3a8dfa02"
+    },
+    "performance/puro-compiler/clust/integer.cl": {
+      "mode": 420,
+      "sha256": "3921df14d3338af85dc15379fb927802c86062c78e8d504d766508bd74041109"
+    },
+    "performance/puro-compiler/clust/interfaces.cl": {
+      "mode": 420,
+      "sha256": "370cae3e2eda5562c0e72e935fab563a086ee1fc40427050091631720e82a8e9"
+    },
+    "performance/puro-compiler/clust/io_calls.cl": {
+      "mode": 420,
+      "sha256": "06f1d379e46325aa23bfa2257a8f3176e89d6a525055e7318a29c89cfb19398f"
+    },
+    "performance/puro-compiler/clust/ir_abi.cl": {
+      "mode": 420,
+      "sha256": "ed084f002cab9b10fbb2a3f38d8fd14a4787d84e7268e891f1b687766e051bcd"
+    },
+    "performance/puro-compiler/clust/ir_aliases.cl": {
+      "mode": 420,
+      "sha256": "40a1fd43da1ae6cf30b5203a50fe0f0851913da561676d787df88f22f6b56e5d"
+    },
+    "performance/puro-compiler/clust/ir_body.cl": {
+      "mode": 420,
+      "sha256": "7520aab49fa98ae45d5268465c5e9b4cafb2d2bbba1355d4bfdf507a650d6ac1"
+    },
+    "performance/puro-compiler/clust/ir_cleanup.cl": {
+      "mode": 420,
+      "sha256": "b0c74ab274f3fc6d75963f3eb14a7b2e3a2522c042363ad45204d8f6a40fb45a"
+    },
+    "performance/puro-compiler/clust/ir_collections.cl": {
+      "mode": 420,
+      "sha256": "097b87ad00f0c0f091331f4b505b9df49753e450adc2929baf3f4880b4539c73"
+    },
+    "performance/puro-compiler/clust/ir_composite.cl": {
+      "mode": 420,
+      "sha256": "2e9f54d9c289200eaff6e9de61f83450e08855e836360b0b5109580f99bb9c8d"
+    },
+    "performance/puro-compiler/clust/ir_copy.cl": {
+      "mode": 420,
+      "sha256": "0187071c7a31895e385e7ecd98d33a8984dfcec15baca0cc718ae769f278f296"
+    },
+    "performance/puro-compiler/clust/ir_effects.cl": {
+      "mode": 420,
+      "sha256": "5ad8c2fd93728ad77fa7bb69ce3596cfdfa0f857f0c81287470968646c93a3a2"
+    },
+    "performance/puro-compiler/clust/ir_emit.cl": {
+      "mode": 420,
+      "sha256": "ab41760ada824f506cec3cc44f3df710156b7cea978153c2c8b861980d97b3c2"
+    },
+    "performance/puro-compiler/clust/ir_expr.cl": {
+      "mode": 420,
+      "sha256": "143a9c5748291806f5f5415682839ef4ada3d8660c628e927c84724e5d3df2cf"
+    },
+    "performance/puro-compiler/clust/ir_fields.cl": {
+      "mode": 420,
+      "sha256": "28ac40dc926ec9fa4b44abf31eb8397353787b8305a7c3192e5f4d5c83a84681"
+    },
+    "performance/puro-compiler/clust/ir_foreign.cl": {
+      "mode": 420,
+      "sha256": "b5d4bd6083662b985425670f7498fd944ebb5b7f4e5b69298ea8f1d122728f98"
+    },
+    "performance/puro-compiler/clust/ir_format.cl": {
+      "mode": 420,
+      "sha256": "86204472ca302a3014dd3997643e3b2a374701b0af8fbda3716f589e90d2ca8a"
+    },
+    "performance/puro-compiler/clust/ir_frames.cl": {
+      "mode": 420,
+      "sha256": "9b5c3f9980eea7de869578358ea7ef598452821275de9ea1be880f719d9b9d14"
+    },
+    "performance/puro-compiler/clust/ir_glue.cl": {
+      "mode": 420,
+      "sha256": "2ceb1de9b5f430fb9d2a1323516b2a7bae7902937a0a771fb5a4da6e18bff0c9"
+    },
+    "performance/puro-compiler/clust/ir_loops.cl": {
+      "mode": 420,
+      "sha256": "c7ce649b2b2f1e332c7691544fd872ca30f5a945755a36de536970235440229e"
+    },
+    "performance/puro-compiler/clust/ir_math.cl": {
+      "mode": 420,
+      "sha256": "3c08dcc22c4a9b0d411fa5dd61c9443a9d754be8c8c61b560ddb05b6249e011f"
+    },
+    "performance/puro-compiler/clust/ir_module.cl": {
+      "mode": 420,
+      "sha256": "20d83a156f489eda6dab707914c337f4dc0b25401a38616bf61d28722b62c7c8"
+    },
+    "performance/puro-compiler/clust/ir_names.cl": {
+      "mode": 420,
+      "sha256": "69e555d83db7b39331e871c43759c1fd070ed9771478c0c1feb44697fefe832e"
+    },
+    "performance/puro-compiler/clust/ir_output.cl": {
+      "mode": 420,
+      "sha256": "9f2759dc33e1089001dff69715ad4d322b5e10f4d54b73320646a54ab8ecd22e"
+    },
+    "performance/puro-compiler/clust/ir_partial.cl": {
+      "mode": 420,
+      "sha256": "f9ac2eeb5659758e765d9ef7df4feff3c3c529d6aa592b3a6208f0e09aa83b81"
+    },
+    "performance/puro-compiler/clust/ir_reads.cl": {
+      "mode": 420,
+      "sha256": "b0eb87be5931c97149a100db35049f3495521d8c03ed3b1438c7bc7df09d48a9"
+    },
+    "performance/puro-compiler/clust/ir_runtime.cl": {
+      "mode": 420,
+      "sha256": "c05ebc423aba5ea97003afbf35ece7448745a9c3d8c1e1b8466bbd7eea079d1a"
+    },
+    "performance/puro-compiler/clust/ir_shared.cl": {
+      "mode": 420,
+      "sha256": "4bd8b3263e59e7505555346bc9bb9e45f42c3af1467c0353350a373f53c5c452"
+    },
+    "performance/puro-compiler/clust/ir_smoke.cl": {
+      "mode": 420,
+      "sha256": "909cf72a6157357b214a7c00c7c7e74d60f91088e478046379d5bfb323dc110b"
+    },
+    "performance/puro-compiler/clust/ir_string.cl": {
+      "mode": 420,
+      "sha256": "fbfb6a86e2914ffc48f6eae96395090da0553ed0d3a72158272183136721a854"
+    },
+    "performance/puro-compiler/clust/ir_text.cl": {
+      "mode": 420,
+      "sha256": "14647f41002243c38d222080850d4a5b6c25ca5fbb254a4c4e8c839f759add55"
+    },
+    "performance/puro-compiler/clust/ir_types.cl": {
+      "mode": 420,
+      "sha256": "fcd91bf36acf2030d5eab6bb45e2d979272e6be296f59cae40848f0f34ec9634"
+    },
+    "performance/puro-compiler/clust/ir_values.cl": {
+      "mode": 420,
+      "sha256": "ef3bc8596956246ab846f714123241e3cdef90b3fddd80b0481395d3f9726f14"
+    },
+    "performance/puro-compiler/clust/ir_weak.cl": {
+      "mode": 420,
+      "sha256": "7fa7c8153df1248e99457c7283a5068b0c201f6b49ee3ae0e599a9df5cee0fb1"
+    },
+    "performance/puro-compiler/clust/ir_worker.cl": {
+      "mode": 420,
+      "sha256": "27ea6ff7f70ee1ce5675d7694377bf4b028d639b9712863fccf72181acbf0959"
+    },
+    "performance/puro-compiler/clust/iteration.cl": {
+      "mode": 420,
+      "sha256": "7a20b72539fc34bcfaad9622b64aafcb0b00b128f2f4bc89f46ec7c1e763fc89"
+    },
+    "performance/puro-compiler/clust/layout.cl": {
+      "mode": 420,
+      "sha256": "7b4799144d505155d3ee5b586304c742b1b1c22477cee3564b762076c8b26232"
+    },
+    "performance/puro-compiler/clust/lexer.cl": {
+      "mode": 420,
+      "sha256": "1a103717cfcefd33149512c66402eef274e1639f1f3db322ec5e1637b14da98b"
+    },
+    "performance/puro-compiler/clust/linker.cl": {
+      "mode": 420,
+      "sha256": "5b8eb6782d7e9b32d01bc760429fb4118b5c813aa28cb102d3ed6c2a47b059be"
+    },
+    "performance/puro-compiler/clust/live.cl": {
+      "mode": 420,
+      "sha256": "08a666a7b666238912ca8d1091154c3a42b17bbbb87803f0566e4c6939940c5d"
+    },
+    "performance/puro-compiler/clust/loader.cl": {
+      "mode": 420,
+      "sha256": "72c64b8b6dfb2e5a4726dd99dc1e8a0b2254b065df88a29c2f879a85ad145fc3"
+    },
+    "performance/puro-compiler/clust/main.cl": {
+      "mode": 420,
+      "sha256": "5394b4a41a5c2d12999b3a8e2a1bff7550309865723531ab548e72c525c6af8c"
+    },
+    "performance/puro-compiler/clust/members.cl": {
+      "mode": 420,
+      "sha256": "5efa3298cae2fc3be58067fa2f30789b79868b27625c16c457db4524248e3fd1"
+    },
+    "performance/puro-compiler/clust/methods.cl": {
+      "mode": 420,
+      "sha256": "bdd5c885cca0da8b61550b3b6b5158a73128f6553768f247e9db21ba81784c6f"
+    },
+    "performance/puro-compiler/clust/modes.cl": {
+      "mode": 420,
+      "sha256": "fd847035e021edf04adeddd03ff766f613ba18b13305e66750761804d617fe84"
+    },
+    "performance/puro-compiler/clust/modules.cl": {
+      "mode": 420,
+      "sha256": "6839f7df0a654771923d053d48745822cc9bd3499e05ba0f3968b1c1d341319c"
+    },
+    "performance/puro-compiler/clust/native_tools.cl": {
+      "mode": 420,
+      "sha256": "262a3df26fffca16488fb7011b256890831f6f3bb6e99d9e15c91d6917230106"
+    },
+    "performance/puro-compiler/clust/nominals.cl": {
+      "mode": 420,
+      "sha256": "5e50c20a6f25b4610e3982bde2f8d5efb7ee2b02593e407cf860adebe55d96f1"
+    },
+    "performance/puro-compiler/clust/patterns.cl": {
+      "mode": 420,
+      "sha256": "063e92bf442930aa878d8df9eb1a872ce4a9e1083b586e3869944f6fb2155cdd"
+    },
+    "performance/puro-compiler/clust/poly_types.cl": {
+      "mode": 420,
+      "sha256": "6f556c3f77375c76e547b5353034ea4185de0a756ce030645105b4025c544864"
+    },
+    "performance/puro-compiler/clust/polymorphism.cl": {
+      "mode": 420,
+      "sha256": "4197be53e1dcf9f720772854ec3438d0357d7b4b892b32bc772124ccf8b68342"
+    },
+    "performance/puro-compiler/clust/preparation.cl": {
+      "mode": 420,
+      "sha256": "12a9ee24706809b404ca8a914277d92b9b8a489bc047aeee04f4c480004475cd"
+    },
+    "performance/puro-compiler/clust/profile.cl": {
+      "mode": 420,
+      "sha256": "a8c80af5d10269e63f11032b906c84ff9f8d374d1f49a25ae123d1a342fceefb"
+    },
+    "performance/puro-compiler/clust/provenance.cl": {
+      "mode": 420,
+      "sha256": "dbb10a0f2d19cf1b12d774ae3941659eaa00ea8488ca0a9d4f4358deff335a17"
+    },
+    "performance/puro-compiler/clust/reachability.cl": {
+      "mode": 420,
+      "sha256": "ca21e129dd5b91f87693f560c04f07809402baf834d0db1cecf2d2d822a7e5c6"
+    },
+    "performance/puro-compiler/clust/returns.cl": {
+      "mode": 420,
+      "sha256": "4837748b8cec31e0abc7a67573746ee2b9a010397ac3976c52d9c681197a5450"
+    },
+    "performance/puro-compiler/clust/rewrite.cl": {
+      "mode": 420,
+      "sha256": "fe02c97ef1c515f43fac89027eb971d09631a808d86865bef665be322810b8db"
+    },
+    "performance/puro-compiler/clust/semantic_probe.cl": {
+      "mode": 420,
+      "sha256": "f5ce94aabfd3d8777e149bb4b9532f77b7efbc2e6f430493386fd3264d1c67ab"
+    },
+    "performance/puro-compiler/clust/shared_calls.cl": {
+      "mode": 420,
+      "sha256": "aecbbbc55e4a87842696b34dacb689b0e3eac4ff53598c93621881e7cb2e3e1f"
+    },
+    "performance/puro-compiler/clust/signatures.cl": {
+      "mode": 420,
+      "sha256": "520d622b28ac1218f60529c1a60b61546b91df0e959f6bdf46d43b5bfdf63244"
+    },
+    "performance/puro-compiler/clust/source.cl": {
+      "mode": 420,
+      "sha256": "2d14e6e15275a62c4a0b79334de85b98cbd03c2fce60352c78bd214fc5fe6696"
+    },
+    "performance/puro-compiler/clust/specialize.cl": {
+      "mode": 420,
+      "sha256": "d0a69402d223a77f59fb3bf1cac69807545955600927c9ad4bd5241483c910a0"
+    },
+    "performance/puro-compiler/clust/storage.cl": {
+      "mode": 420,
+      "sha256": "04f945aa8bb378f7c82837768ccb215acaab406b03578e77b053752679072fdd"
+    },
+    "performance/puro-compiler/clust/structure.cl": {
+      "mode": 420,
+      "sha256": "1442ee1ec72b1ea73cbe2e55f6e99b63cc517308e8b01d41acf3716f7a68c810"
+    },
+    "performance/puro-compiler/clust/suspension.cl": {
+      "mode": 420,
+      "sha256": "7365628a73185585f2b8c3d4c71852635122d028e2f42a777378efc74c3e1a49"
+    },
+    "performance/puro-compiler/clust/symbols.cl": {
+      "mode": 420,
+      "sha256": "9bdf579dad3de314b204fc5e863bde3581fd6ec8201662e495c55efcc1bdf6bc"
+    },
+    "performance/puro-compiler/clust/transport.cl": {
+      "mode": 420,
+      "sha256": "dc9dd7cfc2447545808e0d21cba89c513e04c122287ca870fda6a40329708253"
+    },
+    "performance/puro-compiler/clust/trusted.cl": {
+      "mode": 420,
+      "sha256": "15fce79021b27a4f4549420efa3a3a973f9d903a8d9ebe1a52ceac13978cd7f5"
+    },
+    "performance/puro-compiler/clust/type_layout.cl": {
+      "mode": 420,
+      "sha256": "6d5e5f60b1a552f49830d5bb5cb5139a0ab6008706239b221a7b5368b3ec5196"
+    },
+    "performance/puro-compiler/clust/types.cl": {
+      "mode": 420,
+      "sha256": "a57799584f3fecda21a97c550a3c92c65af7cea1a378107933919f4414d2a600"
+    },
+    "performance/puro-compiler/clust/validation.cl": {
+      "mode": 420,
+      "sha256": "29d6c2912c4ab96dd82fa8e58fa027557a58e364bb47faca005118ba9f9dd2c8"
+    },
+    "performance/puro-compiler/clust/validation_test.cl": {
+      "mode": 420,
+      "sha256": "381c4047ca55291e41d1524a6d0c7b26f0197161dcfc5823ff313a0814f7c430"
+    },
+    "performance/puro-compiler/clust/value_types.cl": {
+      "mode": 420,
+      "sha256": "dc55bce681b17996fc0b632539e5c9ec842880067f2874a94bf6a2cddd835be1"
+    },
+    "performance/puro-compiler/clust/visibility.cl": {
+      "mode": 420,
+      "sha256": "9f1b2af2c0ef9c696b3d8286c1bf2fe18b901ec2ecf3a2bb1984113259a01f18"
+    }
+  },
+  "structural": 35,
+  "suspension": 25
+}

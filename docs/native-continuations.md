@@ -127,4 +127,4 @@ The [task lifecycle probe](../performance/task-scope/README.md) separately measu
 
 ## Next milestone
 
-Verify the real Linux integration tests and TCP benchmark on an io_uring-enabled host. Extend task results to ownership-bearing values with an explicit, failure-aware discard contract; add lexical task groups, channels, generalized synchronization and inter-worker mobility. Do not migrate resource phases before kernel, ownership and cleanup invariants have passed.
+The [runtime migration](todo/runtime-in-clust.md) depends on [I/O driver validation](todo/io-driver-validation.md), ownership and cleanup evidence. The open work covers [owned task results](todo/resource-task-results.md), [lexical task groups](todo/task-groups.md), [channels](todo/channels.md), [shared state](todo/shared-state.md) and [worker mobility](todo/worker-mobility.md). Resource phases remain owner-local until their kernel, ownership and cleanup invariants hold.

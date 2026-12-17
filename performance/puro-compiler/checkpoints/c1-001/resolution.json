@@ -1,0 +1,200 @@
+{
+  "assembled": {
+    "native-http": {
+      "input_sha256": "92fbd89b94e0d0278e24dbd0bdce6cc9250112f5aee5665ce3f6730b511aa8bf",
+      "modes": {
+        "analyze": "f6765bf4dda8ebc6b77cb61a07af6dde8eb6d71dff55b4f195a9b3bd91222a23",
+        "off": "f6765bf4dda8ebc6b77cb61a07af6dde8eb6d71dff55b4f195a9b3bd91222a23",
+        "optimize": "a13c6573f9f8c92f0e773936aa693aad8db61f70fc55629f57c0d6c1c021c20c"
+      }
+    },
+    "postgres": {
+      "input_sha256": "028e48d44f306db6311561e58dd1c9e894407fa9fed928064f6a1fd345f74f74",
+      "modes": {
+        "analyze": "f3276814a2e9be1d3c1fc381107c2d96231ede014a99491f5a8f5f09fd4b954a",
+        "off": "f3276814a2e9be1d3c1fc381107c2d96231ede014a99491f5a8f5f09fd4b954a",
+        "optimize": "c9c6ed8d8cbcf205cdd09062337c3e407ce6fa1fd54a5b71ed030abfacd07dfe"
+      }
+    }
+  },
+  "base": "1fcb467c05262b6a9539cca29259ff76305bf66c",
+  "binary_sha256": "2860718717e7a105e2e9314670f2bc08ac733ae90b9f20afe18190918d2932ca",
+  "changes": {
+    "added-emit-llvm-analyze": [
+      "examples/clust_animals/main.cl",
+      "examples/clust_continuations_resources/main.cl",
+      "examples/clust_iteration/main.cl",
+      "examples/owned_buffer/main.cl"
+    ],
+    "added-emit-llvm-off": [
+      "examples/clust_animals/main.cl",
+      "examples/clust_continuations_resources/main.cl",
+      "examples/clust_iteration/main.cl",
+      "examples/owned_buffer/main.cl"
+    ],
+    "added-emit-llvm-optimize": [
+      "examples/clust_animals/main.cl",
+      "examples/clust_continuations_resources/main.cl",
+      "examples/clust_iteration/main.cl",
+      "examples/owned_buffer/main.cl"
+    ],
+    "diagnostic-emit-llvm-analyze": [
+      "examples/clust_weak_identity/main.cl"
+    ],
+    "diagnostic-emit-llvm-off": [
+      "examples/clust_weak_identity/main.cl"
+    ],
+    "diagnostic-emit-llvm-optimize": [
+      "examples/clust_weak_identity/main.cl"
+    ]
+  },
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+  "columns": [
+    "syntax-optimize",
+    "check-optimize",
+    "emit-llvm-off",
+    "emit-llvm-analyze",
+    "emit-llvm-optimize"
+  ],
+  "executions": {
+    "clust_animals-off": {
+      "status": 5,
+      "stdout": "20\n10\n30\n10\n"
+    },
+    "clust_animals-optimize": {
+      "status": 5,
+      "stdout": "20\n10\n30\n10\n"
+    },
+    "clust_continuations_resources-off": {
+      "status": 0,
+      "stdout": "40\n1\n1\n"
+    },
+    "clust_continuations_resources-optimize": {
+      "status": 0,
+      "stdout": "40\n1\n1\n"
+    },
+    "clust_iteration-off": {
+      "status": 16,
+      "stdout": "8\n9\n"
+    },
+    "clust_iteration-optimize": {
+      "status": 16,
+      "stdout": "8\n9\n"
+    },
+    "owned_buffer-off": {
+      "status": 7,
+      "stdout": ""
+    },
+    "owned_buffer-optimize": {
+      "status": 7,
+      "stdout": ""
+    }
+  },
+  "files": {
+    "cli/tests/commands.rs": {
+      "mode": 420,
+      "sha256": "113e92ab83d990f5cee5c7c125d02cef6aadbb32f6c2c5cd41a6a3cc31f7fac2"
+    },
+    "cli/tests/commands/managed_allocations.c": {
+      "mode": 420,
+      "sha256": "4364ad5c70398d425bbd5dc9ee40670beca9efe7c4155333d371b6cfdf3d6201"
+    },
+    "cli/tests/commands/managed_vectors.rs": {
+      "mode": 420,
+      "sha256": "36e34c9561f8b1f924b37c97feb89701476b5ddbbbbf2d6c98f0868450fcdded"
+    },
+    "compiler/core/src/llvm.rs": {
+      "mode": 420,
+      "sha256": "b7960f3b0395e7fc56e70d618f8f2e99310e576db486b8baae148b0b14077767"
+    },
+    "compiler/core/src/llvm/glue.rs": {
+      "mode": 420,
+      "sha256": "722a4ab8511c8056b70477fb8437a756decafa16b76a30cea23e15991f536388"
+    },
+    "compiler/core/src/llvm/layout.rs": {
+      "mode": 420,
+      "sha256": "e2705376731f60dbad3d245b32c4e4e4adbf7438f89d9f93572e221f9673b3e1"
+    },
+    "compiler/core/src/llvm/vector.rs": {
+      "mode": 420,
+      "sha256": "9089ea7e1080f30efbd7e63c6b1cb139b4985585212e9edb9bc488baa1d0dd1b"
+    },
+    "compiler/core/src/llvm/weak.rs": {
+      "mode": 420,
+      "sha256": "3bccc3d68d6de42c54f7ef2700a794da6611e196158b60d3b321b1ed46ec1cd0"
+    },
+    "compiler/core/src/mir/calls.rs": {
+      "mode": 420,
+      "sha256": "3b858b193a01bb11b5b92fae17ff685fddd9a9128420167f0dbbe83c71dbc7d2"
+    },
+    "compiler/core/src/mir/objects.rs": {
+      "mode": 420,
+      "sha256": "bfe708ba0dd458e56a4702f80c1e37a4a80cebf75dff26f0df47ee77eac6d06e"
+    },
+    "compiler/core/src/puro/regions/fields.rs": {
+      "mode": 420,
+      "sha256": "20ce8175767058ea992932b0f418bcc251560ed676b43ca1c178d710c7533836"
+    }
+  },
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "probes": {
+    "byte-buffer": {
+      "passing_runs": {
+        "off": 4,
+        "optimize": 4
+      },
+      "sha256": "b23f1639ee7189e77d4451ba428ea4d48050166802c8b57f735e574e4cbdbf21"
+    },
+    "owned-text": {
+      "passing_runs": {
+        "off": 1,
+        "optimize": 1
+      },
+      "sha256": "41121e30894e5464b12e86f330557245d86faf41b8e20cca1c74f8b22f18d689"
+    },
+    "owned-tokens": {
+      "passing_runs": {
+        "off": 1,
+        "optimize": 1
+      },
+      "sha256": "91755fba58d91fa2ce4d251ee5e0cf3fed25647fcc3e50f9dbe5590554d155f9"
+    }
+  },
+  "reference_sha256": "7c8bc537f86d99663117a220fcbd63245a1437b5f7d53e0b66961c7648f2a4c5",
+  "reference_totals": {
+    "examples": [
+      43,
+      43,
+      35,
+      35,
+      35
+    ],
+    "performance": [
+      64,
+      60,
+      60,
+      60,
+      60
+    ]
+  },
+  "reference_tree": "b7c6709ec17c9cc8a979b9308a5c65c9d500ddf2",
+  "repeats": 2,
+  "runtime_sha256": "1c84f55e89c1c278d94ef82970140ab2621b2fc0ba5226b052bdb40314a220a2",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "totals": {
+    "examples": [
+      43,
+      43,
+      39,
+      39,
+      39
+    ],
+    "performance": [
+      64,
+      60,
+      60,
+      60,
+      60
+    ]
+  }
+}

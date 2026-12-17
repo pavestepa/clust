@@ -1,0 +1,55 @@
+{
+  "adapter": "69b725e563367ebf90f16d2b17c60ca43514a0587dfd99240d47c3a070fdc790",
+  "base": "1fcb467c05262b6a9539cca29259ff76305bf66c",
+  "binaries": {
+    "axum": "8e6167b5518dde773cbc15aa05470febdccbb700814bf10b47afa97fbebe4a05",
+    "coli": "0488fe8ee1528c4780299656bd3efd511487081287111dc40c5673019f815d44",
+    "direct": "22d8e00491d815d1ef68b17262e134ada240246ec462efaafad7270765cbf9bf",
+    "hyper": "fdc2064cebc242c002565ea01992e6763777f5ff62a4c57feed907491a43cd67",
+    "puro": "9ed11a88c57576c70311e4a4dc46493e05f2032af75078d735aa9e0131ed51a2",
+    "sync": "d75bc859b95509080d3f8f3bdc36d5f56e2febb080c19a407b407208a535bcec"
+  },
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "compiler": "b1b288375d94434bedb4f4bb6d403e1c7d93163cce2063c5633151aa758043fc",
+  "host": "macOS-26.6.2-arm64-arm-64bit",
+  "memory": {
+    "coli": "20691456a4e4c63582255dc67e8c8cdd037f33fffece2a63ddbde2cc30e8b514",
+    "direct": "34c3114f68e079c4081e2a4a4803a2005b7115d57323454411277e3f68447498",
+    "puro": "a07f184fd721f81e767198988a6038eac9cfa99a5fe254b0f427184e5683ace3",
+    "sync": "d4f17a8e515924d08aa8392c311fd49488515c11a0e63b4ce45ff025397c7705"
+  },
+  "p14_ir": "7729045df0952b0e92e24300a97ce7e27d5594277465982b7b6b212715f11065",
+  "p14_mask": 6,
+  "previous": null,
+  "probes": {
+    "coli": {
+      "byte_plans": 0,
+      "inline": [],
+      "ir_bytes": 800968,
+      "ir_sha256": "10641965b69af18a2f00a5f3a5a9bc6c3b8424abb1e723e5a0b80ebd4b1c35c2",
+      "live_bytes": 0,
+      "memchr_calls": 0,
+      "optimized_ir_bytes": 369927,
+      "peak_bytes": 271616,
+      "requested_bytes": 535024,
+      "vector_calls": 39
+    },
+    "puro": {
+      "byte_plans": 6,
+      "inline": [
+        "PURO $core_bytes_matchText: inline=true cost=16 calls=1 budget=4096",
+        "PURO m3::field: inline=true cost=300 calls=3 budget=4096"
+      ],
+      "ir_bytes": 783814,
+      "ir_sha256": "7729045df0952b0e92e24300a97ce7e27d5594277465982b7b6b212715f11065",
+      "live_bytes": 0,
+      "memchr_calls": 4,
+      "optimized_ir_bytes": 396251,
+      "peak_bytes": 271616,
+      "requested_bytes": 535024,
+      "vector_calls": 39
+    }
+  },
+  "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "source": "a9947f4a5f7ee660f9b3ce6dc789283e24f042f5ce4598e5fd4c5bb4af98e43e"
+}

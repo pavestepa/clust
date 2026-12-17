@@ -1,0 +1,543 @@
+group,site,blocks,bytes,largest,escaped,small,earlier,end_same_phase,immediately_retired,file,line,expression
+O,4252,1,271519432,271519432,271519432,0,271519432,0,0,ir_module.cl,217,"self.body.append(""@clust.fault_site = internal thread_local global ptr null\n"")"
+O,683,7804,265658112,1179648,265658112,0,132829056,132829056,0,flow.cl,165,self.blocks.push(Block.new(span))
+O,769,289218,166589568,576,166589568,0,83187648,83401920,0,flow.cl,226,arguments.push(value)
+O,708,149266,85977216,576,85977216,0,42774912,43202304,0,flow.cl,85,"value.children.push(operand(1,0,span))"
+O,675,7784,80338176,589824,80338176,0,40060800,40277376,0,flow.cl,286,self.locals.push(copy_place(f.children[i]))
+O,4479,133078,49169824,180224,49169824,0,49169824,0,0,expressions.cl,372,result.children.push(copy_node(source.children[i]))
+O,742,74342,44180352,2304,44180352,0,22091328,22089024,0,flow.cl,698,"args.push(self.expr(source.children[i],types))"
+O,186,1066175,27251040,16703,27250942,27016363,19906611,7158210,0,expressions.cl,362,copy.append_string(name)
+O,7602,71865,25857568,1408,25857568,0,25857568,0,0,expressions.cl,282,parent.children.push(left)
+O,696,113500,19807808,32768,19807808,6229568,9903904,9903904,0,flow.cl,266,slots.push(i)
+O,4807,7952,19217664,73728,19217664,0,19217664,0,0,hir.cl,90,block.children.push(slot)
+O,1129,1,19136520,19136520,19136520,0,0,0,0,ir_module.cl,293,"self.sites.append(""@clust.origin."")"
+O,5170,31778,18304128,576,18304128,0,18304128,0,0,bodies.cl,1851,borrow.children.push(arg)
+O,5171,22376,13525632,2304,13525632,0,13525632,0,0,bodies.cl,1852,result.children.push(borrow)
+O,771,10749,13101696,36864,13101696,0,13101696,0,0,hir.cl,79,dest.push(node)
+O,5178,20871,12021696,576,12021696,0,12021696,0,0,hir.cl,106,statement.children.push(value)
+O,5051,20865,12018240,576,12018240,0,12018240,0,0,members.cl,103,"result.children.push(project(value,bases,0,depth,index,table,expr.span))"
+O,4610,31855,11582560,704,11582560,0,11582560,0,0,instantiation.cl,41,"result.children.push(scoped(bindings,node.children[i],locals,arg,use_site))"
+O,4784,19036,10964736,576,10964736,0,10964736,0,0,bodies.cl,2638,statement.children.push(value)
+O,4477,163950,10492800,64,10492800,10492800,10492800,0,0,expressions.cl,370,result.names.push(copy_name(source.names[i]))
+O,5854,14164,8158464,576,8158464,0,8158464,0,0,bodies.cl,453,result.children.push(left)
+O,1204,1,6291456,6291456,6291456,0,0,0,0,ir_module.cl,306,self.pending_sites.push(location.source_origin())
+O,7814,16232,5713664,352,5713664,0,5713664,0,0,functions.cl,260,node.children.push(value)
+O,693,24326,4666752,4096,4666752,1487232,2333376,2333376,0,flow.cl,254,slots.push(self.scopes[i].slots[j])
+O,6007,7834,4512384,576,4512384,0,4512384,0,0,bodies.cl,2568,nested.children.push(block)
+O,6008,7834,4512384,576,4512384,0,4512384,0,0,bodies.cl,2570,statement.children.push(nested)
+O,185,7768,4474944,1152,4474944,0,3178368,1296576,0,hir.cl,259,result.children.push(copy_place(source.children[i]))
+O,676,7784,4463232,32768,4463232,722560,2225600,2237632,0,flow.cl,287,self.owners.push(0)
+O,677,7784,4463232,32768,4463232,722560,2225600,2237632,0,flow.cl,288,self.fields.push(0)
+O,682,7802,4457728,32768,4457728,723200,2225920,2231808,0,flow.cl,304,all.push(i)
+O,7796,9461,4457728,11264,4457728,0,4457728,0,0,functions.cl,207,"node.children.push(statement(c, tail, errors))"
+O,5808,7449,4290624,576,4290624,0,4290624,0,0,bodies.cl,1891,result.children.push(value)
+O,754,7144,4286592,2304,4286592,0,2143296,2143296,0,flow.cl,730,"supplied.push(address(object,false,source.span))"
+O,6004,7290,4199040,576,4199040,0,4199040,0,0,bodies.cl,2563,"block.children.push(initialize(temp,value,pattern.span))"
+O,5928,6560,3778560,576,3778560,0,3778560,0,0,bodies.cl,190,bind.children.push(value)
+O,5929,6560,3778560,576,3778560,0,3778560,0,0,bodies.cl,192,statement.children.push(bind)
+O,779,5708,3287808,576,3287808,0,1643904,1643904,0,flow.cl,505,"base.children.push(operand(if k==25 {2} else {3},source.slot,source.span))"
+O,7677,50794,3250816,64,3250816,3250816,3250816,0,0,expressions.cl,160,node.names.push(name)
+O,840,5586,3217536,576,3217536,0,1608768,1608768,0,flow.cl,576,arguments.push(value)
+O,7507,107685,2584529,37,2584529,2584529,2584529,0,0,modules.cl,129,name.append_string(value)
+O,4793,4407,2538432,576,2538432,0,2538432,0,0,bodies.cl,2656,statement.children.push(value)
+O,7653,7104,2500608,352,2500608,0,2500608,0,0,expressions.cl,102,"node.children.push(condition_expr(c, errors))"
+O,7801,6618,2329536,352,2329536,0,2329536,0,0,functions.cl,236,node.children.push(name)
+O,862,7804,2140800,8192,2140800,721536,1070400,1070400,0,flow.cl,136,0
+O,894,130,2035712,262144,2035712,0,2035712,0,0,disk.cl,21,data.reserve(size)
+O,839,3492,2011392,576,2011392,0,1005696,1005696,0,flow.cl,574,arguments.push(old)
+O,7606,30844,1974016,64,1974016,1974016,1974016,0,0,expressions.cl,292,parent.names.push(spelling(c.tokens[c.pos]))
+O,4970,2956,1702656,576,1702656,0,1702656,0,0,bodies.cl,2442,result.children.push(place)
+O,8002,4413,1553376,352,1553376,0,1553376,0,0,functions.cl,127,"param.children.push(pattern(c, errors))"
+O,5215,2518,1507968,2304,1507968,0,1507968,0,0,bodies.cl,1008,result.children.push(crate.hir.copy_place(call.children[i]))
+O,4579,21021,1345344,64,1345344,1345344,1345344,0,0,captures.cl,19,result.names.push(copy_name(node.names[i]))
+O,7639,18977,1214528,64,1214528,1214528,1214528,0,0,expressions.cl,50,node.names.push(text)
+O,3729,1,1179648,1179648,1179648,0,0,1179648,0,ir_abi.cl,344,physical.push(f)
+O,4264,1,1179648,1179648,1179648,0,1179648,0,0,validation.cl,406,graphs.push(graph)
+O,7618,18203,1164992,64,1164992,1164992,1164992,0,0,expressions.cl,323,parent.names.push(symbol(c.tokens[c.pos]))
+O,5159,1885,1128384,1152,1128384,0,1128384,0,0,bodies.cl,1821,result.children.push(arg)
+O,687,7804,1103360,1024,1103360,1076736,551680,551680,0,flow.cl,331,self.scopes.push(active)
+O,5165,1737,1101312,2304,1101312,0,1101312,0,0,bodies.cl,1843,block.children.push(marker)
+O,7809,3076,1082752,352,1082752,0,1082752,0,0,functions.cl,249,"node.children.push(expr(c, 0, false, errors))"
+O,7608,2837,1051072,1408,1051072,0,1051072,0,0,expressions.cl,302,constructed.children.push(target)
+O,4387,1,1048576,1048576,1048576,0,1048576,0,0,specialize.cl,693,"self.jobs.push(Job.new(key,entry,body))"
+O,5174,1737,1000512,576,1000512,0,1000512,0,0,bodies.cl,1860,evaluation.children.push(result)
+O,5177,1737,1000512,576,1000512,0,1000512,0,0,bodies.cl,1864,nested.children.push(block)
+O,4798,1615,930240,576,930240,0,930240,0,0,bodies.cl,2671,nested.children.push(inner)
+O,4799,1615,930240,576,930240,0,930240,0,0,bodies.cl,2672,statement.children.push(nested)
+O,4968,1583,911808,576,911808,0,911808,0,0,bodies.cl,2437,result.children.push(place)
+O,8007,1445,878240,1408,878240,0,878240,0,0,functions.cl,137,node.children.push(param)
+O,7577,2329,819808,352,819808,0,819808,0,0,types.cl,276,"args.push(ty(c, errors))"
+O,806,1238,813312,1152,813312,0,406656,406656,0,flow.cl,606,args.push(value)
+O,7831,11154,713856,64,713856,713856,713856,0,0,functions.cl,76,node.names.push(spelling(c.tokens[c.pos]))
+O,7571,10541,674624,64,674624,674624,674624,0,0,types.cl,98,node.names.push(spelling(c.tokens[c.pos]))
+O,5020,1114,641664,576,641664,0,641664,0,0,bodies.cl,2015,copied.children.push(value)
+O,801,22,601344,294912,601344,0,300672,300672,0,flow.cl,597,args.push(constant(child))
+O,4905,1027,591552,576,591552,0,591552,0,0,bodies.cl,2281,result.children.push(child)
+O,4292,1,589824,589824,589824,0,589824,0,0,bodies.cl,2872,functions.push(f)
+O,7418,136,579232,47104,579232,0,579232,0,0,loader.cl,291,declarations.push(item)
+O,4391,2562,527424,384,527424,456384,527424,0,0,entries.cl,91,entry.types.push(ty)
+O,7621,19234,461616,24,461616,461616,461616,0,0,expressions.cl,30,name.append(value)
+O,2877,1,449672,449672,449672,0,0,0,0,ir_composite.cl,155,m.glue.append_string(out)
+O,5974,738,425088,576,425088,0,425088,0,0,patterns.cl,26,result.children.push(a)
+O,6174,1100,424864,5632,424864,0,424864,0,0,methods.cl,110,nodes.push(copy_node(item.nodes[i]))
+O,4877,734,422784,576,422784,0,422784,0,0,bodies.cl,2199,branch.children.push(block)
+O,8177,136,391808,32768,391808,640,391808,0,0,source.cl,61,0
+O,6153,1,376832,376832,376832,0,376832,0,0,methods.cl,130,"output.push(collect(items[i],functions,errors))"
+O,7665,1031,362912,352,362912,0,362912,0,0,expressions.cl,128,"node.children.push(parse_expr(c, 12, soft, before_body, errors))"
+O,7635,14575,349972,47,349972,349972,349972,0,0,expressions.cl,44,text.append_string(value)
+O,5426,494,334656,1152,334656,0,334656,0,0,bodies.cl,519,tuple.children.push(value)
+O,7667,929,327008,352,327008,0,327008,0,0,expressions.cl,133,"node.children.push(expr(c, 0, true, errors))"
+O,7477,908,319616,352,319616,0,319616,0,0,modules.cl,212,"nodes.push(function(c, function_start, 0, errors))"
+O,5996,544,313344,576,313344,0,313344,0,0,bodies.cl,2546,view.children.push(value)
+O,5997,544,313344,576,313344,0,313344,0,0,bodies.cl,2548,evaluation.children.push(view)
+O,5998,544,313344,576,313344,0,313344,0,0,bodies.cl,2549,block.children.push(evaluation)
+O,5775,12,301248,294912,301248,0,301248,0,0,bodies.cl,1944,result.children.push(child)
+O,5823,507,292032,576,292032,0,292032,0,0,bodies.cl,1880,statement.children.push(value)
+O,5824,507,292032,576,292032,0,292032,0,0,bodies.cl,1881,block.children.push(statement)
+O,673,7758,287104,128,287104,287104,143552,143552,0,flow.cl,285,self.parameters.push(i)
+O,5428,494,284544,576,284544,0,284544,0,0,bodies.cl,523,result.children.push(tuple)
+O,96,10726,280038,1032,280038,271584,216536,42040,136,diagnostic.cl,22,output.push(c)
+O,863,7804,267600,1024,267600,250192,133800,133800,0,flow.cl,137,f
+O,7659,757,266464,352,266464,0,266464,0,0,expressions.cl,114,"branch.children.push(block(c, true, errors))"
+O,498,1,262144,262144,262144,0,262144,0,0,returns.cl,859,writes.push(item)
+O,613,1,262144,262144,262144,0,262144,0,0,returns.cl,571,facts.push(Fact.new(false))
+O,1205,1,262144,262144,262144,0,0,0,0,ir_module.cl,307,self.disjoint.push(disjoint)
+O,4346,1,262144,262144,262144,0,262144,0,0,consume.cl,69,self.links.push(self.heads[target])
+O,4347,1,262144,262144,262144,0,262144,0,0,consume.cl,70,self.callers.push(caller)
+O,8091,706,248512,352,248512,0,248512,0,0,aggregates.cl,97,"field.children.push(ty(c, errors))"
+O,7673,3852,246528,64,246528,246528,246528,0,0,expressions.cl,151,"node.names.push(String.new(""this""))"
+O,7531,964,220864,896,220864,212352,220864,0,0,modules.cl,87,"bindings.push(Binding.new(path, String.new(""""), false))"
+O,505,376,216576,576,216576,0,216576,0,0,returns.cl,164,self.origins.push(copy_place(item))
+O,6155,612,215424,352,215424,0,215424,0,0,methods.cl,136,nodes.push(copy_node(functions[i].nodes[0]))
+O,7623,58,201696,180224,201696,0,201696,0,0,expressions.cl,170,"nodes.push(expr(c, 0, true, errors))"
+O,846,1566,200704,256,200704,200704,100352,100352,0,flow.cl,451,"self.loops.push(LoopState.new(test,end,depth,first))"
+O,5757,174,200448,1152,200448,0,200448,0,0,bodies.cl,893,block.children.push(field)
+O,354,8272,198528,24,198528,198528,198528,0,0,hir.cl,112,"name.append(""size"")"
+O,7628,2837,181568,64,181568,181568,181568,0,0,expressions.cl,378,target.names.push(copy_name(value.names[0]))
+O,5891,310,178560,576,178560,0,178560,0,0,bodies.cl,2120,"arm.children.push(plan.test(pattern,place,items,table.types,true,errors))"
+O,7637,4171,176830,5925,176830,134534,176830,0,0,expressions.cl,46,text.append_string(value)
+O,5971,296,170496,576,170496,0,170496,0,0,patterns.cl,163,tag.children.push(copy_place(value))
+O,8000,465,163680,352,163680,0,163680,0,0,functions.cl,125,param.children.push(receiver)
+O,4530,457,160864,352,160864,0,160864,0,0,nominals.cl,453,"instance.arguments.push(bindings.apply(variable,false))"
+O,8096,139,153120,11264,153120,0,153120,0,0,aggregates.cl,107,nodes.push(field)
+O,6061,1,135168,135168,135168,0,135168,0,0,bodies.cl,3040,next.push(item)
+O,4337,1,131072,131072,131072,0,131072,0,0,bodies.cl,2810,table.outputs.push(checker.outputs.duplicate())
+O,4513,1,122880,122880,122880,0,122880,0,0,nominals.cl,526,"self.instances.push(Instance.new(handle.duplicate(),id,fields))"
+O,803,194,111744,576,111744,0,55872,55872,0,flow.cl,599,"args.push(operand(1,child.slot,child.span))"
+O,4686,479,111744,3072,111744,82560,111744,0,0,nominals.cl,414,"fields.push(self.component(items,bindings,item.nodes[i].children[0],depth,errors))"
+O,738,188,108288,576,108288,0,54144,54144,0,flow.cl,692,"args.push(self.place(source.children[0].children[0],types))"
+O,6163,1609,102976,64,102976,102976,102976,0,0,modules.cl,49,result.push(segment)
+O,5759,174,100224,576,100224,0,100224,0,0,bodies.cl,894,"value.children.push(use_local(self.locals,local,self.locals[local].span))"
+O,5762,174,100224,576,100224,0,100224,0,0,bodies.cl,906,statement.children.push(value)
+O,5765,174,100224,576,100224,0,100224,0,0,bodies.cl,910,result.children.push(block)
+O,5902,146,86976,2304,86976,0,86976,0,0,bodies.cl,2149,matched.children.push(arm)
+O,5906,146,84096,576,84096,0,84096,0,0,bodies.cl,2156,final_value.children.push(matched)
+O,5911,146,84096,576,84096,0,84096,0,0,bodies.cl,2165,result.children.push(block)
+O,5314,139,80064,576,80064,0,80064,0,0,bodies.cl,739,result.children.push(value)
+O,5530,135,77760,576,77760,0,77760,0,0,bodies.cl,1049,"result.children.push(self.stored(payload,expr.children[i].span,false,table.types,errors))"
+O,4982,130,74880,576,74880,0,74880,0,0,bodies.cl,2459,result.children.push(value)
+O,6162,3089,74142,26,74142,74142,74142,0,0,modules.cl,48,segment.append_string(path[i])
+O,4773,376,72192,192,72192,72192,72192,0,0,specialize.cl,38,result.types.push(entry.types[i].duplicate())
+O,965,2,69632,65536,69632,0,0,0,0,ir_module.cl,45,self.entries.push(copy_name(value))
+O,7663,1031,65984,64,65984,65984,65984,0,0,expressions.cl,126,node.names.push(operator)
+O,6080,1,65536,65536,65536,0,65536,0,0,consume.cl,52,self.heads.push(0)
+O,5420,87,50112,576,50112,0,50112,0,0,bodies.cl,507,"result.children.push(self.expression(expr.children[0],String.new(""usize""),true,items,entries,table,errors))"
+O,8088,706,45184,64,45184,45184,45184,0,0,aggregates.cl,93,field.names.push(spelling(c.tokens[c.pos]))
+O,7929,100,35200,352,35200,0,35200,0,0,functions.cl,340,"arm.children.push(pattern(c, errors))"
+O,966,2,34816,32768,34816,0,0,0,0,ir_module.cl,47,self.order.push(index)
+O,3899,1366,32784,24,32784,32784,32784,0,0,value_types.cl,83,"name.append("")"")"
+O,972,1,32768,32768,0,0,0,32768,0,ir_emit.cl,286,links.push(link)
+O,975,1,32768,32768,0,0,0,0,0,ir_emit.cl,289,m.pending.push(i)
+O,4193,1,32768,32768,32768,0,0,0,0,puro_frames.cl,48,self.words.push(0)
+O,4194,1,32768,32768,32768,0,0,0,0,puro_frames.cl,49,self.targets.push(0)
+O,5425,494,32050,108,32050,32050,32050,0,0,bodies.cl,518,tuple.ty.append_string(value.ty)
+O,8103,468,29952,64,29952,29952,29952,0,0,aggregates.cl,39,result.names.push(name)
+O,7999,465,29760,64,29760,29760,29760,0,0,functions.cl,123,"receiver.names.push(String.new(""this""))"
+O,26,142,26412,5917,26412,11866,26412,0,0,loader.cl,125,data.reserve(name.len())
+O,3894,1,24576,24576,24576,0,24576,0,0,nominals.cl,327,"self.products.push(Product.new(value.duplicate(),false,saved,count))"
+O,4681,119,23616,768,23616,22464,23616,0,0,nominals.cl,407,"fields.push(self.tuple(parts,item.span,errors))"
+O,7392,1,22528,22528,22528,0,22528,0,0,loader.cl,162,"self.sources.push(Source.new(id, bytes(name), text))"
+O,8057,34,21824,2816,21824,0,21824,0,0,types.cl,203,nodes.push(param)
+O,7934,59,20768,352,20768,0,20768,0,0,functions.cl,350,"branch.children.push(block(c, true, errors))"
+O,3892,97,18624,192,18624,18624,18432,0,0,nominals.cl,326,saved.push(fields[i].duplicate())
+O,7421,1,18432,18432,18432,0,18432,0,0,loader.cl,293,"self.units.push(Unit.new(copy_path(path), declarations, copy_name(builtin)))"
+O,7371,1,16477,16477,16477,0,16477,0,0,loader.cl,298,files[0].text.copy()
+O,4349,1,16384,16384,16384,0,16384,0,0,specialize.cl,561,self.scheduled.push(copy_name(key))
+O,4737,1,16384,16384,16384,0,16384,0,0,specialize.cl,553,"self.audits.push(Job.new(copy_name(key),entry,body))"
+O,4863,1,16384,16384,16384,0,16384,0,0,nominals.cl,198,"self.layouts.push(Representation.new(owner,fields,nested))"
+O,6078,1,16384,16384,16384,0,16384,0,0,consume.cl,47,self.offsets.push(self.consumed.len())
+O,7926,41,16192,1408,16192,0,16192,0,0,functions.cl,332,"node.children.push(condition_expr(c, errors))"
+O,5567,26,14976,576,14976,0,14976,0,0,bodies.cl,778,result.children.push(value)
+O,7839,41,14432,352,14432,0,14432,0,0,functions.cl,287,node.children.push(item)
+O,8010,41,14432,352,14432,0,14432,0,0,functions.cl,146,"node.children.push(block(c, false, errors))"
+O,2860,1,12288,12288,12288,0,0,0,0,ir_types.cl,186,"m.records.push(Record.new(owner,layout,out,mask))"
+O,2865,1,12288,12288,12288,0,0,0,0,ir_composite.cl,113,"m.parts.push(Parts.new(copy_name(key),layout,own,false))"
+O,5833,21,12096,576,12096,0,12096,0,0,bodies.cl,391,value.children.push(lhs)
+O,5836,21,12096,576,12096,0,12096,0,0,bodies.cl,402,statement.children.push(value)
+O,5838,21,12096,576,12096,0,12096,0,0,bodies.cl,407,result.children.push(block)
+O,5858,21,12096,576,12096,0,12096,0,0,bodies.cl,363,"block.children.push(initialize(id,value,span))"
+O,762,20,11520,576,11520,0,5760,5760,0,flow.cl,182,self.locals.push(local)
+O,4390,2562,10988,8,10988,10988,10988,0,0,entries.cl,90,entry.modes.push(mode)
+O,5028,19,10944,576,10944,0,10944,0,0,bodies.cl,2035,result.children.push(value)
+O,5879,18,10368,576,10368,0,10368,0,0,bodies.cl,2098,bind.children.push(value)
+O,5880,18,10368,576,10368,0,10368,0,0,bodies.cl,2100,statement.children.push(bind)
+O,7484,27,9504,352,9504,0,9504,0,0,modules.cl,225,"nodes.push(ty(c, errors))"
+O,4720,123,9150,90,9150,9150,9150,0,0,specialize.cl,523,marker.append_string(base.name)
+O,969,1,8192,8192,0,0,0,0,0,ir_emit.cl,280,m.drop_keys.push(crate.expressions.copy_name(graphs[i].locals[graphs[i].parameters[0]].ty))
+O,6079,1,8192,8192,8192,0,8192,0,0,consume.cl,51,self.consumed.push(false)
+O,8018,23,8096,352,8096,0,8096,0,0,functions.cl,176,"node.children.push(ty(c, errors))"
+O,7812,20,7040,352,7040,0,7040,0,0,functions.cl,255,"node.children.push(block(c, false, errors))"
+O,5835,11,6336,576,6336,0,6336,0,0,bodies.cl,397,negate.children.push(value)
+O,3739,2,6144,4096,6144,0,0,6144,0,ir_abi.cl,293,ends.push(f.blocks[i].ends[j]+0)
+O,4732,1,6144,6144,6144,0,6144,0,0,specialize.cl,545,"self.types.markers.push(ValueType.new(marker,0,1,implicit,false,explicit))"
+O,3780,10,5760,576,5760,0,0,5760,0,ir_abi.cl,168,block.args.push(origin)
+O,4334,10,5760,576,5760,0,5760,0,0,bodies.cl,2807,result.children.push(body)
+O,4729,1,5632,5632,5632,0,5632,0,0,specialize.cl,543,"self.constraints.push(bindings.apply(bounds,false))"
+O,4421,129,4354,60,4354,4354,4354,0,0,nominals.cl,610,name.append_string(element.name)
+O,7556,12,4224,352,4224,0,4224,0,0,types.cl,67,"pointer.children.push(ty(c, errors))"
+O,8111,12,4224,352,4224,0,4224,0,0,attributes.cl,115,nodes.push(f)
+O,970,1,4096,4096,0,0,0,0,0,ir_emit.cl,281,m.drop_layouts.push(graphs[i].locals[graphs[i].parameters[0]].layout+0)
+O,971,1,4096,4096,0,0,0,0,0,ir_emit.cl,282,m.drop_ids.push(i+1)
+O,973,1,4096,4096,0,0,0,4096,0,ir_emit.cl,287,foreign.push(link<symbols.len())
+O,974,1,4096,4096,0,0,0,0,0,ir_emit.cl,288,views.push(facts[i].origins.len()!=0)
+O,992,1,4096,4096,0,0,0,0,0,ir_emit.cl,337,m.resumable.push(effects[i]==true)
+O,1128,1,4096,4096,4096,0,0,0,0,ir_module.cl,292,"self.origins.push(Origin.new(name,suffix))"
+O,3573,1,4096,4096,4096,0,0,0,0,ir_worker.cl,103,selected.push(!blocked[i] && cyclic(graphs[i]))
+O,3607,1,4096,4096,4096,0,0,0,0,ir_effects.cl,79,rejected.push(!ok)
+O,3949,1,4096,4096,4096,0,0,0,0,puro.cl,54,m.inline.push(false)
+O,3951,1,4096,4096,4096,0,0,0,0,puro.cl,59,m.bytes.push(bytes)
+O,4133,1,4096,4096,4096,0,0,0,0,puro_views.cl,53,"safe.push(!effects[i] && (bytes[i]==1 || (bytes[i]==2 && name.equals(String.new(""$core_bytes_scanByte""))) || starts(name,""$core_vec.len$"") || st"
+O,4263,1,4096,4096,4096,0,4096,0,0,validation.cl,405,"effects.push(crate.flow.dependencies(graph,functions[i].flags!=0,edges))"
+O,7389,1,4096,4096,4096,0,4096,0,0,loader.cl,160,self.loaded.push(copy_name(name))
+O,3898,125,3648,94,3648,3648,3648,0,0,value_types.cl,80,name.append_string(fields[i].name)
+O,7542,10,3520,352,3520,0,3520,0,0,types.cl,237,"variant.children.push(ty(c, errors))"
+O,3781,6,3456,576,3456,0,0,3456,0,ir_abi.cl,78,"n.children.push(operand(2,index,span))"
+O,4515,1,3072,3072,3072,0,3072,0,0,nominals.cl,528,"self.pending.push(Pending.new(id,bindings,copy_name(key),depth))"
+O,5158,1,2816,2816,2816,0,2816,0,0,bodies.cl,1819,table.ownership_errors.push(d)
+O,6159,8,2816,352,2816,0,2816,0,0,closures.cl,56,attrs.push(copy_node(item.attrs[i]))
+O,6723,1,2816,2816,2816,0,2816,0,0,adapters.cl,143,symbols.push(symbol)
+O,8061,8,2816,352,2816,0,2816,0,0,types.cl,131,node.children.push(child)
+O,8132,8,2816,352,2816,0,2816,0,0,attributes.cl,41,attrs.push(attr)
+O,3785,2,2304,1152,2304,0,0,2304,0,ir_abi.cl,115,b.args.push(copy_place(old.args[i]))
+O,5555,4,2304,576,2304,0,2304,0,0,bodies.cl,1086,statement.children.push(item)
+O,5556,4,2304,576,2304,0,2304,0,0,bodies.cl,1087,block.children.push(statement)
+O,5557,4,2304,576,2304,0,2304,0,0,bodies.cl,1088,result.children.push(block)
+O,8045,35,2240,64,2240,2240,2240,0,0,types.cl,174,param.names.push(spelling(c.tokens[c.pos]))
+O,7545,2,2112,1408,2112,0,2112,0,0,types.cl,250,nodes.push(variant)
+O,7634,6,2112,352,2112,0,2112,0,0,expressions.cl,390,arguments.push(copy_node(value.children[i]))
+O,5227,1,2048,2048,2048,0,2048,0,0,modes.cl,29,types.descriptors.push(key)
+O,7386,1,2048,2048,2048,0,2048,0,0,loader.cl,328,self.order.push(i)
+O,7536,28,1792,64,1792,1792,1792,0,0,types.cl,222,variant.names.push(spelling(c.tokens[c.pos]))
+O,3499,1,1664,1664,1664,0,0,0,0,puro_network.cl,247,m.columns.push(column)
+O,6141,1,1536,1536,1536,0,1536,0,0,constants.cl,288,values.values.push(value)
+O,4774,376,1504,4,1504,1504,1504,0,0,specialize.cl,39,result.modes.push(entry.modes[i])
+O,7589,4,1408,352,1408,0,1408,0,0,expressions.cl,237,call.children.push(specialized)
+O,3545,6,1280,320,1280,640,0,0,0,puro_columns.cl,115,"self.leaves.push(Leaf.new(path.copy(),bytes))"
+O,785,2,1152,576,1152,0,576,576,0,flow.cl,519,base.children.push(projection)
+O,3744,2,1152,576,1152,0,0,1152,0,ir_abi.cl,232,"loan.args.push(operand(2,value,span))"
+O,3750,2,1152,576,1152,0,0,1152,0,ir_abi.cl,249,pack.args.push(copy_place(f.blocks[i].target))
+O,8120,18,1152,64,1152,1152,1152,0,0,attributes.cl,91,result.names.push(name)
+O,2862,1,1024,1024,1024,0,0,0,0,ir_composite.cl,102,m.discovered.push(own)
+O,2863,1,1024,1024,1024,0,0,0,0,ir_composite.cl,103,m.required.push(own-1)
+O,4343,1,1024,1024,1024,0,1024,0,0,consume.cl,77,self.pending.push(id)
+O,3507,5,768,384,768,384,0,0,0,puro_columns.cl,477,"self.calls.push(Access.new(s.call,s.target,s.kind as usize))"
+O,8114,1,704,704,704,0,704,0,0,attributes.cl,121,"nodes.push(foreign_function(c, true, errors))"
+O,763,20,640,32,640,640,320,320,0,flow.cl,183,self.owners.push(self.scope)
+O,764,20,640,32,640,640,320,320,0,flow.cl,184,self.fields.push(0)
+O,5407,1,576,576,576,0,576,0,0,bodies.cl,467,"bound.children.push(self.expression(expr.children[0],bound.ty,true,items,entries,table,errors))"
+O,5558,1,576,576,576,0,576,0,0,bodies.cl,1091,result.children.push(item)
+O,6140,1,512,512,512,0,512,0,0,constants.cl,287,values.names.push(copy_name(items[id].name))
+O,3505,1,384,384,384,0,0,0,0,puro_columns.cl,470,"self.loads.push(Access.new(pc,slot,field))"
+O,8051,1,352,352,352,0,352,0,0,types.cl,189,"param.children.push(ty(c, errors))"
+O,3544,26,208,8,208,208,0,0,0,puro_columns.cl,115,path.copy()
+O,4425,1,192,192,192,192,192,0,0,nominals.cl,336,fields.push(element.duplicate())
+O,7461,1,128,128,128,128,128,0,0,loader.cl,71,names.push(copy_name(name))
+O,3534,1,64,64,64,64,0,0,0,puro_columns.cl,286,"self.snapshots.push(Snapshot.new(slot,mask))"
+O,4519,1,64,64,64,64,64,0,0,nominals.cl,424,self.active.push(copy_name(key))
+O,7384,1,64,64,64,64,64,0,0,loader.cl,321,"path.push(String.new(""core""))"
+O,7638,1,24,24,24,24,24,0,0,expressions.cl,47,text.push(value)
+L,1199,1,271519432,271519432,271519432,0,271519432,0,0,ir_emit.cl,264,m.body.append_string(b.out)
+L,683,7804,265658112,1179648,265658112,0,132829056,132829056,0,flow.cl,165,self.blocks.push(Block.new(span))
+L,769,289218,166589568,576,166589568,0,83187648,83401920,0,flow.cl,226,arguments.push(value)
+L,708,149266,85977216,576,85977216,0,42774912,43202304,0,flow.cl,85,"value.children.push(operand(1,0,span))"
+L,762,6902,79826688,589824,79826688,0,39805056,40021632,0,flow.cl,182,self.locals.push(local)
+L,4479,133078,49169824,180224,49169824,0,49169824,0,0,expressions.cl,372,result.children.push(copy_node(source.children[i]))
+L,742,74342,44180352,2304,44180352,0,22091328,22089024,0,flow.cl,698,"args.push(self.expr(source.children[i],types))"
+L,186,1061262,27013416,16703,27013318,26778739,19668987,7158210,0,expressions.cl,362,copy.append_string(name)
+L,771,15007,25165440,73728,25165440,0,25006464,158976,0,hir.cl,79,dest.push(node)
+L,7602,70465,24803680,352,24803680,0,24803680,0,0,expressions.cl,282,parent.children.push(left)
+L,696,113500,19807808,32768,19807808,6229568,9903904,9903904,0,flow.cl,266,slots.push(i)
+L,1112,1,19136520,19136520,19136520,0,0,0,0,ir_module.cl,336,"self.sites.append(""@clust.site."")"
+L,5170,31778,18304128,576,18304128,0,18304128,0,0,bodies.cl,1851,borrow.children.push(arg)
+L,5171,22057,13146624,2304,13146624,0,13146624,0,0,bodies.cl,1852,result.children.push(borrow)
+L,5178,20871,12021696,576,12021696,0,12021696,0,0,hir.cl,106,statement.children.push(value)
+L,5051,20865,12018240,576,12018240,0,12018240,0,0,members.cl,103,"result.children.push(project(value,bases,0,depth,index,table,expr.span))"
+L,4610,31855,11582560,704,11582560,0,11582560,0,0,instantiation.cl,41,"result.children.push(scoped(bindings,node.children[i],locals,arg,use_site))"
+L,4784,19036,10964736,576,10964736,0,10964736,0,0,bodies.cl,2638,statement.children.push(value)
+L,4477,163950,10492800,64,10492800,10492800,10492800,0,0,expressions.cl,370,result.names.push(copy_name(source.names[i]))
+L,5854,14164,8158464,576,8158464,0,8158464,0,0,bodies.cl,453,result.children.push(left)
+L,1204,1,6291456,6291456,6291456,0,0,0,0,ir_module.cl,306,self.pending_sites.push(location.source_origin())
+L,4807,3075,6048000,36864,6048000,0,6048000,0,0,hir.cl,90,block.children.push(slot)
+L,7814,16232,5713664,352,5713664,0,5713664,0,0,functions.cl,260,node.children.push(value)
+L,693,24326,4666752,4096,4666752,1487232,2333376,2333376,0,flow.cl,254,slots.push(self.scopes[i].slots[j])
+L,6007,7834,4512384,576,4512384,0,4512384,0,0,bodies.cl,2568,nested.children.push(block)
+L,6008,7834,4512384,576,4512384,0,4512384,0,0,bodies.cl,2570,statement.children.push(nested)
+L,185,7768,4474944,1152,4474944,0,3178368,1296576,0,hir.cl,259,result.children.push(copy_place(source.children[i]))
+L,682,7802,4457728,32768,4457728,723200,2225920,2231808,0,flow.cl,304,all.push(i)
+L,7796,9461,4457728,11264,4457728,0,4457728,0,0,functions.cl,207,"node.children.push(statement(c, tail, errors))"
+L,763,6902,4434816,32768,4434816,694144,2211392,2223424,0,flow.cl,183,self.owners.push(self.scope)
+L,764,6902,4434816,32768,4434816,694144,2211392,2223424,0,flow.cl,184,self.fields.push(0)
+L,5808,7449,4290624,576,4290624,0,4290624,0,0,bodies.cl,1891,result.children.push(value)
+L,6004,7290,4199040,576,4199040,0,4199040,0,0,bodies.cl,2563,"block.children.push(initialize(temp,value,pattern.span))"
+L,754,6890,3968640,576,3968640,0,1984320,1984320,0,flow.cl,730,"supplied.push(address(object,false,source.span))"
+L,5928,6560,3778560,576,3778560,0,3778560,0,0,bodies.cl,190,bind.children.push(value)
+L,5929,6560,3778560,576,3778560,0,3778560,0,0,bodies.cl,192,statement.children.push(bind)
+L,779,5708,3287808,576,3287808,0,1643904,1643904,0,flow.cl,505,"base.children.push(operand(if k==25 {2} else {3},source.slot,source.span))"
+L,7677,50794,3250816,64,3250816,3250816,3250816,0,0,expressions.cl,160,node.names.push(name)
+L,840,5586,3217536,576,3217536,0,1608768,1608768,0,flow.cl,576,arguments.push(value)
+L,7507,107685,2584529,37,2584529,2584529,2584529,0,0,modules.cl,129,name.append_string(value)
+L,4793,4407,2538432,576,2538432,0,2538432,0,0,bodies.cl,2656,statement.children.push(value)
+L,7653,7104,2500608,352,2500608,0,2500608,0,0,expressions.cl,102,"node.children.push(condition_expr(c, errors))"
+L,7801,6618,2329536,352,2329536,0,2329536,0,0,functions.cl,236,node.children.push(name)
+L,807,6660,2104192,8192,2104192,684928,1052096,1052096,0,flow.cl,171,self.parents.push(parent+1)
+L,894,130,2035712,262144,2035712,0,2035712,0,0,disk.cl,21,data.reserve(size)
+L,839,3492,2011392,576,2011392,0,1005696,1005696,0,flow.cl,574,arguments.push(old)
+L,7606,30844,1974016,64,1974016,1974016,1974016,0,0,expressions.cl,292,parent.names.push(spelling(c.tokens[c.pos]))
+L,4970,2956,1702656,576,1702656,0,1702656,0,0,bodies.cl,2442,result.children.push(place)
+L,4334,1096,1680768,18432,1680768,0,1680768,0,0,bodies.cl,2807,result.children.push(body)
+L,8002,4413,1553376,352,1553376,0,1553376,0,0,functions.cl,127,"param.children.push(pattern(c, errors))"
+L,5215,2518,1507968,2304,1507968,0,1507968,0,0,bodies.cl,1008,result.children.push(crate.hir.copy_place(call.children[i]))
+L,5159,2204,1507392,2304,1507392,0,1507392,0,0,bodies.cl,1821,result.children.push(arg)
+L,7623,1583,1351328,180224,1351328,0,1351328,0,0,expressions.cl,170,"nodes.push(expr(c, 0, true, errors))"
+L,4579,21021,1345344,64,1345344,1345344,1345344,0,0,captures.cl,19,result.names.push(copy_name(node.names[i]))
+L,7639,18977,1214528,64,1214528,1214528,1214528,0,0,expressions.cl,50,node.names.push(text)
+L,3729,1,1179648,1179648,1179648,0,0,1179648,0,ir_abi.cl,344,physical.push(f)
+L,4264,1,1179648,1179648,1179648,0,1179648,0,0,validation.cl,406,graphs.push(graph)
+L,7618,18203,1164992,64,1164992,1164992,1164992,0,0,expressions.cl,323,parent.names.push(symbol(c.tokens[c.pos]))
+L,687,7804,1103360,1024,1103360,1076736,551680,551680,0,flow.cl,331,self.scopes.push(active)
+L,7809,3076,1082752,352,1082752,0,1082752,0,0,functions.cl,249,"node.children.push(expr(c, 0, false, errors))"
+L,4387,1,1048576,1048576,1048576,0,1048576,0,0,specialize.cl,693,"self.jobs.push(Job.new(key,entry,body))"
+L,5174,1737,1000512,576,1000512,0,1000512,0,0,bodies.cl,1860,evaluation.children.push(result)
+L,5177,1737,1000512,576,1000512,0,1000512,0,0,bodies.cl,1864,nested.children.push(block)
+L,7608,2710,953920,352,953920,0,953920,0,0,expressions.cl,302,constructed.children.push(target)
+L,4798,1615,930240,576,930240,0,930240,0,0,bodies.cl,2671,nested.children.push(inner)
+L,4799,1615,930240,576,930240,0,930240,0,0,bodies.cl,2672,statement.children.push(nested)
+L,5165,1596,919296,576,919296,0,919296,0,0,bodies.cl,1843,block.children.push(marker)
+L,4968,1583,911808,576,911808,0,911808,0,0,bodies.cl,2437,result.children.push(place)
+L,7577,2329,819808,352,819808,0,819808,0,0,types.cl,276,"args.push(ty(c, errors))"
+L,806,1238,813312,1152,813312,0,406656,406656,0,flow.cl,606,args.push(value)
+L,7831,11154,713856,64,713856,713856,713856,0,0,functions.cl,76,node.names.push(spelling(c.tokens[c.pos]))
+L,7571,10541,674624,64,674624,674624,674624,0,0,types.cl,98,node.names.push(spelling(c.tokens[c.pos]))
+L,5020,1114,641664,576,641664,0,641664,0,0,bodies.cl,2015,copied.children.push(value)
+L,801,22,601344,294912,601344,0,300672,300672,0,flow.cl,597,args.push(constant(child))
+L,4905,1027,591552,576,591552,0,591552,0,0,bodies.cl,2281,result.children.push(child)
+L,4297,1,589824,589824,589824,0,589824,0,0,bodies.cl,2887,functions.push(f)
+L,7418,136,579232,47104,579232,0,579232,0,0,loader.cl,291,declarations.push(item)
+L,4391,2562,527424,384,527424,456384,527424,0,0,entries.cl,91,entry.types.push(ty)
+L,675,902,523008,2304,523008,0,261504,261504,0,flow.cl,286,self.locals.push(copy_place(f.children[i]))
+L,7621,19234,461616,24,461616,461616,461616,0,0,expressions.cl,30,name.append(value)
+L,2877,1,449672,449672,449672,0,0,0,0,ir_composite.cl,155,m.glue.append_string(out)
+L,8007,911,433312,1408,433312,0,433312,0,0,functions.cl,137,node.children.push(param)
+L,5974,738,425088,576,425088,0,425088,0,0,patterns.cl,26,result.children.push(a)
+L,6174,1100,424864,5632,424864,0,424864,0,0,methods.cl,110,nodes.push(copy_node(item.nodes[i]))
+L,4877,734,422784,576,422784,0,422784,0,0,bodies.cl,2199,branch.children.push(block)
+L,8179,136,391808,32768,391808,640,391808,0,0,source.cl,70,starts.push(offset)
+L,6153,1,376832,376832,376832,0,376832,0,0,methods.cl,130,"output.push(collect(items[i],functions,errors))"
+L,7665,1031,362912,352,362912,0,362912,0,0,expressions.cl,128,"node.children.push(parse_expr(c, 12, soft, before_body, errors))"
+L,7635,14575,349972,47,349972,349972,349972,0,0,expressions.cl,44,text.append_string(value)
+L,5426,494,334656,1152,334656,0,334656,0,0,bodies.cl,519,tuple.children.push(value)
+L,7667,929,327008,352,327008,0,327008,0,0,expressions.cl,133,"node.children.push(expr(c, 0, true, errors))"
+L,7477,908,319616,352,319616,0,319616,0,0,modules.cl,212,"nodes.push(function(c, function_start, 0, errors))"
+L,5996,544,313344,576,313344,0,313344,0,0,bodies.cl,2546,view.children.push(value)
+L,5997,544,313344,576,313344,0,313344,0,0,bodies.cl,2548,evaluation.children.push(view)
+L,5998,544,313344,576,313344,0,313344,0,0,bodies.cl,2549,block.children.push(evaluation)
+L,5775,12,301248,294912,301248,0,301248,0,0,bodies.cl,1944,result.children.push(child)
+L,5823,507,292032,576,292032,0,292032,0,0,bodies.cl,1880,statement.children.push(value)
+L,5824,507,292032,576,292032,0,292032,0,0,bodies.cl,1881,block.children.push(statement)
+L,673,7758,287104,128,287104,287104,143552,143552,0,flow.cl,285,self.parameters.push(i)
+L,5428,494,284544,576,284544,0,284544,0,0,bodies.cl,523,result.children.push(tuple)
+L,96,11041,276904,136,276904,276904,234336,42040,136,diagnostic.cl,22,output.push(c)
+L,8022,320,268928,1408,268928,0,268928,0,0,functions.cl,183,"node.children.push(block(c, false, errors))"
+L,7659,757,266464,352,266464,0,266464,0,0,expressions.cl,114,"branch.children.push(block(c, true, errors))"
+L,808,6660,263024,1024,263024,245616,131512,131512,0,flow.cl,172,self.construction.push(construction)
+L,498,1,262144,262144,262144,0,262144,0,0,returns.cl,859,writes.push(item)
+L,613,1,262144,262144,262144,0,262144,0,0,returns.cl,571,facts.push(Fact.new(false))
+L,1205,1,262144,262144,262144,0,0,0,0,ir_module.cl,307,self.disjoint.push(disjoint)
+L,4346,1,262144,262144,262144,0,262144,0,0,consume.cl,69,self.links.push(self.heads[target])
+L,4347,1,262144,262144,262144,0,262144,0,0,consume.cl,70,self.callers.push(caller)
+L,8091,706,248512,352,248512,0,248512,0,0,aggregates.cl,97,"field.children.push(ty(c, errors))"
+L,7673,3852,246528,64,246528,246528,246528,0,0,expressions.cl,151,"node.names.push(String.new(""this""))"
+L,7531,964,220864,896,220864,212352,220864,0,0,modules.cl,87,"bindings.push(Binding.new(path, String.new(""""), false))"
+L,505,376,216576,576,216576,0,216576,0,0,returns.cl,164,self.origins.push(copy_place(item))
+L,6155,612,215424,352,215424,0,215424,0,0,methods.cl,136,nodes.push(copy_node(functions[i].nodes[0]))
+L,846,1566,200704,256,200704,200704,100352,100352,0,flow.cl,451,"self.loops.push(LoopState.new(test,end,depth,first))"
+L,354,8272,198528,24,198528,198528,198528,0,0,hir.cl,112,"name.append(""size"")"
+L,7628,2837,181568,64,181568,181568,181568,0,0,expressions.cl,378,target.names.push(copy_name(value.names[0]))
+L,5891,310,178560,576,178560,0,178560,0,0,bodies.cl,2120,"arm.children.push(plan.test(pattern,place,items,table.types,true,errors))"
+L,7637,4171,176830,5925,176830,134534,176830,0,0,expressions.cl,46,text.append_string(value)
+L,5971,296,170496,576,170496,0,170496,0,0,patterns.cl,163,tag.children.push(copy_place(value))
+L,8000,465,163680,352,163680,0,163680,0,0,functions.cl,125,param.children.push(receiver)
+L,4530,457,160864,352,160864,0,160864,0,0,nominals.cl,453,"instance.arguments.push(bindings.apply(variable,false))"
+L,6061,1,135168,135168,135168,0,135168,0,0,bodies.cl,3040,next.push(item)
+L,5175,102,131328,2304,131328,0,131328,0,0,bodies.cl,1861,block.children.push(evaluation)
+L,4337,1,131072,131072,131072,0,131072,0,0,bodies.cl,2810,table.outputs.push(checker.outputs.duplicate())
+L,4531,1,122880,122880,122880,0,122880,0,0,nominals.cl,458,self.instances.push(instance)
+L,8018,158,119328,1408,119328,0,119328,0,0,functions.cl,176,"node.children.push(ty(c, errors))"
+L,803,194,111744,576,111744,0,55872,55872,0,flow.cl,599,"args.push(operand(1,child.slot,child.span))"
+L,4686,479,111744,3072,111744,82560,111744,0,0,nominals.cl,414,"fields.push(self.component(items,bindings,item.nodes[i].children[0],depth,errors))"
+L,738,188,108288,576,108288,0,54144,54144,0,flow.cl,692,"args.push(self.place(source.children[0].children[0],types))"
+L,6163,1609,102976,64,102976,102976,102976,0,0,modules.cl,49,result.push(segment)
+L,8104,61,102784,11264,102784,0,102784,0,0,aggregates.cl,48,nodes.push(result)
+L,5759,174,100224,576,100224,0,100224,0,0,bodies.cl,894,"value.children.push(use_local(self.locals,local,self.locals[local].span))"
+L,5762,174,100224,576,100224,0,100224,0,0,bodies.cl,906,statement.children.push(value)
+L,5765,174,100224,576,100224,0,100224,0,0,bodies.cl,910,result.children.push(block)
+L,4384,1963,97274,60,97274,97274,97274,0,0,specialize.cl,687,"name.append(""$g"")"
+L,5902,146,86976,2304,86976,0,86976,0,0,bodies.cl,2149,matched.children.push(arm)
+L,5906,146,84096,576,84096,0,84096,0,0,bodies.cl,2156,final_value.children.push(matched)
+L,5911,146,84096,576,84096,0,84096,0,0,bodies.cl,2165,result.children.push(block)
+L,5314,139,80064,576,80064,0,80064,0,0,bodies.cl,739,result.children.push(value)
+L,5530,135,77760,576,77760,0,77760,0,0,bodies.cl,1049,"result.children.push(self.stored(payload,expr.children[i].span,false,table.types,errors))"
+L,4364,1438,75412,60,75412,75412,75412,0,0,specialize.cl,641,"key.append("":"")"
+L,4982,130,74880,576,74880,0,74880,0,0,bodies.cl,2459,result.children.push(value)
+L,6162,3089,74142,26,74142,74142,74142,0,0,modules.cl,48,segment.append_string(path[i])
+L,4773,376,72192,192,72192,72192,72192,0,0,specialize.cl,38,result.types.push(entry.types[i].duplicate())
+L,965,2,69632,65536,69632,0,0,0,0,ir_module.cl,45,self.entries.push(copy_name(value))
+L,7663,1031,65984,64,65984,65984,65984,0,0,expressions.cl,126,node.names.push(operator)
+L,6080,1,65536,65536,65536,0,65536,0,0,consume.cl,52,self.heads.push(0)
+L,8019,76,62656,1408,62656,0,62656,0,0,functions.cl,177,"node.children.push(SyntaxNode.new(2, Span.new(c.last.source, c.last.start, c.last.end)))"
+L,5420,87,50112,576,50112,0,50112,0,0,bodies.cl,507,"result.children.push(self.expression(expr.children[0],String.new(""usize""),true,items,entries,table,errors))"
+L,4373,1067,47138,112,47138,47138,47138,0,0,specialize.cl,655,key.append_string(value.name)
+L,8088,706,45184,64,45184,45184,45184,0,0,aggregates.cl,93,field.names.push(spelling(c.tokens[c.pos]))
+L,862,1144,36608,32,36608,36608,18304,18304,0,flow.cl,136,0
+L,7929,100,35200,352,35200,0,35200,0,0,functions.cl,340,"arm.children.push(pattern(c, errors))"
+L,966,2,34816,32768,34816,0,0,0,0,ir_module.cl,47,self.order.push(index)
+L,3899,1388,33960,94,33960,33960,33960,0,0,value_types.cl,83,"name.append("")"")"
+L,8096,55,33440,2816,33440,0,33440,0,0,aggregates.cl,107,nodes.push(field)
+L,972,1,32768,32768,0,0,0,32768,0,ir_emit.cl,286,links.push(link)
+L,1146,1,32768,32768,0,0,0,0,0,ir_emit.cl,164,m.pending.push(direct-1)
+L,4193,1,32768,32768,32768,0,0,0,0,puro_frames.cl,48,self.words.push(0)
+L,4194,1,32768,32768,32768,0,0,0,0,puro_frames.cl,49,self.targets.push(0)
+L,8103,468,29952,64,29952,29952,29952,0,0,aggregates.cl,39,result.names.push(name)
+L,7999,465,29760,64,29760,29760,29760,0,0,functions.cl,123,"receiver.names.push(String.new(""this""))"
+L,676,902,29056,128,29056,29056,14528,14528,0,flow.cl,287,self.owners.push(0)
+L,677,902,29056,128,29056,29056,14528,14528,0,flow.cl,288,self.fields.push(0)
+L,8010,59,27104,704,27104,0,27104,0,0,functions.cl,146,"node.children.push(block(c, false, errors))"
+L,26,142,26412,5917,26412,11866,26412,0,0,loader.cl,125,data.reserve(name.len())
+L,3894,1,24576,24576,24576,0,24576,0,0,nominals.cl,327,"self.products.push(Product.new(value.duplicate(),false,saved,count))"
+L,4681,119,23616,768,23616,22464,23616,0,0,nominals.cl,407,"fields.push(self.tuple(parts,item.span,errors))"
+L,7392,1,22528,22528,22528,0,22528,0,0,loader.cl,162,"self.sources.push(Source.new(id, bytes(name), text))"
+L,8081,26,22528,1408,22528,0,22528,0,0,aggregates.cl,78,"nodes.push(function(c, start, 3, errors))"
+L,7934,59,20768,352,20768,0,20768,0,0,functions.cl,350,"branch.children.push(block(c, true, errors))"
+L,5425,259,18796,108,18796,18796,18796,0,0,bodies.cl,518,tuple.ty.append_string(value.ty)
+L,3892,97,18624,192,18624,18624,18432,0,0,nominals.cl,326,saved.push(fields[i].duplicate())
+L,7421,1,18432,18432,18432,0,18432,0,0,loader.cl,293,"self.units.push(Unit.new(copy_path(path), declarations, copy_name(builtin)))"
+L,7371,1,16477,16477,16477,0,16477,0,0,loader.cl,298,files[0].text.copy()
+L,4349,1,16384,16384,16384,0,16384,0,0,specialize.cl,561,self.scheduled.push(copy_name(key))
+L,4737,1,16384,16384,16384,0,16384,0,0,specialize.cl,553,"self.audits.push(Job.new(copy_name(key),entry,body))"
+L,4863,1,16384,16384,16384,0,16384,0,0,nominals.cl,198,"self.layouts.push(Representation.new(owner,fields,nested))"
+L,6078,1,16384,16384,16384,0,16384,0,0,consume.cl,47,self.offsets.push(self.consumed.len())
+L,2855,88,16320,1032,16320,8976,0,0,0,ir_types.cl,168,out.append_string(field)
+L,5567,26,14976,576,14976,0,14976,0,0,bodies.cl,778,result.children.push(value)
+L,7839,41,14432,352,14432,0,14432,0,0,functions.cl,287,node.children.push(item)
+L,7926,38,13376,352,13376,0,13376,0,0,functions.cl,332,"node.children.push(condition_expr(c, errors))"
+L,2860,1,12288,12288,12288,0,0,0,0,ir_types.cl,186,"m.records.push(Record.new(owner,layout,out,mask))"
+L,2865,1,12288,12288,12288,0,0,0,0,ir_composite.cl,113,"m.parts.push(Parts.new(copy_name(key),layout,own,false))"
+L,5833,21,12096,576,12096,0,12096,0,0,bodies.cl,391,value.children.push(lhs)
+L,5836,21,12096,576,12096,0,12096,0,0,bodies.cl,402,statement.children.push(value)
+L,5838,21,12096,576,12096,0,12096,0,0,bodies.cl,407,result.children.push(block)
+L,5858,21,12096,576,12096,0,12096,0,0,bodies.cl,363,"block.children.push(initialize(id,value,span))"
+L,5424,215,11782,82,11782,11782,11782,0,0,bodies.cl,517,"tuple.ty.append("","")"
+L,4390,2562,10988,8,10988,10988,10988,0,0,entries.cl,90,entry.modes.push(mode)
+L,5028,19,10944,576,10944,0,10944,0,0,bodies.cl,2035,result.children.push(value)
+L,5879,18,10368,576,10368,0,10368,0,0,bodies.cl,2098,bind.children.push(value)
+L,5880,18,10368,576,10368,0,10368,0,0,bodies.cl,2100,statement.children.push(bind)
+L,7484,27,9504,352,9504,0,9504,0,0,modules.cl,225,"nodes.push(ty(c, errors))"
+L,4721,123,9150,90,9150,9150,9150,0,0,specialize.cl,524,"marker.append("":{}:"")"
+L,969,1,8192,8192,0,0,0,0,0,ir_emit.cl,280,m.drop_keys.push(crate.expressions.copy_name(graphs[i].locals[graphs[i].parameters[0]].ty))
+L,6079,1,8192,8192,8192,0,8192,0,0,consume.cl,51,self.consumed.push(false)
+L,7812,20,7040,352,7040,0,7040,0,0,functions.cl,255,"node.children.push(block(c, false, errors))"
+L,5835,11,6336,576,6336,0,6336,0,0,bodies.cl,397,negate.children.push(value)
+L,3739,2,6144,4096,6144,0,0,6144,0,ir_abi.cl,293,ends.push(f.blocks[i].ends[j]+0)
+L,4732,1,6144,6144,6144,0,6144,0,0,specialize.cl,545,"self.types.markers.push(ValueType.new(marker,0,1,implicit,false,explicit))"
+L,3780,10,5760,576,5760,0,0,5760,0,ir_abi.cl,168,block.args.push(origin)
+L,4729,1,5632,5632,5632,0,5632,0,0,specialize.cl,543,"self.constraints.push(bindings.apply(bounds,false))"
+L,8057,16,5632,352,5632,0,5632,0,0,types.cl,203,nodes.push(param)
+L,863,1144,4576,4,4576,4576,2288,2288,0,flow.cl,137,f
+L,4421,129,4354,60,4354,4354,4354,0,0,nominals.cl,610,name.append_string(element.name)
+L,7556,12,4224,352,4224,0,4224,0,0,types.cl,67,"pointer.children.push(ty(c, errors))"
+L,8111,12,4224,352,4224,0,4224,0,0,attributes.cl,115,nodes.push(f)
+L,970,1,4096,4096,0,0,0,0,0,ir_emit.cl,281,m.drop_layouts.push(graphs[i].locals[graphs[i].parameters[0]].layout+0)
+L,971,1,4096,4096,0,0,0,0,0,ir_emit.cl,282,m.drop_ids.push(i+1)
+L,973,1,4096,4096,0,0,0,4096,0,ir_emit.cl,287,foreign.push(link<symbols.len())
+L,974,1,4096,4096,0,0,0,0,0,ir_emit.cl,288,views.push(facts[i].origins.len()!=0)
+L,992,1,4096,4096,0,0,0,0,0,ir_emit.cl,337,m.resumable.push(effects[i]==true)
+L,1128,1,4096,4096,4096,0,0,0,0,ir_module.cl,292,"self.origins.push(Origin.new(name,suffix))"
+L,3573,1,4096,4096,4096,0,0,0,0,ir_worker.cl,103,selected.push(!blocked[i] && cyclic(graphs[i]))
+L,3607,1,4096,4096,4096,0,0,0,0,ir_effects.cl,79,rejected.push(!ok)
+L,3949,1,4096,4096,4096,0,0,0,0,puro.cl,54,m.inline.push(false)
+L,3951,1,4096,4096,4096,0,0,0,0,puro.cl,59,m.bytes.push(bytes)
+L,4133,1,4096,4096,4096,0,0,0,0,puro_views.cl,53,"safe.push(!effects[i] && (bytes[i]==1 || (bytes[i]==2 && name.equals(String.new(""$core_bytes_scanByte""))) || starts(name,""$core_vec.len$"") || st"
+L,4263,1,4096,4096,4096,0,4096,0,0,validation.cl,405,"effects.push(crate.flow.dependencies(graph,functions[i].flags!=0,edges))"
+L,7389,1,4096,4096,4096,0,4096,0,0,loader.cl,160,self.loaded.push(copy_name(name))
+L,7542,10,3520,352,3520,0,3520,0,0,types.cl,237,"variant.children.push(ty(c, errors))"
+L,3781,6,3456,576,3456,0,0,3456,0,ir_abi.cl,78,"n.children.push(operand(2,index,span))"
+L,4515,1,3072,3072,3072,0,3072,0,0,nominals.cl,528,"self.pending.push(Pending.new(id,bindings,copy_name(key),depth))"
+L,5158,1,2816,2816,2816,0,2816,0,0,bodies.cl,1819,table.ownership_errors.push(d)
+L,6159,8,2816,352,2816,0,2816,0,0,closures.cl,56,attrs.push(copy_node(item.attrs[i]))
+L,6723,1,2816,2816,2816,0,2816,0,0,adapters.cl,143,symbols.push(symbol)
+L,7589,6,2816,704,2816,0,2816,0,0,expressions.cl,237,call.children.push(specialized)
+L,7938,3,2816,1408,2816,0,2816,0,0,functions.cl,356,node.children.push(arm)
+L,8061,8,2816,352,2816,0,2816,0,0,types.cl,131,node.children.push(child)
+L,8132,8,2816,352,2816,0,2816,0,0,attributes.cl,41,attrs.push(attr)
+L,2853,16,2742,318,2742,1632,0,0,0,ir_types.cl,165,"out.append("", "")"
+L,3898,103,2472,24,2472,2472,2472,0,0,value_types.cl,80,name.append_string(fields[i].name)
+L,3785,2,2304,1152,2304,0,0,2304,0,ir_abi.cl,115,b.args.push(copy_place(old.args[i]))
+L,5555,4,2304,576,2304,0,2304,0,0,bodies.cl,1086,statement.children.push(item)
+L,5556,4,2304,576,2304,0,2304,0,0,bodies.cl,1087,block.children.push(statement)
+L,5557,4,2304,576,2304,0,2304,0,0,bodies.cl,1088,result.children.push(block)
+L,8045,35,2240,64,2240,2240,2240,0,0,types.cl,174,param.names.push(spelling(c.tokens[c.pos]))
+L,7545,2,2112,1408,2112,0,2112,0,0,types.cl,250,nodes.push(variant)
+L,7634,6,2112,352,2112,0,2112,0,0,expressions.cl,390,arguments.push(copy_node(value.children[i]))
+L,5227,1,2048,2048,2048,0,2048,0,0,modes.cl,29,types.descriptors.push(key)
+L,7386,1,2048,2048,2048,0,2048,0,0,loader.cl,328,self.order.push(i)
+L,2850,26,1872,72,1872,1872,0,0,0,ir_types.cl,158,"out.append("" = type { "")"
+L,7536,28,1792,64,1792,1792,1792,0,0,types.cl,222,variant.names.push(spelling(c.tokens[c.pos]))
+L,3499,1,1664,1664,1664,0,0,0,0,puro_network.cl,247,m.columns.push(column)
+L,6141,1,1536,1536,1536,0,1536,0,0,constants.cl,288,values.values.push(value)
+L,4774,376,1504,4,1504,1504,1504,0,0,specialize.cl,39,result.modes.push(entry.modes[i])
+L,5427,20,1472,80,1472,1472,1472,0,0,bodies.cl,522,"tuple.ty.append("")"")"
+L,3545,6,1280,320,1280,640,0,0,0,puro_columns.cl,115,"self.leaves.push(Leaf.new(path.copy(),bytes))"
+L,785,2,1152,576,1152,0,576,576,0,flow.cl,519,base.children.push(projection)
+L,3744,2,1152,576,1152,0,0,1152,0,ir_abi.cl,232,"loan.args.push(operand(2,value,span))"
+L,3750,2,1152,576,1152,0,0,1152,0,ir_abi.cl,249,pack.args.push(copy_place(f.blocks[i].target))
+L,8120,18,1152,64,1152,1152,1152,0,0,attributes.cl,91,result.names.push(name)
+L,2862,1,1024,1024,1024,0,0,0,0,ir_composite.cl,102,m.discovered.push(own)
+L,2863,1,1024,1024,1024,0,0,0,0,ir_composite.cl,103,m.required.push(own-1)
+L,4343,1,1024,1024,1024,0,1024,0,0,consume.cl,77,self.pending.push(id)
+L,3507,5,768,384,768,384,0,0,0,puro_columns.cl,477,"self.calls.push(Access.new(s.call,s.target,s.kind as usize))"
+L,8114,1,704,704,704,0,704,0,0,attributes.cl,121,"nodes.push(foreign_function(c, true, errors))"
+L,5407,1,576,576,576,0,576,0,0,bodies.cl,467,"bound.children.push(self.expression(expr.children[0],bound.ty,true,items,entries,table,errors))"
+L,5558,1,576,576,576,0,576,0,0,bodies.cl,1091,result.children.push(item)
+L,6140,1,512,512,512,0,512,0,0,constants.cl,287,values.names.push(copy_name(items[id].name))
+L,3505,1,384,384,384,0,0,0,0,puro_columns.cl,470,"self.loads.push(Access.new(pc,slot,field))"
+L,8051,1,352,352,352,0,352,0,0,types.cl,189,"param.children.push(ty(c, errors))"
+L,3544,26,208,8,208,208,0,0,0,puro_columns.cl,115,path.copy()
+L,4425,1,192,192,192,192,192,0,0,nominals.cl,336,fields.push(element.duplicate())
+L,7461,1,128,128,128,128,128,0,0,loader.cl,71,names.push(copy_name(name))
+L,3534,1,64,64,64,64,0,0,0,puro_columns.cl,286,"self.snapshots.push(Snapshot.new(slot,mask))"
+L,4519,1,64,64,64,64,64,0,0,nominals.cl,424,self.active.push(copy_name(key))
+L,7384,1,64,64,64,64,64,0,0,loader.cl,321,"path.push(String.new(""core""))"
+L,7638,1,24,24,24,24,24,0,0,expressions.cl,47,text.push(value)
+D,47,664279,386333667,19136520,386239361,13522560,0,359703106,136,driver.cl,274,"checked.emit(output,functions,queue.types,lowered,symbols,package.sources)"
+D,43,660401,359600702,1179648,359600702,13341766,359600702,0,0,driver.cl,264,"crate.validation.Checked.new(functions,queue.types,lowered,first,queue.remaining,errors)"
+D,46,1,271519432,271519432,271519432,0,271519432,0,0,driver.cl,269,crate.ir_module.Module.new()
+D,41,650617,176635526,294912,176635526,11862638,176635526,0,0,driver.cl,259,"crate.bodies.feedback(lowered,entries,queue,functions,errors)"
+D,31,435771,65176019,262144,65176019,13614604,65176019,0,0,driver.cl,238,package.load(files)
+D,37,440198,63678105,376832,63678105,13443585,63678105,0,0,driver.cl,249,"crate.preparation.declarations(result,lowered,symbols,errors)"
+D,40,1692,2623706,1048576,2623706,103674,2623706,0,0,driver.cl,258,"crate.bodies.check(lowered,entries,queue,functions,errors)"
+D,39,2799,410985,122880,410985,136201,410985,0,0,driver.cl,255,"crate.entries.collect(lowered,queue.types,entries,errors)"
+D,11,1,32768,32768,32768,0,32768,0,0,driver.cl,401,"read_file(path,errors)"
+D,10,1,136,136,136,136,136,0,0,driver.cl,399,"canonical(input,errors)"
+D,4,1,96,96,96,96,96,0,0,driver.cl,385,options.parse()
+D,7,1,96,96,96,96,96,0,0,driver.cl,397,crate.expressions.copy_name(options.project.entry)
+D,1,1,24,24,24,24,24,0,0,driver.cl,368,arg(1)

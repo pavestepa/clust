@@ -16,7 +16,16 @@ Imagine parsing a list of users just to sum their IDs. Clust should be able to v
 
 ## What runs today
 
-`clust build`, `clust run` and `clust emit-llvm` use PURO in both debug and release builds. Supported synchronous programs and owner-local continuations lower to LLVM IR. Clang builds native executables and libraries. Checked integer arithmetic remains the default. During migration, `build` and `run` can still fall back to generated Rust for unsupported programs. Use `emit-llvm` when you need to verify native coverage.
+The [compiler written in Clust](compiler/README.md) handles `syntax`, `check`, `emit-llvm`, `build` and `run` by default. Both debug and release builds enable PURO and checked integer arithmetic. The compiler emits LLVM IR and Clang produces native executables and libraries. The continuation runtime and the bootstrap compiler still use Rust.
+
+| Command | Compiler | Application optimization |
+| --- | --- | --- |
+| `clust build app.cl` | Clust | PURO without P14 |
+| `clust build app.cl --coli-only` | Clust | COLI and baseline LLVM |
+| `clust build app.cl --by-rust-compile` | Rust | PURO on the LLVM path |
+| `clust build app.cl --by-rust-compile --coli-only` | Rust | COLI without PURO |
+
+The native path reports unsupported programs directly. Use the [Rust fallback](compiler/rust/) explicitly for the [four examples outside current LLVM coverage](examples/README.md#compiler-coverage). The [checkpoint record](docs/native-compiler-checkpoints.md#compiler-default-18-december-2026) covers the bootstrap, performance limits and [open tasks and research questions](docs/todo/README.md).
 
 PURO can fuse reductions, borrow byte ranges, pack nested rows across calls, reserve exact capacities, share backing storage between disjoint lifetimes and keep local weak targets on the stack. It can also reuse child continuation slots. See the [database and graph experiments](performance/results/2026-12-16/puro-db/README.md) for measured cases and limits. These choices require no source annotations. Set `CLUST_PURO_EXPLAIN=1` to see the decisions or `CLUST_PURO=off` to compare against the same compiler without planning. See the [CLI guide](docs/cli.md#puro), [compiler design](docs/architecture.md#puro-planner-design), [current checkpoints](docs/native-compiler-checkpoints.md#puro-research-and-implementation) and [examples](examples/README.md).
 
@@ -45,42 +54,47 @@ fn main(): i32 {
 
 Read `i32` as a 32-bit integer and `self` as the current object. The difference between the two methods is visible at the call boundary. `read(self)` can inspect the counter. `add(var self, ...)` can change it. The compiler checks who may change a value and infers when a call can borrow it. When the counter's owner goes out of scope, cleanup happens automatically, without a garbage collector or a manual call to free memory.
 
-The commands below use the current-compiler version of the example. From this checkout, build the compiler and its continuation runtime together. Use Rust 1.88 or newer to build the compiler. Building Clust programs also requires Clang on `PATH` (or `CLUST_CLANG`). The primary development target is Apple Silicon macOS.
+The commands below use the current-compiler version of the example. From this checkout, build the compiler and its continuation runtime together. Bootstrap requires Rust 1.88 or newer, Python 3.9 or newer, Clang and `ar`. The primary development target is Apple Silicon macOS.
 
 ```sh
 cargo build --release --locked -p clust -p clust-runtime
 export PATH="$PWD/target/release:$PATH"
-clust eval examples/clust_counter/main.cl
+clust check examples/clust_counter/main.cl
 ```
 
-The evaluator returns `5`. To build and execute the native version, use `clust run examples/clust_counter/main.cl`. The example communicates its result through process exit code `5`. Use `clust emit-llvm examples/clust_counter/main.cl` to inspect the generated LLVM IR. [CLI guide](docs/cli.md)
+To build and execute the native version, use `clust run examples/clust_counter/main.cl`. The example communicates its result through process exit code `5`. Use `clust emit-llvm examples/clust_counter/main.cl` to inspect the generated LLVM IR. [CLI guide](docs/cli.md)
 
 ## What does native performance look like?
 
-The [Todo backend](performance/todo/README.md) processed 5,160,960 timed HTTP requests on Apple Silicon with PostgreSQL 16.15. The table shows medians of six runs at 1,024 concurrent clients. Peak RSS covers the server process only.
+The [18 December comparison](performance/results/2026-12-17/puro-compiler/todo-p14/README.md) used the Clust compiler with the direct P9 + P10 + P11 configuration on Apple Silicon and PostgreSQL 16.15. These are medians from ten long runs at 1,024 concurrent HTTP connections and 16 database sessions. RSS measures the server process.
 
 | Implementation | Requests/s | p99 latency | Peak RSS |
 | --- | ---: | ---: | ---: |
-| Clust with PURO | 117,700 | 12.00 ms | 15.98 MiB |
-| Clust with planning off | 115,451 | 11.70 ms | 15.98 MiB |
-| Rust Hyper | 107,505 | 12.80 ms | 39.27 MiB |
-| Rust Axum | 96,797 | 15.00 ms | 40.08 MiB |
+| Clust with PURO, P14 disabled | 88,387 | 19.09 ms | 28.98 MiB |
+| Clust with COLI only | 86,741 | 18.88 ms | 29.02 MiB |
+| Rust Hyper + Serde | 83,371 | 19.26 ms | 50.16 MiB |
 
-Results depend on load and runtime. At 64 clients Hyper had 1.5% higher throughput and lower p99 latency than Clust with PURO. Much of the memory advantage also appeared with planning off. The [full results](performance/results/2026-12-16/puro-backend/live/README.md) include all five loads, per-operation latency and retries.
+Throughput was 5.41% higher than Hyper in paired rounds. The difference between Clust modes was inconclusive. The P14 selector added about 5 ms to async LLVM emission and produced the same executable. The [in-memory experiment](performance/results/2026-12-17/puro-compiler/todo-memory/README.md) isolates the application work without PostgreSQL. These measurements predate the repository reorganization.
 
 The [checked application and algorithm suite](performance/results/2026-12-16/puro-parity/README.md) covers LogQuery, an odd-only prime sieve, edit distance, a histogram and radix sort. The [standalone Todo comparison](performance/results/2026-12-16/puro-backend/README.md#application-builds) measures clean and edited builds with prebuilt dependencies. The [initial build-time ceiling](docs/native-compiler-checkpoints.md#build-time-and-code-size-budget) is 1.50× both Clust with planning off and matched Rust where available.
 
 ## What works today?
 
-Clust is a working prototype with inheritance, interfaces, generics, result matching, strings and vectors. Ordinary calls can suspend through the `: async T` effect and resume on a native continuation scheduler. Native tasks support owned captures, plain-data results, descendant draining, cooperative cancellation and verified scalar work stealing. The bundled file library supports bounded reads and writes; the TCP library supports cancellable IPv4 connections. General lexical task groups, channels and full scheduler mobility remain planned. [Classes](examples/clust_animals) · [Collections](examples/clust_iteration) · [Async tasks](examples/clust_async/main.cl) · [Files](examples/file_write/main.cl) · [TCP](examples/tcp_echo/main.cl)
+Clust is a working prototype with inheritance, interfaces, generics, result matching, strings and vectors. Ordinary calls can suspend through the `: async T` effect and resume on a native continuation scheduler. Native tasks support owned captures, plain-data results, descendant draining, cooperative cancellation and verified scalar work stealing. The bundled file library supports bounded reads and writes. The TCP library supports cancellable IPv4 connections. The linked file and TCP examples currently require `--by-rust-compile`. General lexical task groups, channels and full scheduler mobility remain planned. [Classes](examples/clust_animals) · [Collections](examples/clust_iteration) · [Async tasks](examples/clust_async/main.cl) · [Files](examples/file_write/main.cl) · [TCP](examples/tcp_echo/main.cl)
 
 ## Where you can contribute
 
-- **Build out Clust std and its FFI boundary.** The [delivery plan](docs/language-transition.md) defines the migration order and acceptance tests.
+- **Build out Clust std and its FFI boundary.** The [delivery plan](docs/native-compiler-checkpoints.md) defines the migration order and acceptance tests.
 - **Extend collection iteration.** Today's collection loop reads elements through `len` and `at`. Mutable iteration, ranges and general iterator traits are open language work. [Iteration example](examples/clust_iteration) · [Specification](SPEC.md)
 - **Help the next reader learn Clust.** Run an example and describe the first line or diagnostic you had to look up. A small example, a clearer error message or a failing test for an unsupported case gives contributors a concrete starting point. [Examples](examples) · [Language guide](docs/README.md)
 
-For compiler changes, the architecture guide maps syntax, type checking, ownership analysis and Rust generation to their modules. Run `cargo test --workspace --locked` to exercise the project and `cargo fmt --all -- --check` to check formatting. [Compiler architecture](docs/architecture.md)
+The [source map](compiler/src/README.md) shows where to edit each phase. See the [architecture guide](docs/architecture.md) for invariants and the [self-build procedure](compiler/README.md#rebuild-the-compiler-with-clust) for a compiler change. Build the matching debug runtime before running the workspace tests.
+
+```sh
+cargo build --locked -p clust-runtime
+cargo test --workspace --locked
+cargo fmt --all -- --check
+```
 
 ## Editor support
 

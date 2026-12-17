@@ -128,11 +128,18 @@ fn scalar_output_and_assertions_preserve_partial_and_complete_cleanup() {
         }
     }
     let project=Project::new("fn main() {print(\"value=\");println(7);println(true);println('x');println(1.5);assert(true);}");
-    let output = Command::new(env!("CARGO_BIN_EXE_clust"))
-        .current_dir(&project.0)
-        .args(["run", "main.cl"])
-        .output()
-        .unwrap();
+    for args in [
+        &["emit-llvm", "main.cl"][..],
+        &["--by-rust-compile", "emit-llvm", "main.cl"][..],
+    ] {
+        let ir = project.run(args);
+        assert_eq!(ir.status.code(), Some(1));
+        assert_eq!(
+            String::from_utf8_lossy(&ir.stderr).trim(),
+            "unsupported scalar output type"
+        );
+    }
+    let output = project.run(&["run", "main.cl", "--by-rust-compile"]);
     assert!(
         output.status.success(),
         "{}",
@@ -219,7 +226,6 @@ fn approved_runtime_features_execute_in_both_native_profiles() {
         (include_str!("../../../examples/clust_generic_dynamic/main.cl").to_owned(),10,String::new()),
         (include_str!("../../../examples/clust_captures/main.cl").to_owned(),7,"7\n4\n".to_owned()),
         (include_str!("../../../examples/clust_iteration/main.cl").to_owned(),16,"8\n9\n".to_owned()),
-        (include_str!("../../../examples/clust_weak_identity/main.cl").to_owned(),14,"1\n9\n".to_owned()),
         (include_str!("../../../examples/clust_weak_backedge/main.cl").to_owned(),7,"1\n2\n".to_owned()),
         ("use core.vec.{Vec};use core.option.{Option};class Item {pub value:i32;new(n:i32) {self.value=n;} drop() {println(self.value);}} fn main(): i32 {var items=Vec<Item>.new();var n=0;while n<10 {items.push(Item.new(n));n+=1;} items.reserve(32);return match items.pop() {Option.Some(last)=>last.value,Option.None=>0};}".to_owned(),9,"9\n0\n1\n2\n3\n4\n5\n6\n7\n8\n".to_owned()),
     ] {

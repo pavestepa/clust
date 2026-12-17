@@ -1,0 +1,173 @@
+--- a/compiler/core/src/llvm.rs
++++ b/compiler/core/src/llvm.rs
+@@ -1,5 +1,6 @@
+ //! Direct LLVM emission for synchronous scalar MIR.
+ mod body;
++mod p8;
+ mod bytes;
+ mod cleanup;
+ mod effects;
+@@ -570,6 +571,7 @@
+         .emit(sources)
+ }
+
++#[derive(Clone, Copy)]
+ pub(crate) enum Input<'a> {
+     Raw(&'a mir::Program),
+     Verified(&'a mir::verify::Verified),
+@@ -599,6 +601,35 @@
+     bytes: &std::collections::BTreeMap<usize, crate::puro::BytePlan>,
+     embed_children: bool,
+     storage: &crate::puro::regions::Layouts,
++) -> Result<Module, String> {
++    let run = |mode: &str| {
++        emit_p8(input, checks, sources, planned, bytes, embed_children, storage, mode)
++    };
++    if planned.placements {
++        if let Some(dir) = std::env::var_os("PURO_P8_MATRIX") {
++            for mode in ["bulk", "reuse", "reserve", "both"] {
++                let module = run(mode)?;
++                std::fs::write(std::path::Path::new(&dir).join(format!("{mode}.ll")), module.ir)
++                    .map_err(|error| error.to_string())?;
++            }
++        }
++        if let Ok(mode) = std::env::var("PURO_P8") {
++            return run(&mode);
++        }
++    }
++    run("base")
++}
++
++#[allow(clippy::too_many_arguments)]
++fn emit_p8(
++    input: Input<'_>,
++    checks: OverflowChecks,
++    sources: &[clust_frontend::source::Source],
++    planned: &crate::puro::CodegenHints,
++    bytes: &std::collections::BTreeMap<usize, crate::puro::BytePlan>,
++    embed_children: bool,
++    storage: &crate::puro::regions::Layouts,
++    mode: &str,
+ ) -> Result<Module, String> {
+     let mut times = mir::Timings::start();
+     let original = match input {
+@@ -1156,6 +1187,14 @@
+         if resumable && !constructed.is_empty() {
+             return Err("a suspending constructor needs field cleanup in its frame".into());
+         }
++        let p8 = if region.is_none() && variant.is_none() && !resumable && weak_targets.is_empty() {
++            crate::puro::regions::p8::select(program, id, &effects, mode)
++        } else {
++            Default::default()
++        };
++        if p8 != Default::default() && std::env::var_os("PURO_P8_REPORT").is_some() {
++            eprintln!("P8 {mode} f{id} {} {p8:?}", f.name);
++        }
+         let mut b = Body {
+             constructed: constructed.clone(),
+             moved: moved.clone(),
+@@ -1373,6 +1412,7 @@
+         if resumable {
+             frame::dispatch(&mut b, id);
+         } else {
++            p8::entry(&mut b, &p8);
+             reads.entry(&mut b.out);
+             writeln!(b.out, "  br label %b{}", f.entry).unwrap();
+         }
+@@ -1671,7 +1711,12 @@
+                         pool::prepare(&mut b, &layout.arena, n, *unwind);
+                     }
+                     let update = region.and_then(|r| r.writes.get(&n)).copied();
+-                    let value = if identities.get(&id).is_some_and(|s| s.contains(&n)) {
++                    if matches!(p8.grow, Some((push, _)) if push == n) {
++                        p8::hint(&mut b, operation, *unwind)?;
++                    }
++                    let value = if matches!(p8.spare, Some((copy, _)) if copy == n) {
++                        p8::reuse(&mut b, operation, *unwind)?
++                    } else if identities.get(&id).is_some_and(|s| s.contains(&n)) {
+                         writeln!(
+                             b.out,
+                             "  store {ty}.payload zeroinitializer, ptr %puro.identity{n}"
+@@ -1779,6 +1824,9 @@
+                     } else {
+                         b.operation(operation, checks, &ty, *unwind, destination)?
+                     };
++                    if matches!(p8.grow, Some((_, len)) if len == n) {
++                        writeln!(b.out, "  %p8.bound = add i64 {value}, 0").unwrap();
++                    }
+                     if destination.projections.is_empty() {
+                         if let Some(&(_, drop)) =
+                             owners.iter().find(|(id, _)| *id == destination.local)
+@@ -1809,6 +1857,7 @@
+                     writeln!(b.out, "  br label %b{next}").unwrap();
+                 }
+                 Terminator::Return(op) => {
++                    p8::retire(&mut b, &p8);
+                     let v = match op {
+                         Operand::Address(place)
+                             if place.projections == [mir::Projection::Dereference]
+@@ -1827,6 +1876,9 @@
+                         writeln!(b.out, "  ret {ret} {v}").unwrap();
+                     }
+                 }
++                Terminator::Branch { no, .. } if matches!(p8.bulk, Some((test, _)) if test == n) => {
++                    p8::bulk(&mut b, p8.bulk.unwrap().1, *no);
++                }
+                 Terminator::Branch { yes, .. } if guards.branches.contains(&n) => {
+                     writeln!(b.out, "  br label %b{yes}").unwrap();
+                 }
+@@ -1843,7 +1895,7 @@
+                     writeln!(b.out, "  br label %b{next}").unwrap()
+                 }
+                 Terminator::EndStorage { locals, next } => {
+-                    b.end_storage(locals, *next)?;
++                    b.end_storage(locals, *next, p8.spare.map(|(_, owner)| owner))?;
+                 }
+                 Terminator::Goto(next) => {
+                     let hint = loops.tags.get(&n);
+@@ -1857,6 +1909,7 @@
+                     b.out.push_str("  store i1 true, ptr %fault\n  ret i32 0\n")
+                 }
+                 Terminator::ResumePanic => {
++                    p8::retire(&mut b, &p8);
+                     if let Some(layout) = region {
+                         pool::retire(&mut b, &layout.arena);
+                     }
+--- a/compiler/core/src/llvm/cleanup.rs
++++ b/compiler/core/src/llvm/cleanup.rs
+@@ -350,7 +350,12 @@
+         .unwrap();
+     }
+
+-    pub(super) fn end_storage(&mut self, locals: &[usize], next: usize) -> Result<(), String> {
++    pub(super) fn end_storage(
++        &mut self,
++        locals: &[usize],
++        next: usize,
++        spare: Option<usize>,
++    ) -> Result<(), String> {
+         let unwinding = matches!(self.f.blocks[next].terminator, Terminator::ResumePanic);
+         let mut emitted = false;
+         for (_, group) in self.f.cleanup.groups(locals) {
+@@ -383,6 +388,11 @@
+             for (id, drop) in owners {
+                 let call = self.drop_owner(id, drop, "%drop_fault");
+                 writeln!(self.out, "drop{n}_{id}:\n  store i64 0, ptr %stamp{id}").unwrap();
++                if !unwinding && spare == Some(id) {
++                    p8::save(self, id);
++                    writeln!(self.out, "  br label %select{n}").unwrap();
++                    continue;
++                }
+                 let failed = if unwinding {
+                     self.panicking_drop(drop, &call)
+                 } else {
+--- a/compiler/core/src/puro/regions.rs
++++ b/compiler/core/src/puro/regions.rs
+@@ -4,6 +4,7 @@
+ mod fields;
+ mod graph;
+ mod network;
++pub(crate) mod p8;
+ pub(crate) use arena::Arena;
+ mod stream;
+

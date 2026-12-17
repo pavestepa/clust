@@ -1,0 +1,382 @@
+use crate.ir_format.{fmt1,fmt2,fmt3};
+// Baseline emission starts at the application roots. A function value may
+// discover another reachable target during operand emission.
+use core.string.String;
+use crate.adapters.Symbol;
+use crate.flow.{Builder,Block};
+use crate.hir.Node;
+use crate.source.Source;
+use crate.nominals.Registry;
+use crate.modules.ModuleDecl;
+use crate.ir_body.Body;
+use crate.ir_aliases.Plan;
+use crate.ir_types.{slot,physical,reference,declare};
+use crate.ir_module.Module;
+use crate.ir_values.{place,operand,load_local};
+use crate.ir_text.{id,number,starts};
+use crate.returns.Fact;
+use crate.suspension.Evidence;
+
+fn parameters(var m: Module, b: Body, plan: Plan, f: Builder, types: Registry, items: Array<ModuleDecl>): String {
+    var args = String.new("");
+    var i: usize = 0;
+    while i<f.parameters.len() {
+        let p = f.parameters[i];
+        let local = f.locals[p];
+        if i>0 { args.append(", "); }
+        let size = reference(local,types);
+        if crate.provenance.contains(plan.promoted,p) {
+            args.append_string(fmt1("ptr noalias dereferenceable(~)",number(size)));
+        } else if size!=0 { args.append_string(fmt1("ptr noalias readonly dereferenceable(~)",number(size))); }
+        else {
+            let name = slot(local,types,items,m);
+            args.append_string(name);
+            let mode = local.flags & 3;
+            if crate.provenance.contains(b.reads,p) { args.append(" readonly"); }
+            else if !crate.ir_types.shared_writes(m,local.ty,local.layout,types,0) {
+                if mode==1 { args.append(" noalias readonly"); }
+                if mode==2 { args.append(" noalias"); }
+            }
+        }
+        args.append_string(id(" %a",p));
+        i += 1;
+    }
+    return args;
+}
+
+fn slots(var b: Body, var m: Module, plan: Plan, f: Builder, types: Registry, items: Array<ModuleDecl>) {
+    var i: usize = 0;
+    while i<f.locals.len() {
+        if plan.aliased(i) { i += 1; continue; }
+        let ty = slot(f.locals[i],types,items,m);
+        b.out.append_string(fmt2("  %l~ = alloca ~\n",number(i),ty));
+        i += 1;
+    }
+    i = 0;
+    while i<plan.roots.len() {
+        if plan.aliased(i) {
+            b.out.append_string(fmt2("  %l~ = getelementptr inbounds i8, ptr ~, i64 0\n",number(i),plan.binding(i)));
+        }
+        i += 1;
+    }
+    i = 0;
+    while i<f.parameters.len() {
+        let p = f.parameters[i];
+        if plan.aliased(p) { i += 1; continue; }
+        let local = f.locals[p];
+        let ty = slot(local,types,items,m);
+        if reference(local,types)!=0 {
+            b.out.append_string(fmt3("  %copy~ = load ~, ptr %a~\n",number(p),ty,number(p)));
+            b.store(ty,id("%copy",p),id("%l",p));
+        } else { b.store(ty,id("%a",p),id("%l",p)); }
+        i += 1;
+    }
+    i = 0;
+    while i<f.parameters.len() {
+        let local = f.parameters[i];
+        if b.drops[local]!=0 { crate.ir_cleanup.initialize(b,local); }
+        i += 1;
+    }
+    crate.ir_reads.entry(b,f);
+    b.jump(f.entry);
+}
+
+fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, effects: Array<bool>, f: Builder, pc: usize, ret: String, types: Registry, items: Array<ModuleDecl>) {
+    let block = f.blocks[pc];
+    let kind = block.kind;
+    b.out.append_string(id("b",pc));
+    b.out.append(":\n");
+    if pc<plan.skip.len() && plan.skip[pc] { b.jump(block.next); return; }
+    if kind==1 { crate.ir_pool.retire(b,m); }
+    if kind==0 { b.out.append("  unreachable\n"); }
+    else if kind==1 && b.frame!=0 { b.out.append("  store i1 true, ptr %fault\n  ret i32 0\n"); }
+    else if kind==1 { b.out.append_string(fmt1("  store i1 true, ptr %fault\n  ret ~ zeroinitializer\n",ret)); }
+    else if kind==2 {
+        let arg = block.target;
+        let result = if arg.kind==2 && arg.children.len()==1 && arg.children[0].kind==1 {
+            load_local(b,m,f,arg.slot,types,items)
+        } else { operand(b,m,f,arg,types,items) };
+        crate.ir_pool.retire(b,m);
+        if b.frame!=0 { b.out.append_string(fmt2("  store ~ ~, ptr %result\n  ret i32 0\n",ret,result.text)); }
+        else { b.out.append_string(fmt2("  ret ~ ~\n",ret,result.text)); }
+    } else if kind==3 && pc<b.tags.len() && b.tags[pc]!=0 {
+        b.out.append_string(fmt2("  br label %b~, !llvm.loop !~\n",number(block.next),number(b.tags[pc]-1)));
+    } else if kind==4 && crate.puro_conditional.branch(b,pc) { b.jump(block.next); }
+    else if kind==4 {
+        let test = operand(b,m,f,block.target,types,items);
+        b.branch(test.text,id("b",block.next),id("b",block.other));
+    } else if kind==5 { crate.ir_cleanup.end_storage(b,f,block); }
+    else if kind==6 || kind==7 {
+        let unwind = f.blocks.len()+pc;
+        let dest = place(b,m,f,block.target,unwind,types,items);
+        if kind==7 {
+            let element = if block.target.children.len()!=0 {crate.ir_fields.element_slot(b,pc)} else {String.new("")};
+            if b.frame!=0 && element.len()!=0 && block.op==8 && effects[block.slot] {
+                m.fail("suspended element replacement requires staged writeback");
+                return;
+            }
+            if b.frame!=0 && crate.ir_frames.suspend_call(b,m,graphs,effects,pc,dest.text,types,items) { return; }
+            if crate.ir_copy.copy_block(b,m,f,block,dest,unwind,types,items) {
+                b.jump(block.next);
+                return;
+            }
+            crate.ir_regions.prepare(b,m,pc);
+            crate.ir_pool.prepare(b,m,pc,unwind);
+            let access = crate.ir_regions.lookup(m,b.index,pc);
+            let sum = crate.ir_loops.sum_at(b,pc);
+            let packed = crate.ir_columns.load(b,m,f,pc,dest.ty);
+            let term = crate.puro_conditional.term(b,m,f,pc,dest.ty,types,items);
+            let value = if packed.len()!=0 {packed}
+            else if term.len()!=0 {term}
+            else if access<m.accesses.len() && m.accesses[access].kind!=4 { crate.ir_regions.operation(b,m,f,pc,access,types,items) }
+            else if sum<b.sums.len() { crate.ir_loops.emit(b,sum) }
+            else if pc<b.reads.len() && b.reads[pc]<f.locals.len() {
+                crate.ir_reads.read(b,m,f,pc,unwind,types,items)
+            } else { crate.ir_expr.operation(b,m,f,block,dest.ty,unwind,types,items) };
+            if block.op==3 { crate.ir_fields.forget(b,m,f,pc,types,items); }
+            let local = block.target.slot;
+            if block.target.children.len()==0 && b.drops[local]!=0 {
+                crate.ir_cleanup.consumed(b,block);
+                crate.ir_cleanup.replace(b,local,dest.ty,value,block.op!=14 || m.tracked(f.locals[local].ty,f.locals[local].layout)!=0,unwind);
+            }
+            if block.target.children.len()!=0 && b.writes.len()!=0 {
+                crate.ir_cleanup.consumed(b,block);
+                if crate.ir_fields.replace(b,pc,dest,value,element,unwind) { b.jump(block.next); return; }
+            }
+            b.store(dest.ty,value,dest.text);
+            if block.op!=8 && m.packed.len()!=0 { crate.ir_columns.scatter(b,m,f,pc,types,items); }
+        }
+        b.jump(block.next);
+    } else { b.jump(block.next); }
+}
+
+fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, effects: Array<bool>, root: bool, symbols: Array<Symbol>, link: usize,
+            functions: Array<Node>, facts: Array<Fact>, writes: Array<Fact>,
+            types: Registry, items: Array<ModuleDecl>, sources: Array<Source>) {
+    let f = graphs[index];
+    var b = Body.new();
+    b.index = index;
+    b.glue_start = m.may_fault.len()+m.weak_keys.len();
+    var i: usize = 0;
+    while i<f.locals.len() {
+        let key = f.locals[i].ty;
+        let direct = m.layout_drop(key,f.locals[i].layout);
+        if direct!=0 && direct<=b.glue_start { m.pending.push(direct-1); }
+        let owned = (f.locals[i].flags & 3)==0;
+        let drop_id = if owned {crate.ir_composite.resolve(m,key,f.locals[i].layout,types,items)} else {0};
+        b.drops.push(if owned {drop_id} else {0});
+        if owned && drop_id!=0 { b.resources = true; }
+        i += 1;
+    }
+    i = 0;
+    while i<f.blocks.len() {
+        let block = f.blocks[i];
+        if block.kind==7 && (block.op==8 || block.op==19) && !crate.ir_regions.skip(m,index,i) { m.pending.push(block.slot); }
+        i += 1;
+    }
+    crate.puro_conditional.select(m,b,functions[index].name,f);
+    let initializing = crate.construction_state.method(functions[index].name,String.new("$init"));
+    crate.ir_fields.analyze(b,m,f,initializing,types,items);
+    crate.ir_partial.analyze(b,m,f,types,items);
+    if link<symbols.len() && !symbols[link].is_export {
+        crate.ir_foreign.wrapper(m,index,f,symbols[link],types,items);
+        return;
+    }
+    i = 0;
+    while i<f.locals.len() && m.error.len()==0 {
+        let local = f.locals[i];
+        declare(local.ty,local.layout,types,items,m);
+        i += 1;
+    }
+    let ret = if m.views[index] {String.new("ptr")} else {physical(f.result,f.layout,types,items,m)};
+    if effects[index] {
+        if link<symbols.len() { m.fail("unsupported root frame ABI"); return; }
+        if b.constructed.len()!=0 { m.fail("a suspending constructor needs field cleanup in its frame"); return; }
+        b.frame = index+1;
+        crate.ir_frames.header(b,m,f,index,root,ret,types,items);
+    } else {
+        if !m.views[index] { crate.ir_reads.analyze(b,f,functions,facts,writes,types,items); }
+        let args = parameters(m,b,plan,f,types,items);
+        if link<symbols.len() { crate.ir_foreign.export_c(m,index,f,symbols[link].symbol,args,ret); }
+        b.out.append_string(fmt2("define internal ~ @clust.f~",ret,number(index)));
+        if m.variant!=0 {
+            let c = m.columns[m.variant-1];
+            b.out.append_string(crate.ir_columns.suffix(c.owner,c.readers[m.reader].pc));
+        }
+        b.out.append("(ptr noalias %fault");
+        if args.len()!=0 { b.out.append(", "); b.out.append_string(args); }
+        b.out.append(")");
+        if index<m.inline.len() && m.inline[index] { b.out.append(" alwaysinline"); }
+        b.out.append(" {\nentry:\n");
+        i = 0;
+        while i<m.identities.len() {
+            if m.identities[i].function==index {
+                let pc = m.identities[i].pc+0;
+                let local = f.locals[f.blocks[pc].target.slot];
+                let ty = physical(local.ty,local.layout,types,items,m);
+                b.out.append_string(fmt2("  %puro.identity~ = alloca ~.payload\n",number(pc),ty));
+                b.identities.push(pc);
+            }
+            i += 1;
+        }
+        crate.ir_regions.slots(b,m,f);
+        crate.ir_pool.slots(b,m);
+        crate.ir_columns.slots(b,m,f,types,items);
+        if index<m.bytes.len() && m.bytes[index]!=0 {
+            let code = m.bytes[index]+0;
+            if code!=crate.puro_bytes.select(functions[index].name,f,functions,m.views) {
+                m.fail("invalid PURO byte operation");
+                return;
+            }
+            crate.puro_bytes.emit(b.out,m,f,code);
+            if code<=3 {
+                m.body.append_string(b.out);
+                m.body.append("}\n");
+                return;
+            }
+        }
+        crate.ir_weak.receiver(b,f);
+        crate.ir_shared.scratch(b,m,f);
+        crate.ir_partial.allocate(b);
+        crate.ir_fields.allocate(b);
+        crate.ir_cleanup.allocate(b);
+        slots(b,m,plan,f,types,items);
+        if !m.checked { crate.ir_loops.analyze(b,m,f,functions,types); }
+        else { crate.puro_ranges.hint(m,b,f,index); }
+    }
+    i = 0;
+    while i<f.blocks.len() && m.error.len()==0 {
+        instruction(b,m,plan,graphs,effects,f,i,ret,types,items);
+        i += 1;
+    }
+    if b.frame!=0 && m.error.len()==0 { crate.ir_frames.commits(b,m,f,types,items); }
+    i = 0;
+    while i<f.blocks.len() && m.error.len()==0 {
+        let block = f.blocks[i];
+        if block.kind==6 || block.kind==7 {
+            let detail = block.op==6 && block.name.equals(String.new("assert_disjoint"));
+            let site = m.reserve_site(block.span,detail);
+            b.out.append_string(fmt2("b~:\n  call void @clust.fault(ptr @clust.site.~)\n",number(f.blocks.len()+i),number(site)));
+            b.jump(block.other);
+        }
+        i += 1;
+    }
+    m.body.append_string(b.out);
+    m.body.append("}\n");
+}
+
+pub fn emit(var m: Module, functions: Array<Node>, graphs: Array<Builder>, facts: Array<Fact>, writes: Array<Fact>, effects: Array<bool>,
+            evidence: Evidence, var types: Registry, items: Array<ModuleDecl>, symbols: Array<Symbol>, sources: Array<Source>) {
+    let count = graphs.len();
+    var entry = count;
+
+    var foreign: Array<bool> = [];
+    var links: Array<usize> = [];
+    var views: Array<bool> = [];
+    var i: usize = 0;
+    while i<count {
+        let name = functions[i].name;
+        if crate.construction_state.method(name,String.new("$drop")) && graphs[i].parameters.len()>0 {
+            m.drop_keys.push(crate.expressions.copy_name(graphs[i].locals[graphs[i].parameters[0]].ty));
+            m.drop_layouts.push(graphs[i].locals[graphs[i].parameters[0]].layout+0);
+            m.drop_ids.push(i+1);
+        }
+        if name.equals(String.new("main")) { entry = i; }
+        let link = crate.ir_foreign.lookup(name,symbols);
+        links.push(link);
+        foreign.push(link<symbols.len());
+        views.push(facts[i].origins.len()!=0);
+        if link<symbols.len() && symbols[link].is_export { m.pending.push(i); }
+
+        i += 1;
+    }
+    crate.ir_weak.discover(m,graphs);
+    crate.puro.prepare(m,entry,functions,graphs,effects,foreign,views,facts,writes,types,items);
+    if entry<count {
+        if m.pending.len()!=0 { m.fail("combined executable and C exports require separate fault conventions"); return; }
+        m.pending.push(entry);
+    }
+    if m.pending.len()==0 {
+        i = 0;
+        while i<count { m.pending.push(i); i += 1; }
+    }
+    let physical = crate.ir_abi.lower(m,functions,graphs,effects,foreign,views,facts,evidence,types,items);
+    if m.error.len()!=0 { return; }
+    if physical.len()==0 {
+        generate(m,entry,functions,graphs,facts,writes,effects,foreign,views,links,types,items,symbols,sources);
+    } else {
+        generate(m,entry,functions,physical,facts,writes,effects,foreign,views,links,types,items,symbols,sources);
+    }
+}
+
+fn generate(var m: Module, entry: usize, functions: Array<Node>, graphs: Array<Builder>, facts: Array<Fact>,
+            writes: Array<Fact>, effects: Array<bool>, foreign: Array<bool>, views: Array<bool>, links: Array<usize>,
+            types: Registry, items: Array<ModuleDecl>, symbols: Array<Symbol>, sources: Array<Source>) {
+    let count = graphs.len();
+    var summary = crate.puro_fields.Summary.new();
+    if m.packed.len()!=0 {
+        var sink = String.new("");
+        summary = crate.puro_fields.infer(sink,false,functions,graphs,effects,foreign,facts,writes,types,items);
+    }
+    if !crate.puro_regions.validate(m,functions,graphs,effects,types,summary) {
+        m.fail("invalid PURO storage plan after ABI lowering");
+        return;
+    }
+    var seen: Array<bool> = [];
+    while seen.len()<count { seen.push(false); }
+    m.may_fault = crate.ir_effects.may_fault(functions,graphs,types,effects,foreign,views,m.checked);
+    let plans = crate.ir_aliases.plan(graphs,types,effects,foreign);
+    m.workers = crate.ir_worker.select(graphs,types,effects,foreign,views);
+    m.views = views;
+    if m.mode==2 {
+        crate.puro_network.extend(m,functions,graphs,effects,foreign,types);
+        crate.puro_arena.select(m,functions,graphs);
+    }
+    crate.puro_identity.select(m,functions,graphs,foreign,effects,facts,writes,types,items);
+    var i: usize = 0;
+    while i<count { m.resumable.push(effects[i]==true); i += 1; }
+    while (m.pending.len()!=0 || m.required.len()!=0 || m.variants.len()!=0) && m.error.len()==0 {
+        m.variant = 0;
+        if m.pending.len()==0 && m.required.len()==0 {
+            let last = m.variants.len()-1;
+            let col = m.variants[last].pc+0;
+            let reader = m.variants[last].slot+0;
+            let id = m.columns[col].readers[reader].target+0;
+            m.variants.pop();
+            m.variant = col+1;
+            m.reader = reader;
+            m.pending.push(id);
+        }
+        if m.pending.len()==0 {
+            let last = m.required[m.required.len()-1]+0;
+            m.required.pop();
+            m.pending.push(last);
+        }
+        let target = m.pending[m.pending.len()-1];
+        m.pending.pop();
+        if seen[target] && m.variant==0 { continue; }
+        seen[target] = true;
+        let body = graphs[target];
+        var local: usize = 0;
+        while local<body.locals.len() {
+            if starts(body.locals[local].ty,"$core_weak<$poly$") {
+                m.fail("native weak identity requires a concrete class target");
+                return;
+            }
+            if effects[target] {
+                declare(body.locals[local].ty,body.locals[local].layout,types,items,m);
+                if m.error.len()!=0 { return; }
+            }
+            local += 1;
+        }
+        if starts(functions[target].name,"$core_vec.") && !starts(functions[target].name,"$core_vec.copy$") {
+            crate.ir_collections.vector(m,target,functions[target].name,graphs[target],types,items);
+            continue;
+        }
+        if starts(functions[target].name,"$core_string.") && crate.ir_string.define(m,target,functions[target].name) { continue; }
+        function(m,target,plans[target],graphs,effects,target==entry,symbols,links[target],functions,facts,writes,types,items,sources);
+    }
+    crate.ir_types.finish(m,types);
+    m.flush_sites(sources);
+    if entry<count && m.error.len()==0 { crate.ir_foreign.entry(m,entry,graphs[entry],types,items); }
+}

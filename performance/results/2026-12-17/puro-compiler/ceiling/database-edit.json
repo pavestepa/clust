@@ -1,0 +1,1367 @@
+{
+  "samples": [
+    {
+      "builds": {
+        "Clust": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            155016542,
+            49217536,
+            151150000,
+            26444000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "76e8c0f9a1737a2a994e7545669a5d14783360e21ede2cf7637a81eed8fab79a",
+          "size": 50376
+        },
+        "Clust-off": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            155512417,
+            48988160,
+            153727000,
+            28444000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "befa73f299d36d883f6c5b0740dfb6671b474085463946fee801e7b5fdef76ae",
+          "size": 50424
+        },
+        "Rust": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=no",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            122182792,
+            113655808,
+            133721000,
+            45691000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "3d2df93bda0a3928826b556a8bcf3457f64f97b59596f64fd19f5c925c68929d",
+          "size": 491048
+        },
+        "Rust-checked": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=yes",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            113948709,
+            113737728,
+            119997000,
+            38463000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "e2530de909e890be92527efaa2e2d3e1a8fe84e435707e50e6b91c23bdfe5798",
+          "size": 491464
+        }
+      },
+      "order": [
+        "Clust-off",
+        "Rust",
+        "Clust",
+        "Rust-checked"
+      ]
+    },
+    {
+      "builds": {
+        "Clust": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            175687083,
+            49315840,
+            163127000,
+            33524000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "76e8c0f9a1737a2a994e7545669a5d14783360e21ede2cf7637a81eed8fab79a",
+          "size": 50376
+        },
+        "Clust-off": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            145137417,
+            49102848,
+            140284000,
+            27493000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "befa73f299d36d883f6c5b0740dfb6671b474085463946fee801e7b5fdef76ae",
+          "size": 50424
+        },
+        "Rust": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=no",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            112769209,
+            113328128,
+            125949000,
+            43181000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "3d2df93bda0a3928826b556a8bcf3457f64f97b59596f64fd19f5c925c68929d",
+          "size": 491048
+        },
+        "Rust-checked": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=yes",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            114163708,
+            113737728,
+            126622000,
+            43599000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "e2530de909e890be92527efaa2e2d3e1a8fe84e435707e50e6b91c23bdfe5798",
+          "size": 491464
+        }
+      },
+      "order": [
+        "Rust",
+        "Rust-checked",
+        "Clust-off",
+        "Clust"
+      ]
+    },
+    {
+      "builds": {
+        "Clust": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            147266750,
+            49217536,
+            141657000,
+            28733000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "76e8c0f9a1737a2a994e7545669a5d14783360e21ede2cf7637a81eed8fab79a",
+          "size": 50376
+        },
+        "Clust-off": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            142054209,
+            49364992,
+            135960000,
+            26767000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "befa73f299d36d883f6c5b0740dfb6671b474085463946fee801e7b5fdef76ae",
+          "size": 50424
+        },
+        "Rust": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=no",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            112614375,
+            113639424,
+            123883000,
+            40892000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "3d2df93bda0a3928826b556a8bcf3457f64f97b59596f64fd19f5c925c68929d",
+          "size": 491048
+        },
+        "Rust-checked": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=yes",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            127427875,
+            113721344,
+            137785000,
+            42635000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "e2530de909e890be92527efaa2e2d3e1a8fe84e435707e50e6b91c23bdfe5798",
+          "size": 491464
+        }
+      },
+      "order": [
+        "Rust-checked",
+        "Clust",
+        "Rust",
+        "Clust-off"
+      ]
+    },
+    {
+      "builds": {
+        "Clust": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            149030917,
+            48955392,
+            143940000,
+            27118000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "76e8c0f9a1737a2a994e7545669a5d14783360e21ede2cf7637a81eed8fab79a",
+          "size": 50376
+        },
+        "Clust-off": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            142134333,
+            49250304,
+            143293000,
+            28847000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "befa73f299d36d883f6c5b0740dfb6671b474085463946fee801e7b5fdef76ae",
+          "size": 50424
+        },
+        "Rust": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=no",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            113231667,
+            113639424,
+            124321000,
+            41967000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "3d2df93bda0a3928826b556a8bcf3457f64f97b59596f64fd19f5c925c68929d",
+          "size": 491048
+        },
+        "Rust-checked": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=yes",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            114539458,
+            113836032,
+            125426000,
+            45985000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "e2530de909e890be92527efaa2e2d3e1a8fe84e435707e50e6b91c23bdfe5798",
+          "size": 491464
+        }
+      },
+      "order": [
+        "Clust",
+        "Clust-off",
+        "Rust-checked",
+        "Rust"
+      ]
+    },
+    {
+      "builds": {
+        "Clust": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            145295042,
+            49348608,
+            141173000,
+            29835000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "76e8c0f9a1737a2a994e7545669a5d14783360e21ede2cf7637a81eed8fab79a",
+          "size": 50376
+        },
+        "Clust-off": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            155629250,
+            49299456,
+            155387000,
+            32649000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "befa73f299d36d883f6c5b0740dfb6671b474085463946fee801e7b5fdef76ae",
+          "size": 50424
+        },
+        "Rust": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=no",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            114047208,
+            113639424,
+            124668000,
+            45264000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "3d2df93bda0a3928826b556a8bcf3457f64f97b59596f64fd19f5c925c68929d",
+          "size": 491048
+        },
+        "Rust-checked": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=yes",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            114367458,
+            113737728,
+            125324000,
+            42080000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "e2530de909e890be92527efaa2e2d3e1a8fe84e435707e50e6b91c23bdfe5798",
+          "size": 491464
+        }
+      },
+      "order": [
+        "Clust-off",
+        "Rust",
+        "Clust",
+        "Rust-checked"
+      ]
+    },
+    {
+      "builds": {
+        "Clust": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            146689417,
+            49266688,
+            149535000,
+            27063000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "76e8c0f9a1737a2a994e7545669a5d14783360e21ede2cf7637a81eed8fab79a",
+          "size": 50376
+        },
+        "Clust-off": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            144210750,
+            49348608,
+            138655000,
+            29206000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "befa73f299d36d883f6c5b0740dfb6671b474085463946fee801e7b5fdef76ae",
+          "size": 50424
+        },
+        "Rust": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=no",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            115102000,
+            113557504,
+            126372000,
+            43770000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "3d2df93bda0a3928826b556a8bcf3457f64f97b59596f64fd19f5c925c68929d",
+          "size": 491048
+        },
+        "Rust-checked": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=yes",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            116997584,
+            113590272,
+            124075000,
+            41191000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "e2530de909e890be92527efaa2e2d3e1a8fe84e435707e50e6b91c23bdfe5798",
+          "size": 491464
+        }
+      },
+      "order": [
+        "Rust",
+        "Rust-checked",
+        "Clust-off",
+        "Clust"
+      ]
+    },
+    {
+      "builds": {
+        "Clust": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            167301916,
+            49315840,
+            152761000,
+            27440000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "76e8c0f9a1737a2a994e7545669a5d14783360e21ede2cf7637a81eed8fab79a",
+          "size": 50376
+        },
+        "Clust-off": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            142536875,
+            49053696,
+            139230000,
+            26195000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "befa73f299d36d883f6c5b0740dfb6671b474085463946fee801e7b5fdef76ae",
+          "size": 50424
+        },
+        "Rust": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=no",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            114322834,
+            113786880,
+            125823000,
+            41077000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "3d2df93bda0a3928826b556a8bcf3457f64f97b59596f64fd19f5c925c68929d",
+          "size": 491048
+        },
+        "Rust-checked": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=yes",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            112682125,
+            113704960,
+            124592000,
+            42833000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "e2530de909e890be92527efaa2e2d3e1a8fe84e435707e50e6b91c23bdfe5798",
+          "size": 491464
+        }
+      },
+      "order": [
+        "Rust-checked",
+        "Clust",
+        "Rust",
+        "Clust-off"
+      ]
+    },
+    {
+      "builds": {
+        "Clust": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            146519041,
+            49037312,
+            141860000,
+            28643000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "76e8c0f9a1737a2a994e7545669a5d14783360e21ede2cf7637a81eed8fab79a",
+          "size": 50376
+        },
+        "Clust-off": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            143595958,
+            49332224,
+            139350000,
+            27585000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "befa73f299d36d883f6c5b0740dfb6671b474085463946fee801e7b5fdef76ae",
+          "size": 50424
+        },
+        "Rust": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=no",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            113251000,
+            113655808,
+            125461000,
+            41508000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "3d2df93bda0a3928826b556a8bcf3457f64f97b59596f64fd19f5c925c68929d",
+          "size": 491048
+        },
+        "Rust-checked": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=yes",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            116381084,
+            112476160,
+            126499000,
+            43948000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "e2530de909e890be92527efaa2e2d3e1a8fe84e435707e50e6b91c23bdfe5798",
+          "size": 491464
+        }
+      },
+      "order": [
+        "Clust",
+        "Clust-off",
+        "Rust-checked",
+        "Rust"
+      ]
+    },
+    {
+      "builds": {
+        "Clust": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            164471625,
+            49217536,
+            163217000,
+            30368000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "76e8c0f9a1737a2a994e7545669a5d14783360e21ede2cf7637a81eed8fab79a",
+          "size": 50376
+        },
+        "Clust-off": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            143267250,
+            49168384,
+            139378000,
+            29382000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "befa73f299d36d883f6c5b0740dfb6671b474085463946fee801e7b5fdef76ae",
+          "size": 50424
+        },
+        "Rust": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=no",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            112660375,
+            113623040,
+            124168000,
+            39506000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "3d2df93bda0a3928826b556a8bcf3457f64f97b59596f64fd19f5c925c68929d",
+          "size": 491048
+        },
+        "Rust-checked": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=yes",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            115469375,
+            113655808,
+            126880000,
+            42019000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "e2530de909e890be92527efaa2e2d3e1a8fe84e435707e50e6b91c23bdfe5798",
+          "size": 491464
+        }
+      },
+      "order": [
+        "Clust-off",
+        "Rust",
+        "Clust",
+        "Rust-checked"
+      ]
+    },
+    {
+      "builds": {
+        "Clust": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            145996958,
+            49102848,
+            141572000,
+            29218000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "76e8c0f9a1737a2a994e7545669a5d14783360e21ede2cf7637a81eed8fab79a",
+          "size": 50376
+        },
+        "Clust-off": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            145374625,
+            49086464,
+            148086000,
+            28375000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "befa73f299d36d883f6c5b0740dfb6671b474085463946fee801e7b5fdef76ae",
+          "size": 50424
+        },
+        "Rust": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=no",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            112216916,
+            112984064,
+            125229000,
+            39477000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "3d2df93bda0a3928826b556a8bcf3457f64f97b59596f64fd19f5c925c68929d",
+          "size": 491048
+        },
+        "Rust-checked": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=yes",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            113399208,
+            113737728,
+            119696000,
+            37902000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "e2530de909e890be92527efaa2e2d3e1a8fe84e435707e50e6b91c23bdfe5798",
+          "size": 491464
+        }
+      },
+      "order": [
+        "Rust",
+        "Rust-checked",
+        "Clust-off",
+        "Clust"
+      ]
+    },
+    {
+      "builds": {
+        "Clust": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            144974875,
+            49037312,
+            138505000,
+            28843000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "76e8c0f9a1737a2a994e7545669a5d14783360e21ede2cf7637a81eed8fab79a",
+          "size": 50376
+        },
+        "Clust-off": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            152030917,
+            49168384,
+            144950000,
+            29062000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "befa73f299d36d883f6c5b0740dfb6671b474085463946fee801e7b5fdef76ae",
+          "size": 50424
+        },
+        "Rust": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=no",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            112809500,
+            113393664,
+            124182000,
+            44171000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "3d2df93bda0a3928826b556a8bcf3457f64f97b59596f64fd19f5c925c68929d",
+          "size": 491048
+        },
+        "Rust-checked": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=yes",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            116776750,
+            113737728,
+            127932000,
+            39520000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "e2530de909e890be92527efaa2e2d3e1a8fe84e435707e50e6b91c23bdfe5798",
+          "size": 491464
+        }
+      },
+      "order": [
+        "Rust-checked",
+        "Clust",
+        "Rust",
+        "Clust-off"
+      ]
+    },
+    {
+      "builds": {
+        "Clust": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            146035334,
+            49283072,
+            147955000,
+            27854000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "76e8c0f9a1737a2a994e7545669a5d14783360e21ede2cf7637a81eed8fab79a",
+          "size": 50376
+        },
+        "Clust-off": {
+          "command": [
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+            "build",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+            "--release",
+            "--overflow-checks=on"
+          ],
+          "metrics": [
+            143495958,
+            49184768,
+            139797000,
+            28966000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "befa73f299d36d883f6c5b0740dfb6671b474085463946fee801e7b5fdef76ae",
+          "size": 50424
+        },
+        "Rust": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=no",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            113365208,
+            113623040,
+            125078000,
+            43644000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "3d2df93bda0a3928826b556a8bcf3457f64f97b59596f64fd19f5c925c68929d",
+          "size": 491048
+        },
+        "Rust-checked": {
+          "command": [
+            "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+            "--edition=2021",
+            "-Copt-level=3",
+            "-Ccodegen-units=1",
+            "-Coverflow-checks=yes",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+            "-o",
+            "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+          ],
+          "metrics": [
+            113083416,
+            113410048,
+            125230000,
+            42318000
+          ],
+          "run": [
+            0,
+            "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sha256": "e2530de909e890be92527efaa2e2d3e1a8fe84e435707e50e6b91c23bdfe5798",
+          "size": 491464
+        }
+      },
+      "order": [
+        "Clust",
+        "Clust-off",
+        "Rust-checked",
+        "Rust"
+      ]
+    }
+  ],
+  "task": {
+    "edit": true,
+    "files": {
+      "Clust.toml": "a1eb34c9ba01f2c7b7a503b0fe139d2b6651b9678594948f72a8bd7a6e615cd7",
+      "main.rs": "ef7e2f969c50657103609887e40bab00389db82072cbb6c06a94cdb474106877",
+      "src/main.cl": "5198176c5f7203ef3a60612fc4d755a667b028c4aa3dbcc083756b31548dcf85"
+    },
+    "project": "database",
+    "request": "51",
+    "stdout": "44606903211713\n1429409871\n179301501\n32768\n"
+  },
+  "warm": {
+    "builds": {
+      "Clust": {
+        "command": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+          "build",
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "metrics": [
+          164669000,
+          49184768,
+          150172000,
+          29618000
+        ],
+        "run": [
+          0,
+          "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sha256": "76e8c0f9a1737a2a994e7545669a5d14783360e21ede2cf7637a81eed8fab79a",
+        "size": 50376
+      },
+      "Clust-off": {
+        "command": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+          "build",
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/Clust.toml",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "metrics": [
+          150047167,
+          49299456,
+          152668000,
+          28878000
+        ],
+        "run": [
+          0,
+          "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sha256": "befa73f299d36d883f6c5b0740dfb6671b474085463946fee801e7b5fdef76ae",
+        "size": 50424
+      },
+      "Rust": {
+        "command": [
+          "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+          "--edition=2021",
+          "-Copt-level=3",
+          "-Ccodegen-units=1",
+          "-Coverflow-checks=no",
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+          "-o",
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+        ],
+        "metrics": [
+          113921125,
+          113655808,
+          129320000,
+          43268000
+        ],
+        "run": [
+          0,
+          "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sha256": "3d2df93bda0a3928826b556a8bcf3457f64f97b59596f64fd19f5c925c68929d",
+        "size": 491048
+      },
+      "Rust-checked": {
+        "command": [
+          "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+          "--edition=2021",
+          "-Copt-level=3",
+          "-Ccodegen-units=1",
+          "-Coverflow-checks=yes",
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/main.rs",
+          "-o",
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/ceiling/database/rust-app"
+        ],
+        "metrics": [
+          120372042,
+          113557504,
+          132069000,
+          43825000
+        ],
+        "run": [
+          0,
+          "7ec421015ea04b9f2571321022829ee959a44a54b4c9ac00241f434171673c7c",
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sha256": "e2530de909e890be92527efaa2e2d3e1a8fe84e435707e50e6b91c23bdfe5798",
+        "size": 491464
+      }
+    },
+    "order": [
+      "Clust",
+      "Clust-off",
+      "Rust-checked",
+      "Rust"
+    ]
+  }
+}

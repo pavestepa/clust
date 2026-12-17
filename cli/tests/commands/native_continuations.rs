@@ -1,6 +1,17 @@
 use super::Project;
 use std::fs;
 
+// These runtime cases previously used the generated Rust backend implicitly.
+// Keep the execution assertions and check both LLVM boundaries independently.
+fn check_llvm_limit(project: &Project, diagnostic: &str) {
+    let clust = project.run(&["emit-llvm", "main.cl"]);
+    let rust = project.run(&["--by-rust-compile", "emit-llvm", "main.cl"]);
+    for output in [clust, rust] {
+        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(String::from_utf8_lossy(&output.stderr).trim(), diagnostic);
+    }
+}
+
 #[test]
 fn owner_local_tasks_defer_calls_and_consume_join_handles() {
     let project = Project::new(
@@ -169,11 +180,12 @@ fn tasks_move_owned_classes_and_offload_only_proven_scalar_jobs() {
         }
     "#,
     );
+    check_llvm_limit(&project, "unsupported native spawn signature");
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_clust"))
         .current_dir(&project.0)
         .env("CLUST_WORKERS", "2")
         .env("CLUST_TASK_DIAGNOSTICS", "1")
-        .args(["run", "main.cl"])
+        .args(["--by-rust-compile", "run", "main.cl"])
         .output()
         .unwrap();
     assert_eq!(
@@ -257,7 +269,8 @@ fn async_programs_select_the_platform_driver_and_can_call_synchronous_ffi() {
 fn standard_file_reads_use_owned_driver_requests() {
     let project = Project::new(include_str!("../../../examples/file_read/main.cl"));
     fs::write(project.0.join("sample.txt"), b"Clust\n").unwrap();
-    let run = project.run(&["run", "main.cl"]);
+    check_llvm_limit(&project, "unsupported native aggregate element");
+    let run = project.run(&["--by-rust-compile", "run", "main.cl"]);
     assert!(
         run.status.success(),
         "{}",
@@ -277,7 +290,8 @@ fn standard_file_reads_use_owned_driver_requests() {
             };
         }
     "#).unwrap();
-    let run = project.run(&["run", "main.cl"]);
+    check_llvm_limit(&project, "unsupported native aggregate element");
+    let run = project.run(&["--by-rust-compile", "run", "main.cl"]);
     assert!(
         run.status.success(),
         "{}",
@@ -336,7 +350,11 @@ fn native_tcp_echo_and_cancelled_accept() {
         }
     "#,
     );
-    let built = project.run(&["build", "main.cl", "-o", "server"]);
+    check_llvm_limit(
+        &project,
+        "child suspension requires a nested continuation frame",
+    );
+    let built = project.run(&["--by-rust-compile", "build", "main.cl", "-o", "server"]);
     assert!(
         built.status.success(),
         "{}",
@@ -421,7 +439,11 @@ fn native_tcp_echo_and_cancelled_accept() {
             let task=spawn(waiting(listener));sleepMillis(10);task.cancel();print(3);return 7;
         }
     "#).unwrap();
-    let result = project.run(&["run", "main.cl"]);
+    check_llvm_limit(
+        &project,
+        "child suspension requires a nested continuation frame",
+    );
+    let result = project.run(&["--by-rust-compile", "run", "main.cl"]);
     assert_eq!(
         result.status.code(),
         Some(7),
@@ -435,7 +457,11 @@ fn native_tcp_echo_and_cancelled_accept() {
         include_str!("../../../examples/tcp_echo/main.cl"),
     )
     .unwrap();
-    let result = project.run(&["run", "main.cl"]);
+    check_llvm_limit(
+        &project,
+        "child suspension requires a nested continuation frame",
+    );
+    let result = project.run(&["--by-rust-compile", "run", "main.cl"]);
     assert!(
         result.status.success(),
         "{}",
@@ -463,7 +489,11 @@ fn cancelled_tcp_receive_closes_the_owned_stream_before_join_returns() {
         }
     "#,
     );
-    let result = project.run(&["run", "main.cl"]);
+    check_llvm_limit(
+        &project,
+        "child suspension requires a nested continuation frame",
+    );
+    let result = project.run(&["--by-rust-compile", "run", "main.cl"]);
     assert_eq!(
         result.status.code(),
         Some(7),
@@ -503,7 +533,8 @@ fn standard_file_writes_preserve_offsets_counts_and_owned_buffers() {
     "#,
     );
     fs::write(project.0.join("source.txt"), b"Clust\n").unwrap();
-    let run = project.run(&["run", "main.cl"]);
+    check_llvm_limit(&project, "unsupported native aggregate element");
+    let run = project.run(&["--by-rust-compile", "run", "main.cl"]);
     assert!(
         run.status.success(),
         "{}",

@@ -1,0 +1,322 @@
+{
+  "bytes": 1482880,
+  "columns": [
+    "wall_ns",
+    "rss_bytes",
+    "user_ns",
+    "system_ns"
+  ],
+  "command": "emit-llvm",
+  "cwd": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107",
+  "entry": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/clust/driver.cl",
+  "expected": [
+    0,
+    "0532b499771dd0f56116dafbed8d4bf1d4278400aad445e9c20f2a71cf161935",
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  ],
+  "flags": [
+    "--release",
+    "--overflow-checks=on"
+  ],
+  "metadata": {
+    "base": "1fcb467c05262b6a9539cca29259ff76305bf66c",
+    "binaries": {
+      "C-off": {
+        "bytes": 4405528,
+        "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-off/driver",
+        "host_overflow": true,
+        "host_puro": "off",
+        "sha256": "5ea2a4b12de69b2522f0197b9898e7457e71cecf16cc597875e99567dcf13af7"
+      },
+      "C-on": {
+        "bytes": 4405512,
+        "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+        "host_overflow": true,
+        "host_puro": "optimize",
+        "sha256": "5291945409e3d87d117f81dab28df7d99149f81e1fdeef53af539d31a8b3d48a"
+      },
+      "R": {
+        "bytes": 6392736,
+        "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+        "host_overflow": false,
+        "host_puro": null,
+        "sha256": "5e91abf22012c134e0a101a40e8d097185e283f52b9b4905a5f35df99465dc49"
+      },
+      "R-checked": {
+        "bytes": 6433024,
+        "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/checked/release/clust",
+        "host_overflow": true,
+        "host_puro": null,
+        "sha256": "120b7b8dbf30dae313ac5eb8c4d3eb1b461da6b0354b26e1fc46f1c20a723af6"
+      }
+    },
+    "c8": "99cb007c5a4885992d2dce0496c40926a7489ca71f5bf762924a52a210a10967",
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "checked_build": "CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true cargo build --offline --locked --release -j 4 -p clust",
+    "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+    "cpu": "arm64",
+    "elapsed_unit": "ns",
+    "flags": [
+      "--release",
+      "--overflow-checks=on"
+    ],
+    "kernel": "Darwin Kernel Version 25.6.0: Fri Jul 31 19:16:36 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T6030",
+    "logical_cpus": 12,
+    "orders": [
+      [
+        0,
+        1,
+        3,
+        2
+      ],
+      [
+        1,
+        2,
+        0,
+        3
+      ],
+      [
+        2,
+        3,
+        1,
+        0
+      ],
+      [
+        3,
+        0,
+        2,
+        1
+      ]
+    ],
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "python": "3.9.6",
+    "rss_unit": "bytes",
+    "runtime": "1c84f55e89c1c278d94ef82970140ab2621b2fc0ba5226b052bdb40314a220a2",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "seed": 171226
+  },
+  "order": [
+    [
+      "R",
+      "R-checked",
+      "C-on",
+      "C-off"
+    ],
+    [
+      "R",
+      "R-checked",
+      "C-off",
+      "C-on"
+    ],
+    [
+      "R-checked",
+      "C-on",
+      "R",
+      "C-off"
+    ],
+    [
+      "C-on",
+      "C-off",
+      "R-checked",
+      "R"
+    ],
+    [
+      "C-off",
+      "R",
+      "C-on",
+      "R-checked"
+    ],
+    [
+      "R",
+      "R-checked",
+      "C-off",
+      "C-on"
+    ],
+    [
+      "R-checked",
+      "C-on",
+      "R",
+      "C-off"
+    ],
+    [
+      "C-on",
+      "C-off",
+      "R-checked",
+      "R"
+    ],
+    [
+      "C-off",
+      "R",
+      "C-on",
+      "R-checked"
+    ],
+    [
+      "R",
+      "R-checked",
+      "C-off",
+      "C-on"
+    ],
+    [
+      "R-checked",
+      "C-on",
+      "R",
+      "C-off"
+    ],
+    [
+      "C-on",
+      "C-off",
+      "R-checked",
+      "R"
+    ],
+    [
+      "C-off",
+      "R",
+      "C-on",
+      "R-checked"
+    ]
+  ],
+  "target": "optimize",
+  "timeout": 1200,
+  "tree": {
+    "clust/adapters.cl": "15e4070b1c85a4b8a355abc8000ff44ebc61e2c58afd1430e3c71d1589f31da6",
+    "clust/aggregates.cl": "066850f71d5f026005f56bcd0bf0155d2047e2c0cbb283d2e42b4c9412e73a56",
+    "clust/alphabet.cl": "bccb6af1f630f774c470010b58a26f472329c9d1dabe0c1eec8e310c8334fa3d",
+    "clust/arrays.cl": "0b033a216df389e8c8750b0cb02c1640006590125e669d103a685e4f5d9307e1",
+    "clust/attributes.cl": "0b291b32989a11865bd3ad6be5588b8f9969608016ef4155e18145d19637ba18",
+    "clust/base_calls.cl": "9cc5b47f56c10b66540c49afb85f989402eaee4c941af34789bffb0503b0acf5",
+    "clust/bases.cl": "dffff9487f36b9201836b4dba9f5425b3bdd8ed0de0d969f1e611eda10994cb2",
+    "clust/bodies.cl": "c423b8956c8c9f2a2890606b623cdca0e7bd2013bdec9423d7db20b93c309ab4",
+    "clust/bundle.cl": "3638264109505e9c2a4468e7407705e4d5cb9b56d6dc8b60f9b57389d6b84c03",
+    "clust/calls.cl": "335e490cb804899cb78441bad2ed95182ae5e8e592135ca2a6264d63fe523aae",
+    "clust/captures.cl": "4e9d976e34e47fb15a7fe91f6ea4e0524b3d59ee7306680573aaf730c6252dd6",
+    "clust/cells.cl": "c8cc420c14fadb4de56b961806b0667e350edf506d8b4e9eca96021d340ad62f",
+    "clust/claims.cl": "7cd2b86138f6f11e56c5881cd039623a1fa950802206fe2a139e13ec2db4f423",
+    "clust/cleanup_loans.cl": "f6615c55e56087400cdbdca8c6fefec4ed9ce07c5e8c4c05386bd532644a63c1",
+    "clust/closures.cl": "daed00415f75b8a231d5c21c11f7c1a98a9d96670ba90ac150da72c8b50a85f6",
+    "clust/constants.cl": "473f4d3321c7aa0b28f7801bbda09b3562b41d6e3b05c1755887368db7fffc96",
+    "clust/construction.cl": "71ca19c84a2104f12da62545622552624dfdb633c5c764b2687fc0f8fb6f3967",
+    "clust/construction_state.cl": "47a1645da0122cda59acf0ab241448e5a0b459f661a5cbd5c15decc09554f0b6",
+    "clust/consume.cl": "3544d806e3048ad0b3fc899fbb5361652a4644b6a8f77f4a1051cc173e66a6a7",
+    "clust/contract_text.cl": "04a2c201e91357050916a5745023cf5b05acd7a15c6ea50af1b630d2a9f6dc9e",
+    "clust/cursor.cl": "a92c8c74a344038f9dd198a7669a8c95e855e42478370766bb8ea5cab62b4611",
+    "clust/cursor_test.cl": "78239248c1aa9127d12435d0a122babb59ca3b4fca458f530b4640f24dc3ee3a",
+    "clust/decimal.cl": "2ca18071e81096f4290c2bf5cb0472146d133c93290a2358716198f317423e16",
+    "clust/defaults.cl": "79f975a4829b562ae2a8a5334be493fb8280973cdd59d59660c244ef5c5228fe",
+    "clust/diagnostic.cl": "d25e9775468bab38e733af7b52639e08af1a673ad0e6b84d5d486c3dd315eaf2",
+    "clust/disk.cl": "a58d0428632c0b3bc62dbff44c87b9eb5d55acc826988ef83602f346309f288a",
+    "clust/dispatch.cl": "6c122aa3868905d0c0b9b483ce6c3a5a4ddb234aec230900af11efe267774d52",
+    "clust/driver.cl": "bb32a746c0d306e07ac6c6b85bfef3795614d26ea9cac4a972492f3498351b8c",
+    "clust/entries.cl": "388db83dc459f62780701f4d48ac7b25e651fcdb9aacf2fc6889ddfa27c785a5",
+    "clust/environment.cl": "24212e691a5af6156fd594cb96c0cd14e53c254f57fafe433c2ef672d0e05943",
+    "clust/exits.cl": "e969a2b03acbf86170213ddd11e826b5885ff9e45fe0c02098103ee5dd243118",
+    "clust/expressions.cl": "65a789b47aaf1880d42693b562c638874058070c0d0dfc0519b725fed9fdf0ca",
+    "clust/flow.cl": "e4d04f757981e00ee456650feddadde894f9eaf5bc03b60415b2ab4ec2ee0cc1",
+    "clust/flow_probe.cl": "e5c162aa9b8db816070481ca56cfa5537b8a9a0594d09559db703fdd0c01f6fa",
+    "clust/forwarding.cl": "753a83ff6e731c6784d01673a139c1d1471efeada4c157f1b2fb3c2400023676",
+    "clust/functions.cl": "a695b9fd7428dc575bb7b29aa28ada03ab59a759f68126c46276014b8e2599c0",
+    "clust/future.cl": "846b96becf8965de3a4e0a16268d8a794cc6d3bdbef69b66025c3182b17ca007",
+    "clust/graph_probe.cl": "b0a656fc4df862e188305be1785851f48fe9166d6ee4e44089465544b29e1067",
+    "clust/hierarchy.cl": "339335d58ab1ddf7d6151bbc734cfc27f57417e5a47d336152392f14c35f7344",
+    "clust/hir.cl": "46faa893b1f206ad6c6ffa949944ade0f67a97a32fe8d3653d11954690d01806",
+    "clust/initialize.cl": "f09c149bdaf1875ff21731e0bfb3dc22c632dd973836cfb2c294a1ad5a3d160b",
+    "clust/instantiation.cl": "a5e22f7e28dcd1d52248229287db1085149d4aafdc197c3b9c9410cb3a8dfa02",
+    "clust/integer.cl": "3921df14d3338af85dc15379fb927802c86062c78e8d504d766508bd74041109",
+    "clust/interfaces.cl": "370cae3e2eda5562c0e72e935fab563a086ee1fc40427050091631720e82a8e9",
+    "clust/io_calls.cl": "06f1d379e46325aa23bfa2257a8f3176e89d6a525055e7318a29c89cfb19398f",
+    "clust/ir_abi.cl": "d2147119c691faa34d3c1df90be2fc4166530fffc9e86fe781eec0ac2aebf1c8",
+    "clust/ir_aliases.cl": "40a1fd43da1ae6cf30b5203a50fe0f0851913da561676d787df88f22f6b56e5d",
+    "clust/ir_body.cl": "d8bf0a3c3f2ba935c4e1c94013397b5606275f337765d88410d3c106db223e17",
+    "clust/ir_cleanup.cl": "b0c74ab274f3fc6d75963f3eb14a7b2e3a2522c042363ad45204d8f6a40fb45a",
+    "clust/ir_collections.cl": "4125e4730cef9971addc83e43b3e2b35c2673faef6eec9739f53f2a7a28dde90",
+    "clust/ir_columns.cl": "8e83e982842a56a74a940734fb6255a15c1a45853249e6d79ed14a05bb45c5d6",
+    "clust/ir_composite.cl": "bf4323bd942650ed1bc152dce21d616cd4f7c4a2e9d132e157f72f5e2cb7f276",
+    "clust/ir_copy.cl": "0187071c7a31895e385e7ecd98d33a8984dfcec15baca0cc718ae769f278f296",
+    "clust/ir_effects.cl": "5ad8c2fd93728ad77fa7bb69ce3596cfdfa0f857f0c81287470968646c93a3a2",
+    "clust/ir_emit.cl": "c64d9741333101a28054fa38414943c496493af220d4126f1bfd02b67f6bd192",
+    "clust/ir_expr.cl": "764eadf470f24487aeabcff2e980545436a09bb4ef76ae2335e23a0e72fc94a3",
+    "clust/ir_fields.cl": "a206fb640d29ae82cc2785ee30ea51842ef29a992772bb84f43cd8cb39fcc59e",
+    "clust/ir_foreign.cl": "b5d4bd6083662b985425670f7498fd944ebb5b7f4e5b69298ea8f1d122728f98",
+    "clust/ir_format.cl": "86204472ca302a3014dd3997643e3b2a374701b0af8fbda3716f589e90d2ca8a",
+    "clust/ir_frames.cl": "d09dcd3add5639c831a2cac9cba19d659dfe254e7fa5a9ca79d9d92d7d52b355",
+    "clust/ir_glue.cl": "2ceb1de9b5f430fb9d2a1323516b2a7bae7902937a0a771fb5a4da6e18bff0c9",
+    "clust/ir_loops.cl": "c7ce649b2b2f1e332c7691544fd872ca30f5a945755a36de536970235440229e",
+    "clust/ir_math.cl": "3c08dcc22c4a9b0d411fa5dd61c9443a9d754be8c8c61b560ddb05b6249e011f",
+    "clust/ir_module.cl": "ca2f98b533c413600d10866098e62b3d7db909e4ea6995fb720f8c63856f340e",
+    "clust/ir_names.cl": "69e555d83db7b39331e871c43759c1fd070ed9771478c0c1feb44697fefe832e",
+    "clust/ir_output.cl": "9f2759dc33e1089001dff69715ad4d322b5e10f4d54b73320646a54ab8ecd22e",
+    "clust/ir_partial.cl": "9dde34eba9e0225c6586540108f0ec3f9980ce508e8b87e46773e8bd827b0cc3",
+    "clust/ir_pool.cl": "4cd45992ab22b27e50011c474564da74c1f82dd6388d04e8bb0650b83ed12ac5",
+    "clust/ir_reads.cl": "b0eb87be5931c97149a100db35049f3495521d8c03ed3b1438c7bc7df09d48a9",
+    "clust/ir_regions.cl": "a1858e6e63be446bc08c7bd07e6838bf68fac6fbd3ed9019c12ea679395e31f6",
+    "clust/ir_runtime.cl": "c05ebc423aba5ea97003afbf35ece7448745a9c3d8c1e1b8466bbd7eea079d1a",
+    "clust/ir_shared.cl": "4bd8b3263e59e7505555346bc9bb9e45f42c3af1467c0353350a373f53c5c452",
+    "clust/ir_smoke.cl": "909cf72a6157357b214a7c00c7c7e74d60f91088e478046379d5bfb323dc110b",
+    "clust/ir_string.cl": "fbfb6a86e2914ffc48f6eae96395090da0553ed0d3a72158272183136721a854",
+    "clust/ir_text.cl": "14647f41002243c38d222080850d4a5b6c25ca5fbb254a4c4e8c839f759add55",
+    "clust/ir_types.cl": "3bb74dd7710ef07cfee92bfd0bafc1d1852098b1e97d46a18d152167b05da858",
+    "clust/ir_values.cl": "ef3bc8596956246ab846f714123241e3cdef90b3fddd80b0481395d3f9726f14",
+    "clust/ir_weak.cl": "35d529f7d253557e8a7944d94269e04f791b53784f8afb4d0a33fcb324d4be3c",
+    "clust/ir_worker.cl": "27ea6ff7f70ee1ce5675d7694377bf4b028d639b9712863fccf72181acbf0959",
+    "clust/iteration.cl": "7a20b72539fc34bcfaad9622b64aafcb0b00b128f2f4bc89f46ec7c1e763fc89",
+    "clust/layout.cl": "7b4799144d505155d3ee5b586304c742b1b1c22477cee3564b762076c8b26232",
+    "clust/lexer.cl": "1a103717cfcefd33149512c66402eef274e1639f1f3db322ec5e1637b14da98b",
+    "clust/linker.cl": "5b8eb6782d7e9b32d01bc760429fb4118b5c813aa28cb102d3ed6c2a47b059be",
+    "clust/live.cl": "08a666a7b666238912ca8d1091154c3a42b17bbbb87803f0566e4c6939940c5d",
+    "clust/loader.cl": "72c64b8b6dfb2e5a4726dd99dc1e8a0b2254b065df88a29c2f879a85ad145fc3",
+    "clust/main.cl": "e7125a647522ffa39568f0e2f59e140878842dc5fb54bd3ea6971c985e103e72",
+    "clust/manifest.cl": "11ebbde031da680e7ae1b71af430e7ce18108429afd5107753709499a1a9d386",
+    "clust/members.cl": "5efa3298cae2fc3be58067fa2f30789b79868b27625c16c457db4524248e3fd1",
+    "clust/methods.cl": "bdd5c885cca0da8b61550b3b6b5158a73128f6553768f247e9db21ba81784c6f",
+    "clust/modes.cl": "fd847035e021edf04adeddd03ff766f613ba18b13305e66750761804d617fe84",
+    "clust/modules.cl": "6839f7df0a654771923d053d48745822cc9bd3499e05ba0f3968b1c1d341319c",
+    "clust/native_tools.cl": "f2607bfe578b99a3255ec81c1eca5f329499bbec4acd34e11737e88a9bef285d",
+    "clust/nominals.cl": "5e50c20a6f25b4610e3982bde2f8d5efb7ee2b02593e407cf860adebe55d96f1",
+    "clust/patterns.cl": "063e92bf442930aa878d8df9eb1a872ce4a9e1083b586e3869944f6fb2155cdd",
+    "clust/poly_types.cl": "6f556c3f77375c76e547b5353034ea4185de0a756ce030645105b4025c544864",
+    "clust/polymorphism.cl": "4197be53e1dcf9f720772854ec3438d0357d7b4b892b32bc772124ccf8b68342",
+    "clust/preparation.cl": "12a9ee24706809b404ca8a914277d92b9b8a489bc047aeee04f4c480004475cd",
+    "clust/profile.cl": "a8c80af5d10269e63f11032b906c84ff9f8d374d1f49a25ae123d1a342fceefb",
+    "clust/provenance.cl": "8788a74970802945628d23e5b6a71ae8ba2bcf731f99aed20c54087e9b0ff336",
+    "clust/puro.cl": "9684aa88fe82b80185120a65b74962916b9b8f5e1200b2b14c28fae13a160dd2",
+    "clust/puro_arena.cl": "a0daaed465e0ca94a9d66931be6cfed62ec7c38bbdfe68ae6a9a9d3acbca36d1",
+    "clust/puro_bytes.cl": "fc563afa2b5cb2cfe85b13dae488597d3d0a533bf388c3647772a85d9c7efaf4",
+    "clust/puro_columns.cl": "79588117d7566a308d0de3084482097f4c5be3207f57d286ad064168fcff67ea",
+    "clust/puro_conditional.cl": "0c64f0956571ff75f7882be71556ae48ebeb4f4170b019488e51cc9e70dd4e73",
+    "clust/puro_demand.cl": "c2ced7297f5344f35c3add5051d938f20b10f47eece70afc1c3f2c63bc8eee6b",
+    "clust/puro_fields.cl": "3e5fbf7b1947fc1c865fc5d62487db03c349cb06d99b5a308c3af2f66539224b",
+    "clust/puro_frames.cl": "051652dbff8cc5b619a1d79b625ff81d76e7011d63d6ac5ab7afc88e5cb5389f",
+    "clust/puro_graph.cl": "289674ca96b7ccacb52dcc60b66ad9672f37b63a710d063acc1061f3945c2b4e",
+    "clust/puro_identity.cl": "e20f8565177cd78d917caf85d0d5406e3cb5589e243ae0e5945f3d8aa64ffcaf",
+    "clust/puro_network.cl": "2626a9ce35b7063c4ab06b63c44700a12f3f7a59b8765ef351af9156d59c4b50",
+    "clust/puro_proof.cl": "bb4b16dbdc46c03a7162c8069f46ba7df014b89c1f2cc66aa41a534c8117ea70",
+    "clust/puro_ranges.cl": "6451b5bcffe970df0cc29833389256e5d2b9593944d76e164d83cb8151ecbac9",
+    "clust/puro_reduce.cl": "6fe2b65f30b87293ee3795c35799821108aa8cb550415c10ef065adb10227826",
+    "clust/puro_regions.cl": "7721fe418fc2f191022e4264f114a50eb3aaa3dda19cc04090abdecfa1dbc25f",
+    "clust/puro_scan.cl": "d1c91f41f81a7b943bdcc88338475450ce677d8839acf2fe8b19fb13661a8164",
+    "clust/puro_search.cl": "1b64aa61dd0740fcaeff1b0bf216ba115b2e37ac11ec3ce47019789ff8cdb3cc",
+    "clust/puro_stream.cl": "596ee547d9f751294d71aa41433310f0b32d22902b08f2b509a078c2fe5e4637",
+    "clust/puro_tuples.cl": "ffce518d7d848d0056849da9e942f4b42a78e963483d5af926b98b6e1bfc8d11",
+    "clust/puro_views.cl": "57aad45244a01c80a3a7835a8d07d0e165baef19c52e1a4095de7cf2b9f4bd91",
+    "clust/reachability.cl": "ca21e129dd5b91f87693f560c04f07809402baf834d0db1cecf2d2d822a7e5c6",
+    "clust/returns.cl": "4837748b8cec31e0abc7a67573746ee2b9a010397ac3976c52d9c681197a5450",
+    "clust/rewrite.cl": "fe02c97ef1c515f43fac89027eb971d09631a808d86865bef665be322810b8db",
+    "clust/semantic_probe.cl": "f5ce94aabfd3d8777e149bb4b9532f77b7efbc2e6f430493386fd3264d1c67ab",
+    "clust/shared_calls.cl": "aecbbbc55e4a87842696b34dacb689b0e3eac4ff53598c93621881e7cb2e3e1f",
+    "clust/signatures.cl": "520d622b28ac1218f60529c1a60b61546b91df0e959f6bdf46d43b5bfdf63244",
+    "clust/source.cl": "2d14e6e15275a62c4a0b79334de85b98cbd03c2fce60352c78bd214fc5fe6696",
+    "clust/specialize.cl": "d0a69402d223a77f59fb3bf1cac69807545955600927c9ad4bd5241483c910a0",
+    "clust/storage.cl": "04f945aa8bb378f7c82837768ccb215acaab406b03578e77b053752679072fdd",
+    "clust/structure.cl": "1442ee1ec72b1ea73cbe2e55f6e99b63cc517308e8b01d41acf3716f7a68c810",
+    "clust/suspension.cl": "7365628a73185585f2b8c3d4c71852635122d028e2f42a777378efc74c3e1a49",
+    "clust/symbols.cl": "9bdf579dad3de314b204fc5e863bde3581fd6ec8201662e495c55efcc1bdf6bc",
+    "clust/transport.cl": "dc9dd7cfc2447545808e0d21cba89c513e04c122287ca870fda6a40329708253",
+    "clust/trusted.cl": "15fce79021b27a4f4549420efa3a3a973f9d903a8d9ebe1a52ceac13978cd7f5",
+    "clust/type_layout.cl": "6d5e5f60b1a552f49830d5bb5cb5139a0ab6008706239b221a7b5368b3ec5196",
+    "clust/types.cl": "a57799584f3fecda21a97c550a3c92c65af7cea1a378107933919f4414d2a600",
+    "clust/validation.cl": "29d6c2912c4ab96dd82fa8e58fa027557a58e364bb47faca005118ba9f9dd2c8",
+    "clust/validation_test.cl": "15f1f35df9b611506cdf7669c28f0db2fb48d8890e359dc1cfaab3e30f670bb4",
+    "clust/value_types.cl": "dc55bce681b17996fc0b632539e5c9ec842880067f2874a94bf6a2cddd835be1",
+    "clust/visibility.cl": "9f1b2af2c0ef9c696b3d8286c1bf2fe18b901ec2ecf3a2bb1984113259a01f18",
+    "io.c": "0dc29b193e04a3ed0613366ffcad736e51cb7eeb2897a139a7494d45f1e4ca5c"
+  }
+}

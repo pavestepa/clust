@@ -1,0 +1,868 @@
+{
+  "plan": {
+    "budget": 2,
+    "cases": "e42d5540a8730ae21b6bd7e1d011e819b90af8ae6a77a9149df391f6f7c8bad0",
+    "ceiling": 1.5,
+    "comparison": "vs the best fixed P13 calibration plan by mean relative regret",
+    "fields": [
+      "elapsed_ns",
+      "wait4_rss_bytes",
+      "user_ns",
+      "system_ns"
+    ],
+    "flags": [
+      "--release",
+      "--overflow-checks=on"
+    ],
+    "model": "cbb696070024b02c1c079cc11b5539721b0f4d7546d34c2faf4196249190d521",
+    "oracle": "d6739bea548bfcffe217664269e40066b1d5094a4eb083fa2ab7fefdb942e95d",
+    "orders": {
+      "build": [
+        [
+          "live",
+          "direct",
+          "fixed",
+          "base",
+          "C8",
+          "off",
+          "hostoff",
+          "matched_off",
+          "rust",
+          "checked"
+        ],
+        [
+          "live",
+          "direct",
+          "checked",
+          "fixed",
+          "rust",
+          "base",
+          "matched_off",
+          "C8",
+          "hostoff",
+          "off"
+        ],
+        [
+          "direct",
+          "fixed",
+          "live",
+          "base",
+          "checked",
+          "C8",
+          "rust",
+          "off",
+          "matched_off",
+          "hostoff"
+        ],
+        [
+          "fixed",
+          "base",
+          "direct",
+          "C8",
+          "live",
+          "off",
+          "checked",
+          "hostoff",
+          "rust",
+          "matched_off"
+        ],
+        [
+          "base",
+          "C8",
+          "fixed",
+          "off",
+          "direct",
+          "hostoff",
+          "live",
+          "matched_off",
+          "checked",
+          "rust"
+        ],
+        [
+          "C8",
+          "off",
+          "base",
+          "hostoff",
+          "fixed",
+          "matched_off",
+          "direct",
+          "rust",
+          "live",
+          "checked"
+        ],
+        [
+          "off",
+          "hostoff",
+          "C8",
+          "matched_off",
+          "base",
+          "rust",
+          "fixed",
+          "checked",
+          "direct",
+          "live"
+        ],
+        [
+          "hostoff",
+          "matched_off",
+          "off",
+          "rust",
+          "C8",
+          "checked",
+          "base",
+          "live",
+          "fixed",
+          "direct"
+        ],
+        [
+          "matched_off",
+          "rust",
+          "hostoff",
+          "checked",
+          "off",
+          "live",
+          "C8",
+          "direct",
+          "base",
+          "fixed"
+        ],
+        [
+          "rust",
+          "checked",
+          "matched_off",
+          "live",
+          "hostoff",
+          "direct",
+          "off",
+          "fixed",
+          "C8",
+          "base"
+        ],
+        [
+          "checked",
+          "live",
+          "rust",
+          "direct",
+          "matched_off",
+          "fixed",
+          "hostoff",
+          "base",
+          "off",
+          "C8"
+        ]
+      ],
+      "emit": [
+        [
+          "base",
+          "p9",
+          "p10",
+          "p9_10",
+          "p11",
+          "p9_11",
+          "p10_11",
+          "p9_10_11",
+          "live",
+          "C8",
+          "hostoff",
+          "R"
+        ],
+        [
+          "base",
+          "p9",
+          "R",
+          "p10",
+          "hostoff",
+          "p9_10",
+          "C8",
+          "p11",
+          "live",
+          "p9_11",
+          "p9_10_11",
+          "p10_11"
+        ],
+        [
+          "p9",
+          "p10",
+          "base",
+          "p9_10",
+          "R",
+          "p11",
+          "hostoff",
+          "p9_11",
+          "C8",
+          "p10_11",
+          "live",
+          "p9_10_11"
+        ],
+        [
+          "p10",
+          "p9_10",
+          "p9",
+          "p11",
+          "base",
+          "p9_11",
+          "R",
+          "p10_11",
+          "hostoff",
+          "p9_10_11",
+          "C8",
+          "live"
+        ],
+        [
+          "p9_10",
+          "p11",
+          "p10",
+          "p9_11",
+          "p9",
+          "p10_11",
+          "base",
+          "p9_10_11",
+          "R",
+          "live",
+          "hostoff",
+          "C8"
+        ],
+        [
+          "p11",
+          "p9_11",
+          "p9_10",
+          "p10_11",
+          "p10",
+          "p9_10_11",
+          "p9",
+          "live",
+          "base",
+          "C8",
+          "R",
+          "hostoff"
+        ],
+        [
+          "p9_11",
+          "p10_11",
+          "p11",
+          "p9_10_11",
+          "p9_10",
+          "live",
+          "p10",
+          "C8",
+          "p9",
+          "hostoff",
+          "base",
+          "R"
+        ],
+        [
+          "p10_11",
+          "p9_10_11",
+          "p9_11",
+          "live",
+          "p11",
+          "C8",
+          "p9_10",
+          "hostoff",
+          "p10",
+          "R",
+          "p9",
+          "base"
+        ],
+        [
+          "p9_10_11",
+          "live",
+          "p10_11",
+          "C8",
+          "p9_11",
+          "hostoff",
+          "p11",
+          "R",
+          "p9_10",
+          "base",
+          "p10",
+          "p9"
+        ],
+        [
+          "live",
+          "C8",
+          "p9_10_11",
+          "hostoff",
+          "p10_11",
+          "R",
+          "p9_11",
+          "base",
+          "p11",
+          "p9",
+          "p9_10",
+          "p10"
+        ],
+        [
+          "C8",
+          "hostoff",
+          "live",
+          "R",
+          "p9_10_11",
+          "base",
+          "p10_11",
+          "p9",
+          "p9_11",
+          "p10",
+          "p11",
+          "p9_10"
+        ],
+        [
+          "hostoff",
+          "R",
+          "C8",
+          "base",
+          "live",
+          "p9",
+          "p9_10_11",
+          "p10",
+          "p10_11",
+          "p9_10",
+          "p9_11",
+          "p11"
+        ],
+        [
+          "R",
+          "base",
+          "hostoff",
+          "p9",
+          "C8",
+          "p10",
+          "live",
+          "p9_10",
+          "p9_10_11",
+          "p11",
+          "p10_11",
+          "p9_11"
+        ]
+      ]
+    },
+    "planning_off": [
+      "off",
+      "matched_off"
+    ],
+    "primary": "clean peak live payload at two rules",
+    "references": [
+      "off",
+      "rust"
+    ],
+    "rust_flags": [
+      "--edition=2021",
+      "-Copt-level=3",
+      "-Ccodegen-units=1"
+    ],
+    "script": "f87a2e46498bb0fee7d455aab1308fa14848a15ada8e57ffba4ecd063fa227ca",
+    "secondary": [
+      "full legal ranking",
+      "one and three rules",
+      "edited inputs",
+      "RSS",
+      "elapsed"
+    ],
+    "target": "optimize",
+    "tasks": {
+      "calendar-clean": {
+        "bucket": "plain",
+        "change": [
+          "weekday < 5",
+          "weekday < 6"
+        ],
+        "cl": "c5203b30b27c2e144688a3faf6c32ef3505a9adbcd755c257ccfee95734e23ab",
+        "edited": false,
+        "family": "new",
+        "name": "calendar",
+        "rs": "e7c211511ab5d5b602a8431d917c35fac25703f75833dc7c45d607b9fdffb116",
+        "tests": [
+          {
+            "data": "80",
+            "output": "e7a2397af1a1b8f7a9af07c83a4a841ff199f77d093ab49f3bb1ce7f92d92aaa"
+          },
+          {
+            "data": "00",
+            "output": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          }
+        ]
+      },
+      "calendar-edit": {
+        "bucket": "plain",
+        "change": [
+          "weekday < 5",
+          "weekday < 6"
+        ],
+        "cl": "8f4ac593bf0c3cd51bb62ed978c1cc85660a22718c511c33d2851b3645ca23b7",
+        "edited": true,
+        "family": "new",
+        "name": "calendar",
+        "rs": "631691b480d0c2a38c613cf70b3746237e69464f0cf086f000a156247910e91d",
+        "tests": [
+          {
+            "data": "80",
+            "output": "49bf69543b3f7dc427341385193d342867dc2bd07da8f664d08d03e533e5ad4e"
+          },
+          {
+            "data": "00",
+            "output": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          }
+        ]
+      },
+      "distance-clean": {
+        "bucket": "array",
+        "change": [
+          "113",
+          "129"
+        ],
+        "cl": "e537f2d6e2d12a3a2db8ecae9e78e57a0ec14cbaea3768abf2a9130028f33ed5",
+        "edited": false,
+        "family": "existing",
+        "name": "distance",
+        "rs": "942a2ee69f57221e3c8f0c7447ddb692f4665ff0708ca8def5c1a628a62c0beb",
+        "tests": [
+          {
+            "data": "01",
+            "output": "703d2c10fa601276a4dd96193faed68902a642a44eb5b01b40d6fc8499e12822"
+          },
+          {
+            "data": "00",
+            "output": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5"
+          }
+        ]
+      },
+      "distance-edit": {
+        "bucket": "array",
+        "change": [
+          "113",
+          "129"
+        ],
+        "cl": "3edb0e620187803eaec308686c07fab3c6d3f20cfd54178dbaf1d5042aba8400",
+        "edited": true,
+        "family": "existing",
+        "name": "distance",
+        "rs": "0a3afa99906edc2c7f2689f69858869c60ebbdbd5c2156e245edb85b67a7d2fd",
+        "tests": [
+          {
+            "data": "01",
+            "output": "1dadd7223f8953c76459851cca53c62990c1a7b87a5795d31bbfa4059160e9f8"
+          },
+          {
+            "data": "00",
+            "output": "54183f4323f377b737433a1e98229ead0fdc686f93bab057ecb612daa94002b5"
+          }
+        ]
+      },
+      "histogram-clean": {
+        "bucket": "array",
+        "change": [
+          "517",
+          "563"
+        ],
+        "cl": "a7cb119b07a5879d90e31e8b03d3ad91fb5bbcadab9655ca79c8ff43322011eb",
+        "edited": false,
+        "family": "existing",
+        "name": "histogram",
+        "rs": "69ab77fbf81a6745f3c317bc82e15e046d9d9cfc3b33ab687f80a9da344fe6c6",
+        "tests": [
+          {
+            "data": "01",
+            "output": "8ca8aa084e9bf1ff8a532014cceb2bad8f0ae36790e086069505b3d21b1d6035"
+          },
+          {
+            "data": "00",
+            "output": "99d4dcb4a938b516a47caccbaced31e2f7de0d58f45fd6427fd2c1c24f73852e"
+          }
+        ]
+      },
+      "histogram-edit": {
+        "bucket": "array",
+        "change": [
+          "517",
+          "563"
+        ],
+        "cl": "a6cbaa5872356f3226c16edfdf700c8061253b5e9676be222c5405975625fc37",
+        "edited": true,
+        "family": "existing",
+        "name": "histogram",
+        "rs": "2635acb211724a0b467ce68058cd20fda344fc84842e45eb5996201f1644a7bc",
+        "tests": [
+          {
+            "data": "01",
+            "output": "b8f1fb7595a6034d84533c64669de7029b1f373b8176129f041c83069e1af6b1"
+          },
+          {
+            "data": "00",
+            "output": "99d4dcb4a938b516a47caccbaced31e2f7de0d58f45fd6427fd2c1c24f73852e"
+          }
+        ]
+      },
+      "intervals-clean": {
+        "bucket": "array",
+        "change": [
+          "seed * 101",
+          "seed * 107"
+        ],
+        "cl": "9f1c2195e4fa7aa9aba5fcf811c41fd1f9376261463c6b304af378bd03a737d7",
+        "edited": false,
+        "family": "new",
+        "name": "intervals",
+        "rs": "7abb99c3c20d903b3ac32d7f8fab602eefdf6b6c2aa5d7ff808604de7d20c90a",
+        "tests": [
+          {
+            "data": "25",
+            "output": "bc3f161b22bef8b027446e0fb56a1c6dda5d02c14bbbe1415b428fcf949aaa09"
+          },
+          {
+            "data": "00",
+            "output": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          }
+        ]
+      },
+      "intervals-edit": {
+        "bucket": "array",
+        "change": [
+          "seed * 101",
+          "seed * 107"
+        ],
+        "cl": "5620e3b494da8e0cbd42452530ab70b723b6be078865fba24cb10abaf37e6a64",
+        "edited": true,
+        "family": "new",
+        "name": "intervals",
+        "rs": "1e21dd5c1cff3251bfec7be85fbfbebec58385bf5b6565e3243316d5293d0c17",
+        "tests": [
+          {
+            "data": "25",
+            "output": "e2610460abde4906b93d7c7f303109bb03d9ffd902f74397456936508046b953"
+          },
+          {
+            "data": "00",
+            "output": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          }
+        ]
+      },
+      "logquery-clean": {
+        "bucket": "array",
+        "change": [
+          "ms >= 1000",
+          "ms >= 900"
+        ],
+        "cl": "e7bd13a53b2fb7af8fc946ae9dba8fbf441ae229c89f1477325e3b10a5a58ece",
+        "edited": false,
+        "family": "existing",
+        "name": "logquery",
+        "rs": "ecf2cfaf58f739fa9f0a9a6310f37bb464bbc643b3e43489287465706eadec6b",
+        "tests": [
+          {
+            "data": "61706909323030093935300932300972656164790a6261640a6a6f620935303109323109390970726f626c656d",
+            "output": "cf332d5851818d05a9b35efe93253d24d33fb36d6a262fbb4bb615d9ffa1a751"
+          },
+          {
+            "data": "",
+            "output": "c6cbcf628c29131cb56b4e793f0a2c4a5d9c5ee8f12ce3b7fedd77f9a12ee09c"
+          }
+        ]
+      },
+      "logquery-edit": {
+        "bucket": "array",
+        "change": [
+          "ms >= 1000",
+          "ms >= 900"
+        ],
+        "cl": "95a0a3d2ed71d61a024f85c13b3c9a6245ee9c1e329b7b656b3eb3a738cbb0df",
+        "edited": true,
+        "family": "existing",
+        "name": "logquery",
+        "rs": "589ca3e1943b3e182b141f037c5e60ba46723227c45d7bba7bd6780a84447d70",
+        "tests": [
+          {
+            "data": "61706909323030093935300932300972656164790a6261640a6a6f620935303109323109390970726f626c656d",
+            "output": "6d00d5ed766f29e5cace25deb5ba7b9a06b4fd43cce82d3341e2331f9300bf93"
+          },
+          {
+            "data": "",
+            "output": "c6cbcf628c29131cb56b4e793f0a2c4a5d9c5ee8f12ce3b7fedd77f9a12ee09c"
+          }
+        ]
+      },
+      "postfix-clean": {
+        "bucket": "array",
+        "change": [
+          "a + b",
+          "a + b + 1"
+        ],
+        "cl": "58f05e325d0bde7b7dd0bb8cc7cb362269a6354695c82de3e006eae1bda838cb",
+        "edited": false,
+        "family": "new",
+        "name": "postfix",
+        "rs": "f402c7fe65ed51462aeeb8c2507e94605698d8200e7b71884a442bf3a2a2b36e",
+        "tests": [
+          {
+            "data": "32332b342a392d",
+            "output": "25d4f2a86deb5e2574bb3210b67bb24fcc4afb19f93a7b65a057daa874a9d18e"
+          },
+          {
+            "data": "372a",
+            "output": "ee3aa64bb94a50845d5024cd4bd20202a4567aed5cd5328c0d97e9920775fc28"
+          },
+          {
+            "data": "38",
+            "output": "aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8"
+          }
+        ]
+      },
+      "postfix-edit": {
+        "bucket": "array",
+        "change": [
+          "a + b",
+          "a + b + 1"
+        ],
+        "cl": "3c282ec85eed51fc872af2b1098b4fac9e3ff1773c0049342eb10099251f7590",
+        "edited": true,
+        "family": "new",
+        "name": "postfix",
+        "rs": "1aa3360460792ac2c177faf29c6f9fc27d4419f34783b99bb0c9007e70ae8b4b",
+        "tests": [
+          {
+            "data": "32332b342a392d",
+            "output": "238903180cc104ec2c5d8b3f20c5bc61b389ec0a967df8cc208cdc7cd454174f"
+          },
+          {
+            "data": "372a",
+            "output": "ee3aa64bb94a50845d5024cd4bd20202a4567aed5cd5328c0d97e9920775fc28"
+          },
+          {
+            "data": "38",
+            "output": "aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8"
+          }
+        ]
+      },
+      "radix-clean": {
+        "bucket": "array",
+        "change": [
+          "1009",
+          "1031"
+        ],
+        "cl": "923d14f75fd8f6534619204f8c88d8c05789e016a1d1f1291cf292414366860e",
+        "edited": false,
+        "family": "existing",
+        "name": "radix",
+        "rs": "a39616ea5edbe57c351d32979493904636ac86db2880a6a6aaf7e936c87d402f",
+        "tests": [
+          {
+            "data": "01",
+            "output": "073ba55e8fe99e85d4f20bc190ab8433ad085874cf1293139d2817ec4c7cfb79"
+          },
+          {
+            "data": "00",
+            "output": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          }
+        ]
+      },
+      "radix-edit": {
+        "bucket": "array",
+        "change": [
+          "1009",
+          "1031"
+        ],
+        "cl": "d9b80ced71338e2f068c69398bb307ffb7e2c0b465c4e5a9a1011612a24f20cd",
+        "edited": true,
+        "family": "existing",
+        "name": "radix",
+        "rs": "4027c72bf0b0d6bea59db832ff6e4b3024e9ed0835262f44f834515e0470dc23",
+        "tests": [
+          {
+            "data": "01",
+            "output": "6db2417007e00e80a7d8242f6f1a4b99c76900b0658e303e336f7ef5081bcd5c"
+          },
+          {
+            "data": "00",
+            "output": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          }
+        ]
+      },
+      "runs-clean": {
+        "bucket": "plain",
+        "change": [
+          " - 2",
+          " - 1"
+        ],
+        "cl": "70f4611008433e3b6b908b92bcd591aae57412cecbf0ea52120217eec34dc7fc",
+        "edited": false,
+        "family": "new",
+        "name": "runs",
+        "rs": "830a97d91127affd61413882bb760b74f1d2abb26b7b9948942ceabf753ffb66",
+        "tests": [
+          {
+            "data": "616161616262626262636364646465",
+            "output": "06e9d52c1720fca412803e3b07c4b228ff113e303f4c7ab94665319d832bbfb7"
+          },
+          {
+            "data": "",
+            "output": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          },
+          {
+            "data": "00000000",
+            "output": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+          }
+        ]
+      },
+      "runs-edit": {
+        "bucket": "plain",
+        "change": [
+          " - 2",
+          " - 1"
+        ],
+        "cl": "3ed3c489208614f3a43a21d773720a445ccb23fd87da1f2ddacc7da19d00bc26",
+        "edited": true,
+        "family": "new",
+        "name": "runs",
+        "rs": "1ff1f693533edc20eea15e69f608c90ad41abeaebf1edca8cc792801270c92a5",
+        "tests": [
+          {
+            "data": "616161616262626262636364646465",
+            "output": "2e6d31a5983a91251bfae5aefa1c0a19d8ba3cf601d0e8a706b4cfa9661a6b8a"
+          },
+          {
+            "data": "",
+            "output": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          },
+          {
+            "data": "00000000",
+            "output": "1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2"
+          }
+        ]
+      },
+      "sieve-clean": {
+        "bucket": "array",
+        "change": [
+          "1009",
+          "1031"
+        ],
+        "cl": "cb78ba7afc24866dc7a330146aaf1234ac6536511c88dc68b131811448e27111",
+        "edited": false,
+        "family": "existing",
+        "name": "sieve",
+        "rs": "3a4dfad911b83558873e034671aad6df72fcfe411f8498a17147fc16c8f933f7",
+        "tests": [
+          {
+            "data": "01",
+            "output": "1ee1c7eb8ed268e88ca294b11ff2463a7edf168833613d0f5a191877657ea752"
+          },
+          {
+            "data": "00",
+            "output": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          }
+        ]
+      },
+      "sieve-edit": {
+        "bucket": "array",
+        "change": [
+          "1009",
+          "1031"
+        ],
+        "cl": "51c88b5620dc7199e122780f4f751967557ee127190af4aa93a7794f1a45c769",
+        "edited": true,
+        "family": "existing",
+        "name": "sieve",
+        "rs": "cdda61d864d775e80cc53c648439c4ed0185f0fbe8da58bc9279272c1e316d2b",
+        "tests": [
+          {
+            "data": "01",
+            "output": "9d62012caea08f27e073b36424fd73ddb6429fac9b1ec3c5561d3384bd59407c"
+          },
+          {
+            "data": "00",
+            "output": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+          }
+        ]
+      }
+    },
+    "visits": 6,
+    "warmups": 1
+  },
+  "tools": {
+    "binaries": {
+      "clang": "bd27e506760168f19f1c82d80a6c9cdafd5fa7226f08c77b347c9d3e7cdb1028",
+      "ld": "288b43f30218de352bbd5aaa9dd1eb89d416cedb823c19ba29c137b1785e95f1",
+      "rustc": "574f8ce13814c332aa5e63445f68ce7fee7c506f802d6135194731d2ae8370ad",
+      "shell": "c0eaf44f9242d5bbc2e14f4e8b7dccc1eff7f2976d64dc18914d5ef9f373e100"
+    },
+    "clang": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+    "host": {
+      "base": "1fcb467c05262b6a9539cca29259ff76305bf66c",
+      "binaries": {
+        "C-off": {
+          "bytes": 4405528,
+          "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-off/driver",
+          "host_overflow": true,
+          "host_puro": "off",
+          "sha256": "5ea2a4b12de69b2522f0197b9898e7457e71cecf16cc597875e99567dcf13af7"
+        },
+        "C-on": {
+          "bytes": 4405512,
+          "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+          "host_overflow": true,
+          "host_puro": "optimize",
+          "sha256": "5291945409e3d87d117f81dab28df7d99149f81e1fdeef53af539d31a8b3d48a"
+        },
+        "R": {
+          "bytes": 6392736,
+          "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "host_overflow": false,
+          "host_puro": null,
+          "sha256": "5e91abf22012c134e0a101a40e8d097185e283f52b9b4905a5f35df99465dc49"
+        },
+        "R-checked": {
+          "bytes": 6433024,
+          "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/checked/release/clust",
+          "host_overflow": true,
+          "host_puro": null,
+          "sha256": "120b7b8dbf30dae313ac5eb8c4d3eb1b461da6b0354b26e1fc46f1c20a723af6"
+        }
+      },
+      "c8": "99cb007c5a4885992d2dce0496c40926a7489ca71f5bf762924a52a210a10967",
+      "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+      "checked_build": "CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true cargo build --offline --locked --release -j 4 -p clust",
+      "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+      "cpu": "arm64",
+      "elapsed_unit": "ns",
+      "flags": [
+        "--release",
+        "--overflow-checks=on"
+      ],
+      "kernel": "Darwin Kernel Version 25.6.0: Fri Jul 31 19:16:36 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T6030",
+      "logical_cpus": 12,
+      "orders": [
+        [
+          0,
+          1,
+          3,
+          2
+        ],
+        [
+          1,
+          2,
+          0,
+          3
+        ],
+        [
+          2,
+          3,
+          1,
+          0
+        ],
+        [
+          3,
+          0,
+          2,
+          1
+        ]
+      ],
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "python": "3.9.6",
+      "rss_unit": "bytes",
+      "runtime": "1c84f55e89c1c278d94ef82970140ab2621b2fc0ba5226b052bdb40314a220a2",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+      "seed": 171226
+    },
+    "ld": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld",
+    "machine": "arm64",
+    "rustc": "/Users/pavelstepanov/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc"
+  }
+}

@@ -30,7 +30,7 @@ The left column summarizes source rules and accepted targets. Backend coverage v
 | Direct async calls, deferred spawn, consuming join/cancel, scoped cleanup | Preserve logical tasks. Choose stack, frame, worker and driver independently. |
 | C ABI, unsafe* scopes, trusted adapters, no application pointers or views | Materialize only the representation promised at a boundary. |
 
-Evidence for the baseline includes [binding tests](../../compiler/core/tests/var_parameters.rs), [effect fixtures](../../compiler/core/tests/effects.rs), [cleanup](../../compiler/core/src/llvm/cleanup.rs), [frames](../../compiler/core/src/llvm/frame.rs) and [concurrent examples](../target-examples/clust_async.cl). Internal parser fixtures use forms retired from application syntax. A target example alone does not establish native support.
+Evidence for the baseline includes [binding tests](../../compiler/rust/core/tests/var_parameters.rs), [effect fixtures](../../compiler/rust/core/tests/effects.rs), [cleanup](../../compiler/rust/core/src/llvm/cleanup.rs), [frames](../../compiler/rust/core/src/llvm/frame.rs) and [concurrent examples](../target-examples/clust_async.cl). Internal parser fixtures use forms retired from application syntax. A target example alone does not establish native support.
 
 ## Observable behavior
 

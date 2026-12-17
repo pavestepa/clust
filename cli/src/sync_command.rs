@@ -7,6 +7,7 @@ pub(super) fn execute(
     package: &str,
     project: Option<&project::Project>,
     program_arguments: &[String],
+    coli_only: bool,
     options: async_command::BuildOptions,
 ) -> Result<ExitCode, String> {
     let async_command::BuildOptions {
@@ -42,12 +43,16 @@ pub(super) fn execute(
         clust_core::check::check_verified(&module).map_err(|d| render(&loaded.sources, &d))?;
     let plan = clust_core::puro::Plan::baseline(&verified);
     let native_io = plan.requires_runtime();
-    let mode = match env::var("CLUST_PURO").as_deref() {
-        Err(env::VarError::NotPresent) => Mode::default(),
-        Ok("optimize") => Mode::Optimize,
-        Ok("analyze") => Mode::Analyze,
-        Ok("off") => Mode::Off,
-        _ => return Err("CLUST_PURO must be off, analyze or optimize".into()),
+    let mode = if coli_only {
+        Mode::Off
+    } else {
+        match env::var("CLUST_PURO").as_deref() {
+            Err(env::VarError::NotPresent) => Mode::default(),
+            Ok("optimize") => Mode::Optimize,
+            Ok("analyze") => Mode::Analyze,
+            Ok("off") => Mode::Off,
+            _ => return Err("CLUST_PURO must be off, analyze or optimize".into()),
+        }
     };
     let emit_native = || {
         let explain = env::var_os("CLUST_PURO_EXPLAIN").is_some();

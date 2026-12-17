@@ -322,10 +322,13 @@ def main():
     data = OUT / "events.tsv"
     corpus(data, args.records)
     sources = [*HERE.glob("*.cl"), *HERE.glob("*.rs"), HERE / "measure.py", HERE / "probe.c",
-               *(ROOT / "compiler/core/src/puro").rglob("*.rs"), ROOT / "compiler/core/src/puro.rs",
-               ROOT / "compiler/core/src/llvm.rs", ROOT / "compiler/core/src/llvm/bytes.rs", ROOT / "compiler/core/src/llvm/vector.rs",
-               ROOT / "compiler/core/src/llvm/operations.rs",
-               ROOT / "compiler/core/src/mir/returns/view_inference.rs", ROOT / "compiler/core/src/rust/continuation.rs"]
+               *(ROOT / "compiler/src").rglob("*.cl"), ROOT / "compiler/io.c", ROOT / "compiler/bundle.py",
+               *(p for p in (ROOT / "compiler/bootstrap").rglob("*") if p.suffix in {".rs", ".py", ".h", ".c"}),
+               ROOT / "cli/src/main.rs", ROOT / "cli/src/selection.rs",
+               *(ROOT / "compiler/rust/core/src/puro").rglob("*.rs"), ROOT / "compiler/rust/core/src/puro.rs",
+               ROOT / "compiler/rust/core/src/llvm.rs", ROOT / "compiler/rust/core/src/llvm/bytes.rs", ROOT / "compiler/rust/core/src/llvm/vector.rs",
+               ROOT / "compiler/rust/core/src/llvm/operations.rs",
+               ROOT / "compiler/rust/core/src/mir/returns/view_inference.rs", ROOT / "compiler/rust/core/src/rust/continuation.rs"]
     cpu = platform.machine()
     if sys.platform == "darwin":
         info = sp.run(["sysctl", "-n", "machdep.cpu.brand_string"], text=True, capture_output=True)

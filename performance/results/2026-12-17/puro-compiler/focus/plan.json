@@ -1,0 +1,441 @@
+{
+  "metadata": {
+    "base": "1fcb467c05262b6a9539cca29259ff76305bf66c",
+    "binaries": {
+      "C-off": {
+        "bytes": 4405528,
+        "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-off/driver",
+        "host_overflow": true,
+        "host_puro": "off",
+        "sha256": "5ea2a4b12de69b2522f0197b9898e7457e71cecf16cc597875e99567dcf13af7"
+      },
+      "C-on": {
+        "bytes": 4405512,
+        "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+        "host_overflow": true,
+        "host_puro": "optimize",
+        "sha256": "5291945409e3d87d117f81dab28df7d99149f81e1fdeef53af539d31a8b3d48a"
+      },
+      "R": {
+        "bytes": 6392736,
+        "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+        "host_overflow": false,
+        "host_puro": null,
+        "sha256": "5e91abf22012c134e0a101a40e8d097185e283f52b9b4905a5f35df99465dc49"
+      },
+      "R-checked": {
+        "bytes": 6433024,
+        "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/checked/release/clust",
+        "host_overflow": true,
+        "host_puro": null,
+        "sha256": "120b7b8dbf30dae313ac5eb8c4d3eb1b461da6b0354b26e1fc46f1c20a723af6"
+      }
+    },
+    "c8": "99cb007c5a4885992d2dce0496c40926a7489ca71f5bf762924a52a210a10967",
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "checked_build": "CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true cargo build --offline --locked --release -j 4 -p clust",
+    "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+    "cpu": "arm64",
+    "elapsed_unit": "ns",
+    "flags": [
+      "--release",
+      "--overflow-checks=on"
+    ],
+    "kernel": "Darwin Kernel Version 25.6.0: Fri Jul 31 19:16:36 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T6030",
+    "logical_cpus": 12,
+    "orders": [
+      [
+        0,
+        1,
+        3,
+        2
+      ],
+      [
+        1,
+        2,
+        0,
+        3
+      ],
+      [
+        2,
+        3,
+        1,
+        0
+      ],
+      [
+        3,
+        0,
+        2,
+        1
+      ]
+    ],
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "python": "3.9.6",
+    "rss_unit": "bytes",
+    "runtime": "1c84f55e89c1c278d94ef82970140ab2621b2fc0ba5226b052bdb40314a220a2",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "seed": 171226
+  },
+  "metric_columns": [
+    "wall_ns",
+    "rss_bytes",
+    "user_ns",
+    "system_ns"
+  ],
+  "rounds": 12,
+  "suite": "focus",
+  "tasks": [
+    {
+      "batch": 2,
+      "bytes": 681,
+      "command": "syntax",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "async",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/examples/clust_continuations_resources/main.cl",
+      "source": "550329409a7847e198de30d1312aeee357eb06bc5c7240d8235c090a059c8c5e"
+    },
+    {
+      "batch": 2,
+      "bytes": 681,
+      "command": "check",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "async",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/examples/clust_continuations_resources/main.cl",
+      "source": "550329409a7847e198de30d1312aeee357eb06bc5c7240d8235c090a059c8c5e"
+    },
+    {
+      "batch": 2,
+      "bytes": 681,
+      "command": "emit-llvm",
+      "expected": 0,
+      "golden": [
+        0,
+        "92458268e2da617d3dedc595968fd65e96ff05bf06cac6faaa77dec9b055e2a7",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "mode": "optimize",
+      "name": "async",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/examples/clust_continuations_resources/main.cl",
+      "source": "550329409a7847e198de30d1312aeee357eb06bc5c7240d8235c090a059c8c5e"
+    },
+    {
+      "batch": 2,
+      "bytes": 722,
+      "command": "syntax",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "weak-refusal",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/examples/clust_weak_identity/main.cl",
+      "source": "57425ebbe0ad994c2a13777496835b487f0697e45a85b6d55be27fe7289e4463"
+    },
+    {
+      "batch": 2,
+      "bytes": 722,
+      "command": "check",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "weak-refusal",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/examples/clust_weak_identity/main.cl",
+      "source": "57425ebbe0ad994c2a13777496835b487f0697e45a85b6d55be27fe7289e4463"
+    },
+    {
+      "batch": 2,
+      "bytes": 722,
+      "command": "emit-llvm",
+      "expected": 1,
+      "golden": [
+        1,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "8645440f0f4f79eaaa3cf413d28967c3f2ce429f7ef90cf71b14c3f36908e135"
+      ],
+      "mode": "optimize",
+      "name": "weak-refusal",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/examples/clust_weak_identity/main.cl",
+      "source": "57425ebbe0ad994c2a13777496835b487f0697e45a85b6d55be27fe7289e4463"
+    },
+    {
+      "batch": 2,
+      "bytes": 5061,
+      "command": "syntax",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "logquery",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/performance/logquery/main.cl",
+      "source": "e7bd13a53b2fb7af8fc946ae9dba8fbf441ae229c89f1477325e3b10a5a58ece"
+    },
+    {
+      "batch": 1,
+      "bytes": 5061,
+      "command": "check",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "logquery",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/performance/logquery/main.cl",
+      "source": "e7bd13a53b2fb7af8fc946ae9dba8fbf441ae229c89f1477325e3b10a5a58ece"
+    },
+    {
+      "batch": 1,
+      "bytes": 5061,
+      "command": "emit-llvm",
+      "expected": 0,
+      "golden": [
+        0,
+        "e5c81bc96e0e8a2ecbe653efc8539b64406cf18f360707efc2e2bb445a3b097c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "mode": "optimize",
+      "name": "logquery",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/performance/logquery/main.cl",
+      "source": "e7bd13a53b2fb7af8fc946ae9dba8fbf441ae229c89f1477325e3b10a5a58ece"
+    },
+    {
+      "batch": 2,
+      "bytes": 5075,
+      "command": "syntax",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "database",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/performance/puro-db/database.cl",
+      "source": "6b4b6cc0c21b8b21dc222cf8c272052900b1c9c354dd5138793966d63901cf6a"
+    },
+    {
+      "batch": 1,
+      "bytes": 5075,
+      "command": "check",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "database",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/performance/puro-db/database.cl",
+      "source": "6b4b6cc0c21b8b21dc222cf8c272052900b1c9c354dd5138793966d63901cf6a"
+    },
+    {
+      "batch": 1,
+      "bytes": 5075,
+      "command": "emit-llvm",
+      "expected": 0,
+      "golden": [
+        0,
+        "de17dd33e4200c274f4ba8cf226775576ef9a33254109e18b9669a536df38fbd",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "mode": "optimize",
+      "name": "database",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/performance/puro-db/database.cl",
+      "source": "6b4b6cc0c21b8b21dc222cf8c272052900b1c9c354dd5138793966d63901cf6a"
+    },
+    {
+      "batch": 2,
+      "bytes": 1397,
+      "command": "syntax",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "graph",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/performance/puro-graph/graph.cl",
+      "source": "ab70915f04b5310bdea2fd331e84a3786ef16eadf51fb92cddf24a454e4b58f4"
+    },
+    {
+      "batch": 2,
+      "bytes": 1397,
+      "command": "check",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "graph",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/performance/puro-graph/graph.cl",
+      "source": "ab70915f04b5310bdea2fd331e84a3786ef16eadf51fb92cddf24a454e4b58f4"
+    },
+    {
+      "batch": 2,
+      "bytes": 1397,
+      "command": "emit-llvm",
+      "expected": 0,
+      "golden": [
+        0,
+        "b26ddc46a5eb5c14fbd7c4c3c8f68a6f1bd40f8d633255b02939f75ddc9ed613",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "mode": "optimize",
+      "name": "graph",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/reference/performance/puro-graph/graph.cl",
+      "source": "ab70915f04b5310bdea2fd331e84a3786ef16eadf51fb92cddf24a454e4b58f4"
+    },
+    {
+      "batch": 2,
+      "bytes": 3736,
+      "command": "syntax",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "todo-pg",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/assembled/postgres.cl",
+      "source": "028e48d44f306db6311561e58dd1c9e894407fa9fed928064f6a1fd345f74f74"
+    },
+    {
+      "batch": 1,
+      "bytes": 3736,
+      "command": "check",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "todo-pg",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/assembled/postgres.cl",
+      "source": "028e48d44f306db6311561e58dd1c9e894407fa9fed928064f6a1fd345f74f74"
+    },
+    {
+      "batch": 1,
+      "bytes": 3736,
+      "command": "emit-llvm",
+      "expected": 0,
+      "golden": [
+        0,
+        "c9c6ed8d8cbcf205cdd09062337c3e407ce6fa1fd54a5b71ed030abfacd07dfe",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "mode": "optimize",
+      "name": "todo-pg",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/assembled/postgres.cl",
+      "source": "028e48d44f306db6311561e58dd1c9e894407fa9fed928064f6a1fd345f74f74"
+    },
+    {
+      "batch": 2,
+      "bytes": 4252,
+      "command": "syntax",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "todo-http",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/assembled/native-http.cl",
+      "source": "92fbd89b94e0d0278e24dbd0bdce6cc9250112f5aee5665ce3f6730b511aa8bf"
+    },
+    {
+      "batch": 1,
+      "bytes": 4252,
+      "command": "check",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "todo-http",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/assembled/native-http.cl",
+      "source": "92fbd89b94e0d0278e24dbd0bdce6cc9250112f5aee5665ce3f6730b511aa8bf"
+    },
+    {
+      "batch": 1,
+      "bytes": 4252,
+      "command": "emit-llvm",
+      "expected": 0,
+      "golden": [
+        0,
+        "a13c6573f9f8c92f0e773936aa693aad8db61f70fc55629f57c0d6c1c021c20c",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "mode": "optimize",
+      "name": "todo-http",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/assembled/native-http.cl",
+      "source": "92fbd89b94e0d0278e24dbd0bdce6cc9250112f5aee5665ce3f6730b511aa8bf"
+    },
+    {
+      "batch": 2,
+      "bytes": 12976,
+      "command": "syntax",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "compiler/lexer",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/clust/lexer.cl",
+      "source": "1a103717cfcefd33149512c66402eef274e1639f1f3db322ec5e1637b14da98b"
+    },
+    {
+      "batch": 2,
+      "bytes": 168953,
+      "command": "syntax",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "compiler/bodies",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/clust/bodies.cl",
+      "source": "c423b8956c8c9f2a2890606b623cdca0e7bd2013bdec9423d7db20b93c309ab4"
+    },
+    {
+      "batch": 2,
+      "bytes": 16477,
+      "command": "syntax",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "compiler/driver",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/clust/driver.cl",
+      "source": "bb32a746c0d306e07ac6c6b85bfef3795614d26ea9cac4a972492f3498351b8c"
+    },
+    {
+      "batch": 2,
+      "bytes": 1550,
+      "command": "syntax",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "compiler/cursor_test",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/clust/cursor_test.cl",
+      "source": "78239248c1aa9127d12435d0a122babb59ca3b4fca458f530b4640f24dc3ee3a"
+    },
+    {
+      "batch": 1,
+      "bytes": 1550,
+      "command": "check",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "compiler/cursor_test",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/clust/cursor_test.cl",
+      "source": "78239248c1aa9127d12435d0a122babb59ca3b4fca458f530b4640f24dc3ee3a"
+    },
+    {
+      "batch": 1,
+      "bytes": 1550,
+      "command": "emit-llvm",
+      "expected": 0,
+      "golden": null,
+      "mode": "optimize",
+      "name": "compiler/cursor_test",
+      "overflow": "on",
+      "path": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/clust/cursor_test.cl",
+      "source": "78239248c1aa9127d12435d0a122babb59ca3b4fca458f530b4640f24dc3ee3a"
+    }
+  ]
+}

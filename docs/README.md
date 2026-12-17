@@ -7,7 +7,7 @@
 3. [Native compiler checkpoints](native-compiler-checkpoints.md) is the single current delivery plan and status record.
 4. The current documents below refine these sources for one topic each. Historical documents are kept as records and are not normative.
 
-Native builds use [PURO by default](cli.md#puro). See the [live Todo benchmark](../performance/results/2026-12-16/puro-backend/live/README.md), [PURO research and implementation plan](native-compiler-checkpoints.md#puro-research-and-implementation), [planner design](architecture.md#puro-planner-design), [application experiment](language-transition.md#application-performance-experiment), [LogQuery and Rust experiments](../performance/logquery/README.md), [checked parity benchmarks](../performance/parity/README.md) and [examples](../examples/README.md).
+The [compiler in Clust](../compiler/README.md) is the default with [PURO](cli.md#puro) and no P14 selector. See [compiler selection](cli.md#commands), [current status](native-compiler-checkpoints.md#compiler-default-18-december-2026) and [open tasks and research questions](todo/README.md). See the [live Todo benchmark](../performance/results/2026-12-16/puro-backend/live/README.md), [PURO research and implementation plan](native-compiler-checkpoints.md#puro-research-and-implementation), [planner design](architecture.md#puro-planner-design), [application experiment](language-transition.md#application-performance-experiment), [LogQuery and Rust experiments](../performance/logquery/README.md), [checked parity benchmarks](../performance/parity/README.md) and [examples](../examples/README.md).
 
 ## Current documents
 
@@ -16,6 +16,8 @@ See the [behavior revision](semantics/behavior.md) for target changes and open d
 | Document | Purpose |
 | --- | --- |
 | [Native compiler checkpoints](native-compiler-checkpoints.md) | Current plan: implemented behavior, remaining checkpoints, build-time budget and acceptance tests. |
+| [Task index](todo/README.md) | Individual tasks, research hypotheses, controls and acceptance checks. Start with [native coverage](todo/native-backend-coverage.md), [the runtime port](todo/runtime-in-clust.md) and [compiler performance](todo/compiler-performance.md). |
+| [Compiler port and measurements](research/compiler-in-clust.md) | Rust reference, phase comparisons, checkpoints and recovery, bootstrap and PURO measurements. See the [current handoff](native-compiler-checkpoints.md#compiler-in-clust-experiment). |
 | [Cross-function storage and database results](../performance/results/2026-12-16/puro-db/README.md) | Connected array layouts, mutable field updates, arena reuse and weak identities compared with earlier Clust builds and Rust. |
 | [Field paths and storage](../performance/results/2026-12-16/puro-graph/README.md) | Indexed graph traversal, field reads across calls, capacity selection and native controls against Rust. |
 | [COLI and checked loops](../performance/results/2026-12-16/puro-ranges/README.md) | Current interprocedural analysis, checked sum diagnostics and controlled comparisons with handwritten Rust. |

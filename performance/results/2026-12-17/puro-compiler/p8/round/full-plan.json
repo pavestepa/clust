@@ -1,0 +1,60 @@
+{
+  "case": "compiler/full/emit-llvm",
+  "flags": [
+    "--release",
+    "--overflow-checks=on"
+  ],
+  "orders": [
+    [
+      "base",
+      "round"
+    ],
+    [
+      "round",
+      "base"
+    ],
+    [
+      "base",
+      "round"
+    ],
+    [
+      "round",
+      "base"
+    ],
+    [
+      "base",
+      "round"
+    ],
+    [
+      "round",
+      "base"
+    ],
+    [
+      "base",
+      "round"
+    ],
+    [
+      "round",
+      "base"
+    ],
+    [
+      "base",
+      "round"
+    ],
+    [
+      "round",
+      "base"
+    ]
+  ],
+  "output": "0532b499771dd0f56116dafbed8d4bf1d4278400aad445e9c20f2a71cf161935",
+  "parent": "da4768ae4288655e61aa6de2fc847909c0f1aa6ffb3e5d976d32f30505cce0c1",
+  "primary": "rss_bytes",
+  "secondary": [
+    "elapsed_ns"
+  ],
+  "target": "optimize",
+  "warmup": [
+    "base",
+    "round"
+  ]
+}

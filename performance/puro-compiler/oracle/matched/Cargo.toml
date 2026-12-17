@@ -1,0 +1,19 @@
+[package]
+name = "puro-project-oracle"
+version = "0.1.0"
+edition = "2021"
+publish = false
+build = "../build.rs"
+
+[[bin]]
+name = "puro-project-oracle"
+path = "../src/main.rs"
+
+[workspace]
+
+[dependencies]
+clust-frontend = { path = "../../../../compiler/rust/frontend" }
+clust-semantics = { path = "../../../../compiler/rust/semantics" }
+
+[lib]
+path = "core.rs"

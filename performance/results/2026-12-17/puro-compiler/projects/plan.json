@@ -1,0 +1,172 @@
+{
+  "build_columns": [
+    "wall_ns",
+    "wait4_rss_bytes",
+    "user_ns",
+    "system_ns"
+  ],
+  "clang": [
+    "clang",
+    "-x",
+    "ir",
+    "-O3"
+  ],
+  "command": [
+    "build",
+    "Clust.toml",
+    "--release",
+    "--overflow-checks=on"
+  ],
+  "flags": [
+    "--release",
+    "--overflow-checks=on"
+  ],
+  "order": [
+    0,
+    1,
+    5,
+    2,
+    4,
+    3
+  ],
+  "rounds": 12,
+  "tasks": [
+    {
+      "bytes": 452,
+      "edit": false,
+      "files": {
+        "Clust.toml": "11079bdcac082d54a91ae6b4be13be90e1b235cb15e8ce4f4a79ce22fd50b86c",
+        "src/discount.cl": "eb1358b9538c3d35283577bf434143ac9a0de1e931d23b687b5e869b5e5aafe3",
+        "src/invoice.cl": "f1ce1bd27b9a3b4d099057f4d53f781de19e3a0315f255b6f8e16905a8d993cb",
+        "src/main.cl": "5a18cdd24bfb3fd08ff2528d60c5ed50012f154d6915beefa13c99dbc914575b"
+      },
+      "input": "",
+      "name": "invoice",
+      "status": 0,
+      "stdout": "38250\n"
+    },
+    {
+      "bytes": 452,
+      "edit": true,
+      "files": {
+        "Clust.toml": "11079bdcac082d54a91ae6b4be13be90e1b235cb15e8ce4f4a79ce22fd50b86c",
+        "src/discount.cl": "35597e414d31205f4a19f862461473ec5c57422017f4983a79a97d45cf3cb6c6",
+        "src/invoice.cl": "f1ce1bd27b9a3b4d099057f4d53f781de19e3a0315f255b6f8e16905a8d993cb",
+        "src/main.cl": "5a18cdd24bfb3fd08ff2528d60c5ed50012f154d6915beefa13c99dbc914575b"
+      },
+      "input": "",
+      "name": "invoice",
+      "status": 0,
+      "stdout": "37930\n"
+    },
+    {
+      "bytes": 5101,
+      "edit": false,
+      "files": {
+        "Clust.toml": "a1eb34c9ba01f2c7b7a503b0fe139d2b6651b9678594948f72a8bd7a6e615cd7",
+        "src/main.cl": "6b4b6cc0c21b8b21dc222cf8c272052900b1c9c354dd5138793966d63901cf6a"
+      },
+      "input": "51",
+      "name": "database",
+      "status": 0,
+      "stdout": "44606903211712\n1429409871\n179301501\n32768\n"
+    },
+    {
+      "bytes": 5103,
+      "edit": true,
+      "files": {
+        "Clust.toml": "a1eb34c9ba01f2c7b7a503b0fe139d2b6651b9678594948f72a8bd7a6e615cd7",
+        "src/main.cl": "5198176c5f7203ef3a60612fc4d755a667b028c4aa3dbcc083756b31548dcf85"
+      },
+      "input": "51",
+      "name": "database",
+      "status": 0,
+      "stdout": "44606903211713\n1429409871\n179301501\n32768\n"
+    }
+  ],
+  "tools": {
+    "base": "1fcb467c05262b6a9539cca29259ff76305bf66c",
+    "binaries": {
+      "C-off": {
+        "bytes": 4405528,
+        "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-off/driver",
+        "host_overflow": true,
+        "host_puro": "off",
+        "sha256": "5ea2a4b12de69b2522f0197b9898e7457e71cecf16cc597875e99567dcf13af7"
+      },
+      "C-on": {
+        "bytes": 4405512,
+        "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/boot107/C-on/driver",
+        "host_overflow": true,
+        "host_puro": "optimize",
+        "sha256": "5291945409e3d87d117f81dab28df7d99149f81e1fdeef53af539d31a8b3d48a"
+      },
+      "R": {
+        "bytes": 6392736,
+        "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+        "host_overflow": false,
+        "host_puro": null,
+        "sha256": "5e91abf22012c134e0a101a40e8d097185e283f52b9b4905a5f35df99465dc49"
+      },
+      "R-checked": {
+        "bytes": 6433024,
+        "file": "/Users/pavelstepanov/Documents/GitHub/clust/target/puro-compiler/c9/checked/release/clust",
+        "host_overflow": true,
+        "host_puro": null,
+        "sha256": "120b7b8dbf30dae313ac5eb8c4d3eb1b461da6b0354b26e1fc46f1c20a723af6"
+      }
+    },
+    "c8": "99cb007c5a4885992d2dce0496c40926a7489ca71f5bf762924a52a210a10967",
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "checked_build": "CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true cargo build --offline --locked --release -j 4 -p clust",
+    "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+    "cpu": "arm64",
+    "elapsed_unit": "ns",
+    "flags": [
+      "--release",
+      "--overflow-checks=on"
+    ],
+    "kernel": "Darwin Kernel Version 25.6.0: Fri Jul 31 19:16:36 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T6030",
+    "logical_cpus": 12,
+    "orders": [
+      [
+        0,
+        1,
+        3,
+        2
+      ],
+      [
+        1,
+        2,
+        0,
+        3
+      ],
+      [
+        2,
+        3,
+        1,
+        0
+      ],
+      [
+        3,
+        0,
+        2,
+        1
+      ]
+    ],
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "python": "3.9.6",
+    "rss_unit": "bytes",
+    "runtime": "1c84f55e89c1c278d94ef82970140ab2621b2fc0ba5226b052bdb40314a220a2",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "seed": 171226
+  },
+  "variants": [
+    "R",
+    "R-checked",
+    "C-on",
+    "C-off",
+    "R/off",
+    "C-on/off"
+  ]
+}

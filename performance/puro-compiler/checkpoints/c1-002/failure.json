@@ -1,0 +1,108 @@
+{
+  "base": "1fcb467c05262b6a9539cca29259ff76305bf66c",
+  "fixture_sha256": "ad8fb00a32eb21a0156c818da8a43cd1d95e62924d3b94d9b772cbf15ea44fbe",
+  "host_sha256": "2860718717e7a105e2e9314670f2bc08ac733ae90b9f20afe18190918d2932ca",
+  "modes": {
+    "off": {
+      "fixture-check": {
+        "argv": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "check",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/checkpoints/c1-002/unicode-scalar.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 1,
+        "stderr": "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/checkpoints/c1-002/unicode-scalar.cl:4:22: error[E0312]: invalid cast\n",
+        "stdout": ""
+      },
+      "fixture-emit-llvm": {
+        "argv": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "emit-llvm",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/checkpoints/c1-002/unicode-scalar.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 1,
+        "stderr": "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/checkpoints/c1-002/unicode-scalar.cl:4:22: error[E0312]: invalid cast\n",
+        "stdout": ""
+      },
+      "fixture-syntax": {
+        "argv": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "syntax",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/checkpoints/c1-002/unicode-scalar.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "syntax passed (not a type or ownership check)\n"
+      },
+      "unfinished-check": {
+        "argv": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "check",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/main.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 1,
+        "stderr": "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/main.cl:120:22: error[E0900]: constructor argument staging requires additional lowering\n/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/main.cl:150:40: error[E0314]: empty array requires an element type\n/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/diagnostic.cl:12:29: error[E0320]: expected Integer(I32), found Integer(Usize)\n/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/diagnostic.cl:21:21: error[E0312]: invalid cast\n/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/diagnostic.cl:53:22: error[E0314]: empty array requires an element type\n/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/diagnostic.cl:57:44: error[NMM_NO_OWNER_TOKEN]: a consuming parameter requires an owner; a borrowed path cannot transfer ownership\n/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/diagnostic.cl:38:9: note: this parameter consumes ownership\n",
+        "stdout": ""
+      }
+    },
+    "optimize": {
+      "fixture-check": {
+        "argv": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "check",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/checkpoints/c1-002/unicode-scalar.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 1,
+        "stderr": "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/checkpoints/c1-002/unicode-scalar.cl:4:22: error[E0312]: invalid cast\n",
+        "stdout": ""
+      },
+      "fixture-emit-llvm": {
+        "argv": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "emit-llvm",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/checkpoints/c1-002/unicode-scalar.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 1,
+        "stderr": "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/checkpoints/c1-002/unicode-scalar.cl:4:22: error[E0312]: invalid cast\n",
+        "stdout": ""
+      },
+      "fixture-syntax": {
+        "argv": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "syntax",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/checkpoints/c1-002/unicode-scalar.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "syntax passed (not a type or ownership check)\n"
+      },
+      "unfinished-check": {
+        "argv": [
+          "/Users/pavelstepanov/Documents/GitHub/clust/target/release/clust",
+          "check",
+          "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/main.cl",
+          "--release",
+          "--overflow-checks=on"
+        ],
+        "status": 1,
+        "stderr": "/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/main.cl:120:22: error[E0900]: constructor argument staging requires additional lowering\n/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/main.cl:150:40: error[E0314]: empty array requires an element type\n/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/diagnostic.cl:12:29: error[E0320]: expected Integer(I32), found Integer(Usize)\n/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/diagnostic.cl:21:21: error[E0312]: invalid cast\n/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/diagnostic.cl:53:22: error[E0314]: empty array requires an element type\n/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/diagnostic.cl:57:44: error[NMM_NO_OWNER_TOKEN]: a consuming parameter requires an owner; a borrowed path cannot transfer ownership\n/Users/pavelstepanov/Documents/GitHub/clust/performance/puro-compiler/clust/diagnostic.cl:38:9: note: this parameter consumes ownership\n",
+        "stdout": ""
+      }
+    }
+  },
+  "runtime_sha256": "1c84f55e89c1c278d94ef82970140ab2621b2fc0ba5226b052bdb40314a220a2"
+}
