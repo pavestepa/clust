@@ -770,6 +770,10 @@ Multiple read accesses may coexist.
 
 Mutable access must not coexist with conflicting accesses to the same data.
 
+An idle local name may keep an object alive between accesses. In a synchronous function, COLI MAY prove that a named borrow and an access refer to one whole local object and occur in sequence. A later read through that name MUST see completed writes to the same object. This also applies when a function forwards the object's identity. A prior scalar read keeps its value. Rebinding one alias does not redirect other names.
+
+The existing COLI proof takes priority. Only a conflicting operation may request this additional proof. It MUST NOT change previously successful ownership or cleanup decisions. A call retains access to its arguments for the entire call. Each overlapping loan still requires proof. A live alias still blocks destruction, transfer and replacement of its owner. Read permission alone never grants write permission.
+
 COLI must analyze not only variable names but also possible overlap between memory regions.
 
 It must account for:

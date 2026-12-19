@@ -8,6 +8,8 @@ The [declaration rules](semantics/declarations.md) supersede earlier conflicting
 
 The [behavior revision](semantics/behavior.md) supersedes earlier conflicting assignment, parameter promotion, callable, async and shared-state rules. Sections marked as proposals remain open.
 
+The first [sequential alias implementation](todo/coli-local-aliases.md) extends COLI at local conflicts only. Both compilers use the same source rules with PURO enabled or disabled. Assignment of a `[Clone]` object still produces an independent value.
+
 ## Native compiler direction
 
 Clust uses **PURO (Pure Utility-Reshaping Optimization)** by default for native compilation. A program describes values, control flow and effects. The compiler derives a physical plan for producing what consumers need while preserving everything the program must observe. No new source annotations are required.

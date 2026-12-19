@@ -219,7 +219,7 @@ class Loans {
         self.flow = Flow.new(body,summaries,writes,types,items);
     }
 
-    fn access(self, body: Builder, id: usize, place: Node,
+    fn access(self, body: Builder, types: crate.nominals.Registry, synchronous: bool, id: usize, place: Node,
               exclusive: bool, replacement: bool, function: usize, var evidence: crate.suspension.Evidence, var errors: Array<Diagnostic>) {
         var i = self.flow.incoming.starts[id];
         let end = self.flow.incoming.starts[id+1];
@@ -232,6 +232,11 @@ class Loans {
             if (definition<body.blocks.len() && body.blocks[definition].op==12) || contains(access.ancestors,loan) ||
                (!exclusive && !self.flow.defs[loan].exclusive) { continue; }
             if conflict(body,self.definitions,definition,id,self.flow.origins[loan],access,replacement,function,evidence) {
+                // Keep the original proof on its success path. A discharged conflict
+                // cannot hide another loan at this same instruction.
+                if synchronous && sequential(body,types,id,definition,self.flow.origins[loan],access,replacement) {
+                    continue;
+                }
                 let text = if replacement {"replacement conflicts with a borrow that is used later"}
                            else {"access conflicts with a borrow that is used later"};
                 report(body,self.flow,id,loan,text,errors);
@@ -266,7 +271,7 @@ class Loans {
         }
     }
 
-    pub fn check(self, body: Builder, function: usize, var evidence: crate.suspension.Evidence, var errors: Array<Diagnostic>) {
+    pub fn check(self, body: Builder, types: crate.nominals.Registry, synchronous: bool, function: usize, var evidence: crate.suspension.Evidence, var errors: Array<Diagnostic>) {
         if self.flow.defs.len()==0 { return; }
         var i: usize = 0;
         while i<body.blocks.len() {
@@ -281,13 +286,13 @@ class Loans {
                    (op==5 && (block.name.equals(String.new("raw_addr")) || block.name.equals(String.new("raw_addr_mut")))) {
                     let exclusive = op==3 || (op==4 && (body.locals[block.target.slot].flags & 3)==2) ||
                                     (op==5 && block.name.equals(String.new("raw_addr_mut")));
-                    self.access(body,i,block.args[0],exclusive,false,function,evidence,errors);
-                    if op==13 { self.access(body,i,block.args[1],false,false,function,evidence,errors); }
+                    self.access(body,types,synchronous,i,block.args[0],exclusive,false,function,evidence,errors);
+                    if op==13 { self.access(body,types,synchronous,i,block.args[1],false,false,function,evidence,errors); }
                 }
                 // A captured assignment target is reserved, not written,
                 // until the right-hand side has finished evaluating.
                 if op!=4 && op!=12 && op!=17 && op!=18 && !((op==8 || op==20) && (body.locals[block.target.slot].flags & 3)!=0) {
-                    self.access(body,i,block.target,true,true,function,evidence,errors);
+                    self.access(body,types,synchronous,i,block.target,true,true,function,evidence,errors);
                 }
             }
             i += 1;
@@ -295,10 +300,10 @@ class Loans {
     }
 }
 
-fn conflicts(body: Builder, summaries: Array<Fact>, writes: Array<Fact>, types: crate.nominals.Registry,
+fn conflicts(body: Builder, synchronous: bool, summaries: Array<Fact>, writes: Array<Fact>, types: crate.nominals.Registry,
              items: Array<crate.modules.ModuleDecl>, function: usize, var evidence: crate.suspension.Evidence, var errors: Array<Diagnostic>) {
     let loans = Loans.new(body,summaries,writes,types,items);
-    loans.check(body,function,evidence,errors);
+    loans.check(body,types,synchronous,function,evidence,errors);
 }
 
 pub fn check(functions: Array<Node>, graphs: Array<Builder>, summaries: Array<Fact>, writes: Array<Fact>,
@@ -314,7 +319,7 @@ pub fn check(functions: Array<Node>, graphs: Array<Builder>, summaries: Array<Fa
         i += 1;
     }
     i = 0;
-    while i<graphs.len() { conflicts(graphs[i],summaries,writes,types,items,i,evidence,errors); i += 1; }
+    while i<graphs.len() { conflicts(graphs[i],functions[i].flags==0,summaries,writes,types,items,i,evidence,errors); i += 1; }
     i = 0;
     while i<graphs.len() {
         let body = graphs[i];
@@ -438,4 +443,57 @@ pub class Checked {
         return self.complete && self.graphs.len()==self.effects.len() &&
             self.graphs.len()==self.summaries.len() && self.graphs.len()==self.writes.len();
     }
+}
+
+// A named whole-object binding holds identity between operations. It still
+// keeps its owner alive. Arguments use separate, short-lived MIR borrows.
+// Never release a reservation, a stored descriptor or an interior borrow.
+fn sequential(body: Builder, types: crate.nominals.Registry, id: usize, definition: usize,
+              origin: Origin, access: Origin, replacement: bool): bool {
+    if definition>=body.blocks.len() || origin.places.len()!=1 || access.places.len()!=1 { return false; }
+    let prior = body.blocks[definition];
+    let owner = origin.places[0];
+    let path = access.places[0];
+    if prior.op!=4 || prior.target.children.len()!=0 || owner.children.len()!=0 ||
+       owner.slot!=path.slot || contains(body.parameters,owner.slot) { return false; }
+    let alias = prior.target.slot;
+    let local = body.locals[alias];
+    let root = body.locals[owner.slot];
+    if local.name.len()==0 || local.name.at(0)==60 || (local.flags & 3)==0 ||
+       (root.flags & 3)!=0 || !root.ty.equals(local.ty) { return false; }
+    let key = types.find(root.ty);
+    if key>=types.instances.len() || types.instances[key].ty.copyable { return false; }
+    let current = body.blocks[id];
+    if !replacement && current.op==4 {
+        if path.children.len()!=0 { return false; }
+        let name = body.locals[current.target.slot].name;
+        if name.len()==0 || (name.at(0)==60 && !name.equals(String.new("<pattern view>")) &&
+            !name.equals(String.new("<temporary>"))) { return false; }
+    } else {
+        // A scalar field update cannot invalidate the object or a subobject.
+        // Replacement of the root, ownership moves and projected loans stay strict.
+        if (replacement && current.op!=1 && current.op!=6) || (!replacement && current.op!=2) ||
+           path.children.len()!=1 || path.children[0].kind!=2 { return false; }
+        let index = path.children[0].slot;
+        if index>=types.instances[key].fields.len() { return false; }
+        let ty = types.instances[key].fields[index].name;
+        if crate.hir.integer(ty)>=12 && !ty.equals(String.new("bool")) && !ty.equals(String.new("char")) &&
+           !ty.equals(String.new("f32")) && !ty.equals(String.new("f64")) { return false; }
+    }
+    // Check the use shape too. A transformed MIR may pass a descriptor
+    // directly to a call without creating the usual argument temporary.
+    var i: usize = 0;
+    while i<body.blocks.len() {
+        let block = body.blocks[i];
+        if block.kind==7 && (crate.flow.waits(block) || block.op==20) { return false; }
+        if block.kind==7 && block.op!=2 && block.op!=4 && block.op!=12 {
+            var j: usize = 0;
+            while j<block.args.len() {
+                if reads(block.args[j],alias) { return false; }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+    return true;
 }

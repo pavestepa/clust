@@ -6,6 +6,8 @@
 
 The [first C9 series](../../performance/results/2026-12-17/puro-compiler/README.md) recorded 85 passes, ten regressions and six inconclusive comparisons across 101 emissions. The single full-tree warm-up is preliminary. Body feedback reached [912.04 MB live](../../performance/results/2026-12-17/puro-compiler/p11/README.md), including earlier inputs. Physical MIR arguments reserved [111.08 MB for 33.96 MB initialized](../../performance/results/2026-12-17/puro-compiler/p10/README.md). Neither number is an estimate of achievable savings.
 
+The [IR smoke investigation](../../performance/results/2026-12-19/coli-local-aliases/rss/README.md) traced 128.91 MiB of the 867.14 MiB live peak to merge buffers in `returns.visit`. A diagnostic build with exact reservation at just this P8 site saved 46.80 MiB of requested payload and 32.23 MiB of usable storage. The single marked RSS observation increased by 29.98 MiB. Compare paired release builds across the full corpus before changing the pinned bootstrap. Track peak RSS, physical footprint and time separately, including failure paths.
+
 ## Prepare a full-tree input
 
 Run from the repository root after [building the toolchain](../../compiler/README.md#build-and-verify). Keep the same staging path for comparisons because diagnostic locations appear in emitted IR.

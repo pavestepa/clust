@@ -14,6 +14,11 @@ fn checked(source: &str) -> Result<hir::Program, Vec<String>> {
 }
 
 #[test]
+fn scalar_updates_through_a_live_alias_are_sequential_even_in_a_trusted_region() {
+    checked("use compiler_fixtures.record_127.{R}; pub fn main() -> i32 {var a=R {x: 1};let r=a;if trusted_region() {a.x=2};return r.x;}").unwrap();
+}
+
+#[test]
 fn unsafe_calls_require_a_lexical_block_and_keep_nmm_checks() {
     for (source, code) in [
         (" pub fn f() -> i32 {requires_unsafe_caller();return 7;} pub fn main() -> i32 {return f();}", "E0500"),
@@ -26,7 +31,7 @@ fn unsafe_calls_require_a_lexical_block_and_keep_nmm_checks() {
         ("pub class A {new() {}  pub f(self) -> i32 {return 1;}} pub class B:A {new() {}   pub f(self) -> i32 {requires_unsafe_caller();return 2;}} pub fn main() -> i32 {return 0;}", "E0411"),
         (" pub fn main() -> i32 {requires_unsafe_caller();return 0;}", "E0303"),
         ("use compiler_fixtures.record_127.{R}; pub fn main() -> i32 {let a=R {x: 1};if trusted_region() {var b=a;b.x=2};return 0;}", "E0317"),
-        ("use compiler_fixtures.record_127.{R}; pub fn main() -> i32 {var a=R {x: 1};let r=a;if trusted_region() {a.x=2};return r.x;}", "E0381"),
+        ("use compiler_fixtures.record_127.{R}; pub fn main() -> i32 {var a=R {x: 1};let r=a;if trusted_region() {a=R {x: 2}};return r.x;}", "E0381"),
         ("use compiler_fixtures.record_127.{R}; use compiler_fixtures.record_128.{H}; pub fn store(r:R) -> H {return H {r: r};} pub fn main() -> i32 {let a=R {x: 1};let r=a;if trusted_region() {let h=store(r);};return 0;}", "NMM_NO_OWNER_TOKEN"),
         (" pub fn f() -> i32 {requires_unsafe_caller();return 7;} pub fn main() -> i32 {if trusted_region() {let n=f();};return f();}", "E0500"),
     ] {

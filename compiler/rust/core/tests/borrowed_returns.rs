@@ -15,6 +15,7 @@ fn checked(source: &str) -> Result<hir::Program, Vec<Diagnostic>> {
 }
 const CELL: &str = "use compiler_fixtures.record_5.{Cell};";
 const CASES:&[(&str,i128)]=&[
+    ("pub fn id(var x:Cell) -> Cell {return x;} pub fn main() -> i32 {var a=Cell {value: 1};let ref var x=a;let b=id(x);x.value=2;return b.value;}",2),
     ("pub enum Link {End,Next(Node)} pub class Node {pub value:i32;pub next:Link;new(n:i32,link:Link) {value=n;next=link;};pub tail(self) -> Node {return match next {Link.End=>self,Link.Next(n)=>n.tail()};}} pub fn main() -> i32 {let root=Node.new(1,Link.Next(Node.new(2,Link.End)));let last=root.tail();return root.value+last.value;}",3),
     ("pub fn pick(flag:bool,x:Cell,y:Cell) -> Cell {return match flag {true=>x,false=>y};} pub fn main() -> i32 {let a=Cell {value: 3};let b=Cell {value: 7};let c=pick(false,a,b);return a.value+b.value+c.value;}",17),
     ("use compiler_fixtures.record_26.{Pair}; pub fn main() -> i32 {var a=Pair {a: Cell {value: 3}, b: Cell {value: 7}};let ref var b=a.left();a.b.value+=1;b.value+=2;return a.a.value+a.b.value;}",13),
@@ -72,7 +73,6 @@ fn borrowed_results_cannot_escape_or_gain_ownership() {
         "pub fn bad() -> Cell {let a=Cell {value: 1};let ref b=a;return b;} pub fn main() -> i32 {return bad().value;}",
         "pub fn id(x:Cell) -> Cell {return x;} pub fn main() -> i32 {var a=Cell {value: 1};let ref v=a;let b=id(v);a=Cell {value: 2};return b.value;}",
         "pub fn id(x:Cell) -> Cell {return x;} pub fn main() -> i32 {var a=Cell {value: 1};let b=id(a);let ref var c=b;c.value=2;return a.value;}",
-        "pub fn id(var x:Cell) -> Cell {return x;} pub fn main() -> i32 {var a=Cell {value: 1};let ref var x=a;let b=id(x);x.value=2;return b.value;}",
         "pub fn id(x:Cell) -> Cell {return x;} pub fn bad(x:Cell) -> Cell {let ref b=x;return id(b);} pub fn main() -> i32 {return bad(Cell {value: 1}).value;}",
     ] {
         let source=format!("{CELL} {body}");

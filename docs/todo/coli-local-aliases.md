@@ -2,6 +2,19 @@
 
 [Task index](README.md#language-work-and-open-proposals) · [Plan and status](../native-compiler-checkpoints.md#research-backlog)
 
+## Implementation status
+
+The first implementation is in [native COLI](../../compiler/src/coli/validation.cl) and the [Rust checker](../../compiler/rust/core/src/mir/borrow_check/conflicts.rs). It reuses MIR provenance and existing return facts at a reported overlap. A named whole-object borrow keeps one non-copy local owner alive. A scalar field update or a fresh whole-object reborrow can complete before the next use. Temporary call arguments retain their ordinary loans. Every other conflicting loan still has to pass. No new call summaries, code generation mode or runtime ownership mechanism is needed.
+
+The [CLI tests](../../cli/tests/local_aliases.rs) exercise both implementations, both PURO settings, branch and loop updates, a redirected alias, return and panic cleanup, and overlapping arguments. The [LSP test](../../lsp/vscode/test/server.js) edits a valid use into a replacement and a write through a read-only name, then restores it. See the [experiment](../../performance/results/2026-12-19/coli-local-aliases/README.md) for scope and measurements.
+
+Still open are operands with several possible origins at a join, broader projections, and a more precise treatment of indirect calls. The extra proof currently declines functions with suspension or an indirect call, even if an individual call is unrelated.
+
+### Measurement follow-ups
+
+- With 512 separate writes and one live alias, checking took 18.01% longer and building the object took 2.44% longer than moving the alias after those writes. Test caching the descriptor use classification per binding on the first eligible conflict. Preserve individual access checks and zero additional analysis on the old success path. Repeat the [sequence test](../../performance/coli-local-aliases/sequence.py).
+- The [RSS investigation](../../performance/results/2026-12-19/coli-local-aliases/rss/README.md) found no repeatable +17.19% regression on the IR smoke check. Twelve new pairs gave +0.17% with a 95% interval of −4.78% to +5.26%. Both drivers had identical allocation order, lifetimes and requested peak. Track page residency and the shared body feedback peak under [compiler performance](compiler-performance.md).
+
 ## Goal
 
 Let several local names refer to one object in a single task. A later read through one name should see a completed write through another. COLI must prove the owner remains alive and each write has exclusive access for the duration of the operation. Keep the existing syntax, one cleanup obligation and static checks. Creating an alias must require no heap allocation, reference count, runtime borrow check or implicit clone.
@@ -43,7 +56,7 @@ fn main(): i32 {
 }
 ```
 
-Today `relay` returns a borrow of `counter`. The later read keeps that borrow live, so `foo(counter)` triggers `E0381`. The owner has not moved. The proposed result is **8**. Adding the independent `[Clone]` values 5 and 9 from the [classes example](../../examples/classes/main.cl) should give **22**. Reading the scalar before the write should still yield **4**.
+At `151c450`, `relay` returns a borrow of `counter`. The later read keeps that borrow live, so `foo(counter)` triggers `E0381`. The owner has not moved. With the new proof the result is **8**. Adding the independent `[Clone]` values 5 and 9 from the [classes example](../../examples/classes/main.cl) gives **22**. A scalar read before the write still yields **4**.
 
 ## Proposed rules
 

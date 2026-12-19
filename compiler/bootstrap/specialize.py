@@ -7,8 +7,8 @@ from hashlib import sha256
 from pathlib import Path
 import sys
 
-INPUT = "b1d8f6cdfd6b947c0ebafa2f2b8e51dfc0bf68f2026d3f767cea770723ad28d9"
-OUTPUT = "dbe523cfbd12f18270be2ce49534d9257fcd24be3807f4601278a4dbfd95ba4e"
+INPUT = "c759438166c2f9c8ea37e9b502a51a155f4bc22193c573ac925c3ba14c8b3535"
+OUTPUT = "5bfab783b68785a363bdadbf83bac4e102880de44aea3badf9b1e863f6ac6ae9"
 
 # Round the physical request only. The capacity and length stay observable.
 RESERVE_DECL = b'declare i64 @llvm.ctlz.i64(i64, i1 immarg)\n'
@@ -37,7 +37,7 @@ p10.share:
   %p10.dest = getelementptr %class.6d33383a3a4275696c646572, ptr %p10.base, i64 %p10.index
   %p10.checked = load %class.6d33383a3a4275696c646572, ptr %p10.source
   %p10.borrowed = insertvalue %class.6d33383a3a4275696c646572 %p10.checked, i64 0, 16
-  call i8 @clust.f3920(ptr %fault, ptr %p10.dest)
+  call i8 @clust.f3921(ptr %fault, ptr %p10.dest)
   store %class.6d33383a3a4275696c646572 %p10.borrowed, ptr %p10.dest
   %p10.failed = load i1, ptr %fault
   br i1 %p10.failed, label %b1248, label %b533
@@ -46,7 +46,7 @@ p10.share:
 # Skip construction only for a proven unchanged graph with a live owner.
 REUSE_DECL = b'\ndeclare ptr @p11_reuse(ptr, ptr, ptr, ptr, i64, i64)\n'
 REUSE_SITE = b"""b109:
-  %t494 = call i8 @clust.f1069(ptr %fault, ptr %l79)"""
+  %t494 = call i8 @clust.f1070(ptr %fault, ptr %l79)"""
 REUSE_BODY = b"""b109:
   %p11.index = load i64, ptr %l23
   %p11.stamp = load i64, ptr %stamp31
@@ -59,7 +59,7 @@ p11.borrow:
   store %class.6d33383a3a4275696c646572 %p11.loan, ptr %l31
   br label %b154
 p11.build:
-  %t494 = call i8 @clust.f1069(ptr %fault, ptr %l79)"""
+  %t494 = call i8 @clust.f1070(ptr %fault, ptr %l79)"""
 
 
 def specialize(ir):

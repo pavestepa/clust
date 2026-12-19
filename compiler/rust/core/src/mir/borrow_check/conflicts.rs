@@ -222,6 +222,11 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>, Vec<exclusi
                     }
                 }
                 if exclusive && !overlapping.is_empty() {
+                    if !single_active
+                        && sequential(function, id, *loan, &origins[*loan], &resolved, false)
+                    {
+                        continue;
+                    }
                     if std::env::var_os("CLUST_EXCLUSIVITY_TRACE").is_some() {
                         eprintln!(
                             "exclusivity: {} block {id} {:?} kind={kind:?} loan {loan} {:?} locals {:?}",
@@ -332,6 +337,11 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>, Vec<exclusi
                             .iter()
                             .any(|a| origins[*loan].places.iter().any(|b| overlaps(a, b)))
                     {
+                        if !single_active
+                            && sequential(function, id, *loan, &origins[*loan], &resolved, true)
+                        {
+                            continue;
+                        }
                         errors.push(Error {
                             loan: Some(*loan),
                             block: id,
@@ -377,4 +387,95 @@ fn loan_exempt(
         }
     };
     ty.is_some_and(|ty| exclusivity::exempt(function, &ty))
+}
+
+/// Match validation.cl only after the normal loan check finds an overlap.
+/// The alias keeps its target alive but does not reserve access between uses.
+/// A separate temporary loan protects each call argument for the whole call.
+fn sequential(
+    f: &Function,
+    id: BlockId,
+    loan: BlockId,
+    origin: &Origin,
+    access: &Origin,
+    replacement: bool,
+) -> bool {
+    if f.async_effect
+        || loan >= f.blocks.len()
+        || origin.places.len() != 1
+        || access.places.len() != 1
+    {
+        return false;
+    }
+    let Terminator::Evaluate {
+        operation: Operation::Borrow(_),
+        destination: alias,
+        ..
+    } = &f.blocks[loan].terminator
+    else {
+        return false;
+    };
+    let owner = origin.places.first().unwrap();
+    let path = access.places.first().unwrap();
+    let root = &f.locals[owner.local];
+    let local = &f.locals[alias.local];
+    if !alias.projections.is_empty()
+        || !owner.projections.is_empty()
+        || owner.local != path.local
+        || f.parameters.contains(&owner.local)
+        || local.name.is_empty()
+        || local.name.starts_with('<')
+        || local.view.is_none()
+        || root.view.is_some()
+        || root.ty != local.ty
+        || !matches!(
+            root.ty,
+            Type::Class { copy: false, .. } | Type::Record { copy: false, .. }
+        )
+    {
+        return false;
+    }
+    let Terminator::Evaluate {
+        operation,
+        destination,
+        ..
+    } = &f.blocks[id].terminator
+    else {
+        return false;
+    };
+    match (replacement, operation) {
+        (false, Operation::Borrow(_)) => {
+            let name = f.locals[destination.local].name.as_str();
+            if !path.projections.is_empty()
+                || name.is_empty()
+                || (name.starts_with('<') && !matches!(name, "<pattern view>" | "<temporary>"))
+            {
+                return false;
+            }
+        }
+        (true, Operation::Use(_) | Operation::Binary(..)) | (false, Operation::Copy(_)) => {
+            if !matches!(path.projections.as_slice(), [Projection::Field(_)])
+                || !matches!(
+                    verify::place_type(f, path),
+                    Some(Type::Integer(_) | Type::Bool | Type::Char | Type::F32 | Type::F64)
+                )
+            {
+                return false;
+            }
+        }
+        _ => return false,
+    }
+    // Require explicit reborrows for calls, including after MIR transforms.
+    f.blocks.iter().all(|block| {
+        let Terminator::Evaluate { operation, .. } = &block.terminator else {
+            return true;
+        };
+        if suspension::wait(operation) || matches!(operation, Operation::CallIndirect(..)) {
+            return false;
+        }
+        matches!(
+            operation,
+            Operation::Borrow(_) | Operation::Copy(_) | Operation::CapturePlace(_)
+        ) || !dataflow::uses(&block.terminator).contains(&alias.local)
+    })
 }

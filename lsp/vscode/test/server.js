@@ -216,6 +216,27 @@ fn main():i32 {
     assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
     const indexedHints=await query('inlayHint',0,0,{range:all});
     assert.deepEqual(indexedHints.filter(h=>h.kind===2).map(h=>[h.label,h.position.line,h.position.character]),[['var',3,9]],JSON.stringify(indexedHints));
+    const alias = `class C { pub x: i32; new(v: i32) { self.x = v; } }
+fn relay(c: C): C { return c; }
+fn twice(var c: C) { c.x = c.x + c.x; }
+fn main(): i32 {
+    var c = C.new(4);
+    let view = relay(c);
+    twice(c);
+    return view.x;
+}`;
+    for (const [body, code] of [
+        [alias, null],
+        [alias.replace('twice(c);','c = C.new(8);'), 'E0381'],
+        [alias.replace('twice(c);','twice(view);'), 'E0317'],
+        [alias, null]
+    ]) {
+        await change(uri,body,++version);
+        await wait(()=>diagnostics.get(uri)?.version===version);
+        const issues = diagnostics.get(uri).diagnostics;
+        if (code) assert(issues.some(d=>d.code===code && d.range.start.line===6),JSON.stringify(issues));
+        else assert.deepEqual(issues,[]);
+    }
     await change(uri,source,++version);
     await wait(()=>diagnostics.get(uri)?.version===version);
     assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
