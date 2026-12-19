@@ -1,25 +1,33 @@
 # Clust language server
 
-The server follows the active Clust compiler. The [language transition](../docs/language-transition.md) governs new language, std and runtime work.
+[server.cl](src/server.cl) owns the JSON-RPC session, initialization, document notifications, diagnostic publication, refresh requests and all editor response builders. [framing.cl](src/framing.cl) parses the input headers and writes byte-counted output headers. The server supports full document synchronization over stdio. Input headers are limited to 8 KiB and each input body to 64 MiB.
 
-This project owns the Rust stdio server, its VS Code client and native extension packaging. It is a Cargo workspace member. Install the server alone with `cargo install --path lsp --locked` from the repository root. [VS Code installation and packaging](vscode/README.md)
+## Native integration
 
-Opening or editing a document schedules background project analysis. The server reads open buffers before disk files and uses the compiler's manifest resolver, module loader, type checker and ownership checks. It publishes source ranges in UTF-16 and includes compiler notes as related locations. Changes arriving during analysis supersede its diagnostics. The VS Code client also watches Clust sources and manifests.
+[build.rs](build.rs) compiles the Clust entry points to LLVM IR with the workspace bootstrap compiler. Clang and ar produce a static library linked into one executable. The VS Code client starts that executable directly.
 
-Hover, completion, argument help, definition and references use a source index that can operate on incomplete code. The last matching compiler snapshot supplies local types and concrete generic arguments. The source index resolves simple aliases, inherited and extended members, direct chains and single-parameter generic receivers. Ambiguous imports, multiple generic parameters, complex closures and incomplete chains may have limited navigation. Completion includes shared operations, nested callback fields, string and array members. Copy availability is checked by the compiler.
+The server still depends on Rust. [main.rs](src/main.rs) owns the background worker and versioned buffers. [io_adapter.rs](src/io_adapter.rs) provides byte I/O and JSON serialization. [json_adapter.rs](src/json_adapter.rs) exposes event-local JSON handles. Zero means null. Fields and array entries are copied, so a response can release temporary handles after each row.
 
-Full semantic tokens classify declarations and references using UTF-16 offsets. Clients supporting refresh receive updated hints and tokens when background analysis finishes. Hover includes checked array representations and native shared synchronization. Set the initialization option `showColiHints` to true for inline facts. Fixed length does not imply stack allocation. Rename checks the proposed synchronous project with the compiler and returns versioned edits. Names with conflicts or an invalid resulting project are rejected.
+[queries.rs](src/queries.rs) connects Clust to the Rust compiler checker, lexer and source index. The index handles incomplete code. Checked snapshots supply inferred types and mutable arguments. The compiler verifies a proposed rename before the server offers versioned edits. Stale analysis results are discarded.
 
-Inlay hints expose inferred local types and ownership modes for checked calls. Enable inlay hints in the editor to see them. Quick fixes insert missing semicolons and suggest imports from reachable project modules. Formatting adjusts block indentation using the editor's indentation settings.
+## Editor behavior
 
-Async files use the same Clust parser, checker, ownership and effect analysis as synchronous files. The server recognizes colon result effects, typed callables, raw pointers and owner promotion. It does not invoke Tokio or Cargo to check an async document. Direct Rust source integration and await syntax are rejected.
+Open buffers take priority over disk files. The nearest Clust.toml selects the project entry, with main.cl as a fallback. Module paths distinguish name.cl and name/mod.cl and support explicit, grouped, aliased and wildcard imports. F12 on a module opens its file. Ambiguous wildcard imports, re-exports, complex generic chains and incomplete expressions may limit navigation.
 
-## Development
+The server reports UTF-16 positions. Hints show inferred source types and a var prefix on mutable call arguments. Hover shows source signatures. Compiler errors remain visible, including errors about temporary arguments. The [VS Code extension](vscode/README.md) also watches sources and manifests, with TextMate highlighting while semantic tokens are unavailable.
+
+## Build and test
+
+Use the [compiler prerequisites](../compiler/README.md) and Node.js 22 or newer. From the repository root run
 
 ```sh
 cargo build --locked -p clust-lsp
+cargo test --locked -p clust-lsp
 npm ci --prefix lsp/vscode
+node lsp/vscode/test/grammar.js
+node lsp/vscode/test/framing.js target/debug/clust-lsp
 node lsp/vscode/test/server.js target/debug/clust-lsp
+npm run package --prefix lsp/vscode
 ```
 
-The integration test starts a real client and server, changes an imported module in memory, checks navigation and edits, and sends an invalid native async function through the ordinary checker.
+Install the standalone server with `cargo install --path lsp --locked`. The extension packages its own platform-specific server.

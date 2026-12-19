@@ -12,6 +12,7 @@ use std::{
 pub struct Document {
     pub text: String,
     pub words: Vec<Word>,
+    pub imports: Vec<clust_frontend::ast::UseBinding>,
     lines: Vec<usize>,
     pub version: Option<i64>,
 }
@@ -48,7 +49,30 @@ impl Document {
                 scopes.push(words.len());
             }
         }
+        // Parse imports independently so a broken function body cannot
+        // invalidate navigation. Cache the result for this buffer version.
+        let mut imports = vec![];
+        let mut start = None;
+        for w in &words {
+            match &text[w.start..w.end] {
+                "use" if w.scope == 0 => start = Some(w.start),
+                ";" if w.scope == 0 => {
+                    let Some(begin) = start.take() else { continue };
+                    let parsed =
+                        clust_frontend::parser::parse_application(SourceId(0), &text[begin..w.end]);
+                    if let Some(module) = parsed.module {
+                        for item in module.items {
+                            if let clust_frontend::ast::ItemKind::Use(bindings) = item.kind {
+                                imports.extend(bindings);
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
         Arc::new(Self {
+            imports,
             text,
             words,
             lines,

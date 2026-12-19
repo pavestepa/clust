@@ -14,20 +14,23 @@ pub type Documents = BTreeMap<String, Arc<Document>>;
 #[derive(Default)]
 pub struct Analysis {
     pub files: Documents,
+    pub roots: BTreeMap<String, PathBuf>,
     pub groups: BTreeMap<String, BTreeSet<String>>,
     pub errors: BTreeMap<String, Vec<Value>>,
     pub checked: BTreeMap<String, BTreeMap<usize, String>>,
-    pub facts: BTreeMap<String, BTreeMap<usize, String>>,
     pub hints: BTreeMap<String, Vec<Value>>,
 }
 pub fn entry(path: &Path) -> Result<PathBuf, String> {
     for dir in path.ancestors().skip(1) {
         let manifest = dir.join("Clust.toml");
         if manifest.is_file() {
-            let project = clust::project::Project::resolve(&manifest)?.unwrap();
+            let project =
+                clust::project::Project::resolve(&manifest)?.ok_or("Cannot resolve Clust.toml")?;
             clust::application::reject_application_rust(&project.entry, "", Some(&project))?;
             return Ok(project.entry);
         }
+    }
+    for dir in path.ancestors().skip(1) {
         let main = dir.join("main.cl");
         if main.is_file() {
             return Ok(main);
@@ -56,10 +59,6 @@ impl Analysis {
                 if let Err(message) =
                     clust::application::reject_application_rust(&path, &doc.text, None)
                 {
-                    out.error(uri, &message);
-                    continue;
-                }
-                if let Err(message) = entry(&path) {
                     out.error(uri, &message);
                     continue;
                 }
@@ -96,6 +95,7 @@ impl Analysis {
                 ids.push(Some(u));
             }
             for u in &group {
+                out.roots.insert(u.clone(), root.clone());
                 out.groups.insert(u.clone(), group.clone());
             }
             let errors = match loaded.module {
@@ -154,19 +154,7 @@ impl Analysis {
                 let Some(Some(u)) = ids.get(id) else { continue };
                 let d = &self.files[u];
                 let first = d.words.partition_point(|w| w.end <= start);
-                // Scalarized shared slots carry the original binding byte offset.
-                if let Some(key) = l.name.strip_prefix("$shared_") {
-                    if let Some(offset) =
-                        key.split('_').nth(1).and_then(|v| v.parse::<usize>().ok())
-                    {
-                        let j = d.words.partition_point(|w| w.start < offset);
-                        if d.word(j) == "let" && d.word(j + 3) == "shared" {
-                            self.facts
-                                .entry(u.clone())
-                                .or_default()
-                                .insert(j + 1, "Local shared state • no synchronization".into());
-                        }
-                    }
+                if l.name.starts_with('$') {
                     continue;
                 }
                 let Some(i) = (first..d.words.len())
@@ -177,41 +165,21 @@ impl Analysis {
                 else {
                     continue;
                 };
-                use clust_core::hir::Type;
-                let fact = match &l.ty {
-                    Type::Array(_, n) => Some(format!("Fixed array • {n} elements")),
-                    Type::Class { name, .. } if name.starts_with("$core_vec<") => {
-                        Some("Growable array • vector storage".into())
-                    }
-                    Type::Record { name, .. } if name.starts_with("$shared_") => {
-                        let lanes = (name.matches('$').count() - 1) / 2;
-                        Some(
-                            if lanes > 1 {
-                                "Native shared state • mutex"
-                            } else {
-                                "Native shared state • AtomicU64"
-                            }
-                            .into(),
-                        )
-                    }
-                    _ => None,
-                };
-                if let Some(fact) = fact {
-                    self.facts.entry(u.clone()).or_default().insert(i, fact);
-                }
                 let Some(ty) = display_type(&l.ty, args) else {
                     continue;
                 };
+                if ty.contains('$') {
+                    continue;
+                }
                 self.checked
                     .entry(u.clone())
                     .or_default()
                     .insert(i, ty.clone());
-                if d.word(i + 1) == ":" && l.view.is_none() {
+                if d.word(i + 1) == ":" {
                     continue;
                 }
-                let mode = l.view.map_or(String::new(), |v| format!(" ({v:?} borrow)"));
-                let hint = json!({"position":d.pos(d.words[i].end),"label":format!(": {ty}{mode}"),"kind":1});
                 let hints = self.hints.entry(u.clone()).or_default();
+                let hint = json!({"position":d.pos(d.words[i].end),"type":format!(": {ty}")});
                 if !hints.contains(&hint) {
                     hints.push(hint);
                 }

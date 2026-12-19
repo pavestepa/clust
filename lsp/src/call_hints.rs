@@ -6,7 +6,21 @@ pub fn collect(out: &mut Analysis, p: &Program, ids: &[Option<String>]) {
     for f in &p.functions {
         block(&f.body, &mut |e| {
             let (id, args) = match &e.kind {
-                ExprKind::Call(id, args)
+                ExprKind::CallIndirect(callee, args, _) => {
+                    if let Type::Function { parameters, .. } = &callee.ty {
+                        for (a, (mutable, _)) in args.iter().zip(parameters) {
+                            if *mutable {
+                                argument(out, ids, a);
+                            }
+                        }
+                    }
+                    return;
+                }
+                ExprKind::New {
+                    constructor: id,
+                    arguments: args,
+                }
+                | ExprKind::Call(id, args)
                 | ExprKind::BorrowedCall {
                     function: id,
                     arguments: args,
@@ -20,32 +34,35 @@ pub fn collect(out: &mut Analysis, p: &Program, ids: &[Option<String>]) {
                 _ => return,
             };
             let target = &p.functions[id];
-            for (a, param) in args.iter().zip(&target.parameters) {
+            let parameters =
+                &target.parameters[target.parameters.len().saturating_sub(args.len())..];
+            for (a, param) in args.iter().zip(parameters) {
                 let local = &target.locals[*param];
-                let label = match local.view {
-                    Some(Access::Mutable) => "mut borrow",
-                    Some(Access::Readonly) => "borrow",
-                    None if !local.ty.copyable() => "move",
-                    None => continue,
-                };
-                let span = a.span.source_origin();
-                let Some(Some(u)) = ids.get(span.source.0) else {
-                    continue;
-                };
-                let d = &out.files[u];
-                let first = d.words.partition_point(|w| w.end <= span.start);
-                if d.words.get(first).is_none_or(|w| w.start != span.start)
-                    || !super::symbols::ident(d.word(first))
-                {
+                if local.name == "self" || !(local.mutable || local.view == Some(Access::Mutable)) {
                     continue;
                 }
-                let hint = json!({"position":d.pos(span.start),"label":label,"paddingRight":true,"kind":2});
-                let hints = out.hints.entry(u.clone()).or_default();
-                if !hints.contains(&hint) {
-                    hints.push(hint)
-                }
+                argument(out, ids, a);
             }
         })
+    }
+}
+fn argument(out: &mut Analysis, ids: &[Option<String>], a: &Expr) {
+    let span = a.span.source_origin();
+    let Some(Some(u)) = ids.get(span.source.0) else {
+        return;
+    };
+    let d = &out.files[u];
+    let first = d.words.partition_point(|w| w.end <= span.start);
+    if d.words.get(first).is_none_or(|w| w.start != span.start)
+        || first == 0
+        || !matches!(d.word(first - 1), "(" | ",")
+    {
+        return;
+    }
+    let hint = json!({"position":d.pos(span.start)});
+    let hints = out.hints.entry(u.clone()).or_default();
+    if !hints.contains(&hint) {
+        hints.push(hint)
     }
 }
 fn block(b: &Block, f: &mut impl FnMut(&Expr)) {
@@ -131,5 +148,50 @@ fn walk(e: &Expr, f: &mut impl FnMut(&Expr)) {
             }
         }
         View(_) | Value(_) | Local(_) => {}
+    }
+}
+
+// A rejected argument has no checked call. Keep showing the expected
+// modifier while the user is editing an expression or fixing an error.
+pub fn source(index: &crate::symbols::Index, u: &str, hints: &mut Vec<serde_json::Value>) {
+    let d = &index.docs[u];
+    for open in 1..d.words.len() {
+        if d.word(open) != "(" {
+            continue;
+        }
+        let Some(s) = index.resolve(u, open - 1) else {
+            continue;
+        };
+        if !matches!(s.kind, 2 | 3)
+            || (s.uri == u && s.i == open - 1)
+            || !s.params.iter().any(|p| p.starts_with("var "))
+        {
+            continue;
+        }
+        let mut depth = 0;
+        let mut param = 0;
+        let mut start = open + 1;
+        for j in open + 1..d.words.len() {
+            if j == start
+                && !matches!(d.word(j), ")" | "," | ";")
+                && s.params.get(param).is_some_and(|p| p.starts_with("var "))
+            {
+                let hint = json!({"position":d.pos(d.words[j].start)});
+                if !hints.contains(&hint) {
+                    hints.push(hint);
+                }
+            }
+            match d.word(j) {
+                "(" | "[" | "{" => depth += 1,
+                ")" | "]" | "}" if depth == 0 => break,
+                ")" | "]" | "}" => depth -= 1,
+                ";" if depth == 0 => break,
+                "," if depth == 0 => {
+                    param += 1;
+                    start = j + 1;
+                }
+                _ => {}
+            }
+        }
     }
 }

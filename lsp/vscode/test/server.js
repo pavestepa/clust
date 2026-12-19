@@ -36,6 +36,7 @@ async function run(){
     const init = await client.sendRequest('initialize',{capabilities:{workspace:{semanticTokens:{refreshSupport:true},inlayHint:{refreshSupport:true}}},initializationOptions:{showColiHints:true}});await client.sendNotification('initialized',{});
     await open(uri,source);await wait(()=>diagnostics.has(uri));assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
     await wait(()=>refreshed.size===2);
+    assert.equal((await query('definition',0,5)).uri,other);
     const definition=await query('definition',3,14);assert.equal(definition.uri,other);
     assert.match((await query('hover',3,14)).contents.value,/twice\(x:i32\)/);
     assert.equal((await query('signatureHelp',3,19)).signatures[0].parameters.length,1);
@@ -52,7 +53,7 @@ async function run(){
     await change(uri,source.replace('use crate.math.twice;',''),2);
     await wait(()=>diagnostics.get(uri)?.version===2);
     const fixes=await query('codeAction',0,0,{range:full,context:{diagnostics:diagnostics.get(uri).diagnostics}});
-    assert(fixes.some(a=>a.title==='Import crate.math.twice'));
+    assert.equal(fixes.find(a=>a.title==='Import crate.math.twice').edit.changes[uri][0].newText,'use crate.math.twice;\n');
     await change(uri,'fn main(): async i32 {return false;}',3);
     await wait(()=>diagnostics.get(uri)?.version===3);assert(diagnostics.get(uri).diagnostics.length>0);
     const counter = fs.readFileSync(path.join(__dirname,'../../../examples/clust_counter/main.cl'),'utf8');
@@ -91,8 +92,8 @@ async function run(){
     }
     const tips=await query('inlayHint',0,0,{range:{start:full.start,end:{line:8,character:1}}});
     const labels=tips.map(t=>t.label).join(' ');
-    assert.match(labels,/no synchronization/);
-    assert.match(labels,/vector storage/);assert(labels.includes("Array<i32>"),labels);
+    assert.doesNotMatch(labels,/synchronization|storage|borrow|move|COLI/);
+    assert(labels.includes("Array<i32>"),labels);
     assert.doesNotMatch(labels,/\$/);
     assert.match((await query('hover',4,9)).contents.value,/string/);
     assert.equal((await query('signatureHelp',4,modern[4].indexOf(',')+1)).activeParameter,1);
@@ -116,9 +117,108 @@ async function run(){
     assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
     const fields=await query('completion',1,shared[1].indexOf('.n')+1);
     assert.deepEqual(fields.map(f=>f.label),['n']);
-    assert.match((await query('hover',7,10)).contents.value,/AtomicU64/);
-    assert.match((await query('hover',7,16)).contents.value,/mutex/);
-    await change(uri,source,9);await wait(()=>diagnostics.get(uri)?.version===9);
+    assert.doesNotMatch((await query('hover',7,10)).contents.value,/AtomicU64|COLI/);
+    assert.doesNotMatch((await query('hover',7,16)).contents.value,/mutex|COLI/);
+    const duplicate = source.replace('mod math;', 'mod math; mod alt;');
+    fs.mkdirSync(path.join(root,'alt'));
+    fs.writeFileSync(path.join(root,'alt','mod.cl'),moduleText);
+    await change(uri,duplicate,9);
+    await wait(()=>diagnostics.get(uri)?.version===9);
+    assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
+    assert.equal((await query('definition',3,14)).uri,other);
+    assert.equal((await query('references',3,14,{context:{includeDeclaration:true}})).length,3);
+    await change(uri,duplicate.replace('crate.math','crate.alt'),10);
+    await wait(()=>diagnostics.get(uri)?.version===10);
+    assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
+    assert.equal((await query('definition',3,14)).uri,pathToFileURL(path.join(root,'alt','mod.cl')).href);
+    assert.equal((await query('definition',1,11)).uri,pathToFileURL(path.join(root,'alt','mod.cl')).href);
+    const mutable=[
+        'pub class Box {',
+        '    pub value: i32',
+        '    new() { self.value = 1; }',
+        '    pub fn read(self): i32 { return self.value; }',
+        '}',
+        'pub fn bump(var n: i32, by: i32) { n += by; }',
+        'fn main(): i32 {',
+        '    var x = 1;',
+        '    bump(x, 2);',
+        '    var box = Box.new();',
+        '    bump(box.value, x);',
+        '    return box.read();',
+        '}',
+        'struct Point {',
+        '    pub new () {}',
+        '}'
+    ].join('\n');
+    const all={start:full.start,end:{line:12,character:1}};
+    await change(uri,mutable,11);
+    await wait(()=>diagnostics.get(uri)?.version===11);
+    assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
+    const vars=await query('inlayHint',0,0,{range:all});
+    assert.deepEqual(vars.filter(h=>h.kind===2).map(h=>[h.label,h.position.line,h.position.character]),[['var',8,9],['var',10,9]],JSON.stringify(vars));
+    const data=(await query('semanticTokens/full',0,0)).data;
+    let line=0, column=0;
+    const modifiers=[];
+    for(let i=0;i<data.length;i+=5){
+        line+=data[i];column=(data[i]?0:column)+data[i+1];
+        if(legend[data[i+3]]==='modifier') modifiers.push([line,column]);
+    }
+    assert.deepEqual(modifiers,[[0,0],[1,4],[2,4],[3,4],[5,0],[14,4],[14,8]]);
+    await change(uri,mutable.replace('bump(x, 2)','bump(x + 1, 2)'),12);
+    await wait(()=>diagnostics.get(uri)?.version===12);
+    assert(diagnostics.get(uri).diagnostics.some(d=>d.code==='E0317'));
+    assert((await query('inlayHint',0,0,{range:all})).some(h=>h.label==='var' && h.position.line===8 && h.position.character===9));
+    // Imports are resolved by path, including aliases and modules in name/mod.cl.
+    const alt = pathToFileURL(path.join(root,'alt','mod.cl')).href;
+
+    let version = 12;
+    for (const [binding, call] of [['twice as double','double'], ['{twice}','twice'], ['*','twice']]) {
+        const input = duplicate.replace('math.twice','alt.'+binding).replace('twice(2)',call+'(2)');
+        await change(uri,input,++version);
+        await wait(()=>diagnostics.get(uri)?.version===version);
+        assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
+        assert.equal((await query('definition',3,14)).uri,alt);
+        const names=(await query('completion',3,13)).map(item=>item.label);
+        assert.equal(names.filter(n=>n===call).length,1);
+        if(call==='double') assert(!names.includes('twice'));
+        const refs=await query('references',3,14,{context:{includeDeclaration:false}});
+        assert(refs.some(r=>r.uri===uri && r.range.start.line===3));
+        assert(!refs.some(r=>r.uri===other || r.uri===alt));
+    }
+    await change(uri,duplicate.replace('math.twice','math.missing'),++version);
+    await wait(()=>diagnostics.get(uri)?.version===version);
+    assert(diagnostics.get(uri).diagnostics.some(d=>d.message.includes('missing')));
+    assert.equal(await query('definition',3,14),null);
+    const indirect = `fn bump(var n: i32) { n += 1; }
+fn run(f: (var i32) => (), var n: i32) {
+    f(n);
+}
+fn main(): i32 {
+    var x = 1;
+    run(bump, x);
+    return x;
+}
+`;
+    await change(uri,indirect,++version);
+    await wait(()=>diagnostics.get(uri)?.version===version);
+    assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
+    const args = await query('inlayHint',0,0,{range:all});
+    assert.deepEqual(args.filter(h=>h.kind===2).map(h=>[h.label,h.position.line,h.position.character]),[['var',2,6],['var',6,14]],JSON.stringify(args));
+    const indexed = `fn bump(var n: i32) { n += 1; }
+fn main():i32 {
+    var items = [1,2];
+    bump(items[0]);
+    return items[0];
+}
+`;
+    await change(uri,indexed,++version);
+    await wait(()=>diagnostics.get(uri)?.version===version);
+    assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
+    const indexedHints=await query('inlayHint',0,0,{range:all});
+    assert.deepEqual(indexedHints.filter(h=>h.kind===2).map(h=>[h.label,h.position.line,h.position.character]),[['var',3,9]],JSON.stringify(indexedHints));
+    await change(uri,source,++version);
+    await wait(()=>diagnostics.get(uri)?.version===version);
+    assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
     await client.sendNotification('textDocument/didClose',{textDocument:{uri:other}});
     fs.renameSync(path.join(root,'math.cl'),path.join(root,'moved.cl'));
     await client.sendNotification('workspace/didChangeWatchedFiles',{changes:[{uri:other,type:3}]});

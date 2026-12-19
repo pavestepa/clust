@@ -1,20 +1,35 @@
 class Counter {
-    value: i32
-    new(initial: i32) { self.value = initial; }
-    pub fn increment(var self): () { self.value += 1; }
+    pub value: i32
+
+    new (initial: i32) {
+        self.value = initial;
+    }
+
+    pub fn increment(var self) {
+        self.value += 1;
+    }
+
     pub fn read(self): i32 {
         return self.value;
     }
-    drop() { self.value = 0; }
+
+    drop() {
+        self.value = 0;
+    }
 }
 
 [Clone]
 class Number {
     pub value: i32
-    new(initial: i32) { self.value = initial; }
+
+    new (initial: i32) {
+        self.value = initial;
+    }
 }
 
-fn relay(counter: Counter): Counter { return counter; }
+fn relay(counter: Counter): Counter {
+    return counter;
+}
 
 fn main(): i32 {
     var counter = Counter.new(3);

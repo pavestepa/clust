@@ -12,5 +12,15 @@ clust-core = { path = "../compiler/rust/core" }
 percent-encoding = "2"
 serde_json = "1"
 
+[build-dependencies]
+clust-frontend = { path = "../compiler/rust/frontend" }
+clust-core = { path = "../compiler/rust/core" }
+clust-semantics = { path = "../compiler/rust/semantics" }
+
 [lints]
-workspace = true
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = "warn"

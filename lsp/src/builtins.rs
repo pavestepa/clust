@@ -56,5 +56,5 @@ pub fn completion(signature: &str) -> Value {
         "copy" => "Array elements must support Copy.",
         _ => "",
     };
-    json!({"label":name,"kind":2,"detail":signature,"documentation":doc})
+    json!([name, 2, signature, doc])
 }

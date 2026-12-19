@@ -23,13 +23,24 @@
       ]
     },
     {
-      "match": "\\b(class|struct|type)\\s+([A-Za-z_][A-Za-z_0-9]*)",
+      "match": "\\b(type)\\s+([A-Za-z_][A-Za-z_0-9]*)",
       "captures": {
         "1": {
-          "name": "keyword.declaration.struct.rust storage.type.rust"
+          "name": "storage.type.type.ts"
         },
         "2": {
-          "name": "entity.name.type.struct.rust"
+          "name": "entity.name.type.alias.ts"
+        }
+      }
+    },
+    {
+      "match": "\\b(class|struct)\\s+([A-Za-z_][A-Za-z_0-9]*)",
+      "captures": {
+        "1": {
+          "name": "storage.type.class.ts"
+        },
+        "2": {
+          "name": "entity.name.type.class.ts"
         }
       }
     },
@@ -37,10 +48,10 @@
       "match": "\\b(interface)\\s+([A-Za-z_][A-Za-z_0-9]*)",
       "captures": {
         "1": {
-          "name": "keyword.declaration.trait.rust storage.type.rust"
+          "name": "storage.type.interface.ts"
         },
         "2": {
-          "name": "entity.name.type.trait.rust"
+          "name": "entity.name.type.interface.ts"
         }
       }
     },
@@ -48,10 +59,10 @@
       "match": "\\b(enum)\\s+([A-Za-z_][A-Za-z_0-9]*)",
       "captures": {
         "1": {
-          "name": "keyword.declaration.enum.rust storage.type.rust"
+          "name": "storage.type.enum.ts"
         },
         "2": {
-          "name": "entity.name.type.enum.rust"
+          "name": "entity.name.type.enum.ts"
         }
       }
     },
@@ -59,10 +70,10 @@
       "match": "\\b(fn)\\s+([A-Za-z_]\\w*)",
       "captures": {
         "1": {
-          "name": "keyword.other.fn.rust"
+          "name": "storage.type.function.ts"
         },
         "2": {
-          "name": "entity.name.function.rust"
+          "name": "entity.name.function.ts"
         }
       }
     },
@@ -70,10 +81,10 @@
       "match": "\\b(mod)\\s+([A-Za-z_]\\w*)",
       "captures": {
         "1": {
-          "name": "storage.type.rust"
+          "name": "storage.type.namespace.ts"
         },
         "2": {
-          "name": "entity.name.namespace.rust"
+          "name": "entity.name.type.module.ts"
         }
       }
     },
@@ -81,10 +92,10 @@
       "match": "\\b(const)\\s+([A-Za-z_]\\w*)",
       "captures": {
         "1": {
-          "name": "storage.modifier.rust"
+          "name": "storage.type.ts"
         },
         "2": {
-          "name": "constant.other.caps.rust"
+          "name": "variable.other.constant.ts"
         }
       }
     },
@@ -92,7 +103,7 @@
       "begin": "\\b(use)\\b",
       "beginCaptures": {
         "1": {
-          "name": "keyword.other.rust"
+          "name": "keyword.control.import.ts"
         }
       },
       "end": "(?=;)",
@@ -105,11 +116,11 @@
         },
         {
           "match": "\\b(crate|self|super|as)\\b",
-          "name": "keyword.other.rust"
+          "name": "keyword.control.ts"
         },
         {
           "match": "\\b[A-Za-z_]\\w*(?=\\s*\\.)",
-          "name": "entity.name.namespace.rust"
+          "name": "entity.name.type.module.ts"
         },
         {
           "include": "$self"
@@ -117,7 +128,7 @@
       ]
     },
     {
-      "name": "meta.attribute.rust",
+      "name": "meta.attribute.ts",
       "begin": "\\[(?=\\s*(?:Clone|Copy|Eq)\\b)",
       "end": "\\]",
       "patterns": [
@@ -126,84 +137,107 @@
         },
         {
           "match": "\\b[A-Za-z_]\\w*",
-          "name": "entity.name.function.attribute.rust"
+          "name": "entity.name.function.attribute.ts"
         }
       ]
     },
     {
-      "name": "keyword.control.rust",
+      "name": "keyword.control.ts",
       "match": "\\b(break|continue|else|for|if|match|return|while)\\b"
     },
     {
-      "name": "storage.modifier.visibility.rust",
-      "match": "\\bpub\\b"
+      "name": "storage.modifier.ts",
+      "match": "\\b(pub|static|extern)\\b"
     },
     {
-      "name": "storage.modifier.mut.rust",
+      "match": "\\.\\s*(new)\\b|\\b(new)(?=\\s*\\()",
+      "captures": {
+        "1": {
+          "name": "keyword.control.ts"
+        },
+        "2": {
+          "name": "storage.modifier.ts"
+        }
+      }
+    },
+    {
+      "name": "storage.type.ts",
       "match": "\\bvar\\b"
     },
     {
-      "name": "storage.type.rust",
-      "match": "\\b(extern|let|mod|class|interface|enum|type|struct|shared)\\b"
+      "name": "storage.type.ts",
+      "match": "\\b(let|mod|class|interface|enum|type|struct|shared)\\b"
     },
     {
-      "name": "storage.modifier.rust",
+      "name": "storage.type.ts",
       "match": "\\bconst\\b"
     },
     {
-      "name": "keyword.other.fn.rust",
+      "name": "storage.type.function.ts",
       "match": "\\bfn\\b"
     },
     {
-      "name": "keyword.other.rust",
-      "match": "\\b(as|async|extend|in|unsafe|where|weak|static|new)\\b"
+      "name": "storage.modifier.async.ts",
+      "match": "\\basync\\b"
     },
     {
-      "name": "variable.language.self.rust",
+      "name": "keyword.control.ts",
+      "match": "\\b(as|extend|in|unsafe|where|weak|new)\\b"
+    },
+    {
+      "name": "variable.language.this.ts",
       "match": "\\bself\\b"
     },
     {
-      "name": "keyword.other.rust",
+      "name": "keyword.control.ts",
       "match": "\\b(crate|super)\\b"
     },
     {
-      "name": "constant.language.bool.rust",
-      "match": "\\b(true|false)\\b"
+      "name": "constant.language.boolean.true.ts",
+      "match": "\\btrue\\b"
     },
     {
-      "name": "entity.name.type.numeric.rust",
+      "name": "constant.language.boolean.false.ts",
+      "match": "\\bfalse\\b"
+    },
+    {
+      "name": "support.type.primitive.ts",
       "match": "\\b([iu](8|16|32|64|128|size)|f(32|64))\\b"
     },
     {
-      "name": "entity.name.type.primitive.rust",
+      "name": "support.type.primitive.ts",
       "match": "\\b(bool|char|string|Array)\\b"
     },
     {
-      "name": "constant.other.caps.rust",
+      "name": "variable.other.constant.ts",
       "match": "\\b[A-Z][A-Z_0-9]+\\b"
     },
     {
-      "name": "entity.name.type.rust",
+      "name": "entity.name.type.ts",
       "match": "\\b[A-Z][A-Za-z_0-9]*\\b"
     },
     {
-      "name": "constant.numeric.rust",
+      "name": "constant.numeric.ts",
       "match": "\\b(0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[Ee][+-]?[\\d_]+)?)(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))?\\b"
     },
     {
-      "name": "entity.name.function.rust",
+      "name": "entity.name.function.ts",
       "match": "\\b[a-z_]\\w*(?=\\s*(?:\\(|<[^;{}()]*>\\s*\\())"
     },
     {
-      "name": "variable.other.property.rust",
+      "name": "variable.other.property.ts",
+      "match": "\\b[a-z_]\\w*(?=\\s*:)"
+    },
+    {
+      "name": "variable.other.property.ts",
       "match": "(?<=\\.)[a-z_]\\w*"
     },
     {
-      "name": "variable.other.rust",
+      "name": "variable.other.readwrite.ts",
       "match": "\\b[a-z_]\\w*\\b"
     },
     {
-      "name": "keyword.operator.rust",
+      "name": "keyword.operator.ts",
       "match": "->|=>|[+*/%=!<>&|^?-]+"
     }
   ],

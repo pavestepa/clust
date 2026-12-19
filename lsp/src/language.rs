@@ -4,17 +4,17 @@ use serde_json::{json, Value};
 pub fn completions() -> Value {
     let mut items: Vec<_> = crate::builtins::KEYWORDS
         .split_whitespace()
-        .map(|word| json!({"label":word,"kind":14}))
+        .map(|word| json!([word, 14]))
         .collect();
     items.extend(
         crate::builtins::TYPES
             .split_whitespace()
-            .map(|word| json!({"label":word,"kind":7})),
+            .map(|word| json!([word, 7])),
     );
     items.extend(
         crate::builtins::DERIVES
             .iter()
-            .map(|(name, doc)| json!({"label":name,"kind":8,"detail":doc})),
+            .map(|(name, doc)| json!([name, 8, doc])),
     );
     Value::Array(items)
 }

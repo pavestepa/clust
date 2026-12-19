@@ -94,13 +94,23 @@ pub struct Symbol {
     pub params: Vec<String>,
     pub public: bool,
 }
+type Bindings = BTreeMap<String, (Vec<String>, String)>;
+
 pub struct Index<'a> {
     pub docs: &'a Documents,
     pub symbols: Vec<Symbol>,
     bases: BTreeMap<String, String>,
+    pub modules: BTreeMap<String, Vec<String>>,
+    imports: BTreeMap<String, Bindings>,
+    globs: BTreeMap<String, Vec<Vec<String>>>,
 }
 impl<'a> Index<'a> {
-    pub fn new(docs: &'a Documents, group: Option<&BTreeSet<String>>, uri: &str) -> Self {
+    pub fn new(
+        docs: &'a Documents,
+        group: Option<&BTreeSet<String>>,
+        uri: &str,
+        root: Option<&std::path::Path>,
+    ) -> Self {
         let mut symbols = vec![];
         let mut bases = BTreeMap::new();
         for (u, d) in docs {
@@ -199,7 +209,15 @@ impl<'a> Index<'a> {
                                 ":" if level == 1 && j > 0 => {
                                     let param = d.word(j - 1);
                                     if ident(param) && d.words[j].scope == w.scope {
-                                        s.params.push(format!("{param}: {}", type_at(d, j + 1)));
+                                        let prefix = if j >= 2 && d.word(j - 2) == "var" {
+                                            "var "
+                                        } else {
+                                            ""
+                                        };
+                                        s.params.push(format!(
+                                            "{prefix}{param}: {}",
+                                            type_at(d, j + 1)
+                                        ));
                                         let mut p = s.clone();
                                         p.i = j - 1;
                                         p.kind = 6;
@@ -277,7 +295,55 @@ impl<'a> Index<'a> {
                 symbols.push(s);
             }
         }
+        let mut modules = BTreeMap::new();
+        let mut imports = BTreeMap::<String, BTreeMap<_, _>>::new();
+        let mut globs = BTreeMap::<String, Vec<_>>::new();
+        if let Some(root) = root {
+            if let Some(dir) = root.parent() {
+                for (u, d) in docs {
+                    if u != uri && !group.is_some_and(|g| g.contains(u)) {
+                        continue;
+                    }
+                    let Some(path) = crate::document::path(u) else {
+                        continue;
+                    };
+                    let Ok(relative) = path.strip_prefix(dir) else {
+                        continue;
+                    };
+                    let mut parts: Vec<String> = relative
+                        .with_extension("")
+                        .iter()
+                        .map(|p| p.to_string_lossy().into_owned())
+                        .collect();
+                    if path == root {
+                        parts.clear();
+                    } else if parts.last().is_some_and(|s| s == "mod") {
+                        parts.pop();
+                    }
+                    for binding in &d.imports {
+                        let Some(mut target) =
+                            absolute(&parts, binding.path.iter().map(String::as_str))
+                        else {
+                            continue;
+                        };
+                        if binding.glob {
+                            globs.entry(u.clone()).or_default().push(target);
+                        } else if let Some(name) = target.pop() {
+                            let alias = binding.alias.clone().unwrap_or_else(|| name.clone());
+                            imports
+                                .entry(u.clone())
+                                .or_default()
+                                .insert(alias, (target, name));
+                        }
+                    }
+                    modules.insert(u.clone(), parts);
+                }
+            }
+        }
         Self {
+            modules,
+            imports,
+            globs,
             docs,
             symbols,
             bases,
@@ -398,9 +464,8 @@ impl<'a> Index<'a> {
         } else if let Some(s) = self.local(u, j, root) {
             s.ty.clone()
         } else if d.word(j + 1) == "(" {
-            self.symbols
-                .iter()
-                .find(|s| s.name == root && s.kind == 3 && (s.uri == u || s.public))
+            self.resolve(u, j)
+                .filter(|s| s.kind == 3)
                 .map_or(String::new(), |s| s.ty.clone())
         } else {
             root.into()
@@ -483,6 +548,59 @@ impl<'a> Index<'a> {
             })
             .max_by_key(|s| s.i)
     }
+    pub fn alias_for(&self, uri: &str, word: &str, s: &Symbol) -> bool {
+        self.imports
+            .get(uri)
+            .and_then(|m| m.get(word))
+            .is_some_and(|(path, name)| name == &s.name && self.modules.get(&s.uri) == Some(path))
+    }
+    pub fn visible_name<'b>(&'b self, uri: &str, s: &'b Symbol) -> Option<&'b str> {
+        let target = self.modules.get(&s.uri)?;
+        if let Some(bindings) = self.imports.get(uri) {
+            for (alias, (path, name)) in bindings {
+                if path == target && name == &s.name {
+                    return Some(alias);
+                }
+            }
+        }
+        self.globs.get(uri)?.contains(target).then_some(&s.name)
+    }
+    pub fn module_at(&self, u: &str, i: usize) -> Option<&str> {
+        let d = &self.docs[u];
+        if !ident(d.word(i)) {
+            return None;
+        }
+        let mut first = i;
+        while first >= 2 && d.word(first - 1) == "." && ident(d.word(first - 2)) {
+            first -= 2;
+        }
+        let head = d.word(first);
+        if self.local(u, first, head).is_some()
+            || (head == "self" && (first == 0 || d.word(first - 1) != "use"))
+        {
+            return None;
+        }
+        let path = if let Some((parent, original)) = self.imports.get(u).and_then(|m| m.get(head)) {
+            let mut prefix = parent.clone();
+            prefix.push(original.clone());
+            module_path(&prefix, d, first + 2, i + 1)?
+        } else {
+            module_path(self.modules.get(u)?, d, first, i + 1)?
+        };
+        self.modules
+            .iter()
+            .find(|(_, parts)| **parts == path)
+            .map(|(uri, _)| uri.as_str())
+    }
+    fn exported(&self, path: &[String], name: &str) -> Option<&Symbol> {
+        self.symbols.iter().find(|s| {
+            s.public
+                && s.kind != 6
+                && s.owner.is_empty()
+                && s.name == name
+                && self.modules.get(&s.uri).is_some_and(|p| p == path)
+        })
+    }
     pub fn resolve(&self, u: &str, i: usize) -> Option<&Symbol> {
         let d = &self.docs[u];
         let name = d.word(i);
@@ -490,37 +608,62 @@ impl<'a> Index<'a> {
             return Some(s);
         }
         if i >= 2 && d.word(i - 1) == "." {
+            if let Some(module) = self.module_at(u, i - 2) {
+                return self.exported(&self.modules[module], name);
+            }
             let ty = self.receiver(u, i - 2);
             if let Some(s) = self.member(&ty, name) {
                 return Some(s);
             }
-            let mut options = self.symbols.iter().filter(|s| {
-                s.name == name && s.owner.is_empty() && s.public && module_name(&s.uri) == ty
-            });
-            let found = options.next()?;
-            return options.next().is_none().then_some(found);
+            return None;
         }
         if let Some(s) = self.local(u, i, name) {
             return Some(s);
         }
-        let mut options = self.symbols.iter().filter(|s| {
-            s.name == name && s.kind != 6 && s.owner.is_empty() && (s.uri == u || s.public)
-        });
-        let found = options.next()?;
-        options.next().is_none().then_some(found)
+        if let Some((path, original)) = self.imports.get(u).and_then(|m| m.get(name)) {
+            return self.exported(path, original);
+        }
+        if let Some(s) = self
+            .symbols
+            .iter()
+            .find(|s| s.uri == u && s.name == name && s.kind != 6 && s.owner.is_empty())
+        {
+            return Some(s);
+        }
+        let mut matches = self
+            .globs
+            .get(u)?
+            .iter()
+            .filter_map(|path| self.exported(path, name));
+        let found = matches.next()?;
+        matches.next().is_none().then_some(found)
     }
 }
-pub fn module_name(uri: &str) -> &str {
-    uri.rsplit('/').next().unwrap_or("").trim_end_matches(".cl")
+fn module_path(base: &[String], d: &Document, first: usize, end: usize) -> Option<Vec<String>> {
+    absolute(base, (first..end).step_by(2).map(|j| d.word(j)))
 }
-
+fn absolute<'a>(base: &[String], segments: impl Iterator<Item = &'a str>) -> Option<Vec<String>> {
+    let mut path = base.to_vec();
+    for segment in segments {
+        match segment {
+            "crate" => path.clear(),
+            "self" => {}
+            "super" => {
+                path.pop()?;
+            }
+            name if ident(name) => path.push(name.into()),
+            _ => return None,
+        }
+    }
+    Some(path)
+}
 #[cfg(test)]
 mod tests {
     use super::*;
     fn check(text: &str, f: impl FnOnce(&Index, &Document)) {
         let doc = Document::new(text.into(), Some(1));
         let files = Documents::from([("test".into(), doc.clone())]);
-        f(&Index::new(&files, None, "test"), &doc);
+        f(&Index::new(&files, None, "test", None), &doc);
     }
     #[test]
     fn inherited_and_extended_members_through_aliases() {

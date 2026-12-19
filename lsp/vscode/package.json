@@ -3,7 +3,7 @@
   "publisher": "clust",
   "displayName": "Clust Language Support",
   "description": "Clust language server and syntax highlighting",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "engines": {
     "vscode": "^1.82.0"
   },
@@ -40,11 +40,6 @@
     "configuration": {
       "title": "Clust",
       "properties": {
-        "clust.showColiHints": {
-          "type": "boolean",
-          "default": false,
-          "description": "Include verified storage and synchronization facts in Clust inlay hints. Reload the window after changing this setting."
-        },
         "clust.serverPath": {
           "type": "string",
           "default": "",
@@ -52,7 +47,29 @@
           "description": "Installed Clust language server executable. Reload the window after changing this path."
         }
       }
-    }
+    },
+    "semanticTokenScopes": [
+      {
+        "language": "clust",
+        "scopes": {
+          "modifier": [
+            "storage.modifier.ts"
+          ],
+          "namespace": [
+            "entity.name.type.module.ts"
+          ],
+          "property": [
+            "variable.other.property.ts"
+          ],
+          "method": [
+            "entity.name.function.ts"
+          ],
+          "parameter": [
+            "variable.parameter.ts"
+          ]
+        }
+      }
+    ]
   },
   "devDependencies": {
     "@vscode/vsce": "4.1.1"

@@ -4,25 +4,10 @@ use crate::{
 };
 use serde_json::{json, Value};
 
-pub const LEGEND: &[&str] = &[
-    "type",
-    "class",
-    "struct",
-    "interface",
-    "enum",
-    "function",
-    "method",
-    "property",
-    "variable",
-    "parameter",
-    "keyword",
-    "decorator",
-    "typeParameter",
-];
 pub fn tokens(index: &Index, u: &str) -> Value {
     let d = &index.docs[u];
     let mut data = Vec::new();
-    let (mut line, mut col) = (0, 0);
+
     for (i, w) in d.words.iter().enumerate() {
         let word = d.word(i);
         if !ident(word) {
@@ -30,45 +15,57 @@ pub fn tokens(index: &Index, u: &str) -> Value {
         }
         let prev = d.word(i.wrapping_sub(1));
         let mut decl = 0;
-        let kind = if builtins::KEYWORDS.split_whitespace().any(|k| k == word) {
-            10
+        let constructor = word == "new"
+            && !matches!(prev, "." | "fn")
+            && d.word(i + 1) == "("
+            && index
+                .resolve(u, i)
+                .is_some_and(|s| s.uri == u && s.i == i && s.kind == 2);
+        let kind = if constructor || matches!(word, "pub" | "static" | "async" | "extern") {
+            "modifier"
+        } else if prev == "mod"
+            || word == "crate"
+            || (d.word(i + 1) == "." && index.module_at(u, i).is_some())
+        {
+            "module"
+        } else if builtins::KEYWORDS.split_whitespace().any(|k| k == word) {
+            // Preserve the grammar's separate control, declaration, literal
+            // and receiver colors instead of overriding them with one token.
+            continue;
         } else if builtins::TYPES.split_whitespace().any(|k| k == word) {
-            0
+            "type"
         } else if matches!(prev, "[" | ",") && builtins::DERIVES.iter().any(|v| v.0 == word) {
-            11
+            "derive"
         } else if let Some(s) = index.resolve(u, i) {
             decl = u32::from(s.uri == u && s.i == i);
             let before = index.docs[&s.uri].word(s.i.wrapping_sub(1));
             match s.kind {
                 7 => match before {
-                    "class" => 1,
-                    "struct" => 2,
-                    "interface" => 3,
-                    "enum" => 4,
-                    _ => 0,
+                    "class" => "class",
+                    "struct" => "struct",
+                    "interface" => "interface",
+                    "enum" => "enum",
+                    _ => "type",
                 },
-                3 => 5,
-                2 => 6,
-                5 => 7,
-                6 if !matches!(before, "var" | "let") => 9,
-                _ => 8,
+                3 => "function",
+                2 => "method",
+                5 => "field",
+                6 if !matches!(before, "var" | "let") => "parameter",
+                _ => "local",
             }
         } else if prev == "." && d.word(i + 1) == "(" {
-            6
+            "method"
         } else {
             continue;
         };
         let pos = d.pos(w.start);
-        let l = pos["line"].as_u64().unwrap() as u32;
-        let c = pos["character"].as_u64().unwrap() as u32;
-        data.extend([
-            l - line,
-            if l == line { c - col } else { c },
-            word.len() as u32,
+        data.push(json!([
+            pos["line"],
+            pos["character"],
+            word.len(),
             kind,
-            decl,
-        ]);
-        (line, col) = (l, c);
+            decl
+        ]));
     }
-    json!({"data":data})
+    Value::Array(data)
 }
