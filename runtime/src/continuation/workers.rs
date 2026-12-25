@@ -18,6 +18,37 @@ pub(super) type Work = Box<dyn FnOnce() -> Value + Send>;
 pub(super) type Finished = (u64, thread::Result<Value>);
 type Job = Box<dyn FnOnce() + Send>;
 
+/// One notification per park, even when a group of workers finishes at once.
+/// The result channel remains authoritative. Exchange on both sides pairs
+/// publication with the last result check before blocking.
+#[derive(Default)]
+pub(super) struct ParkGate(Arc<AtomicBool>);
+
+impl ParkGate {
+    pub(super) fn wrap(&self, signal: super::WorkerSignal) -> super::WorkerSignal {
+        let armed = self.0.clone();
+        Arc::new(move || {
+            if armed.swap(false, Ordering::AcqRel) {
+                signal();
+            }
+        })
+    }
+
+    pub(super) fn wait(
+        &self,
+        pool: &Pool,
+        sleep: impl FnOnce() -> io::Result<()>,
+    ) -> io::Result<Option<Finished>> {
+        self.0.swap(true, Ordering::AcqRel);
+        let result = match pool.try_finished() {
+            Some(message) => Ok(Some(message)),
+            None => sleep().map(|()| None),
+        };
+        self.0.store(false, Ordering::Release);
+        result
+    }
+}
+
 struct Shared {
     queues: Vec<Mutex<VecDeque<Job>>>,
     wake: Mutex<()>,
@@ -76,6 +107,7 @@ pub(super) struct Pool {
     completed: mpsc::Receiver<Finished>,
     next: usize,
     submitted: usize,
+    pub(super) signal: Option<super::WorkerSignal>,
 }
 
 impl Pool {
@@ -114,6 +146,7 @@ impl Pool {
             completed,
             next: 0,
             submitted: 0,
+            signal: None,
         };
         for worker in 0..count {
             let shared = pool.shared.clone();
@@ -134,12 +167,17 @@ impl Pool {
 
     fn submit_to(&mut self, worker: usize, id: u64, work: Work) {
         let sender = self.sender.clone();
+        let signal = self.signal.clone();
         self.submitted += 1;
         self.shared.push(
             worker,
             Box::new(move || {
                 let result = catch_unwind(AssertUnwindSafe(work));
-                let _ = sender.send((id, result));
+                if sender.send((id, result)).is_ok() {
+                    if let Some(notify) = signal {
+                        notify();
+                    }
+                }
             }),
         );
     }
@@ -191,6 +229,48 @@ impl Drop for Pool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn adaptive_notifications_cover_both_sides_of_parking() {
+        let pool = Pool::with_count(1).unwrap();
+        let gate = ParkGate::default();
+        let wakes = Arc::new(AtomicUsize::new(0));
+        let count = wakes.clone();
+        let notify = gate.wrap(Arc::new(move || {
+            count.fetch_add(1, Ordering::Relaxed);
+        }));
+
+        // Result already queued before the owner can arm, so do not sleep.
+        pool.sender.send((1, Ok(Box::new(1)))).unwrap();
+        notify();
+        let (id, _) = gate
+            .wait(&pool, || panic!("missed queued result"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(id, 1);
+        assert_eq!(wakes.load(Ordering::Relaxed), 0);
+
+        // A burst during wait needs one write. The next park must re-arm.
+        for expected in 1..=2 {
+            gate.wait(&pool, || {
+                for id in 2..6 {
+                    pool.sender.send((id, Ok(Box::new(id)))).unwrap();
+                    notify();
+                }
+                Ok(())
+            })
+            .unwrap();
+            for id in 2..6 {
+                assert_eq!(pool.try_finished().unwrap().0, id);
+            }
+            assert_eq!(wakes.load(Ordering::Relaxed), expected);
+        }
+        assert!(gate
+            .wait(&pool, || Err(io::Error::other("poll failed")))
+            .is_err());
+        notify();
+        assert_eq!(wakes.load(Ordering::Relaxed), 2);
+    }
 
     #[test]
     fn idle_workers_steal_each_job_at_most_once() {

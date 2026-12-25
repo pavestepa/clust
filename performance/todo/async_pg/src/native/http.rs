@@ -4,6 +4,8 @@ use crate::pg::{Query, Row};
 
 type Handler = unsafe extern "C" fn(i64, i32, i32, i32, i32) -> i32;
 extern "C" {
+    #[cfg(puro_resume)]
+    fn nativePuroHttpResume(pending: i32, status: i32) -> i32;
     fn nativeColiHttp(ctx: i64, status: i32, id: i32, done: i32, len: i32) -> i32;
     fn nativePuroHttp(ctx: i64, status: i32, id: i32, done: i32, len: i32) -> i32;
     fn nativeColiCodec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
@@ -12,6 +14,7 @@ extern "C" {
 
 #[derive(Clone, Copy)]
 pub struct HandlerSet {
+    pub(super) puro: bool,
     http: Handler,
     codec: Handler,
 }
@@ -59,13 +62,28 @@ unsafe extern "C" fn writeOutput(ctx: i64, ptr: *const u8, len: usize) -> i32 {
 }
 
 impl HandlerSet {
+    pub(super) fn resume(self, pending: usize, status: i32) -> bool {
+        #[cfg(puro_resume)]
+        {
+            // The ABI takes two values and cannot borrow the socket.
+            self.puro && unsafe { nativePuroHttpResume(pending as i32, status) == 1 }
+        }
+        #[cfg(not(puro_resume))]
+        {
+            let _ = (pending, status);
+            false
+        }
+    }
+
     pub fn new(name: &str) -> Self {
         match name {
             "native-coli" => Self {
+                puro: false,
                 http: nativeColiHttp,
                 codec: nativeColiCodec,
             },
             "native-puro" => Self {
+                puro: true,
                 http: nativePuroHttp,
                 codec: nativePuroCodec,
             },

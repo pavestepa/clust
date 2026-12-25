@@ -8,7 +8,9 @@ mod pg;
 #[path = "native/profile.rs"]
 mod profile;
 use clust_runtime::{
-    continuation::{Fd, IoRequest, Phase, Readiness, Step},
+    continuation::{
+        run_scheduled_with_budget, Driver, Fd, IoRequest, Phase, Readiness, Schedule, Step,
+    },
     io::{tcp::BufferedSocket, IoDriver},
 };
 use http::{HandlerSet, Head};
@@ -30,6 +32,29 @@ use std::{
 const HEAD_LIMIT: usize = 4096;
 const BODY_LIMIT: usize = 1024;
 
+// This server owns its stream flags until close. Protocol-library waits
+// observe separate descriptors and never opt into stream configuration.
+fn planned_driver(mut driver: IoDriver, handler: HandlerSet) -> IoDriver {
+    if handler.puro && !cfg!(runtime_r0) {
+        driver.reuse_stream_setup();
+    }
+    driver
+}
+
+fn schedule(handler: HandlerSet) -> Schedule {
+    if handler.puro && cfg!(runtime_r345c) {
+        Schedule::AdaptiveIo
+    } else if handler.puro && cfg!(runtime_r5adaptive) {
+        Schedule::Adaptive
+    } else if handler.puro && cfg!(runtime_r5) {
+        Schedule::ShortBatch
+    } else if handler.puro && cfg!(runtime_r5wake) {
+        Schedule::WorkerWake
+    } else {
+        Schedule::Standard
+    }
+}
+
 struct Client {
     socket: BufferedSocket,
     handler: HandlerSet,
@@ -50,6 +75,7 @@ enum Slot {
 }
 
 struct Pool {
+    bulk: bool,
     idle: Vec<Slot>,
     waiting: VecDeque<Job>,
     #[cfg(feature = "profile")]
@@ -141,7 +167,16 @@ impl Job {
                     client: self.client,
                     method: self.head.method,
                 };
-                Step::Ready(Box::new(move || reply.finish(pool, slot, row)))
+                // The map and its borrow are finished. This private handoff
+                // has no user yield or outstanding I/O. Exactly one reply
+                // follows before the driver regains control at socket.send.
+                if cfg!(all(puro_local_handlers, not(any(runtime_r0, runtime_r1))))
+                    && reply.client.handler.puro
+                {
+                    reply.finish(pool, slot, row)
+                } else {
+                    Step::Ready(Box::new(move || reply.finish(pool, slot, row)))
+                }
             }
         }
     }
@@ -287,7 +322,9 @@ impl Client {
         let mut trace = self.trace;
         #[cfg(feature = "profile")]
         trace.mark(Stage::Http);
-        self.socket.send(size, move |socket, result| {
+        // The load hint may decline the optimization, never grant it.
+        let allow_local = !cfg!(runtime_r345b) || pool.borrow().bulk;
+        let complete = move |socket, result: io::Result<usize>| {
             if result.is_err() || status == 400 {
                 return Step::Complete;
             }
@@ -300,7 +337,20 @@ impl Client {
                 trace,
             }
             .frame(pool, 0, None)
-        })
+        };
+        // The socket cannot gain buffered bytes during the exclusive send.
+        // A successful fast completion spends its single credit on receive.
+        let local = (cfg!(all(runtime_r2b, puro_local_handlers)) && handler.puro)
+            || (cfg!(runtime_r3)
+                && allow_local
+                && handler.resume(self.socket.input().len(), status));
+        let compact = cfg!(all(runtime_r4, puro_resume)) && handler.puro;
+        match (local, compact) {
+            (true, true) => self.socket.send_local_compact(size, complete),
+            (true, false) => self.socket.send_local(size, complete),
+            (false, true) => self.socket.send_compact(size, complete),
+            (false, false) => self.socket.send(size, complete),
+        }
     }
 }
 
@@ -326,13 +376,26 @@ fn accept(listener: Fd, pool: Shared, handler: HandlerSet) -> Step {
     })
 }
 
+fn run_server(
+    initial: impl IntoIterator<Item = Phase>,
+    driver: &mut IoDriver,
+    handler: HandlerSet,
+    pool: &Shared,
+) -> io::Result<()> {
+    run_scheduled_with_budget(initial, driver, schedule(handler), |budget| {
+        if cfg!(runtime_r345b) {
+            pool.borrow_mut().bulk = budget.prefer_local;
+        }
+    })
+}
+
 fn main() -> io::Result<()> {
     let mut args = env::args().skip(1);
     assert_eq!(args.next().as_deref(), Some("serve"));
     let size: usize = args.next().unwrap().parse().unwrap();
     assert!(size > 0);
     let handler = HandlerSet::new(&args.next().unwrap());
-    let mut driver = IoDriver::from_environment(2048)?;
+    let mut driver = planned_driver(IoDriver::from_environment(2048)?, handler);
     let url = CString::new(env::var("TODO_DATABASE_URL").unwrap())?;
     let mut idle = Vec::with_capacity(size);
     for _ in 0..size {
@@ -342,6 +405,7 @@ fn main() -> io::Result<()> {
     let pool = Rc::new(RefCell::new(Pool {
         idle,
         waiting: VecDeque::new(),
+        bulk: false,
         #[cfg(feature = "profile")]
         recorder: Recorder::new(
             args.next().unwrap().parse().unwrap(),
@@ -352,12 +416,15 @@ fn main() -> io::Result<()> {
     println!("{}", listener.local_addr()?.port());
     io::stdout().flush()?;
     let listener = Arc::new(OwnedFd::from(listener));
+    let owner = pool.clone();
+    run_server(
+        [Box::new(move || accept(listener, owner, handler)) as Phase],
+        &mut driver,
+        handler,
+        &pool,
+    )?;
     #[cfg(feature = "profile")]
-    let report = pool.clone();
-    driver.run([Box::new(move || accept(listener, pool, handler)) as Phase])?;
-    #[cfg(feature = "profile")]
-    report
-        .borrow()
+    pool.borrow()
         .recorder
         .write(io::BufWriter::new(io::stdout().lock()))?;
     Ok(())
@@ -380,6 +447,141 @@ mod tests {
     }
 
     #[test]
+    fn default_and_reference_runtime_policies() {
+        assert!(schedule(HandlerSet::new("native-coli")) == Schedule::Standard);
+        let policy = schedule(HandlerSet::new("native-puro"));
+        let combined = match option_env!("TODO_RUNTIME_STAGE") {
+            None | Some("r345c") => true,
+            Some("r2") => false,
+            _ => return,
+        };
+        assert!(
+            policy
+                == if combined {
+                    Schedule::AdaptiveIo
+                } else {
+                    Schedule::Standard
+                }
+        );
+        assert_eq!(cfg!(runtime_r3), combined);
+        assert_eq!(cfg!(runtime_r4), combined);
+        assert_eq!(cfg!(runtime_r345b), combined);
+    }
+
+    #[cfg(any(runtime_r3, runtime_r4))]
+    #[test]
+    fn verify_resume_contract() {
+        let handler = HandlerSet::new("native-puro");
+        assert!(handler.resume(0, 200), "rebuild with the PURO resume pass");
+        assert!(!handler.resume(1, 200));
+        assert!(!handler.resume(0, 400));
+        assert!(!HandlerSet::new("native-coli").resume(0, 200));
+    }
+
+    #[cfg(not(feature = "profile"))]
+    #[test]
+    fn send_completion_checks_the_proof_and_releases_the_lease_once() {
+        use clust_runtime::continuation::{BufferCompletion, Transfer};
+        for name in ["native-coli", "native-puro"] {
+            for (status, success, bulk) in [
+                (404, true, true),
+                (404, true, false),
+                (400, true, true),
+                (404, false, true),
+            ] {
+                let handler = HandlerSet::new(name);
+                let (_peer, socket) = UnixStream::pair().unwrap();
+                let fd: Fd = Arc::new(socket.into());
+                let lease = Arc::downgrade(&fd);
+                let pool = Rc::new(RefCell::new(Pool {
+                    idle: vec![],
+                    waiting: VecDeque::new(),
+                    bulk,
+                }));
+                let step = Client::new(fd, handler).reply(pool, status, None);
+                let Step::Io(IoRequest::Buffer {
+                    fd,
+                    buffer,
+                    range,
+                    kind: Transfer::Send,
+                    done,
+                    ..
+                }) = step
+                else {
+                    panic!("expected an owned send")
+                };
+                drop(fd);
+                let result = if success {
+                    Ok(range.len())
+                } else {
+                    Err(io::ErrorKind::BrokenPipe.into())
+                };
+                let step = done(BufferCompletion { buffer, result });
+                let local = handler.puro
+                    && (cfg!(all(runtime_r2b, puro_local_handlers))
+                        || (cfg!(all(runtime_r3, puro_resume))
+                            && (!cfg!(runtime_r345b) || bulk)
+                            && status != 400));
+                let next = match step {
+                    Step::Ready(phase) if success && !local => phase.run(),
+                    Step::Ready(_) => panic!("unexpected ready phase"),
+                    step if local || !success => step,
+                    _ => panic!("missing ready phase"),
+                };
+                if success && status != 400 {
+                    assert!(matches!(
+                        next,
+                        Step::Io(IoRequest::Buffer {
+                            kind: Transfer::Receive,
+                            ..
+                        })
+                    ));
+                } else {
+                    assert!(matches!(next, Step::Complete));
+                }
+                drop(next);
+                assert!(lease.upgrade().is_none());
+            }
+        }
+    }
+
+    #[cfg(not(feature = "profile"))]
+    #[test]
+    fn only_a_planned_local_reply_releases_the_slot_before_send() {
+        for name in ["native-coli", "native-puro"] {
+            let handler = HandlerSet::new(name);
+            let store = Rc::new(RefCell::new(std::collections::HashMap::new()));
+            let pool = Rc::new(RefCell::new(Pool {
+                idle: vec![Slot::Test(store)],
+                waiting: VecDeque::new(),
+                bulk: false,
+            }));
+            let (_peer, socket) = UnixStream::pair().unwrap();
+            let client = Client::new(Arc::new(socket.into()), handler);
+            let job = Job {
+                client,
+                head: Head {
+                    method: 1,
+                    id: 1,
+                    size: 0,
+                },
+                query: Query::Read,
+            };
+            let step = Pool::submit(pool.clone(), job);
+            let immediate = name == "native-puro" && !cfg!(any(runtime_r0, runtime_r1));
+            assert_eq!(pool.borrow().idle.len(), usize::from(immediate));
+            let send = match step {
+                Step::Ready(next) if !immediate => next.run(),
+                step if immediate => step,
+                _ => panic!("unexpected local reply boundary"),
+            };
+            assert!(matches!(send, Step::Io(IoRequest::Buffer { .. })));
+            assert_eq!(pool.borrow().idle.len(), 1);
+            assert!(pool.borrow().waiting.is_empty());
+        }
+    }
+
+    #[test]
     fn native_pipelined_crud_drains_fifo_and_reuses_buffers() {
         pipelined_crud(64);
     }
@@ -396,25 +598,37 @@ mod tests {
     fn socket_server() {
         let handler = HandlerSet::new(&env::var("TODO_PAIR_VARIANT").unwrap());
         let store = Rc::new(RefCell::new(std::collections::HashMap::new()));
+        let idle = match crate::pairs::database() {
+            Some((dsn, size)) => {
+                let url = CString::new(dsn).unwrap();
+                (0..size)
+                    .map(|_| {
+                        let (session, socket) = Session::connect(&url).unwrap();
+                        Slot::Pg(session, Arc::new(socket))
+                    })
+                    .collect()
+            }
+            None => vec![Slot::Test(store.clone())],
+        };
+        let slots = idle.len();
         let pool = Rc::new(RefCell::new(Pool {
-            idle: vec![Slot::Test(store.clone())],
+            idle,
             waiting: VecDeque::new(),
+            bulk: false,
         }));
         let initial: Vec<Phase> = crate::pairs::streams()
             .into_iter()
             .map(|socket| {
-                let client = Client::new(Arc::new(socket.into()), handler);
+                let client = Client::new(Arc::new(socket), handler);
                 let owner = pool.clone();
                 Box::new(move || client.read(owner, 0, None)) as Phase
             })
             .collect();
-        IoDriver::new(Backend::Kqueue, 2048)
-            .unwrap()
-            .run(initial)
-            .unwrap();
+        let mut driver = planned_driver(IoDriver::from_environment(2048).unwrap(), handler);
+        run_server(initial, &mut driver, handler, &pool).unwrap();
         assert!(store.borrow().is_empty());
         assert!(pool.borrow().waiting.is_empty());
-        assert_eq!(pool.borrow().idle.len(), 1);
+        assert_eq!(pool.borrow().idle.len(), slots);
     }
 
     fn pipelined_crud(connections: usize) {
@@ -424,6 +638,7 @@ mod tests {
             let pool = Rc::new(RefCell::new(Pool {
                 idle: vec![Slot::Test(store.clone())],
                 waiting: VecDeque::new(),
+                bulk: false,
                 #[cfg(feature = "profile")]
                 recorder: Recorder::default(),
             }));
@@ -455,15 +670,16 @@ mod tests {
                 let owner = pool.clone();
                 initial.push(Box::new(move || connection.read(owner, 0, None)));
             }
-            IoDriver::new(Backend::Kqueue, 256)
-                .unwrap()
-                .run(initial)
-                .unwrap();
+            let mut driver = planned_driver(IoDriver::new(Backend::Auto, 256).unwrap(), handler);
+            run_server(initial, &mut driver, handler, &pool).unwrap();
             assert!(store.borrow().is_empty());
             assert!(pool.borrow().waiting.is_empty());
             assert_eq!(pool.borrow().idle.len(), 1);
             #[cfg(feature = "profile")]
-            pool.borrow().recorder.verify(connections);
+            pool.borrow().recorder.verify(
+                connections,
+                handler.puro && cfg!(all(puro_local_handlers, not(any(runtime_r0, runtime_r1)))),
+            );
             for (mut peer, expected) in peers {
                 let mut got = String::new();
                 peer.read_to_string(&mut got).unwrap();
@@ -480,6 +696,7 @@ mod tests {
             let pool = Rc::new(RefCell::new(Pool {
                 idle: vec![Slot::Test(store.clone())],
                 waiting: VecDeque::new(),
+                bulk: false,
                 #[cfg(feature = "profile")]
                 recorder: Recorder::default(),
             }));
@@ -511,8 +728,7 @@ mod tests {
                 front = back;
             }
             client.shutdown(Shutdown::Write).unwrap();
-            IoDriver::new(Backend::Kqueue, 8)
-                .unwrap()
+            planned_driver(IoDriver::new(Backend::Auto, 8).unwrap(), handler)
                 .run([Box::new(move || step) as Phase])
                 .unwrap();
             let mut got = String::new();

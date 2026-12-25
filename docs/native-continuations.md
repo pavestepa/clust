@@ -56,7 +56,29 @@ The bounded submission and operation tables allocate unique non-reused tokens. A
 
 Fallback is selected before any request starts and exposes the actual backend and reason. It does not retry a live driver failure or hide resource exhaustion/invalid configuration. Generated async programs use automatic selection and support `CLUST_IO_BACKEND` and `CLUST_IO_DIAGNOSTICS`. See the runnable [TCP example](../examples/tcp_echo/main.cl).
 
-Readiness drivers make nonblocking socket syscalls, queue operations by fd and read/write interest, and translate each completed operation into its original typed callback. Level-triggered registrations retain owned descriptor leases and use non-reused tokens so stale events cannot address a reused fd. Multiple accepts and independent read/write interests share registrations; admission and per-event processing are bounded. Connect checks the socket's terminal error on write readiness. Admission establishes nonblocking mode on every newly registered socket, including listeners; per-call nonblocking flags alone are insufficient on some platforms. Readiness drivers must not be mixed with independent blocking use of the same open-file description. macOS suppresses SIGPIPE for socket sends. Regular files are not genuinely asynchronous through epoll/kqueue/poll: explicit-offset reads/writes run on a dedicated, lazily started blocking file worker with bounded admission, owned buffers, and a wake socket. Cancelling queued socket requests returns their resources immediately. Queued file jobs observe an atomic cancellation flag before starting or retrying a syscall; an already executing syscall must finish before ownership is returned.
+Readiness drivers queue operations by descriptor and read/write interest. They retain
+descriptor leases and assign distinct tokens so stale events cannot address a reused
+descriptor. Multiple accepts and independent read/write interests share registrations.
+Admission and per-event processing are bounded. On macOS, kqueue uses one-shot filters
+for application sockets and persistent filters for the file and worker wake sockets.
+
+The driver establishes nonblocking mode before transfers, including accept and connect.
+A readiness-only wait leaves the flags of a library-owned socket unchanged. A host that
+controls all aliases of a stream can [reuse its setup](runtime-optimizations.md#r1-reuse-nonblocking-mode-for-an-owned-stream)
+across buffered transfers. Reusing the descriptor number alone never authorizes reuse.
+Keep all handles sharing the same open file description in nonblocking mode while the
+driver owns transfers on that stream.
+Connect checks the terminal socket error on write readiness. macOS suppresses SIGPIPE
+for socket sends.
+
+The [native PURO Todo server](runtime-optimizations.md#combined-transfers-and-adaptive-scheduling)
+uses ready phases and outstanding I/O to choose a turn of 16 or 64 phases. The general
+`run_with_driver` entry keeps the standard 64-phase limit. Both preserve explicit yields.
+
+Regular files use a dedicated blocking worker with bounded admission, owned buffers
+and a wake socket. Cancelling queued socket requests returns their resources immediately.
+Queued file jobs check for cancellation before starting or retrying a syscall. A running
+syscall must finish before the owner can recover its resources.
 
 ## Validation and benchmark
 

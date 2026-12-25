@@ -33,7 +33,8 @@ See the [behavior revision](semantics/behavior.md) for target changes and open d
 | [Closures and weak references](semantics/closures-and-weak.md) | Capture, escape, exclusive access and `weak T` identity contracts. |
 | [Runtime invariants](runtime-invariants.md) | Storage, dispatch, cleanup and weak-access safety obligations of generated code. |
 | [Native continuation runtime](native-continuations.md) | Implicit suspension, task lifecycle, I/O drivers and current boundaries. |
-| [Runtime optimizations](runtime-optimizations.md) | Frame reuse, worker selection and batched ring submission. |
+| [Runtime optimizations](runtime-optimizations.md) | Frame reuse, worker selection, batched ring submission and [adaptive scheduling](runtime-optimizations.md#combined-transfers-and-adaptive-scheduling). |
+| [Native PURO Todo server](native-compiler-checkpoints.md#puro-async-runtime-and-scheduling) | [Why R345c became the default](native-compiler-checkpoints.md#why-r345c), [measurements against R2, Hyper and standalone ARM64](../performance/results/2026-12-25/async-combined/README.md) and [build checks](../performance/todo/README.md#verify-the-native-puro-default). |
 | [Foreign function interface](ffi.md) | C ABI imports and exports, `unsafe*` call scope and linked libraries. |
 | [CLI and project manifests](cli.md) | Executable commands, backends, FFI link paths and bundled library modules. |
 | [Standard library migration inventory](stdlib-migration.md) | Existing APIs, bootstrap dependencies, and removal gates. |

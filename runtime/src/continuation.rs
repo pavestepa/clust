@@ -384,9 +384,61 @@ impl Step {
     }
 }
 
+/// Experimental owner policies. The default retains the 64-phase FIFO turn.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Schedule {
+    Standard,
+    ShortBatch,
+    WorkerWake,
+    /// Use short turns on a sparse queue and signal only a parking owner.
+    Adaptive,
+    /// Also account for outstanding requests when a readiness driver can
+    /// admit at most one batch of them per turn.
+    AdaptiveIo,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct ReadyBudget {
+    pub phases: usize,
+    /// A performance hint only. The caller must independently prove that
+    /// the intermediate scheduling edge is unobservable and bounded.
+    pub prefer_local: bool,
+}
+
+impl Schedule {
+    fn budget(self, ready: usize, previous: usize) -> usize {
+        match self {
+            Self::ShortBatch => 16,
+            Self::Standard | Self::WorkerWake => 64,
+            // A gap between thresholds avoids flipping at every poll. Measure
+            // runnable phases after collecting I/O and expired timers. Parked
+            // connections and the caller's concurrency setting are irrelevant.
+            Self::Adaptive | Self::AdaptiveIo => match ready {
+                0..=16 => 16,
+                32.. => 64,
+                _ => previous,
+            },
+        }
+    }
+}
+
+/// A signal carries no phase or result. Both stay on their original queues.
+pub type WorkerSignal = std::sync::Arc<dyn Fn() + Send + Sync>;
+
 /// All requests are owned by the driver until their terminal completion. A
 /// driver may enqueue ready callbacks, but never execute user code itself.
 pub trait Driver {
+    /// Opt in only when the owner controls nonblocking mode for the entire
+    /// lifetime of each stream lease. Drivers without readiness may ignore it.
+    fn reuse_stream_setup(&mut self) {}
+    /// Current owned requests, including admitted waits. Unknown drivers
+    /// leave the adaptive scheduler on its ready-queue policy.
+    fn outstanding(&self) -> Option<usize> {
+        None
+    }
+    fn worker_signal(&mut self) -> io::Result<Option<WorkerSignal>> {
+        Ok(None)
+    }
     #[cfg(unix)]
     fn enqueue(&mut self, request: IoRequest, ready: &mut VecDeque<Phase>);
     fn poll(&mut self, ready: &mut VecDeque<Phase>) -> io::Result<()>;
@@ -436,6 +488,29 @@ pub fn run_with_driver(
     initial: impl IntoIterator<Item = Phase>,
     driver: &mut impl Driver,
 ) -> io::Result<()> {
+    run_scheduled(initial, driver, Schedule::Standard)
+}
+
+pub fn run_scheduled(
+    initial: impl IntoIterator<Item = Phase>,
+    driver: &mut impl Driver,
+    policy: Schedule,
+) -> io::Result<()> {
+    run_scheduled_with_budget(initial, driver, policy, |_| {})
+}
+
+/// Publish the first ready budget and subsequent changes on the owner.
+/// A host can defer otherwise eligible local work when turns are short.
+/// This hint never authorizes skipping a user-visible yield or cancellation.
+pub fn run_scheduled_with_budget(
+    initial: impl IntoIterator<Item = Phase>,
+    driver: &mut impl Driver,
+    policy: Schedule,
+    mut on_budget: impl FnMut(ReadyBudget),
+) -> io::Result<()> {
+    let mut batch = 64;
+    let mut last_budget = None;
+    let mut park = None;
     let mut ready: VecDeque<_> = initial.into_iter().collect();
     let mut timers: BTreeMap<(Instant, u64), (Phase, Option<CancelToken>)> = BTreeMap::new();
     let mut sequence = 0u64;
@@ -486,8 +561,29 @@ pub fn run_with_driver(
                 ready.push_back(phase);
             }
         }
+        batch = policy.budget(ready.len(), batch);
+        let mut budget = ReadyBudget {
+            phases: batch,
+            prefer_local: batch == 64,
+        };
+        if policy == Schedule::AdaptiveIo {
+            if let Some(io) = driver.outstanding() {
+                // A short turn can force an extra poll when many streams
+                // remain parked. Keep the sparse/large hysteresis independent
+                // of this override so a parked stream cannot grant fusion.
+                let backlog = io.saturating_add(ready.len()) > 64;
+                if backlog {
+                    budget.phases = 64;
+                }
+                budget.prefer_local &= backlog;
+            }
+        }
+        if last_budget != Some(budget) {
+            on_budget(budget);
+            last_budget = Some(budget);
+        }
         let mut ran = false;
-        for _ in 0..64 {
+        for _ in 0..budget.phases {
             let Some(phase) = ready.pop_front() else {
                 break;
             };
@@ -500,7 +596,17 @@ pub fn run_with_driver(
                 }
                 Step::Offload(request) => {
                     if workers.is_none() {
-                        workers = Some(workers::Pool::new()?);
+                        let mut pool = workers::Pool::new()?;
+                        if policy == Schedule::WorkerWake {
+                            pool.signal = driver.worker_signal()?;
+                        } else if matches!(policy, Schedule::Adaptive | Schedule::AdaptiveIo) {
+                            if let Some(signal) = driver.worker_signal()? {
+                                let gate = workers::ParkGate::default();
+                                pool.signal = Some(gate.wrap(signal));
+                                park = Some(gate);
+                            }
+                        }
+                        workers = Some(pool);
                     }
                     let id = worker_sequence;
                     worker_sequence = worker_sequence
@@ -533,8 +639,8 @@ pub fn run_with_driver(
             .first_key_value()
             .map(|(&(deadline, _), _)| deadline.saturating_duration_since(Instant::now()));
         if driver.pending() {
-            // Until the driver exposes a worker wake descriptor, bound its
-            // wait when a worker completion could make another phase ready.
+            // Retain the watchdog for unsupported drivers, failed notifications
+            // and the race between the completion check and polling.
             let timeout = if completions.is_empty() {
                 timeout
             } else {
@@ -544,7 +650,16 @@ pub fn run_with_driver(
                         .min(Duration::from_millis(2)),
                 )
             };
-            driver.wait(timeout)?;
+            if let Some(gate) = park.as_ref().filter(|_| !completions.is_empty()) {
+                let pool = workers.as_ref().unwrap();
+                // Recheck the channel after arming. A completion published
+                // before arming can have skipped the wake socket.
+                if let Some(result) = gate.wait(pool, || driver.wait(timeout))? {
+                    deliver_worker(result, &mut completions, &mut ready)?;
+                }
+            } else {
+                driver.wait(timeout)?;
+            }
         } else if !completions.is_empty() {
             if let Some(result) = workers.as_ref().unwrap().wait(timeout)? {
                 deliver_worker(result, &mut completions, &mut ready)?;

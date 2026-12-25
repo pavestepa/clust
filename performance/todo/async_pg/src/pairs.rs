@@ -1,8 +1,8 @@
-//! Test-only endpoints for the two-process benchmark in socket_bench.py.
+//! Test-only endpoints for the preconnected benchmark in socket_bench.py.
 //! No listener, database credentials or network access are required.
-use std::os::{fd::FromRawFd, unix::net::UnixStream};
+use std::os::fd::{FromRawFd, OwnedFd};
 
-pub fn streams() -> Vec<UnixStream> {
+pub fn streams() -> Vec<OwnedFd> {
     let mut seen = std::collections::HashSet::new();
     let fds = std::env::var("TODO_PAIR_FDS").unwrap();
     fds.split(',')
@@ -11,9 +11,15 @@ pub fn streams() -> Vec<UnixStream> {
             assert!(fd >= 3 && seen.insert(fd));
             // SAFETY: the benchmark launcher passes one end of each distinct
             // socket via pass_fds. No Rust owner exists until this conversion.
-            let socket = unsafe { UnixStream::from_raw_fd(fd) };
-            socket.set_nonblocking(true).unwrap();
-            socket
+            unsafe { OwnedFd::from_raw_fd(fd) }
         })
         .collect()
+}
+
+pub fn database() -> Option<(String, usize)> {
+    std::env::var("TODO_PAIR_DATABASE").ok().map(|dsn| {
+        let size = std::env::var("TODO_PAIR_POOL").unwrap().parse().unwrap();
+        assert!(size > 0);
+        (dsn, size)
+    })
 }

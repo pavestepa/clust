@@ -4,7 +4,7 @@ use clust_runtime::{
     io::{tcp, Backend, IoDriver},
 };
 use std::{
-    cell::Cell,
+    cell::{Cell, RefCell},
     collections::VecDeque,
     io::{Read, Write},
     net::{TcpListener, TcpStream},
@@ -273,45 +273,64 @@ fn socket_read_and_write_interests_progress_independently() {
 #[test]
 fn bounded_socket_send_retries_short_transfers_without_duplication() {
     for backend in backends() {
-        let (socket, mut peer) = UnixStream::pair().unwrap();
-        let fd = Arc::new(OwnedFd::from(socket));
-        rustix::net::sockopt::set_socket_send_buffer_size(&*fd, 4096).unwrap();
-        peer.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
-        let data = (0..262_144)
-            .map(|index| (index % 251) as u8)
-            .collect::<Vec<_>>();
-        let expected = data.clone();
-        let (signal, proceed) = std::sync::mpsc::channel();
-        let reader = std::thread::spawn(move || {
-            proceed.recv_timeout(Duration::from_secs(5)).unwrap();
-            let mut received = vec![0; expected.len()];
-            peer.read_exact(&mut received).unwrap();
-            assert_eq!(received, expected);
-        });
-        let timer = Rc::new(Cell::new(false));
-        let observed = timer.clone();
-        let send: Phase = Box::new(move || {
-            tcp::send_all(fd, data.into_boxed_slice(), move |result| {
-                assert!(observed.get());
-                assert_eq!(result.result.unwrap(), 262_144);
-                Step::Complete
-            })
-        });
-        let wake: Phase = Box::new(move || {
-            Step::SleepUntil(
-                Instant::now() + Duration::from_millis(5),
-                Box::new(move || {
-                    timer.set(true);
-                    signal.send(()).unwrap();
+        for (compact, local) in [(false, false), (true, false), (true, true)] {
+            let (socket, mut peer) = UnixStream::pair().unwrap();
+            let fd = Arc::new(OwnedFd::from(socket));
+            rustix::net::sockopt::set_socket_send_buffer_size(&*fd, 4096).unwrap();
+            peer.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+            let data = (0..262_144)
+                .map(|index| (index % 251) as u8)
+                .collect::<Vec<_>>();
+            let expected = data.clone();
+            let (signal, proceed) = std::sync::mpsc::channel();
+            let reader = std::thread::spawn(move || {
+                proceed.recv_timeout(Duration::from_secs(5)).unwrap();
+                let mut received = vec![0; expected.len()];
+                peer.read_exact(&mut received).unwrap();
+                assert_eq!(received, expected);
+            });
+            let timer = Rc::new(Cell::new(false));
+            let observed = timer.clone();
+            let send: Phase = Box::new(move || {
+                if compact {
+                    let mut stream = tcp::BufferedSocket::new(fd, 1, data.len());
+                    stream.output().copy_from_slice(&data);
+                    let len = data.len();
+                    let done =
+                        move |mut stream: tcp::BufferedSocket, result: std::io::Result<usize>| {
+                            assert!(observed.get());
+                            assert_eq!(result.unwrap(), len);
+                            assert_eq!(stream.output(), &data);
+                            Step::Complete
+                        };
+                    return if local {
+                        stream.send_local_compact(len, done)
+                    } else {
+                        stream.send_compact(len, done)
+                    };
+                }
+                tcp::send_all(fd, data.into_boxed_slice(), move |result| {
+                    assert!(observed.get());
+                    assert_eq!(result.result.unwrap(), 262_144);
                     Step::Complete
-                }),
-            )
-        });
-        IoDriver::new(backend, 8)
-            .unwrap()
-            .run([send, wake])
-            .unwrap();
-        reader.join().unwrap();
+                })
+            });
+            let wake: Phase = Box::new(move || {
+                Step::SleepUntil(
+                    Instant::now() + Duration::from_millis(5),
+                    Box::new(move || {
+                        timer.set(true);
+                        signal.send(()).unwrap();
+                        Step::Complete
+                    }),
+                )
+            });
+            IoDriver::new(backend, 8)
+                .unwrap()
+                .run([send, wake])
+                .unwrap();
+            reader.join().unwrap();
+        }
     }
 }
 
@@ -637,4 +656,218 @@ fn kqueue_submits_ready_filters_together_without_per_socket_deletes() {
     assert_eq!(after.additions - before.additions, 16);
     assert_eq!(after.deletions, before.deletions);
     assert!(after.calls - before.calls < 16);
+}
+
+#[test]
+fn stream_setup_reuse_keeps_library_waits_passive() {
+    use clust_runtime::continuation::Readiness;
+    use rustix::fs::{fcntl_getfl, OFlags};
+
+    for backend in backends() {
+        let mut driver = IoDriver::new(backend, 8).unwrap();
+        driver.reuse_stream_setup();
+        let (reader, mut peer) = UnixStream::pair().unwrap();
+        let fd = Arc::new(OwnedFd::from(reader));
+        peer.write_all(b"ab").unwrap();
+        let observer = fd.clone();
+        let wait: Phase = Box::new(move || {
+            IoRequest::wait(observer, Readiness::Read, |result| {
+                result.unwrap();
+                Step::Complete
+            })
+        });
+        driver.run([wait]).unwrap();
+        assert!(!fcntl_getfl(&*fd).unwrap().contains(OFlags::NONBLOCK));
+
+        for expected in *b"ab" {
+            let stream = fd.clone();
+            let receive: Phase = Box::new(move || {
+                IoRequest::buffer(stream, Box::new([0]), 0..1, Transfer::Receive, move |c| {
+                    assert_eq!(c.result.unwrap(), 1);
+                    assert_eq!(c.buffer[0], expected);
+                    Step::Complete
+                })
+            });
+            driver.run([receive]).unwrap();
+            assert!(fcntl_getfl(&*fd).unwrap().contains(OFlags::NONBLOCK));
+        }
+        assert_eq!(Arc::strong_count(&fd), 1);
+        assert!(!driver.pending());
+    }
+}
+
+#[test]
+fn worker_bursts_run_on_the_owner_and_do_not_starve_socket_or_timer() {
+    use clust_runtime::continuation::{run_scheduled, Offload, Schedule};
+    for backend in backends() {
+        for policy in [
+            Schedule::Standard,
+            Schedule::ShortBatch,
+            Schedule::WorkerWake,
+            Schedule::Adaptive,
+            Schedule::AdaptiveIo,
+        ] {
+            let owner = std::thread::current().id();
+            let results = Rc::new(Cell::new(0));
+            let (socket, peer) = UnixStream::pair().unwrap();
+            let peer = Rc::new(RefCell::new(peer));
+            let timer = Rc::new(Cell::new(false));
+            let fired = timer.clone();
+            let received = Rc::new(Cell::new(false));
+            let flag = received.clone();
+            let mut initial: Vec<Phase> = vec![
+                Box::new(move || {
+                    Step::SleepUntil(
+                        Instant::now(),
+                        Box::new(move || {
+                            fired.set(true);
+                            Step::Complete
+                        }),
+                    )
+                }),
+                Box::new(move || {
+                    IoRequest::buffer(
+                        Arc::new(socket.into()),
+                        Box::new([0]),
+                        0..1,
+                        Transfer::Receive,
+                        move |c| {
+                            assert_eq!(c.result.unwrap(), 1);
+                            flag.set(true);
+                            Step::Complete
+                        },
+                    )
+                }),
+            ];
+            for i in 0..512 {
+                let count = results.clone();
+                let writer = peer.clone();
+                initial.push(Box::new(move || {
+                    Step::Offload(Offload::new(
+                        move || i,
+                        move |x| {
+                            assert_eq!(x, i);
+                            assert_eq!(std::thread::current().id(), owner);
+                            count.set(count.get() + 1);
+                            if count.get() == 512 {
+                                writer.borrow_mut().write_all(&[1]).unwrap();
+                            }
+                            Step::Complete
+                        },
+                    ))
+                }));
+            }
+            let mut driver = IoDriver::new(backend, 64).unwrap();
+            run_scheduled(initial, &mut driver, policy).unwrap();
+            assert!(timer.get() && received.get());
+            assert_eq!(results.get(), 512);
+            assert!(!driver.pending());
+        }
+    }
+}
+
+#[test]
+fn worker_signal_survives_coalescing_and_repeated_parking() {
+    for backend in backends() {
+        let mut driver = IoDriver::new(backend, 8).unwrap();
+        let signal = driver.worker_signal().unwrap().unwrap();
+        let mut ready = VecDeque::new();
+        for _ in 0..4 {
+            // Publish before the owner's first wait, including before kqueue
+            // has submitted the registration. No watchdog can mask a lost signal.
+            signal();
+            signal();
+            driver.wait(Some(Duration::from_millis(100))).unwrap();
+            driver.poll(&mut ready).unwrap();
+            assert!(matches!(ready.pop_front().unwrap().run(), Step::Complete));
+            assert!(ready.is_empty());
+            driver.wait(Some(Duration::ZERO)).unwrap();
+            driver.poll(&mut ready).unwrap();
+            assert!(ready.is_empty());
+            assert!(!driver.pending());
+        }
+    }
+}
+
+#[test]
+fn adaptive_turns_follow_runnable_backlog_and_keep_fifo_order() {
+    // Each poll tops up to the requested depth. The middle band must keep
+    // the previous budget in both directions, including after a large burst.
+    struct Burst {
+        levels: std::vec::IntoIter<usize>,
+        parked: Option<usize>,
+        admitted: usize,
+        next: Rc<Cell<usize>>,
+    }
+    impl Driver for Burst {
+        fn enqueue(&mut self, _: IoRequest, _: &mut VecDeque<Phase>) {
+            unreachable!()
+        }
+        fn poll(&mut self, ready: &mut VecDeque<Phase>) -> std::io::Result<()> {
+            if let Some(depth) = self.levels.next() {
+                assert!(ready.len() <= depth);
+                while ready.len() < depth {
+                    let id = self.admitted;
+                    self.admitted += 1;
+                    let next = self.next.clone();
+                    ready.push_back(Box::new(move || {
+                        assert_eq!(next.get(), id);
+                        next.set(id + 1);
+                        Step::Complete
+                    }));
+                }
+            }
+            Ok(())
+        }
+        fn outstanding(&self) -> Option<usize> {
+            self.parked
+        }
+        fn pending(&self) -> bool {
+            false
+        }
+        fn wait(&mut self, _: Option<Duration>) -> std::io::Result<()> {
+            unreachable!()
+        }
+    }
+
+    let mut driver = Burst {
+        levels: vec![16, 17, 31, 32, 31, 17, 16, 32, 16].into_iter(),
+        parked: None,
+        admitted: 0,
+        next: Rc::new(Cell::new(0)),
+    };
+    let mut budgets = Vec::new();
+    continuation::run_scheduled_with_budget(
+        [],
+        &mut driver,
+        continuation::Schedule::Adaptive,
+        |limit| budgets.push(limit.phases),
+    )
+    .unwrap();
+    assert_eq!(budgets, [16, 64, 16, 64, 16]);
+    assert_eq!(
+        driver.next.get(),
+        16 + 16 + 16 + 32 + 31 + 17 + 16 + 32 + 16
+    );
+    assert_eq!(driver.admitted, driver.next.get());
+
+    // Parked leases should change the polling budget without granting
+    // permission to fuse the local leaf on a sparse queue.
+    for (parked, expected) in [
+        (0, vec![(16, false), (64, false), (16, false)]),
+        (1008, vec![(64, false), (64, true), (64, false)]),
+    ] {
+        driver.parked = Some(parked);
+        driver.levels = vec![16, 32, 16].into_iter();
+        let mut observed = Vec::new();
+        continuation::run_scheduled_with_budget(
+            [],
+            &mut driver,
+            continuation::Schedule::AdaptiveIo,
+            |budget| observed.push((budget.phases, budget.prefer_local)),
+        )
+        .unwrap();
+        assert_eq!(observed, expected);
+        assert_eq!(driver.admitted, driver.next.get());
+    }
 }

@@ -4,7 +4,8 @@ use crate::continuation::{Driver, Fd, IoRequest, Phase};
 use std::{
     collections::{HashMap, VecDeque},
     io,
-    os::fd::{AsRawFd, RawFd},
+    os::fd::{AsRawFd, OwnedFd, RawFd},
+    sync::{Arc, Weak},
     time::Duration,
 };
 mod files;
@@ -117,15 +118,49 @@ impl SocketQueue {
     }
 }
 
+// A raw descriptor selects a bucket, never the identity. A Weak keeps the
+// allocation address unique without keeping the socket open. Collisions and
+// new leases (including reuse of the very same fd number) repeat setup.
+#[derive(Default)]
+struct StreamSetup {
+    leases: Vec<Weak<OwnedFd>>,
+}
+
+impl StreamSetup {
+    fn enable(&mut self, entries: usize) {
+        self.leases
+            .resize_with(entries.clamp(1, 4096).next_power_of_two(), Weak::new);
+    }
+
+    fn ensure(&mut self, fd: &Fd) -> rustix::io::Result<()> {
+        if self.leases.is_empty() {
+            return rustix::io::ioctl_fionbio(&**fd, true);
+        }
+        let index = fd.as_raw_fd() as usize & (self.leases.len() - 1);
+        let slot = &mut self.leases[index];
+        if slot.as_ptr() != Arc::as_ptr(fd) {
+            rustix::io::ioctl_fionbio(&**fd, true)?;
+            *slot = Arc::downgrade(fd);
+        }
+        Ok(())
+    }
+}
+
+// token() checks the increment before returning, so MAX is never a socket.
+const WORKER_WAKE: u64 = u64::MAX;
+use crate::continuation::WorkerSignal;
+
 pub struct ReadinessDriver {
     // The poller is dropped before any retained descriptor leases.
     poller: Poller,
     incoming: VecDeque<IoRequest>,
     sockets: HashMap<RawFd, SocketQueue>,
+    setup: StreamSetup,
     tokens: HashMap<u64, RawFd>,
     events: Vec<Event>,
     deferred: usize,
     files: Option<Files>,
+    worker: Option<(Fd, WorkerSignal)>,
     next_token: u64,
     active: usize,
     capacity: usize,
@@ -142,10 +177,12 @@ impl ReadinessDriver {
             poller: Poller::new(backend)?,
             incoming: VecDeque::new(),
             sockets: HashMap::new(),
+            setup: StreamSetup::default(),
             tokens: HashMap::new(),
             events: Vec::with_capacity(64),
             deferred: 0,
             files: None,
+            worker: None,
             next_token: 1,
             active: 0,
             capacity: entries.saturating_mul(8),
@@ -203,7 +240,12 @@ impl ReadinessDriver {
         // A library wait only observes readiness. Never change its socket
         // flags. Transfers still require nonblocking mode before first use.
         if transfer && !existing.as_ref().is_some_and(|group| group.nonblocking) {
-            if let Err(error) = rustix::io::ioctl_fionbio(&**fd, true) {
+            let setup = if matches!(request, IoRequest::Buffer { .. }) {
+                self.setup.ensure(fd)
+            } else {
+                rustix::io::ioctl_fionbio(&**fd, true)
+            };
+            if let Err(error) = setup {
                 self.complete(request.fail(error.into()), ready);
                 return Ok(());
             }
@@ -337,6 +379,39 @@ impl ReadinessDriver {
     }
 }
 impl Driver for ReadinessDriver {
+    fn outstanding(&self) -> Option<usize> {
+        Some(self.active)
+    }
+
+    fn worker_signal(&mut self) -> io::Result<Option<WorkerSignal>> {
+        if let Some((_, signal)) = &self.worker {
+            return Ok(Some(signal.clone()));
+        }
+        let (reader, writer) = std::os::unix::net::UnixStream::pair()?;
+        reader.set_nonblocking(true)?;
+        writer.set_nonblocking(true)?;
+        #[cfg(target_os = "macos")]
+        rustix::net::sockopt::set_socket_nosigpipe(&writer, true)?;
+        let fd = Arc::new(OwnedFd::from(reader));
+        self.poller
+            .update(&fd, WORKER_WAKE, Interest::default(), Interest::READ)?;
+        let signal: WorkerSignal = Arc::new(move || {
+            // Publish to the result channel first. A full socket is already
+            // readable. The scheduler retains its watchdog on other errors.
+            #[cfg(target_os = "linux")]
+            let flags = rustix::net::SendFlags::DONTWAIT | rustix::net::SendFlags::NOSIGNAL;
+            #[cfg(target_os = "macos")]
+            let flags = rustix::net::SendFlags::DONTWAIT;
+            while let Err(rustix::io::Errno::INTR) = rustix::net::send(&writer, &[1], flags) {}
+        });
+        self.worker = Some((fd, signal.clone()));
+        Ok(Some(signal))
+    }
+
+    fn reuse_stream_setup(&mut self) {
+        self.setup.enable(self.capacity / 8);
+    }
+
     fn cancel_requested(&mut self, ready: &mut VecDeque<Phase>) -> io::Result<()> {
         self.cancel_queued(false, ready)
     }
@@ -374,7 +449,18 @@ impl Driver for ReadinessDriver {
             }
         }
         for (token, interest) in events.drain(..) {
-            if token != 0 {
+            if token == WORKER_WAKE {
+                let (fd, _) = self.worker.as_ref().expect("registered worker wake");
+                match rustix::io::read(&**fd, &mut [0u8; 256]) {
+                    Ok(_) | Err(rustix::io::Errno::AGAIN | rustix::io::Errno::INTR) => {}
+                    Err(error) => return Err(error.into()),
+                }
+                // A notification can race the result check above poll().
+                // Force another owner turn before parking in that case.
+                if ready.is_empty() {
+                    ready.push_back(Box::new(|| crate::continuation::Step::Complete));
+                }
+            } else if token != 0 {
                 self.socket_ready(token, interest, ready)?;
             }
         }
@@ -396,5 +482,55 @@ impl Driver for ReadinessDriver {
             self.poller.wait(timeout, &mut self.events)?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{io::Read, os::unix::net::UnixStream};
+
+    #[test]
+    fn setup_tracks_the_lease_and_never_owns_the_stream() {
+        let (reader, mut peer) = UnixStream::pair().unwrap();
+        let mut setup = StreamSetup::default();
+        setup.enable(1);
+        let fd = Arc::new(OwnedFd::from(reader));
+        setup.ensure(&fd).unwrap();
+        assert_eq!(setup.leases[0].as_ptr(), Arc::as_ptr(&fd));
+        setup.ensure(&fd.clone()).unwrap();
+        assert_eq!(Arc::strong_count(&fd), 1);
+
+        // A new Arc around the same number is a distinct setup obligation.
+        let raw = fd.as_raw_fd();
+        let owned = Arc::try_unwrap(fd).unwrap();
+        rustix::io::ioctl_fionbio(&owned, false).unwrap();
+        let next = Arc::new(owned);
+        assert_eq!(next.as_raw_fd(), raw);
+        assert_ne!(setup.leases[0].as_ptr(), Arc::as_ptr(&next));
+        setup.ensure(&next).unwrap();
+        assert!(rustix::fs::fcntl_getfl(&*next)
+            .unwrap()
+            .contains(rustix::fs::OFlags::NONBLOCK));
+        drop(next);
+        assert!(setup.leases[0].upgrade().is_none());
+        peer.set_nonblocking(true).unwrap();
+        assert_eq!(peer.read(&mut [0]).unwrap(), 0);
+    }
+
+    #[test]
+    fn setup_collisions_only_repeat_configuration() {
+        let (a, b) = UnixStream::pair().unwrap();
+        let a = Arc::new(OwnedFd::from(a));
+        let b = Arc::new(OwnedFd::from(b));
+        let mut setup = StreamSetup::default();
+        setup.enable(1);
+        for fd in [&a, &b, &a] {
+            setup.ensure(fd).unwrap();
+            assert_eq!(setup.leases[0].as_ptr(), Arc::as_ptr(fd));
+            assert!(rustix::fs::fcntl_getfl(&**fd)
+                .unwrap()
+                .contains(rustix::fs::OFlags::NONBLOCK));
+        }
     }
 }

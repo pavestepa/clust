@@ -107,7 +107,7 @@ impl Recorder {
     }
 
     #[cfg(test)]
-    pub fn verify(&self, connections: usize) {
+    pub fn verify(&self, connections: usize, immediate: bool) {
         assert_eq!(self.rows.len(), connections * 7);
         let mut next = vec![0; connections];
         for &(id, ordinal, times) in &self.rows {
@@ -117,11 +117,12 @@ impl Recorder {
             assert!(times.iter().sum::<u64>() > 0);
         }
         assert!(next.iter().all(|n| *n == 7));
-        assert!(self.rows.iter().any(|r| r.2[Stage::Pool as usize] > 0));
-        assert!(self
-            .rows
-            .iter()
-            .any(|r| r.2[Stage::HandoffQueue as usize] > 0));
+        // A synchronous map release has no waiting job to hand off. Keep
+        // positive evidence of contention on the queued control path.
+        for stage in [Stage::Pool, Stage::HandoffQueue, Stage::ReplyQueue] {
+            let measured = self.rows.iter().any(|r| r.2[stage as usize] > 0);
+            assert_eq!(measured, !immediate, "unexpected {}", NAMES[stage as usize]);
+        }
     }
 }
 
@@ -138,7 +139,7 @@ mod tests {
     fn database_wait_and_ready_queue_are_disjoint() {
         let (reader, mut writer) = UnixStream::pair().unwrap();
         let fd: Fd = std::sync::Arc::new(reader.into());
-        let mut driver = IoDriver::new(Backend::Kqueue, 8).unwrap();
+        let mut driver = IoDriver::new(Backend::Auto, 8).unwrap();
         let mut ready = VecDeque::new();
         let mut trace = Trace::default();
         trace.submit(1);

@@ -5,15 +5,13 @@ use crate::continuation::{BufferCompletion, Fd, IoRequest, Step, Transfer};
 pub use buffered::BufferedSocket;
 use std::io;
 
-type Done = Box<dyn FnOnce(BufferCompletion) -> Step>;
-
 pub fn receive_exact(
     fd: Fd,
     buffer: Box<[u8]>,
     done: impl FnOnce(BufferCompletion) -> Step + 'static,
 ) -> Step {
     let len = buffer.len();
-    all(fd, buffer, 0, len, Transfer::Receive, Box::new(done))
+    all::<false>(fd, buffer, 0, len, Transfer::Receive, Box::new(done))
 }
 pub fn send_all(
     fd: Fd,
@@ -21,9 +19,16 @@ pub fn send_all(
     done: impl FnOnce(BufferCompletion) -> Step + 'static,
 ) -> Step {
     let len = buffer.len();
-    all(fd, buffer, 0, len, Transfer::Send, Box::new(done))
+    all::<false>(fd, buffer, 0, len, Transfer::Send, Box::new(done))
 }
-fn all(fd: Fd, buffer: Box<[u8]>, position: usize, len: usize, kind: Transfer, done: Done) -> Step {
+fn all<const LOCAL: bool>(
+    fd: Fd,
+    buffer: Box<[u8]>,
+    position: usize,
+    len: usize,
+    kind: Transfer,
+    done: impl FnOnce(BufferCompletion) -> Step + 'static,
+) -> Step {
     if position == len {
         let finish = move || {
             done(BufferCompletion {
@@ -31,6 +36,11 @@ fn all(fd: Fd, buffer: Box<[u8]>, position: usize, len: usize, kind: Transfer, d
                 buffer,
             })
         };
+        // The driver already queued this terminal, nonempty completion.
+        // Empty operations must yield to prevent recursive immediate sends.
+        if LOCAL && len != 0 {
+            return finish();
+        }
         #[cfg(feature = "readiness-timing")]
         if len != 0 {
             // Preserve the last transfer timestamp across this extra ready phase.
@@ -53,9 +63,9 @@ fn all(fd: Fd, buffer: Box<[u8]>, position: usize, len: usize, kind: Transfer, d
                     buffer,
                 })
             }
-            Ok(count) => all(fd, buffer, position + count, len, kind, done),
+            Ok(count) => all::<LOCAL>(fd, buffer, position + count, len, kind, done),
             Err(e) if e.kind() == io::ErrorKind::Interrupted => {
-                all(fd, buffer, position, len, kind, done)
+                all::<LOCAL>(fd, buffer, position, len, kind, done)
             }
             Err(e) => done(BufferCompletion {
                 result: Err(e),

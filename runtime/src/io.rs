@@ -198,6 +198,18 @@ pub fn run(initial: impl IntoIterator<Item = Phase>, entries: u32) -> io::Result
 }
 
 impl Driver for IoDriver {
+    fn outstanding(&self) -> Option<usize> {
+        self.inner.outstanding()
+    }
+
+    fn worker_signal(&mut self) -> io::Result<Option<continuation::WorkerSignal>> {
+        self.inner.worker_signal()
+    }
+
+    fn reuse_stream_setup(&mut self) {
+        self.inner.reuse_stream_setup();
+    }
+
     fn cancel_requested(&mut self, ready: &mut VecDeque<Phase>) -> io::Result<()> {
         self.inner.cancel_requested(ready)
     }

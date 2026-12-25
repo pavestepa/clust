@@ -5,7 +5,42 @@ fn check(command: &mut Command) {
 }
 
 fn main() {
-    assert_eq!(env::var("TARGET").unwrap(), "aarch64-apple-darwin");
+    let darwin = env::var("TARGET").unwrap() == "aarch64-apple-darwin";
+    assert!(darwin || env::var("CARGO_CFG_TARGET_OS").unwrap() == "linux");
+    // Freeze cumulative runtime controls independently of handler codegen.
+    println!("cargo:rerun-if-env-changed=TODO_RUNTIME_STAGE");
+    println!("cargo:rustc-check-cfg=cfg(runtime_r0)");
+    println!("cargo:rustc-check-cfg=cfg(runtime_r1)");
+    println!("cargo:rustc-check-cfg=cfg(runtime_r2b)");
+    println!("cargo:rustc-check-cfg=cfg(puro_local_handlers)");
+    println!("cargo:rustc-check-cfg=cfg(puro_resume)");
+    for stage in ["r3", "r4", "r5", "r5wake", "r5adaptive", "r345b", "r345c"] {
+        println!("cargo:rustc-check-cfg=cfg(runtime_{stage})");
+    }
+    let stage = env::var_os("TODO_RUNTIME_STAGE").unwrap_or_else(|| "r345c".into());
+    match stage.to_str() {
+        Some("r0") => println!("cargo:rustc-cfg=runtime_r0"),
+        Some("r1") => println!("cargo:rustc-cfg=runtime_r1"),
+        Some("r2") => {}
+        Some("r2b") => println!("cargo:rustc-cfg=runtime_r2b"),
+        Some(stage @ ("r3" | "r4" | "r5" | "r5wake" | "r5adaptive")) => {
+            println!("cargo:rustc-cfg=runtime_{stage}")
+        }
+        Some(stage @ ("r34" | "r345" | "r345b" | "r345c")) => {
+            println!("cargo:rustc-cfg=runtime_r3");
+            println!("cargo:rustc-cfg=runtime_r4");
+            if stage == "r345c" {
+                println!("cargo:rustc-cfg=runtime_r345c");
+            }
+            if stage == "r345b" || stage == "r345c" {
+                println!("cargo:rustc-cfg=runtime_r345b");
+            }
+            if stage != "r34" {
+                println!("cargo:rustc-cfg=runtime_r5adaptive");
+            }
+        }
+        _ => panic!("Unknown Todo runtime stage"),
+    }
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     println!("cargo:rerun-if-env-changed=TODO_CLUST");
     let path = env::var("TODO_CLUST").unwrap_or_else(|_| "../../../target/release/clust".into());
@@ -35,7 +70,9 @@ fn main() {
     }
     archive.arg("rcs").arg(library);
     if let Some(source) = probe {
-        assert!(cfg!(feature = "native") && !cfg!(feature = "host"));
+        if !cfg!(feature = "native") || cfg!(feature = "host") {
+            panic!("Vector probes require the native server alone");
+        }
         println!("cargo:rerun-if-changed={source}");
         let object = out.join("allocations.o");
         check(
@@ -47,7 +84,10 @@ fn main() {
     }
     let mut modes = Vec::new();
     if cfg!(feature = "host") {
-        modes.extend([("coli", "off"), ("puro", "optimize"), ("arm64", "")]);
+        modes.extend([("coli", "off"), ("puro", "optimize")]);
+        if darwin {
+            modes.push(("arm64", ""));
+        }
     }
     if cfg!(feature = "native") {
         modes.extend([("nativeColi", "off"), ("nativePuro", "optimize")]);
@@ -88,6 +128,28 @@ fn main() {
             assert_eq!(text.contains("bytes.fast:"), mode == "optimize");
             if name.starts_with("native") {
                 assert_eq!(text.contains("call ptr @memchr("), mode == "optimize");
+            }
+            // The native compiler rejects suspending C exports. Only specialize
+            // this adapter when both PURO exports are direct definitions and
+            // no generated resume entry or nested scheduler is present.
+            if name == "nativePuro"
+                && ["Http", "Codec"].iter().all(|suffix| {
+                    let prefix = format!("define i32 @{name}{suffix}(");
+                    text.lines().any(|line| line.starts_with(&prefix))
+                })
+                && !text.contains("@clust.resume")
+                && !text.contains("@clust_runtime_root")
+            {
+                println!("cargo:rustc-cfg=puro_local_handlers");
+                if text
+                    .lines()
+                    .any(|line| line == "; clust.puro.resume.v1 @nativePuroHttpResume")
+                    && text
+                        .lines()
+                        .any(|line| line.starts_with("define i32 @nativePuroHttpResume(i32 "))
+                {
+                    println!("cargo:rustc-cfg=puro_resume");
+                }
             }
             if probe.is_some() {
                 let instrumented = text

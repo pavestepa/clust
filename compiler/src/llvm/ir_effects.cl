@@ -83,3 +83,47 @@ pub fn may_fault(functions: Array<Node>, graphs: Array<Builder>, types: Registry
     callers.propagate(rejected);
     return rejected;
 }
+
+// A local continuation may choose the next I/O step, but cannot own a
+// resource, call out, unwind or suspend. Prove a finite path to return on
+// every branch. Success alone is sufficient only for infallible operations.
+pub fn resume_rejection(f: Builder, suspends: bool, view: bool): String {
+    if suspends { return String.new("suspension"); }
+    if view || f.result_access!=0 || crate.hir.integer(f.result)>=12 { return String.new("result ownership"); }
+    if f.blocks.len()>64 || f.locals.len()>64 { return String.new("work limit"); }
+    var i: usize = 0;
+    while i<f.locals.len() {
+        let local = f.locals[i];
+        if (local.flags & 3)!=0 || (crate.hir.integer(local.ty)>=12 &&
+           !local.ty.equals(String.new("bool")) && !local.ty.equals(String.new("()"))) {
+            return String.new("loan or cleanup");
+        }
+        i += 1;
+    }
+    var returns: Array<bool> = [];
+    var edges = Edges.new();
+    i = 0;
+    while i<f.blocks.len() {
+        let b = f.blocks[i];
+        if b.kind==7 && b.op==8 { return String.new("call"); }
+        if !safe(b,true,edges) { return String.new("fault or unknown operation"); }
+        returns.push(b.kind==2);
+        i += 1;
+    }
+    var changed = true;
+    while changed && !returns[f.entry] {
+        changed = false;
+        i = 0;
+        while i<f.blocks.len() {
+            let b = f.blocks[i];
+            if !returns[i] && (b.kind==3 || b.kind==4 || b.kind==5 || b.kind==7) &&
+               returns[b.next] && (b.kind!=4 || returns[b.other]) {
+                returns[i] = true;
+                changed = true;
+            }
+            i += 1;
+        }
+    }
+    if !returns[f.entry] { return String.new("cycle or non-returning edge"); }
+    return String.new("");
+}

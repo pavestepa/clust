@@ -14,6 +14,7 @@ pub enum Codec {
     Rust,
     Coli,
     Puro,
+    #[cfg(target_os = "macos")]
     Arm64,
 }
 
@@ -21,6 +22,7 @@ type Native = unsafe extern "C" fn(i64, i32, i32, i32, i32) -> i32;
 extern "C" {
     fn coliCodec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
     fn puroCodec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
+    #[cfg(target_os = "macos")]
     fn arm64Codec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
 }
 
@@ -54,6 +56,7 @@ impl Codec {
         let f: Native = match self {
             Self::Coli => coliCodec,
             Self::Puro => puroCodec,
+            #[cfg(target_os = "macos")]
             Self::Arm64 => arm64Codec,
             Self::Rust => unreachable!(),
         };
@@ -119,7 +122,12 @@ mod tests {
     use super::*;
     #[test]
     fn native_codecs_match_serde() {
-        for codec in [Codec::Coli, Codec::Puro, Codec::Arm64] {
+        for codec in [
+            Codec::Coli,
+            Codec::Puro,
+            #[cfg(target_os = "macos")]
+            Codec::Arm64,
+        ] {
             for id in [1, 16, 64, 256, 1024, i32::MAX] {
                 for title in [
                     "a".to_string(),

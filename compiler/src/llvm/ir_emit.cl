@@ -302,6 +302,28 @@ pub fn emit(var m: Module, functions: Array<Node>, graphs: Array<Builder>, facts
     }
     let physical = crate.ir_abi.lower(m,functions,graphs,effects,foreign,views,facts,writes,evidence,types,items);
     if m.error.len()!=0 { return; }
+    // Export only the intersection of verified and physical facts. The
+    // owner must still check transfer completion and its local work budget.
+    i = 0;
+    while m.mode!=0 && i<count {
+        let link = links[i];
+        if link<symbols.len() && symbols[link].is_export {
+            let symbol = symbols[link].symbol;
+            var reason = crate.ir_effects.resume_rejection(graphs[i],effects[i],views[i]);
+            if reason.len()==0 && physical.len()!=0 {
+                reason = crate.ir_effects.resume_rejection(physical[i],effects[i],views[i]);
+            }
+            if reason.len()==0 {
+                if m.mode==2 { m.declare(fmt1("; clust.puro.resume.v1 @~",symbol)); }
+                if m.explain {
+                    m.explanation.append_string(fmt1("PURO ~ resume eligible (bounded scalar leaf)\n",symbol));
+                }
+            } else if m.explain {
+                m.explanation.append_string(fmt2("PURO ~ resume queued (~)\n",symbol,reason));
+            }
+        }
+        i += 1;
+    }
     if physical.len()==0 {
         generate(m,entry,functions,graphs,facts,writes,effects,foreign,views,links,types,items,symbols,sources);
     } else {

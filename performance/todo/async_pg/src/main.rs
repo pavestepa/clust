@@ -140,6 +140,7 @@ impl Server {
             "hyper" => Self::Hyper(store, Codec::Rust),
             "coli" => Self::Hyper(store, Codec::Coli),
             "puro" => Self::Hyper(store, Codec::Puro),
+            #[cfg(target_os = "macos")]
             "arm64" => Self::Hyper(store, Codec::Arm64),
             _ => panic!("Unknown variant {name}"),
         }

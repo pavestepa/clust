@@ -116,9 +116,9 @@ impl Poller {
                     }
                     let data = token as usize as *mut std::ffi::c_void;
                     if new {
-                        // The file worker's permanent wake socket uses token zero.
+                        // Wake sockets are level-triggered and stay registered.
                         let mut flags = EventFlags::ADD | EventFlags::ENABLE;
-                        if token != 0 {
+                        if token != 0 && token != super::WORKER_WAKE {
                             flags |= EventFlags::ONESHOT;
                         }
                         changes.push(Event::new(filter, flags, data));

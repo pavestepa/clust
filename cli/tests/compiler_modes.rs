@@ -174,3 +174,68 @@ fn published_programs_agree_on_llvm_and_unsupported_operations() {
         }
     }
 }
+
+#[test]
+fn only_verified_scalar_leaves_can_resume_locally() {
+    let mut baseline = String::new();
+    for mode in ["off", "analyze", "optimize"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_clust"))
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .args([
+                "emit-llvm",
+                "tests/fixtures/resume.cl",
+                "--release",
+                "--overflow-checks=on",
+            ])
+            .env("CLUST_PURO", mode)
+            .env("CLUST_PURO_EXPLAIN", "1")
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{log}");
+        let ir = String::from_utf8(output.stdout).unwrap();
+        if mode == "off" {
+            baseline.clone_from(&ir);
+        } else if mode == "analyze" {
+            assert_eq!(ir, baseline);
+        }
+        for name in ["nextRead", "canFault", "cleanup", "cycle", "callsOut"] {
+            let signature = format!("define i32 @{name}(");
+            let wrapper = |module: &str| {
+                module
+                    .split_once(&signature)
+                    .unwrap()
+                    .1
+                    .split_once("\n}")
+                    .unwrap()
+                    .0
+                    .to_owned()
+            };
+            assert_eq!(wrapper(&ir), wrapper(&baseline));
+            assert!(wrapper(&ir).contains("call void @abort()"));
+        }
+        let marks: Vec<_> = ir
+            .lines()
+            .filter(|s| s.starts_with("; clust.puro.resume."))
+            .collect();
+        if mode == "optimize" {
+            assert_eq!(marks, ["; clust.puro.resume.v1 @nextRead"], "{log}");
+        } else {
+            assert!(marks.is_empty());
+        }
+        if mode != "off" {
+            assert!(log.contains("nextRead resume eligible"), "{log}");
+            for (name, reason) in [
+                ("cycle", "cycle or non-returning edge"),
+                ("canFault", "fault or unknown operation"),
+                ("callsOut", "call"),
+                ("cleanup", "loan or cleanup"),
+            ] {
+                assert!(
+                    log.contains(&format!("{name} resume queued ({reason})")),
+                    "{log}"
+                );
+            }
+        }
+    }
+}

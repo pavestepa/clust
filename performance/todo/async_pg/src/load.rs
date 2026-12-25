@@ -160,10 +160,22 @@ async fn measure<T: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
     cycles: usize,
 ) -> io::Result<serde_json::Value> {
     let connections = clients.len();
+    measure_active(&mut clients, connections, cycles).await
+}
+
+// Retain the same server and connected streams across successive load levels.
+// Idle clients have no request in flight. All transitions are between cycles.
+async fn measure_active<T: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
+    clients: &mut Vec<(usize, Client<T>)>,
+    connections: usize,
+    cycles: usize,
+) -> io::Result<serde_json::Value> {
+    assert!((1..=clients.len()).contains(&connections));
+    assert!(cycles > 0 && cycles.is_multiple_of(connections));
     clients.sort_unstable_by_key(|x| x.0);
     let per_client = cycles / connections;
     let mut measured = JoinSet::new();
-    for (id, mut client) in clients {
+    for (id, mut client) in clients.drain(..connections) {
         let mut times = Vec::with_capacity(per_client * client.steps.len());
         measured.spawn(async move {
             for _ in 0..per_client {
@@ -194,7 +206,13 @@ async fn measure<T: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
         }
     }
     finished.sort_unstable_by_key(|x| x.0);
-    let latencies: Vec<_> = finished.into_iter().map(|x| x.1).collect();
+    let latencies: Vec<_> = finished
+        .into_iter()
+        .map(|(id, times, _, client)| {
+            clients.push((id, client));
+            times
+        })
+        .collect();
     Ok(json!({"elapsed_ns":elapsed.as_nanos() as u64, "ns_by_connection":latencies}))
 }
 
@@ -206,33 +224,62 @@ mod tests {
     #[tokio::test]
     #[ignore = "requires inherited sockets from socket_bench.py"]
     async fn socket_server() {
-        let store = Store::Memory(Default::default());
+        let store = match crate::pairs::database() {
+            Some((dsn, size)) => Store::Postgres(Arc::new(crate::Pool::new(size, &dsn).unwrap())),
+            None => Store::Memory(Default::default()),
+        };
         let server = Server::new(&std::env::var("TODO_PAIR_VARIANT").unwrap(), store.clone());
         let mut tasks = JoinSet::new();
         for socket in crate::pairs::streams() {
-            let stream = tokio::net::UnixStream::from_std(socket).unwrap();
             let service = server.clone();
-            tasks.spawn(async move { service.serve(stream).await.unwrap() });
+            tasks.spawn(async move {
+                if std::env::var_os("TODO_PAIR_TCP").is_some() {
+                    service.serve(tcp(socket)).await.unwrap()
+                } else {
+                    service.serve(unix(socket)).await.unwrap()
+                }
+            });
         }
         while let Some(task) = tasks.join_next().await {
             task.unwrap();
         }
-        let Store::Memory(rows) = store else {
-            unreachable!()
-        };
-        assert!(rows.lock().unwrap().is_empty());
+        if let Store::Memory(rows) = store {
+            assert!(rows.lock().unwrap().is_empty());
+        }
     }
 
     #[tokio::test]
     #[ignore = "requires inherited sockets from socket_bench.py"]
     async fn socket_client() {
+        if std::env::var_os("TODO_PAIR_TCP").is_some() {
+            drive(tcp).await;
+        } else {
+            drive(unix).await;
+        }
+    }
+
+    fn tcp(fd: std::os::fd::OwnedFd) -> TcpStream {
+        let stream = std::net::TcpStream::from(fd);
+        stream.set_nonblocking(true).unwrap();
+        TcpStream::from_std(stream).unwrap()
+    }
+
+    fn unix(fd: std::os::fd::OwnedFd) -> tokio::net::UnixStream {
+        let stream = std::os::unix::net::UnixStream::from(fd);
+        stream.set_nonblocking(true).unwrap();
+        tokio::net::UnixStream::from_std(stream).unwrap()
+    }
+
+    async fn drive<T: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
+        convert: fn(std::os::fd::OwnedFd) -> T,
+    ) {
         let cycles: usize = std::env::var("TODO_PAIR_CYCLES").unwrap().parse().unwrap();
         let reads = std::env::var_os("TODO_PAIR_READS").is_some();
         let sockets = crate::pairs::streams();
         assert!(cycles > 0 && cycles.is_multiple_of(sockets.len()));
         let mut warm = JoinSet::new();
         for (i, socket) in sockets.into_iter().enumerate() {
-            let stream = tokio::net::UnixStream::from_std(socket).unwrap();
+            let stream = convert(socket);
             warm.spawn(async move {
                 let mut client = Client::new(stream, i + 1);
                 if reads {
@@ -250,6 +297,17 @@ mod tests {
         while let Some(task) = warm.join_next().await {
             clients.push(task.unwrap());
         }
+        if let Ok(plan) = std::env::var("TODO_PAIR_RAMP") {
+            assert!(!reads);
+            let phases: Vec<(usize, usize)> = serde_json::from_str(&plan).unwrap();
+            assert_eq!(phases.iter().map(|p| p.1).sum::<usize>(), cycles);
+            let mut samples = Vec::new();
+            for (active, work) in phases {
+                samples.push(measure_active(&mut clients, active, work).await.unwrap());
+            }
+            println!("SOCKET_SAMPLE {}", json!(samples));
+            return;
+        }
         // Keep the request count equal to the seven-operation CRUD trace.
         let result = measure(clients, if reads { 7 * cycles } else { cycles })
             .await
@@ -259,7 +317,14 @@ mod tests {
 
     #[tokio::test]
     async fn concurrent_keep_alive_crud() {
-        for name in ["coli", "puro", "arm64", "axum", "hyper"] {
+        for name in [
+            "coli",
+            "puro",
+            #[cfg(target_os = "macos")]
+            "arm64",
+            "axum",
+            "hyper",
+        ] {
             let store = Store::Memory(Default::default());
             let server = Server::new(name, store.clone());
             let mut tasks = JoinSet::new();

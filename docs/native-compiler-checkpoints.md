@@ -38,6 +38,65 @@ The [task index](todo/README.md) links each work item to its own file. This reco
 
 The six compiler optimization studies remain open. [P12](todo/p12-llvm-output.md) stays deferred. [P14](todo/p14-plan-selection.md) stays offline. [P6](todo/learned-ranking.md) is optional after deterministic planning meets the budget. The [PURO hypotheses](todo/README.md#puro-hypotheses-and-controls), [language proposals](todo/README.md#language-work-and-open-proposals) and [library migration tasks](todo/README.md#standard-library-migration) preserve the distinction between experiments and approved changes.
 
+## PURO async runtime and scheduling
+
+The first experiments target the single-owner Todo service on Darwin arm64. The host owns the
+socket and the memory-store transition. Clust generates the synchronous HTTP and JSON handlers.
+Keep that boundary visible when measuring an optimization. Neither a CPU-only yield loop nor
+the hosted ARM64 JSON codec is an end-to-end scheduler control.
+
+**R345c is the default for the native PURO Todo server.** It builds on R2 with
+verified local completion, compact send storage and I/O-aware adaptive scheduling.
+Build with `TODO_RUNTIME_STAGE=r2` for the previous baseline. The COLI adapter and
+the general-purpose continuation scheduler retain their existing defaults.
+
+| Stage | Work and evidence required | Status |
+| --- | --- | --- |
+| R0 | Freeze the original server. Verify a standalone assembly event loop, HTTP framing, CRUD, output bytes and partial transfers. Compare each subsequent change with its predecessor, Tokio/Hyper/Serde and the standalone server. | Implemented and measured on Unix streams. |
+| R1 | Establish nonblocking mode once for a proven socket lifetime. Preserve setup on unknown descriptors and after reuse. Confirm cancellation, short I/O, file and readiness behavior. | Implemented for PURO-owned streams. Other callers retain the default. |
+| R2 | Continue directly after a completed, local map operation. Preserve real waits, fairness, explicit yields, cancellation and pending database operations. Measure both latency and slot contention. | Implemented in the in-memory PURO adapter only. |
+| R2b | Reuse the terminal send completion phase for a bounded continuation. Check empty sends, partial transfers and error recovery. | Experimental only. The short sweep regressed at 16 and 64 streams. |
+| R3 | Carry verified MIR suspension and ownership facts across the native I/O ABI. Use PURO to select eligible resumptions, expose decisions and retain an unoptimized fallback. Check identical cleanup and fault edges. | R345c gates one verified send-to-receive transition on load. Standalone R3 increased p99 by 16.5% at 64 streams. General task I/O edges remain open. |
+| R4 | Specialize frame and buffer reuse for completed transfers. Compare allocation counts, retained bytes, backpressure and fairness with partial transfers and slow peers. | R345c uses compact storage for verified PURO sends. This saves one allocation per send even when completion is queued. |
+| R5 | Compare bounded ready batches and worker wakeups on timer, mixed CPU and I/O loads. Require no lost wakeups, no starvation and no unproved movement of pinned resources. | The fixed 16-phase and unconditional wake policies remain opt-in. The short batch regresses at 64 streams. Worker signaling improves mixed dispatch with a timer tradeoff. |
+| R3 + R4 | Combine verified local completion and compact send storage. Preserve the ordinary queued path for ineligible edges. | Measured. Single-write continuation allocations fall from three to one. The fixed combination regresses p99 at 64 streams. |
+| Adaptive R5 | Compare ready-queue hysteresis and gated worker signals. Feed the current budget back to the send policy. Repeat under changing load. | R345c accounts for outstanding I/O. It gains 34.3% at 16 streams and 4.4% across the ramp versus R2. The queue-only variants remain experimental. Continue transport validation under R6. [Combined results](../performance/results/2026-12-25/async-combined/README.md). |
+| R6 | Repeat on loopback TCP, with and without PostgreSQL, then Linux epoll and a permitted io_uring host. Measure one and multiple owners independently before generalizing. | Partial. The Darwin kqueue tests with one and four processes compared R4 with R2 on Unix streams. Repeat with R345c. TCP bind and PostgreSQL shared memory were denied. Linux epoll and io_uring require another host. |
+
+### Why R345c
+
+The [paired measurements](../performance/results/2026-12-25/async-combined/README.md)
+favored R345c across changes in load. On a single Darwin ARM64 owner with in-memory
+storage and preconnected Unix streams, R345c gained 34.3% over R2 at 16 streams and
+6.8% in the long 1,024-stream run. The latter gain over fixed R3 + R4 was uncertain
+at 2.0% with a 95% interval from −3.2% to +3.3%.
+
+The clearest difference between adaptive policies appeared after the peak. With 16
+active clients and 1,008 idle sockets, the queue-only policy chose short turns and
+fell to 297,330 requests/s. Counting outstanding I/O kept longer turns while still
+queuing the next receive. R345c recovered to 434,868 requests/s, close to R2 at
+433,064. See the [five load levels](../performance/results/2026-12-25/async-combined/README.md#what-changed-when-the-workload-varied).
+
+The [mixed worker probe](../performance/results/2026-12-25/async-combined/README.md#storage-and-mixed-scheduling)
+showed a tradeoff when the owner could sleep. Worker dispatch p99 fell from 2,237 to
+25.9 µs while timer lateness p99 rose from 55.5 to 71.2 µs. The HTTP workload
+submitted no worker jobs. Keep these timing results separate from the server rates.
+
+### Validation protocol
+
+On Darwin ARM64 the release server built with an unset `TODO_RUNTIME_STAGE` was
+byte-identical to the explicit `r345c` build and differed from `r2`. The default
+passed the 1,024-socket-pair test. The [build checks](../performance/todo/README.md#verify-the-native-puro-default)
+also verify that COLI keeps the standard policy.
+
+Use paired rotating rounds, an untimed warm-up, checked responses, common compiler and client,
+matched connection counts and fixed work per sample. Report throughput, p50, p99, CPU and peak RSS.
+Include a single connection, moderate concurrency and 1,024 concurrent streams. Repeat the latter
+with longer samples. Report regressions and keep any workload-specific choice scoped to its proof.
+Do not trade observable ordering, safety or cancellation semantics for speed.
+
+[Runtime contracts](runtime-optimizations.md#puro-service-plans) · [R0 through R2b](../performance/results/2026-12-25/async-runtime/README.md) · [R3 through R6](../performance/results/2026-12-25/async-next/README.md) · [R345c reproduction](../performance/todo/README.md#combined-r3-and-r4-with-adaptive-r5)
+
 ## PURO research and implementation
 
 The [global PURO work plan](#global-puro-work-plan) defines the next experiments and their promotion criteria. The measurements below are historical controls.

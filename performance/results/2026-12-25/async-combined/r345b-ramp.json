@@ -1,0 +1,4337 @@
+{
+ "stage": "r345b",
+ "platform": "macOS-26.6.2-arm64-arm-64bit",
+ "rounds": 12,
+ "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+ "compiler": "d9d5423e16e2a4c4ec9301488e1046f3884548970d1dcf41de4b155514f962df",
+ "executables": {
+  "r2": "e112b83a711609afa97ef25168ee7dce17449acc6fe5323174eeeb04632478c9",
+  "r34": "f45fadcf81c2354f7c70116401ddd0a08accbaa47259b71ef121f5f31f12fb1b",
+  "r345": "1d49032ac7bd070155c9b150ceb5b2c505f46f68497ad27f55b5915c19f346d4",
+  "r345b": "d394f9e3279941ba053d63f606683e99f50947d28a332621289cabf2afa15daa",
+  "hyper": "3406cf25cb42fe40e8e44d999a20a9d595fc173391c44116aeb58696e5e55520",
+  "arm64-server": "a6e1a1235d803f28b716b115d05eb107e1def6b88f9a3ff300a2bdad2b6dcdff"
+ },
+ "samples": [
+  {
+   "round": 1,
+   "mode": "r34",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 371410166,
+   "rps": 540384,
+   "server_cpu_ms": 383.672,
+   "peak_rss_bytes": 15810560,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33868500,
+     "rps": 423284,
+     "p50_us": 36.625,
+     "p95_us": 56.125,
+     "p99_us": 70.0
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53185291,
+     "rps": 539096,
+     "p50_us": 118.209,
+     "p95_us": 136.125,
+     "p99_us": 145.084
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 194004750,
+     "rps": 591161,
+     "p50_us": 1736.166,
+     "p95_us": 1923.25,
+     "p99_us": 2022.959
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 55196125,
+     "rps": 519457,
+     "p50_us": 123.833,
+     "p95_us": 137.959,
+     "p99_us": 144.167
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35155500,
+     "rps": 407788,
+     "p50_us": 39.167,
+     "p95_us": 58.125,
+     "p99_us": 68.083
+    }
+   ],
+   "p50_us": 1527.0,
+   "p95_us": 1894.709,
+   "p99_us": 1974.625
+  },
+  {
+   "round": 1,
+   "mode": "r345",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 378959083,
+   "rps": 529619,
+   "server_cpu_ms": 394.012,
+   "peak_rss_bytes": 15761408,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36031291,
+     "rps": 397876,
+     "p50_us": 40.542,
+     "p95_us": 63.042,
+     "p99_us": 74.584
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54323584,
+     "rps": 527800,
+     "p50_us": 120.5,
+     "p95_us": 138.75,
+     "p99_us": 152.667
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 197023750,
+     "rps": 582102,
+     "p50_us": 1756.208,
+     "p95_us": 1998.792,
+     "p99_us": 2099.542
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54248958,
+     "rps": 528526,
+     "p50_us": 119.167,
+     "p95_us": 139.125,
+     "p99_us": 151.583
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 37331500,
+     "rps": 384019,
+     "p50_us": 40.375,
+     "p95_us": 61.5,
+     "p99_us": 71.75
+    }
+   ],
+   "p50_us": 1542.583,
+   "p95_us": 1957.0,
+   "p99_us": 2061.291
+  },
+  {
+   "round": 1,
+   "mode": "r345b",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 418148999,
+   "rps": 479982,
+   "server_cpu_ms": 383.509,
+   "peak_rss_bytes": 15859712,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 56295791,
+     "rps": 254655,
+     "p50_us": 63.958,
+     "p95_us": 73.542,
+     "p99_us": 83.291
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54774250,
+     "rps": 523458,
+     "p50_us": 121.416,
+     "p95_us": 140.792,
+     "p99_us": 152.792
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 195752958,
+     "rps": 585881,
+     "p50_us": 1740.709,
+     "p95_us": 1996.125,
+     "p99_us": 2063.292
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54861458,
+     "rps": 522626,
+     "p50_us": 120.25,
+     "p95_us": 143.542,
+     "p99_us": 155.083
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 56464542,
+     "rps": 253894,
+     "p50_us": 66.0,
+     "p95_us": 74.291,
+     "p99_us": 82.208
+    }
+   ],
+   "p50_us": 1546.792,
+   "p95_us": 1954.625,
+   "p99_us": 2045.541
+  },
+  {
+   "round": 1,
+   "mode": "hyper",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 480353293,
+   "rps": 417826,
+   "server_cpu_ms": 510.908,
+   "peak_rss_bytes": 38305792,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35354125,
+     "rps": 405497,
+     "p50_us": 39.208,
+     "p95_us": 46.5,
+     "p99_us": 50.375
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63890834,
+     "rps": 448765,
+     "p50_us": 136.417,
+     "p95_us": 221.709,
+     "p99_us": 247.875
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 281121042,
+     "rps": 407967,
+     "p50_us": 2515.708,
+     "p95_us": 2855.083,
+     "p99_us": 2953.417
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 64111750,
+     "rps": 447219,
+     "p50_us": 137.292,
+     "p95_us": 222.25,
+     "p99_us": 248.334
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35875542,
+     "rps": 399604,
+     "p50_us": 40.0,
+     "p95_us": 46.625,
+     "p99_us": 51.916
+    }
+   ],
+   "p50_us": 2230.209,
+   "p95_us": 2803.291,
+   "p99_us": 2927.625
+  },
+  {
+   "round": 1,
+   "mode": "arm64-server",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 259418542,
+   "rps": 773669,
+   "server_cpu_ms": 239.955,
+   "peak_rss_bytes": 8208384,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19116709,
+     "rps": 749920,
+     "p50_us": 20.75,
+     "p95_us": 25.834,
+     "p99_us": 28.625
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 34064875,
+     "rps": 841688,
+     "p50_us": 75.042,
+     "p95_us": 87.041,
+     "p99_us": 95.75
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 152535250,
+     "rps": 751879,
+     "p50_us": 1341.958,
+     "p95_us": 1514.166,
+     "p99_us": 1555.209
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 34446292,
+     "rps": 832368,
+     "p50_us": 75.417,
+     "p95_us": 87.167,
+     "p99_us": 97.75
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19255416,
+     "rps": 744518,
+     "p50_us": 20.875,
+     "p95_us": 26.25,
+     "p99_us": 29.417
+    }
+   ],
+   "p50_us": 1273.417,
+   "p95_us": 1481.541,
+   "p99_us": 1545.708
+  },
+  {
+   "round": 1,
+   "mode": "r2",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 448055750,
+   "rps": 447944,
+   "server_cpu_ms": 442.642,
+   "peak_rss_bytes": 16105472,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 34637875,
+     "rps": 413882,
+     "p50_us": 36.625,
+     "p95_us": 56.292,
+     "p99_us": 67.667
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 66396375,
+     "rps": 431831,
+     "p50_us": 147.25,
+     "p95_us": 169.459,
+     "p99_us": 184.459
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 242559167,
+     "rps": 472825,
+     "p50_us": 2022.667,
+     "p95_us": 3047.333,
+     "p99_us": 4407.542
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 68084875,
+     "rps": 421121,
+     "p50_us": 150.083,
+     "p95_us": 173.917,
+     "p99_us": 192.625
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36377458,
+     "rps": 394090,
+     "p50_us": 36.833,
+     "p95_us": 62.416,
+     "p99_us": 88.791
+    }
+   ],
+   "p50_us": 1746.667,
+   "p95_us": 2670.458,
+   "p99_us": 4012.916
+  },
+  {
+   "round": 2,
+   "mode": "r345",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 388762124,
+   "rps": 516264,
+   "server_cpu_ms": 402.307,
+   "peak_rss_bytes": 15810560,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 37574791,
+     "rps": 381532,
+     "p50_us": 41.584,
+     "p95_us": 66.209,
+     "p99_us": 89.417
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 57824208,
+     "rps": 495848,
+     "p50_us": 125.666,
+     "p95_us": 155.25,
+     "p99_us": 232.042
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 204772625,
+     "rps": 560075,
+     "p50_us": 1796.208,
+     "p95_us": 2007.959,
+     "p99_us": 2873.084
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54777333,
+     "rps": 523428,
+     "p50_us": 119.208,
+     "p95_us": 140.542,
+     "p99_us": 157.292
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33813167,
+     "rps": 423977,
+     "p50_us": 37.417,
+     "p95_us": 58.583,
+     "p99_us": 66.5
+    }
+   ],
+   "p50_us": 1578.292,
+   "p95_us": 1972.791,
+   "p99_us": 2790.792
+  },
+  {
+   "round": 2,
+   "mode": "r345b",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 405130375,
+   "rps": 495406,
+   "server_cpu_ms": 384.649,
+   "peak_rss_bytes": 15810560,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 39306500,
+     "rps": 364723,
+     "p50_us": 42.458,
+     "p95_us": 49.416,
+     "p99_us": 53.833
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54520333,
+     "rps": 525896,
+     "p50_us": 119.5,
+     "p95_us": 142.375,
+     "p99_us": 148.333
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 195196792,
+     "rps": 587551,
+     "p50_us": 1743.833,
+     "p95_us": 1995.375,
+     "p99_us": 2120.667
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54192833,
+     "rps": 529074,
+     "p50_us": 119.417,
+     "p95_us": 140.5,
+     "p99_us": 151.833
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 61913917,
+     "rps": 231547,
+     "p50_us": 67.25,
+     "p95_us": 83.083,
+     "p99_us": 114.0
+    }
+   ],
+   "p50_us": 1539.542,
+   "p95_us": 1923.916,
+   "p99_us": 2098.458
+  },
+  {
+   "round": 2,
+   "mode": "hyper",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 485583707,
+   "rps": 413325,
+   "server_cpu_ms": 516.335,
+   "peak_rss_bytes": 38371328,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35351000,
+     "rps": 405533,
+     "p50_us": 39.0,
+     "p95_us": 47.042,
+     "p99_us": 51.5
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 64307833,
+     "rps": 445855,
+     "p50_us": 143.042,
+     "p95_us": 204.583,
+     "p99_us": 229.125
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 285273541,
+     "rps": 402028,
+     "p50_us": 2546.5,
+     "p95_us": 2952.25,
+     "p99_us": 3086.667
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 64550500,
+     "rps": 444179,
+     "p50_us": 141.542,
+     "p95_us": 224.0,
+     "p99_us": 244.083
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36100833,
+     "rps": 397110,
+     "p50_us": 40.333,
+     "p95_us": 47.5,
+     "p99_us": 52.209
+    }
+   ],
+   "p50_us": 2210.125,
+   "p95_us": 2893.917,
+   "p99_us": 3059.208
+  },
+  {
+   "round": 2,
+   "mode": "arm64-server",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 247236543,
+   "rps": 811789,
+   "server_cpu_ms": 229.532,
+   "peak_rss_bytes": 8208384,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19092167,
+     "rps": 750884,
+     "p50_us": 20.75,
+     "p95_us": 25.833,
+     "p99_us": 26.875
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 33074208,
+     "rps": 866899,
+     "p50_us": 72.917,
+     "p95_us": 83.833,
+     "p99_us": 87.375
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 143526584,
+     "rps": 799071,
+     "p50_us": 1245.25,
+     "p95_us": 1453.792,
+     "p99_us": 1526.166
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32914375,
+     "rps": 871109,
+     "p50_us": 72.5,
+     "p95_us": 83.334,
+     "p99_us": 89.708
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 18629209,
+     "rps": 769544,
+     "p50_us": 20.25,
+     "p95_us": 25.209,
+     "p99_us": 27.084
+    }
+   ],
+   "p50_us": 1192.625,
+   "p95_us": 1430.125,
+   "p99_us": 1502.709
+  },
+  {
+   "round": 2,
+   "mode": "r2",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 398338541,
+   "rps": 503853,
+   "server_cpu_ms": 401.744,
+   "peak_rss_bytes": 16220160,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35885833,
+     "rps": 399489,
+     "p50_us": 40.375,
+     "p95_us": 63.75,
+     "p99_us": 81.125
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 65305708,
+     "rps": 439043,
+     "p50_us": 143.667,
+     "p95_us": 166.25,
+     "p99_us": 219.625
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 203806542,
+     "rps": 562730,
+     "p50_us": 1802.5,
+     "p95_us": 2166.458,
+     "p99_us": 2250.375
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 60546416,
+     "rps": 473554,
+     "p50_us": 132.417,
+     "p95_us": 155.625,
+     "p99_us": 170.458
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 32794042,
+     "rps": 437153,
+     "p50_us": 35.292,
+     "p95_us": 57.166,
+     "p99_us": 69.0
+    }
+   ],
+   "p50_us": 1569.833,
+   "p95_us": 2085.875,
+   "p99_us": 2220.083
+  },
+  {
+   "round": 2,
+   "mode": "r34",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 376900418,
+   "rps": 532512,
+   "server_cpu_ms": 391.859,
+   "peak_rss_bytes": 15843328,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36171167,
+     "rps": 396338,
+     "p50_us": 40.334,
+     "p95_us": 61.958,
+     "p99_us": 73.166
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54114792,
+     "rps": 529837,
+     "p50_us": 119.875,
+     "p95_us": 136.625,
+     "p99_us": 152.625
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 195884459,
+     "rps": 585488,
+     "p50_us": 1734.708,
+     "p95_us": 2035.541,
+     "p99_us": 2229.833
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53806542,
+     "rps": 532872,
+     "p50_us": 118.375,
+     "p95_us": 136.25,
+     "p99_us": 155.916
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36923458,
+     "rps": 388263,
+     "p50_us": 40.375,
+     "p95_us": 61.625,
+     "p99_us": 73.541
+    }
+   ],
+   "p50_us": 1525.625,
+   "p95_us": 1978.291,
+   "p99_us": 2124.708
+  },
+  {
+   "round": 3,
+   "mode": "r345b",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 396199499,
+   "rps": 506573,
+   "server_cpu_ms": 376.57,
+   "peak_rss_bytes": 15876096,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 49651542,
+     "rps": 288732,
+     "p50_us": 54.792,
+     "p95_us": 63.25,
+     "p99_us": 68.458
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 52975333,
+     "rps": 541233,
+     "p50_us": 117.667,
+     "p95_us": 134.25,
+     "p99_us": 138.916
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 194968875,
+     "rps": 588237,
+     "p50_us": 1750.833,
+     "p95_us": 1944.334,
+     "p99_us": 1996.958
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 52372166,
+     "rps": 547466,
+     "p50_us": 116.041,
+     "p95_us": 130.708,
+     "p99_us": 137.167
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 46231583,
+     "rps": 310091,
+     "p50_us": 53.209,
+     "p95_us": 61.584,
+     "p99_us": 66.708
+    }
+   ],
+   "p50_us": 1538.0,
+   "p95_us": 1916.417,
+   "p99_us": 1978.166
+  },
+  {
+   "round": 3,
+   "mode": "hyper",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 519660124,
+   "rps": 386222,
+   "server_cpu_ms": 544.026,
+   "peak_rss_bytes": 38371328,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35444250,
+     "rps": 404466,
+     "p50_us": 39.667,
+     "p95_us": 46.584,
+     "p99_us": 50.334
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 64277250,
+     "rps": 446068,
+     "p50_us": 142.75,
+     "p95_us": 203.208,
+     "p99_us": 232.0
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 310995125,
+     "rps": 368777,
+     "p50_us": 2735.75,
+     "p95_us": 3290.5,
+     "p99_us": 4321.334
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 65545958,
+     "rps": 437434,
+     "p50_us": 141.0,
+     "p95_us": 237.667,
+     "p99_us": 271.917
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 43397541,
+     "rps": 330341,
+     "p50_us": 39.708,
+     "p95_us": 52.375,
+     "p99_us": 142.834
+    }
+   ],
+   "p50_us": 2424.334,
+   "p95_us": 3151.791,
+   "p99_us": 4208.667
+  },
+  {
+   "round": 3,
+   "mode": "arm64-server",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 261580417,
+   "rps": 767275,
+   "server_cpu_ms": 241.227,
+   "peak_rss_bytes": 8208384,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19124125,
+     "rps": 749629,
+     "p50_us": 20.75,
+     "p95_us": 26.375,
+     "p99_us": 28.833
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 33305958,
+     "rps": 860867,
+     "p50_us": 74.333,
+     "p95_us": 83.75,
+     "p99_us": 94.667
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 156625667,
+     "rps": 732243,
+     "p50_us": 1353.125,
+     "p95_us": 1572.667,
+     "p99_us": 2351.792
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 33609625,
+     "rps": 853089,
+     "p50_us": 74.375,
+     "p95_us": 85.291,
+     "p99_us": 95.5
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 18915042,
+     "rps": 757915,
+     "p50_us": 20.584,
+     "p95_us": 25.917,
+     "p99_us": 28.875
+    }
+   ],
+   "p50_us": 1272.708,
+   "p95_us": 1529.083,
+   "p99_us": 2034.208
+  },
+  {
+   "round": 3,
+   "mode": "r2",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 428299124,
+   "rps": 468607,
+   "server_cpu_ms": 423.634,
+   "peak_rss_bytes": 16121856,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35065958,
+     "rps": 408830,
+     "p50_us": 40.333,
+     "p95_us": 61.584,
+     "p99_us": 73.542
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 70868625,
+     "rps": 404580,
+     "p50_us": 154.583,
+     "p95_us": 176.666,
+     "p99_us": 252.833
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 219500916,
+     "rps": 522494,
+     "p50_us": 1943.0,
+     "p95_us": 2288.208,
+     "p99_us": 2991.75
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 69733250,
+     "rps": 411167,
+     "p50_us": 153.833,
+     "p95_us": 176.791,
+     "p99_us": 254.208
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33130375,
+     "rps": 432715,
+     "p50_us": 35.959,
+     "p95_us": 57.416,
+     "p99_us": 70.584
+    }
+   ],
+   "p50_us": 1679.208,
+   "p95_us": 2220.75,
+   "p99_us": 2643.625
+  },
+  {
+   "round": 3,
+   "mode": "r34",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 397270041,
+   "rps": 505208,
+   "server_cpu_ms": 409.743,
+   "peak_rss_bytes": 15859712,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36386458,
+     "rps": 393993,
+     "p50_us": 41.0,
+     "p95_us": 62.125,
+     "p99_us": 76.583
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 57221959,
+     "rps": 501066,
+     "p50_us": 123.667,
+     "p95_us": 147.5,
+     "p99_us": 272.916
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 215365917,
+     "rps": 532526,
+     "p50_us": 1868.583,
+     "p95_us": 2246.875,
+     "p99_us": 3514.25
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 55647291,
+     "rps": 515245,
+     "p50_us": 123.166,
+     "p95_us": 142.292,
+     "p99_us": 158.291
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 32648416,
+     "rps": 439102,
+     "p50_us": 35.666,
+     "p95_us": 55.0,
+     "p99_us": 63.458
+    }
+   ],
+   "p50_us": 1656.541,
+   "p95_us": 2183.083,
+   "p99_us": 3165.666
+  },
+  {
+   "round": 3,
+   "mode": "r345",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 386263916,
+   "rps": 519603,
+   "server_cpu_ms": 406.078,
+   "peak_rss_bytes": 15794176,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 37568208,
+     "rps": 381599,
+     "p50_us": 42.0,
+     "p95_us": 65.125,
+     "p99_us": 75.542
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53522416,
+     "rps": 535701,
+     "p50_us": 118.208,
+     "p95_us": 136.791,
+     "p99_us": 143.084
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 201115834,
+     "rps": 570258,
+     "p50_us": 1784.917,
+     "p95_us": 2147.667,
+     "p99_us": 2455.125
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 56895792,
+     "rps": 503939,
+     "p50_us": 123.166,
+     "p95_us": 145.125,
+     "p99_us": 298.083
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 37161666,
+     "rps": 385774,
+     "p50_us": 40.792,
+     "p95_us": 61.917,
+     "p99_us": 71.125
+    }
+   ],
+   "p50_us": 1552.417,
+   "p95_us": 2012.5,
+   "p99_us": 2386.209
+  },
+  {
+   "round": 4,
+   "mode": "hyper",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 464785334,
+   "rps": 431821,
+   "server_cpu_ms": 494.366,
+   "peak_rss_bytes": 38322176,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 34896125,
+     "rps": 410819,
+     "p50_us": 39.208,
+     "p95_us": 45.375,
+     "p99_us": 49.0
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63723958,
+     "rps": 449941,
+     "p50_us": 136.375,
+     "p95_us": 210.583,
+     "p99_us": 243.75
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 266982167,
+     "rps": 429572,
+     "p50_us": 2404.542,
+     "p95_us": 2648.667,
+     "p99_us": 2751.916
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63430125,
+     "rps": 452025,
+     "p50_us": 136.083,
+     "p95_us": 225.584,
+     "p99_us": 243.584
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35752959,
+     "rps": 400974,
+     "p50_us": 39.875,
+     "p95_us": 46.25,
+     "p99_us": 49.75
+    }
+   ],
+   "p50_us": 2164.791,
+   "p95_us": 2594.125,
+   "p99_us": 2723.042
+  },
+  {
+   "round": 4,
+   "mode": "arm64-server",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 240220957,
+   "rps": 835497,
+   "server_cpu_ms": 224.074,
+   "peak_rss_bytes": 8208384,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 18695041,
+     "rps": 766834,
+     "p50_us": 20.417,
+     "p95_us": 25.167,
+     "p99_us": 26.167
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32743125,
+     "rps": 875665,
+     "p50_us": 72.542,
+     "p95_us": 80.583,
+     "p99_us": 85.708
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 136666584,
+     "rps": 839181,
+     "p50_us": 1205.833,
+     "p95_us": 1308.042,
+     "p99_us": 1365.125
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32877166,
+     "rps": 872095,
+     "p50_us": 72.708,
+     "p95_us": 83.292,
+     "p99_us": 87.083
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19239041,
+     "rps": 745151,
+     "p50_us": 20.917,
+     "p95_us": 25.917,
+     "p99_us": 27.458
+    }
+   ],
+   "p50_us": 1165.834,
+   "p95_us": 1277.75,
+   "p99_us": 1351.959
+  },
+  {
+   "round": 4,
+   "mode": "r2",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 386454583,
+   "rps": 519347,
+   "server_cpu_ms": 384.538,
+   "peak_rss_bytes": 16056320,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33534083,
+     "rps": 427505,
+     "p50_us": 34.958,
+     "p95_us": 50.25,
+     "p99_us": 57.709
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 60559792,
+     "rps": 473449,
+     "p50_us": 133.667,
+     "p95_us": 150.542,
+     "p99_us": 163.292
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 196430000,
+     "rps": 583862,
+     "p50_us": 1745.333,
+     "p95_us": 2016.291,
+     "p99_us": 2108.958
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63518666,
+     "rps": 451395,
+     "p50_us": 140.625,
+     "p95_us": 160.542,
+     "p99_us": 167.875
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 32412042,
+     "rps": 442305,
+     "p50_us": 34.584,
+     "p95_us": 49.958,
+     "p99_us": 53.791
+    }
+   ],
+   "p50_us": 1543.209,
+   "p95_us": 1972.291,
+   "p99_us": 2077.75
+  },
+  {
+   "round": 4,
+   "mode": "r34",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 367706626,
+   "rps": 545826,
+   "server_cpu_ms": 380.929,
+   "peak_rss_bytes": 15892480,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33846459,
+     "rps": 423560,
+     "p50_us": 36.833,
+     "p95_us": 57.333,
+     "p99_us": 67.416
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53516167,
+     "rps": 535763,
+     "p50_us": 117.458,
+     "p95_us": 137.583,
+     "p99_us": 144.041
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 189239750,
+     "rps": 606046,
+     "p50_us": 1681.542,
+     "p95_us": 1887.709,
+     "p99_us": 2004.333
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53661167,
+     "rps": 534316,
+     "p50_us": 119.375,
+     "p95_us": 134.916,
+     "p99_us": 147.458
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 37443083,
+     "rps": 382874,
+     "p50_us": 41.25,
+     "p95_us": 63.708,
+     "p99_us": 71.583
+    }
+   ],
+   "p50_us": 1498.458,
+   "p95_us": 1859.0,
+   "p99_us": 1954.125
+  },
+  {
+   "round": 4,
+   "mode": "r345",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 372942125,
+   "rps": 538164,
+   "server_cpu_ms": 387.682,
+   "peak_rss_bytes": 15794176,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 37133625,
+     "rps": 386065,
+     "p50_us": 42.083,
+     "p95_us": 63.584,
+     "p99_us": 74.917
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53634500,
+     "rps": 534581,
+     "p50_us": 117.958,
+     "p95_us": 136.125,
+     "p99_us": 144.792
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 193610125,
+     "rps": 592366,
+     "p50_us": 1724.0,
+     "p95_us": 1943.417,
+     "p99_us": 2120.958
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53789750,
+     "rps": 533038,
+     "p50_us": 118.875,
+     "p95_us": 136.0,
+     "p99_us": 146.917
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 34774125,
+     "rps": 412261,
+     "p50_us": 39.292,
+     "p95_us": 59.5,
+     "p99_us": 68.666
+    }
+   ],
+   "p50_us": 1530.459,
+   "p95_us": 1906.209,
+   "p99_us": 2053.459
+  },
+  {
+   "round": 4,
+   "mode": "r345b",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 400182709,
+   "rps": 501531,
+   "server_cpu_ms": 382.042,
+   "peak_rss_bytes": 15777792,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 46880917,
+     "rps": 305796,
+     "p50_us": 53.458,
+     "p95_us": 62.5,
+     "p99_us": 67.083
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 55983500,
+     "rps": 512151,
+     "p50_us": 123.667,
+     "p95_us": 143.834,
+     "p99_us": 149.333
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 196303917,
+     "rps": 584237,
+     "p50_us": 1756.208,
+     "p95_us": 1958.084,
+     "p99_us": 2058.875
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54312250,
+     "rps": 527910,
+     "p50_us": 118.375,
+     "p95_us": 143.5,
+     "p99_us": 150.417
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 46702125,
+     "rps": 306967,
+     "p50_us": 53.875,
+     "p95_us": 58.584,
+     "p99_us": 63.584
+    }
+   ],
+   "p50_us": 1552.084,
+   "p95_us": 1927.125,
+   "p99_us": 2034.791
+  },
+  {
+   "round": 5,
+   "mode": "arm64-server",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 238361292,
+   "rps": 842016,
+   "server_cpu_ms": 222.976,
+   "peak_rss_bytes": 8208384,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 18572375,
+     "rps": 771899,
+     "p50_us": 20.291,
+     "p95_us": 25.125,
+     "p99_us": 27.0
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32667750,
+     "rps": 877685,
+     "p50_us": 72.459,
+     "p95_us": 81.0,
+     "p99_us": 85.708
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 135620834,
+     "rps": 845652,
+     "p50_us": 1198.084,
+     "p95_us": 1264.291,
+     "p99_us": 1324.916
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32825250,
+     "rps": 873474,
+     "p50_us": 72.75,
+     "p95_us": 82.25,
+     "p99_us": 86.708
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 18675083,
+     "rps": 767654,
+     "p50_us": 20.417,
+     "p95_us": 25.25,
+     "p99_us": 26.334
+    }
+   ],
+   "p50_us": 1168.375,
+   "p95_us": 1255.041,
+   "p99_us": 1315.0
+  },
+  {
+   "round": 5,
+   "mode": "r2",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 383598458,
+   "rps": 523214,
+   "server_cpu_ms": 381.639,
+   "peak_rss_bytes": 16056320,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33063666,
+     "rps": 433588,
+     "p50_us": 34.75,
+     "p95_us": 49.542,
+     "p99_us": 53.416
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 59914208,
+     "rps": 478551,
+     "p50_us": 133.75,
+     "p95_us": 147.542,
+     "p99_us": 157.042
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 195010000,
+     "rps": 588113,
+     "p50_us": 1735.834,
+     "p95_us": 1966.167,
+     "p99_us": 2040.75
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63040084,
+     "rps": 454822,
+     "p50_us": 139.834,
+     "p95_us": 159.25,
+     "p99_us": 166.458
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 32570500,
+     "rps": 440153,
+     "p50_us": 34.5,
+     "p95_us": 49.792,
+     "p99_us": 55.416
+    }
+   ],
+   "p50_us": 1539.625,
+   "p95_us": 1930.834,
+   "p99_us": 2026.416
+  },
+  {
+   "round": 5,
+   "mode": "r34",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 367007877,
+   "rps": 546866,
+   "server_cpu_ms": 378.55,
+   "peak_rss_bytes": 15859712,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 32050750,
+     "rps": 447291,
+     "p50_us": 33.459,
+     "p95_us": 49.041,
+     "p99_us": 53.041
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53382959,
+     "rps": 537100,
+     "p50_us": 117.0,
+     "p95_us": 136.167,
+     "p99_us": 145.125
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 190576084,
+     "rps": 601796,
+     "p50_us": 1690.833,
+     "p95_us": 1901.292,
+     "p99_us": 2091.541
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53747167,
+     "rps": 533461,
+     "p50_us": 118.0,
+     "p95_us": 137.041,
+     "p99_us": 150.208
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 37250917,
+     "rps": 384850,
+     "p50_us": 40.583,
+     "p95_us": 61.583,
+     "p99_us": 71.666
+    }
+   ],
+   "p50_us": 1506.042,
+   "p95_us": 1870.625,
+   "p99_us": 2015.083
+  },
+  {
+   "round": 5,
+   "mode": "r345",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 377891959,
+   "rps": 531115,
+   "server_cpu_ms": 393.376,
+   "peak_rss_bytes": 15859712,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36830333,
+     "rps": 389244,
+     "p50_us": 41.917,
+     "p95_us": 64.417,
+     "p99_us": 75.917
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 57027167,
+     "rps": 502778,
+     "p50_us": 126.541,
+     "p95_us": 143.167,
+     "p99_us": 148.583
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 194401250,
+     "rps": 589955,
+     "p50_us": 1734.417,
+     "p95_us": 1967.334,
+     "p99_us": 2086.917
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53517500,
+     "rps": 535750,
+     "p50_us": 117.875,
+     "p95_us": 135.0,
+     "p99_us": 144.833
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36115709,
+     "rps": 396946,
+     "p50_us": 41.75,
+     "p95_us": 62.958,
+     "p99_us": 74.875
+    }
+   ],
+   "p50_us": 1528.083,
+   "p95_us": 1914.041,
+   "p99_us": 2056.833
+  },
+  {
+   "round": 5,
+   "mode": "r345b",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 405989916,
+   "rps": 494357,
+   "server_cpu_ms": 376.459,
+   "peak_rss_bytes": 15876096,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 49470000,
+     "rps": 289792,
+     "p50_us": 54.584,
+     "p95_us": 61.583,
+     "p99_us": 71.375
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53615000,
+     "rps": 534776,
+     "p50_us": 118.959,
+     "p95_us": 135.625,
+     "p99_us": 146.25
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 192533416,
+     "rps": 595678,
+     "p50_us": 1726.625,
+     "p95_us": 1925.541,
+     "p99_us": 1991.25
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53209250,
+     "rps": 538854,
+     "p50_us": 115.625,
+     "p95_us": 138.208,
+     "p99_us": 146.792
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 57162250,
+     "rps": 250795,
+     "p50_us": 66.625,
+     "p95_us": 76.125,
+     "p99_us": 80.875
+    }
+   ],
+   "p50_us": 1521.292,
+   "p95_us": 1885.75,
+   "p99_us": 1974.75
+  },
+  {
+   "round": 5,
+   "mode": "hyper",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 469799666,
+   "rps": 427212,
+   "server_cpu_ms": 500.1,
+   "peak_rss_bytes": 38322176,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35049584,
+     "rps": 409021,
+     "p50_us": 39.375,
+     "p95_us": 45.708,
+     "p99_us": 49.417
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63749125,
+     "rps": 449763,
+     "p50_us": 139.208,
+     "p95_us": 203.833,
+     "p99_us": 233.875
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 271794958,
+     "rps": 421965,
+     "p50_us": 2419.709,
+     "p95_us": 2765.916,
+     "p99_us": 2849.25
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63548666,
+     "rps": 451182,
+     "p50_us": 137.666,
+     "p95_us": 230.417,
+     "p99_us": 250.0
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35657333,
+     "rps": 402049,
+     "p50_us": 39.958,
+     "p95_us": 46.459,
+     "p99_us": 50.667
+    }
+   ],
+   "p50_us": 2195.375,
+   "p95_us": 2676.875,
+   "p99_us": 2834.375
+  },
+  {
+   "round": 6,
+   "mode": "r2",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 381815084,
+   "rps": 525658,
+   "server_cpu_ms": 381.39,
+   "peak_rss_bytes": 16072704,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 32252500,
+     "rps": 444493,
+     "p50_us": 34.75,
+     "p95_us": 48.917,
+     "p99_us": 53.625
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 60040084,
+     "rps": 477548,
+     "p50_us": 132.541,
+     "p95_us": 149.583,
+     "p99_us": 161.333
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 193991750,
+     "rps": 591200,
+     "p50_us": 1727.791,
+     "p95_us": 1965.0,
+     "p99_us": 2068.0
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 62397000,
+     "rps": 459509,
+     "p50_us": 137.666,
+     "p95_us": 154.833,
+     "p99_us": 161.042
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33133750,
+     "rps": 432671,
+     "p50_us": 34.958,
+     "p95_us": 57.291,
+     "p99_us": 67.75
+    }
+   ],
+   "p50_us": 1526.125,
+   "p95_us": 1931.5,
+   "p99_us": 2030.041
+  },
+  {
+   "round": 6,
+   "mode": "r34",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 367556334,
+   "rps": 546050,
+   "server_cpu_ms": 379.389,
+   "peak_rss_bytes": 15810560,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 34458334,
+     "rps": 416039,
+     "p50_us": 39.5,
+     "p95_us": 59.958,
+     "p99_us": 71.334
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53180667,
+     "rps": 539143,
+     "p50_us": 116.541,
+     "p95_us": 134.25,
+     "p99_us": 146.292
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 193178375,
+     "rps": 593690,
+     "p50_us": 1725.875,
+     "p95_us": 1938.291,
+     "p99_us": 2028.209
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 52903166,
+     "rps": 541971,
+     "p50_us": 116.959,
+     "p95_us": 132.666,
+     "p99_us": 140.208
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33835792,
+     "rps": 423693,
+     "p50_us": 39.0,
+     "p95_us": 59.833,
+     "p99_us": 71.292
+    }
+   ],
+   "p50_us": 1527.084,
+   "p95_us": 1899.042,
+   "p99_us": 1982.75
+  },
+  {
+   "round": 6,
+   "mode": "r345",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 371137749,
+   "rps": 540780,
+   "server_cpu_ms": 383.403,
+   "peak_rss_bytes": 15794176,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36982708,
+     "rps": 387641,
+     "p50_us": 41.083,
+     "p95_us": 63.583,
+     "p99_us": 72.708
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 56641166,
+     "rps": 506204,
+     "p50_us": 124.833,
+     "p95_us": 144.5,
+     "p99_us": 152.917
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 191620500,
+     "rps": 598516,
+     "p50_us": 1719.042,
+     "p95_us": 1909.708,
+     "p99_us": 1975.917
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53631125,
+     "rps": 534615,
+     "p50_us": 117.833,
+     "p95_us": 135.958,
+     "p99_us": 146.5
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 32262250,
+     "rps": 444358,
+     "p50_us": 34.583,
+     "p95_us": 48.334,
+     "p99_us": 60.083
+    }
+   ],
+   "p50_us": 1516.375,
+   "p95_us": 1882.042,
+   "p99_us": 1957.5
+  },
+  {
+   "round": 6,
+   "mode": "r345b",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 402474250,
+   "rps": 498675,
+   "server_cpu_ms": 379.536,
+   "peak_rss_bytes": 15826944,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 50134667,
+     "rps": 285950,
+     "p50_us": 55.708,
+     "p95_us": 63.209,
+     "p99_us": 68.334
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53392375,
+     "rps": 537006,
+     "p50_us": 120.042,
+     "p95_us": 132.292,
+     "p99_us": 142.25
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 195654667,
+     "rps": 586176,
+     "p50_us": 1751.5,
+     "p95_us": 1959.167,
+     "p99_us": 2081.584
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54104625,
+     "rps": 529936,
+     "p50_us": 118.916,
+     "p95_us": 142.125,
+     "p99_us": 149.5
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 49187916,
+     "rps": 291454,
+     "p50_us": 55.208,
+     "p95_us": 61.709,
+     "p99_us": 67.583
+    }
+   ],
+   "p50_us": 1544.167,
+   "p95_us": 1914.541,
+   "p99_us": 2055.375
+  },
+  {
+   "round": 6,
+   "mode": "hyper",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 468025250,
+   "rps": 428832,
+   "server_cpu_ms": 497.935,
+   "peak_rss_bytes": 38305792,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35317125,
+     "rps": 405922,
+     "p50_us": 39.375,
+     "p95_us": 46.0,
+     "p99_us": 49.417
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63724291,
+     "rps": 449938,
+     "p50_us": 136.583,
+     "p95_us": 217.584,
+     "p99_us": 244.25
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 269405292,
+     "rps": 425708,
+     "p50_us": 2415.0,
+     "p95_us": 2703.916,
+     "p99_us": 2778.166
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 64005167,
+     "rps": 447964,
+     "p50_us": 138.042,
+     "p95_us": 223.583,
+     "p99_us": 246.791
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35573375,
+     "rps": 402998,
+     "p50_us": 39.875,
+     "p95_us": 46.083,
+     "p99_us": 49.25
+    }
+   ],
+   "p50_us": 2128.042,
+   "p95_us": 2663.167,
+   "p99_us": 2752.833
+  },
+  {
+   "round": 6,
+   "mode": "arm64-server",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 241220959,
+   "rps": 832034,
+   "server_cpu_ms": 225.016,
+   "peak_rss_bytes": 8208384,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 18798083,
+     "rps": 762631,
+     "p50_us": 20.5,
+     "p95_us": 25.416,
+     "p99_us": 26.458
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32583667,
+     "rps": 879950,
+     "p50_us": 72.541,
+     "p95_us": 79.75,
+     "p99_us": 85.709
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 137725125,
+     "rps": 832731,
+     "p50_us": 1216.334,
+     "p95_us": 1331.625,
+     "p99_us": 1410.042
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32910250,
+     "rps": 871218,
+     "p50_us": 72.834,
+     "p95_us": 82.917,
+     "p99_us": 86.625
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19203834,
+     "rps": 746518,
+     "p50_us": 20.958,
+     "p95_us": 25.875,
+     "p99_us": 27.5
+    }
+   ],
+   "p50_us": 1170.292,
+   "p95_us": 1308.875,
+   "p99_us": 1389.917
+  },
+  {
+   "round": 7,
+   "mode": "r34",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 376163500,
+   "rps": 533555,
+   "server_cpu_ms": 391.897,
+   "peak_rss_bytes": 15843328,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36869459,
+     "rps": 388831,
+     "p50_us": 40.458,
+     "p95_us": 60.583,
+     "p99_us": 70.541
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53282000,
+     "rps": 538118,
+     "p50_us": 117.416,
+     "p95_us": 138.625,
+     "p99_us": 148.208
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 195676208,
+     "rps": 586111,
+     "p50_us": 1746.459,
+     "p95_us": 1967.375,
+     "p99_us": 2090.666
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53853875,
+     "rps": 532404,
+     "p50_us": 119.583,
+     "p95_us": 134.75,
+     "p99_us": 148.0
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36481958,
+     "rps": 392961,
+     "p50_us": 40.833,
+     "p95_us": 61.959,
+     "p99_us": 72.375
+    }
+   ],
+   "p50_us": 1526.542,
+   "p95_us": 1922.625,
+   "p99_us": 2026.5
+  },
+  {
+   "round": 7,
+   "mode": "r345",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 371340959,
+   "rps": 540484,
+   "server_cpu_ms": 387.07,
+   "peak_rss_bytes": 15663104,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36512542,
+     "rps": 392632,
+     "p50_us": 40.708,
+     "p95_us": 61.583,
+     "p99_us": 73.792
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53480375,
+     "rps": 536122,
+     "p50_us": 116.958,
+     "p95_us": 138.291,
+     "p99_us": 146.291
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 192223083,
+     "rps": 596640,
+     "p50_us": 1724.875,
+     "p95_us": 1919.167,
+     "p99_us": 1986.041
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53072375,
+     "rps": 540243,
+     "p50_us": 117.042,
+     "p95_us": 133.375,
+     "p99_us": 139.041
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36052584,
+     "rps": 397641,
+     "p50_us": 41.584,
+     "p95_us": 64.084,
+     "p99_us": 74.125
+    }
+   ],
+   "p50_us": 1523.209,
+   "p95_us": 1879.25,
+   "p99_us": 1969.958
+  },
+  {
+   "round": 7,
+   "mode": "r345b",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 393984501,
+   "rps": 509421,
+   "server_cpu_ms": 374.872,
+   "peak_rss_bytes": 15892480,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 38970042,
+     "rps": 367872,
+     "p50_us": 42.333,
+     "p95_us": 49.167,
+     "p99_us": 55.833
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53387459,
+     "rps": 537055,
+     "p50_us": 118.75,
+     "p95_us": 134.25,
+     "p99_us": 143.166
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 192415583,
+     "rps": 596043,
+     "p50_us": 1729.083,
+     "p95_us": 1921.0,
+     "p99_us": 1992.292
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 52704042,
+     "rps": 544019,
+     "p50_us": 117.334,
+     "p95_us": 131.5,
+     "p99_us": 141.209
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 56507375,
+     "rps": 253701,
+     "p50_us": 66.625,
+     "p95_us": 73.875,
+     "p99_us": 79.417
+    }
+   ],
+   "p50_us": 1514.0,
+   "p95_us": 1883.333,
+   "p99_us": 1974.542
+  },
+  {
+   "round": 7,
+   "mode": "hyper",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 467081915,
+   "rps": 429698,
+   "server_cpu_ms": 496.57,
+   "peak_rss_bytes": 38289408,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 34467375,
+     "rps": 415930,
+     "p50_us": 38.792,
+     "p95_us": 44.958,
+     "p99_us": 47.292
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 62927000,
+     "rps": 455639,
+     "p50_us": 141.0,
+     "p95_us": 204.417,
+     "p99_us": 226.75
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 270479666,
+     "rps": 424017,
+     "p50_us": 2409.0,
+     "p95_us": 2763.709,
+     "p99_us": 2881.666
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63663708,
+     "rps": 450366,
+     "p50_us": 136.542,
+     "p95_us": 218.708,
+     "p99_us": 243.708
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35544166,
+     "rps": 403329,
+     "p50_us": 39.916,
+     "p95_us": 46.042,
+     "p99_us": 49.416
+    }
+   ],
+   "p50_us": 2131.083,
+   "p95_us": 2693.25,
+   "p99_us": 2848.667
+  },
+  {
+   "round": 7,
+   "mode": "arm64-server",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 242036292,
+   "rps": 829231,
+   "server_cpu_ms": 225.777,
+   "peak_rss_bytes": 8208384,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 18956417,
+     "rps": 756261,
+     "p50_us": 20.667,
+     "p95_us": 25.75,
+     "p99_us": 27.584
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32827125,
+     "rps": 873424,
+     "p50_us": 72.833,
+     "p95_us": 80.0,
+     "p99_us": 85.75
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 138179042,
+     "rps": 829996,
+     "p50_us": 1218.208,
+     "p95_us": 1326.042,
+     "p99_us": 1390.792
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32937791,
+     "rps": 870489,
+     "p50_us": 72.959,
+     "p95_us": 82.209,
+     "p99_us": 86.083
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19135917,
+     "rps": 749167,
+     "p50_us": 20.875,
+     "p95_us": 25.875,
+     "p99_us": 27.583
+    }
+   ],
+   "p50_us": 1181.0,
+   "p95_us": 1296.375,
+   "p99_us": 1366.916
+  },
+  {
+   "round": 7,
+   "mode": "r2",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 382586418,
+   "rps": 524598,
+   "server_cpu_ms": 381.047,
+   "peak_rss_bytes": 16089088,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 32707208,
+     "rps": 438313,
+     "p50_us": 34.917,
+     "p95_us": 50.667,
+     "p99_us": 60.833
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 60616375,
+     "rps": 473008,
+     "p50_us": 133.791,
+     "p95_us": 153.5,
+     "p99_us": 168.708
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 194658084,
+     "rps": 589177,
+     "p50_us": 1731.125,
+     "p95_us": 1986.042,
+     "p99_us": 2100.542
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 62500792,
+     "rps": 458746,
+     "p50_us": 139.292,
+     "p95_us": 158.167,
+     "p99_us": 169.167
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 32103959,
+     "rps": 446549,
+     "p50_us": 35.167,
+     "p95_us": 47.875,
+     "p99_us": 52.458
+    }
+   ],
+   "p50_us": 1525.709,
+   "p95_us": 1947.959,
+   "p99_us": 2067.958
+  },
+  {
+   "round": 8,
+   "mode": "r345",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 378466498,
+   "rps": 530308,
+   "server_cpu_ms": 393.273,
+   "peak_rss_bytes": 15679488,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 37684458,
+     "rps": 380422,
+     "p50_us": 40.583,
+     "p95_us": 59.5,
+     "p99_us": 72.333
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 56266333,
+     "rps": 509576,
+     "p50_us": 124.709,
+     "p95_us": 143.333,
+     "p99_us": 149.291
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 195019416,
+     "rps": 588085,
+     "p50_us": 1737.292,
+     "p95_us": 1980.084,
+     "p99_us": 2110.875
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53608083,
+     "rps": 534845,
+     "p50_us": 118.208,
+     "p95_us": 135.666,
+     "p99_us": 145.25
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35888208,
+     "rps": 399463,
+     "p50_us": 40.708,
+     "p95_us": 62.541,
+     "p99_us": 71.208
+    }
+   ],
+   "p50_us": 1538.083,
+   "p95_us": 1920.125,
+   "p99_us": 2077.834
+  },
+  {
+   "round": 8,
+   "mode": "r345b",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 398301292,
+   "rps": 503900,
+   "server_cpu_ms": 380.889,
+   "peak_rss_bytes": 15876096,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 48887250,
+     "rps": 293246,
+     "p50_us": 54.958,
+     "p95_us": 64.083,
+     "p99_us": 69.292
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53401542,
+     "rps": 536913,
+     "p50_us": 118.417,
+     "p95_us": 136.416,
+     "p99_us": 143.25
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 195536208,
+     "rps": 586531,
+     "p50_us": 1748.333,
+     "p95_us": 1964.583,
+     "p99_us": 2079.292
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54344917,
+     "rps": 527593,
+     "p50_us": 119.708,
+     "p95_us": 141.875,
+     "p99_us": 148.125
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 46131375,
+     "rps": 310765,
+     "p50_us": 53.417,
+     "p95_us": 61.833,
+     "p99_us": 67.583
+    }
+   ],
+   "p50_us": 1537.917,
+   "p95_us": 1923.708,
+   "p99_us": 2028.833
+  },
+  {
+   "round": 8,
+   "mode": "hyper",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 466043790,
+   "rps": 430655,
+   "server_cpu_ms": 495.791,
+   "peak_rss_bytes": 38305792,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 34987291,
+     "rps": 409749,
+     "p50_us": 38.75,
+     "p95_us": 45.666,
+     "p99_us": 49.042
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63549083,
+     "rps": 451179,
+     "p50_us": 141.541,
+     "p95_us": 199.125,
+     "p99_us": 226.417
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 268319000,
+     "rps": 427432,
+     "p50_us": 2430.666,
+     "p95_us": 2653.625,
+     "p99_us": 2747.834
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63596750,
+     "rps": 450841,
+     "p50_us": 136.125,
+     "p95_us": 214.792,
+     "p99_us": 243.458
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35591666,
+     "rps": 402791,
+     "p50_us": 39.75,
+     "p95_us": 45.75,
+     "p99_us": 48.084
+    }
+   ],
+   "p50_us": 2141.75,
+   "p95_us": 2623.417,
+   "p99_us": 2715.125
+  },
+  {
+   "round": 8,
+   "mode": "arm64-server",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 241706376,
+   "rps": 830363,
+   "server_cpu_ms": 224.455,
+   "peak_rss_bytes": 8208384,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19189084,
+     "rps": 747091,
+     "p50_us": 20.958,
+     "p95_us": 25.917,
+     "p99_us": 27.083
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 33006417,
+     "rps": 868680,
+     "p50_us": 73.291,
+     "p95_us": 80.792,
+     "p99_us": 86.125
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 137945500,
+     "rps": 831401,
+     "p50_us": 1216.625,
+     "p95_us": 1322.667,
+     "p99_us": 1354.0
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32690875,
+     "rps": 877064,
+     "p50_us": 72.584,
+     "p95_us": 81.125,
+     "p99_us": 85.417
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 18874500,
+     "rps": 759543,
+     "p50_us": 20.625,
+     "p95_us": 25.542,
+     "p99_us": 26.792
+    }
+   ],
+   "p50_us": 1177.291,
+   "p95_us": 1299.542,
+   "p99_us": 1343.708
+  },
+  {
+   "round": 8,
+   "mode": "r2",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 386540918,
+   "rps": 519231,
+   "server_cpu_ms": 385.511,
+   "peak_rss_bytes": 15958016,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33751750,
+     "rps": 424748,
+     "p50_us": 35.667,
+     "p95_us": 57.583,
+     "p99_us": 68.709
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 60429084,
+     "rps": 474474,
+     "p50_us": 133.042,
+     "p95_us": 151.958,
+     "p99_us": 162.417
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 196789083,
+     "rps": 582797,
+     "p50_us": 1754.041,
+     "p95_us": 2012.208,
+     "p99_us": 2136.5
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 62512084,
+     "rps": 458663,
+     "p50_us": 138.334,
+     "p95_us": 157.167,
+     "p99_us": 169.042
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33058917,
+     "rps": 433650,
+     "p50_us": 34.917,
+     "p95_us": 50.292,
+     "p99_us": 60.334
+    }
+   ],
+   "p50_us": 1537.208,
+   "p95_us": 1970.25,
+   "p99_us": 2105.0
+  },
+  {
+   "round": 8,
+   "mode": "r34",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 369520458,
+   "rps": 543147,
+   "server_cpu_ms": 384.403,
+   "peak_rss_bytes": 15892480,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 37615125,
+     "rps": 381123,
+     "p50_us": 40.75,
+     "p95_us": 60.458,
+     "p99_us": 71.0
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53602667,
+     "rps": 534899,
+     "p50_us": 117.375,
+     "p95_us": 136.292,
+     "p99_us": 151.875
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 189196125,
+     "rps": 606186,
+     "p50_us": 1676.0,
+     "p95_us": 1900.042,
+     "p99_us": 2073.709
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53444541,
+     "rps": 536481,
+     "p50_us": 117.666,
+     "p95_us": 134.584,
+     "p99_us": 148.0
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35662000,
+     "rps": 401997,
+     "p50_us": 39.75,
+     "p95_us": 60.25,
+     "p99_us": 69.25
+    }
+   ],
+   "p50_us": 1504.333,
+   "p95_us": 1847.25,
+   "p99_us": 1995.041
+  },
+  {
+   "round": 9,
+   "mode": "r345b",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 397913666,
+   "rps": 504391,
+   "server_cpu_ms": 378.018,
+   "peak_rss_bytes": 15826944,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 50617417,
+     "rps": 283223,
+     "p50_us": 55.0,
+     "p95_us": 64.666,
+     "p99_us": 72.375
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53410833,
+     "rps": 536820,
+     "p50_us": 118.375,
+     "p95_us": 135.375,
+     "p99_us": 140.5
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 194624000,
+     "rps": 589280,
+     "p50_us": 1738.5,
+     "p95_us": 1941.583,
+     "p99_us": 2072.334
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53649458,
+     "rps": 534432,
+     "p50_us": 117.166,
+     "p95_us": 138.541,
+     "p99_us": 145.458
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 45611958,
+     "rps": 314304,
+     "p50_us": 53.166,
+     "p95_us": 61.458,
+     "p99_us": 66.875
+    }
+   ],
+   "p50_us": 1539.333,
+   "p95_us": 1905.208,
+   "p99_us": 2012.791
+  },
+  {
+   "round": 9,
+   "mode": "hyper",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 466089207,
+   "rps": 430613,
+   "server_cpu_ms": 496.608,
+   "peak_rss_bytes": 38322176,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35011709,
+     "rps": 409463,
+     "p50_us": 39.208,
+     "p95_us": 45.375,
+     "p99_us": 48.209
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63332166,
+     "rps": 452724,
+     "p50_us": 137.875,
+     "p95_us": 213.0,
+     "p99_us": 238.125
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 268773208,
+     "rps": 426709,
+     "p50_us": 2377.667,
+     "p95_us": 2728.875,
+     "p99_us": 2812.084
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63376916,
+     "rps": 452404,
+     "p50_us": 136.333,
+     "p95_us": 213.875,
+     "p99_us": 240.875
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35595208,
+     "rps": 402751,
+     "p50_us": 39.625,
+     "p95_us": 46.25,
+     "p99_us": 50.75
+    }
+   ],
+   "p50_us": 2207.625,
+   "p95_us": 2646.625,
+   "p99_us": 2789.5
+  },
+  {
+   "round": 9,
+   "mode": "arm64-server",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 239471624,
+   "rps": 838112,
+   "server_cpu_ms": 223.322,
+   "peak_rss_bytes": 8208384,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19043708,
+     "rps": 752795,
+     "p50_us": 20.709,
+     "p95_us": 25.542,
+     "p99_us": 28.083
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32811458,
+     "rps": 873841,
+     "p50_us": 72.708,
+     "p95_us": 81.625,
+     "p99_us": 85.75
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 136253041,
+     "rps": 841728,
+     "p50_us": 1205.25,
+     "p95_us": 1285.417,
+     "p99_us": 1341.25
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32335083,
+     "rps": 886715,
+     "p50_us": 71.875,
+     "p95_us": 79.417,
+     "p99_us": 85.417
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19028334,
+     "rps": 753403,
+     "p50_us": 20.667,
+     "p95_us": 25.625,
+     "p99_us": 27.125
+    }
+   ],
+   "p50_us": 1169.167,
+   "p95_us": 1268.084,
+   "p99_us": 1320.958
+  },
+  {
+   "round": 9,
+   "mode": "r2",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 381658875,
+   "rps": 525873,
+   "server_cpu_ms": 379.912,
+   "peak_rss_bytes": 16039936,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33027625,
+     "rps": 434061,
+     "p50_us": 34.708,
+     "p95_us": 49.375,
+     "p99_us": 54.291
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 60528083,
+     "rps": 473697,
+     "p50_us": 134.583,
+     "p95_us": 154.5,
+     "p99_us": 161.625
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 193064750,
+     "rps": 594039,
+     "p50_us": 1717.792,
+     "p95_us": 1959.917,
+     "p99_us": 2046.334
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 62565667,
+     "rps": 458271,
+     "p50_us": 138.667,
+     "p95_us": 153.417,
+     "p99_us": 159.459
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 32472750,
+     "rps": 441478,
+     "p50_us": 34.75,
+     "p95_us": 50.083,
+     "p99_us": 59.5
+    }
+   ],
+   "p50_us": 1515.125,
+   "p95_us": 1921.583,
+   "p99_us": 2013.417
+  },
+  {
+   "round": 9,
+   "mode": "r34",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 390370208,
+   "rps": 514138,
+   "server_cpu_ms": 403.694,
+   "peak_rss_bytes": 15810560,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 37250416,
+     "rps": 384855,
+     "p50_us": 40.584,
+     "p95_us": 61.167,
+     "p99_us": 72.334
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54005667,
+     "rps": 530907,
+     "p50_us": 119.792,
+     "p95_us": 139.0,
+     "p99_us": 146.125
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 206971250,
+     "rps": 554125,
+     "p50_us": 1847.291,
+     "p95_us": 2057.458,
+     "p99_us": 2143.125
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 56383708,
+     "rps": 508516,
+     "p50_us": 124.458,
+     "p95_us": 143.708,
+     "p99_us": 160.917
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35759167,
+     "rps": 400904,
+     "p50_us": 40.5,
+     "p95_us": 61.25,
+     "p99_us": 71.542
+    }
+   ],
+   "p50_us": 1635.25,
+   "p95_us": 2024.583,
+   "p99_us": 2104.041
+  },
+  {
+   "round": 9,
+   "mode": "r345",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 394647832,
+   "rps": 508565,
+   "server_cpu_ms": 406.679,
+   "peak_rss_bytes": 15761408,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 32839333,
+     "rps": 436550,
+     "p50_us": 34.75,
+     "p95_us": 51.375,
+     "p99_us": 56.042
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 57261208,
+     "rps": 500723,
+     "p50_us": 126.083,
+     "p95_us": 149.291,
+     "p99_us": 162.417
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 211391916,
+     "rps": 542537,
+     "p50_us": 1887.125,
+     "p95_us": 2131.458,
+     "p99_us": 2336.75
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 57156500,
+     "rps": 501640,
+     "p50_us": 126.125,
+     "p95_us": 148.458,
+     "p99_us": 171.667
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35998875,
+     "rps": 398235,
+     "p50_us": 40.5,
+     "p95_us": 63.0,
+     "p99_us": 74.125
+    }
+   ],
+   "p50_us": 1661.791,
+   "p95_us": 2077.666,
+   "p99_us": 2264.833
+  },
+  {
+   "round": 10,
+   "mode": "hyper",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 470959418,
+   "rps": 426160,
+   "server_cpu_ms": 500.725,
+   "peak_rss_bytes": 38289408,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35233000,
+     "rps": 406891,
+     "p50_us": 39.666,
+     "p95_us": 46.0,
+     "p99_us": 49.959
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63574667,
+     "rps": 450997,
+     "p50_us": 136.834,
+     "p95_us": 224.416,
+     "p99_us": 245.834
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 271281167,
+     "rps": 422764,
+     "p50_us": 2443.333,
+     "p95_us": 2715.375,
+     "p99_us": 2839.125
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 65296542,
+     "rps": 439104,
+     "p50_us": 140.833,
+     "p95_us": 227.333,
+     "p99_us": 252.875
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35574042,
+     "rps": 402990,
+     "p50_us": 39.542,
+     "p95_us": 47.833,
+     "p99_us": 51.875
+    }
+   ],
+   "p50_us": 2149.583,
+   "p95_us": 2681.5,
+   "p99_us": 2805.625
+  },
+  {
+   "round": 10,
+   "mode": "arm64-server",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 254489958,
+   "rps": 788652,
+   "server_cpu_ms": 236.777,
+   "peak_rss_bytes": 8208384,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 18992250,
+     "rps": 754834,
+     "p50_us": 20.583,
+     "p95_us": 25.792,
+     "p99_us": 28.833
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 33838084,
+     "rps": 847329,
+     "p50_us": 74.458,
+     "p95_us": 85.792,
+     "p99_us": 94.208
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 148354791,
+     "rps": 773066,
+     "p50_us": 1317.084,
+     "p95_us": 1425.291,
+     "p99_us": 1501.791
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 33904833,
+     "rps": 845661,
+     "p50_us": 74.5,
+     "p95_us": 85.417,
+     "p99_us": 95.542
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19400000,
+     "rps": 738969,
+     "p50_us": 21.125,
+     "p95_us": 26.084,
+     "p99_us": 28.709
+    }
+   ],
+   "p50_us": 1248.666,
+   "p95_us": 1401.291,
+   "p99_us": 1486.75
+  },
+  {
+   "round": 10,
+   "mode": "r2",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 419652251,
+   "rps": 478263,
+   "server_cpu_ms": 442.608,
+   "peak_rss_bytes": 16154624,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 44034333,
+     "rps": 325564,
+     "p50_us": 40.084,
+     "p95_us": 114.917,
+     "p99_us": 213.708
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 65288167,
+     "rps": 439161,
+     "p50_us": 145.333,
+     "p95_us": 165.042,
+     "p99_us": 175.666
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 210545167,
+     "rps": 544719,
+     "p50_us": 1877.541,
+     "p95_us": 2115.458,
+     "p99_us": 2205.084
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 65807292,
+     "rps": 435696,
+     "p50_us": 145.333,
+     "p95_us": 166.959,
+     "p99_us": 176.625
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33977292,
+     "rps": 421929,
+     "p50_us": 35.25,
+     "p95_us": 54.0,
+     "p99_us": 64.042
+    }
+   ],
+   "p50_us": 1652.333,
+   "p95_us": 2083.792,
+   "p99_us": 2182.0
+  },
+  {
+   "round": 10,
+   "mode": "r34",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 371751042,
+   "rps": 539888,
+   "server_cpu_ms": 384.507,
+   "peak_rss_bytes": 15843328,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36675292,
+     "rps": 390890,
+     "p50_us": 41.25,
+     "p95_us": 63.75,
+     "p99_us": 74.666
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53079375,
+     "rps": 540172,
+     "p50_us": 115.708,
+     "p95_us": 136.458,
+     "p99_us": 150.083
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 194663917,
+     "rps": 589159,
+     "p50_us": 1743.917,
+     "p95_us": 1960.667,
+     "p99_us": 2079.5
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53719208,
+     "rps": 533738,
+     "p50_us": 118.416,
+     "p95_us": 136.791,
+     "p99_us": 148.0
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33613250,
+     "rps": 426498,
+     "p50_us": 38.333,
+     "p95_us": 59.958,
+     "p99_us": 71.0
+    }
+   ],
+   "p50_us": 1522.583,
+   "p95_us": 1918.0,
+   "p99_us": 2043.042
+  },
+  {
+   "round": 10,
+   "mode": "r345",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 384397501,
+   "rps": 522126,
+   "server_cpu_ms": 396.926,
+   "peak_rss_bytes": 15695872,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 34700917,
+     "rps": 413130,
+     "p50_us": 39.208,
+     "p95_us": 59.791,
+     "p99_us": 69.042
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 57006708,
+     "rps": 502958,
+     "p50_us": 126.125,
+     "p95_us": 143.208,
+     "p99_us": 151.459
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 201127167,
+     "rps": 570226,
+     "p50_us": 1775.375,
+     "p95_us": 2118.292,
+     "p99_us": 2487.625
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 56234292,
+     "rps": 509867,
+     "p50_us": 123.333,
+     "p95_us": 142.375,
+     "p99_us": 148.125
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35328417,
+     "rps": 405792,
+     "p50_us": 39.959,
+     "p95_us": 60.792,
+     "p99_us": 68.917
+    }
+   ],
+   "p50_us": 1557.709,
+   "p95_us": 2032.25,
+   "p99_us": 2290.625
+  },
+  {
+   "round": 10,
+   "mode": "r345b",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 392945917,
+   "rps": 510767,
+   "server_cpu_ms": 376.098,
+   "peak_rss_bytes": 15810560,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 42328416,
+     "rps": 338685,
+     "p50_us": 45.5,
+     "p95_us": 58.084,
+     "p99_us": 62.083
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 55534042,
+     "rps": 516296,
+     "p50_us": 123.292,
+     "p95_us": 142.167,
+     "p99_us": 148.625
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 190911083,
+     "rps": 600740,
+     "p50_us": 1716.667,
+     "p95_us": 1891.75,
+     "p99_us": 2042.667
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54535792,
+     "rps": 525746,
+     "p50_us": 120.042,
+     "p95_us": 141.167,
+     "p99_us": 146.5
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 49636584,
+     "rps": 288819,
+     "p50_us": 55.417,
+     "p95_us": 61.625,
+     "p99_us": 68.0
+    }
+   ],
+   "p50_us": 1509.167,
+   "p95_us": 1855.0,
+   "p99_us": 1964.709
+  },
+  {
+   "round": 11,
+   "mode": "arm64-server",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 242313416,
+   "rps": 828283,
+   "server_cpu_ms": 225.898,
+   "peak_rss_bytes": 8208384,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19257334,
+     "rps": 744444,
+     "p50_us": 21.0,
+     "p95_us": 25.917,
+     "p99_us": 27.708
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32684541,
+     "rps": 877234,
+     "p50_us": 72.541,
+     "p95_us": 81.292,
+     "p99_us": 85.917
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 138657792,
+     "rps": 827130,
+     "p50_us": 1220.458,
+     "p95_us": 1350.792,
+     "p99_us": 1422.208
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32586708,
+     "rps": 879868,
+     "p50_us": 72.333,
+     "p95_us": 81.5,
+     "p99_us": 86.083
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19127041,
+     "rps": 749515,
+     "p50_us": 20.833,
+     "p95_us": 25.833,
+     "p99_us": 27.417
+    }
+   ],
+   "p50_us": 1181.333,
+   "p95_us": 1318.042,
+   "p99_us": 1404.25
+  },
+  {
+   "round": 11,
+   "mode": "r2",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 386443209,
+   "rps": 519362,
+   "server_cpu_ms": 384.671,
+   "peak_rss_bytes": 16023552,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33090042,
+     "rps": 433242,
+     "p50_us": 34.375,
+     "p95_us": 49.958,
+     "p99_us": 55.125
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 60732500,
+     "rps": 472103,
+     "p50_us": 133.75,
+     "p95_us": 153.792,
+     "p99_us": 166.834
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 196745792,
+     "rps": 582925,
+     "p50_us": 1751.458,
+     "p95_us": 1994.0,
+     "p99_us": 2151.708
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63014000,
+     "rps": 455010,
+     "p50_us": 138.417,
+     "p95_us": 158.125,
+     "p99_us": 171.708
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 32860875,
+     "rps": 436263,
+     "p50_us": 34.375,
+     "p95_us": 50.666,
+     "p99_us": 60.042
+    }
+   ],
+   "p50_us": 1542.166,
+   "p95_us": 1953.916,
+   "p99_us": 2112.833
+  },
+  {
+   "round": 11,
+   "mode": "r34",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 376448709,
+   "rps": 533151,
+   "server_cpu_ms": 390.065,
+   "peak_rss_bytes": 15859712,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36088625,
+     "rps": 397244,
+     "p50_us": 40.75,
+     "p95_us": 62.583,
+     "p99_us": 72.166
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53747542,
+     "rps": 533457,
+     "p50_us": 118.0,
+     "p95_us": 137.209,
+     "p99_us": 143.25
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 197303583,
+     "rps": 581277,
+     "p50_us": 1752.083,
+     "p95_us": 1989.667,
+     "p99_us": 2154.583
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54132917,
+     "rps": 529659,
+     "p50_us": 119.75,
+     "p95_us": 136.834,
+     "p99_us": 152.083
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35176042,
+     "rps": 407550,
+     "p50_us": 39.5,
+     "p95_us": 59.709,
+     "p99_us": 68.208
+    }
+   ],
+   "p50_us": 1556.75,
+   "p95_us": 1935.25,
+   "p99_us": 2100.5
+  },
+  {
+   "round": 11,
+   "mode": "r345",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 389568959,
+   "rps": 515195,
+   "server_cpu_ms": 405.994,
+   "peak_rss_bytes": 15843328,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 37088792,
+     "rps": 386532,
+     "p50_us": 41.542,
+     "p95_us": 63.542,
+     "p99_us": 76.542
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 58517333,
+     "rps": 489974,
+     "p50_us": 129.541,
+     "p95_us": 148.916,
+     "p99_us": 158.333
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 203403250,
+     "rps": 563845,
+     "p50_us": 1787.25,
+     "p95_us": 2176.542,
+     "p99_us": 2371.834
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54796459,
+     "rps": 523245,
+     "p50_us": 121.458,
+     "p95_us": 142.084,
+     "p99_us": 153.417
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35763125,
+     "rps": 400860,
+     "p50_us": 40.084,
+     "p95_us": 61.834,
+     "p99_us": 74.125
+    }
+   ],
+   "p50_us": 1551.542,
+   "p95_us": 2074.292,
+   "p99_us": 2323.959
+  },
+  {
+   "round": 11,
+   "mode": "r345b",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 420496834,
+   "rps": 477302,
+   "server_cpu_ms": 388.488,
+   "peak_rss_bytes": 15826944,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 61485875,
+     "rps": 233159,
+     "p50_us": 67.958,
+     "p95_us": 77.667,
+     "p99_us": 85.5
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 55925500,
+     "rps": 512682,
+     "p50_us": 123.083,
+     "p95_us": 144.458,
+     "p99_us": 155.042
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 198615833,
+     "rps": 577436,
+     "p50_us": 1753.333,
+     "p95_us": 2085.125,
+     "p99_us": 2252.958
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53492417,
+     "rps": 536001,
+     "p50_us": 116.834,
+     "p95_us": 139.625,
+     "p99_us": 154.125
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 50977209,
+     "rps": 281224,
+     "p50_us": 56.083,
+     "p95_us": 64.791,
+     "p99_us": 73.291
+    }
+   ],
+   "p50_us": 1547.667,
+   "p95_us": 2035.583,
+   "p99_us": 2224.833
+  },
+  {
+   "round": 11,
+   "mode": "hyper",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 481739501,
+   "rps": 416624,
+   "server_cpu_ms": 512.359,
+   "peak_rss_bytes": 38338560,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35829958,
+     "rps": 400112,
+     "p50_us": 40.042,
+     "p95_us": 46.959,
+     "p99_us": 52.083
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 64921417,
+     "rps": 441642,
+     "p50_us": 143.125,
+     "p95_us": 206.542,
+     "p99_us": 236.958
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 279640459,
+     "rps": 410127,
+     "p50_us": 2508.458,
+     "p95_us": 2854.583,
+     "p99_us": 3005.417
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 65086000,
+     "rps": 440525,
+     "p50_us": 145.541,
+     "p95_us": 213.542,
+     "p99_us": 235.709
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36261667,
+     "rps": 395349,
+     "p50_us": 40.125,
+     "p95_us": 47.708,
+     "p99_us": 51.875
+    }
+   ],
+   "p50_us": 2195.5,
+   "p95_us": 2788.541,
+   "p99_us": 2978.291
+  },
+  {
+   "round": 12,
+   "mode": "r2",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 392179750,
+   "rps": 511765,
+   "server_cpu_ms": 392.52,
+   "peak_rss_bytes": 15990784,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33093042,
+     "rps": 433203,
+     "p50_us": 35.042,
+     "p95_us": 51.125,
+     "p99_us": 61.875
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 62422083,
+     "rps": 459325,
+     "p50_us": 138.458,
+     "p95_us": 156.75,
+     "p99_us": 163.458
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 199857125,
+     "rps": 573850,
+     "p50_us": 1758.875,
+     "p95_us": 2121.208,
+     "p99_us": 2280.791
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63054417,
+     "rps": 454718,
+     "p50_us": 138.709,
+     "p95_us": 157.042,
+     "p99_us": 172.709
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 33753083,
+     "rps": 424732,
+     "p50_us": 38.875,
+     "p95_us": 59.667,
+     "p99_us": 73.25
+    }
+   ],
+   "p50_us": 1551.041,
+   "p95_us": 2058.25,
+   "p99_us": 2235.084
+  },
+  {
+   "round": 12,
+   "mode": "r34",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 398008374,
+   "rps": 504271,
+   "server_cpu_ms": 408.809,
+   "peak_rss_bytes": 15941632,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 32322458,
+     "rps": 443531,
+     "p50_us": 33.916,
+     "p95_us": 48.5,
+     "p99_us": 54.208
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54321708,
+     "rps": 527818,
+     "p50_us": 119.708,
+     "p95_us": 138.208,
+     "p99_us": 155.166
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 216301792,
+     "rps": 530222,
+     "p50_us": 1902.541,
+     "p95_us": 2308.875,
+     "p99_us": 2439.084
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 58118000,
+     "rps": 493341,
+     "p50_us": 128.5,
+     "p95_us": 154.417,
+     "p99_us": 173.625
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 36944416,
+     "rps": 388042,
+     "p50_us": 41.625,
+     "p95_us": 64.583,
+     "p99_us": 77.541
+    }
+   ],
+   "p50_us": 1666.875,
+   "p95_us": 2233.166,
+   "p99_us": 2402.417
+  },
+  {
+   "round": 12,
+   "mode": "r345",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 408667916,
+   "rps": 491118,
+   "server_cpu_ms": 424.589,
+   "peak_rss_bytes": 15761408,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 37160042,
+     "rps": 385791,
+     "p50_us": 41.333,
+     "p95_us": 63.875,
+     "p99_us": 76.375
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 58771875,
+     "rps": 487852,
+     "p50_us": 129.375,
+     "p95_us": 153.333,
+     "p99_us": 193.542
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 217316958,
+     "rps": 527745,
+     "p50_us": 1923.25,
+     "p95_us": 2293.083,
+     "p99_us": 2406.667
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 58145208,
+     "rps": 493110,
+     "p50_us": 128.583,
+     "p95_us": 150.959,
+     "p99_us": 175.958
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 37273833,
+     "rps": 384613,
+     "p50_us": 41.584,
+     "p95_us": 64.542,
+     "p99_us": 78.042
+    }
+   ],
+   "p50_us": 1671.125,
+   "p95_us": 2212.791,
+   "p99_us": 2381.791
+  },
+  {
+   "round": 12,
+   "mode": "r345b",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 425249542,
+   "rps": 471968,
+   "server_cpu_ms": 389.721,
+   "peak_rss_bytes": 15859712,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 58249709,
+     "rps": 246113,
+     "p50_us": 68.833,
+     "p95_us": 77.5,
+     "p99_us": 86.583
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 54365083,
+     "rps": 527397,
+     "p50_us": 120.208,
+     "p95_us": 139.75,
+     "p99_us": 154.417
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 197958333,
+     "rps": 579354,
+     "p50_us": 1765.5,
+     "p95_us": 2058.208,
+     "p99_us": 2132.5
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 53777375,
+     "rps": 533161,
+     "p50_us": 118.333,
+     "p95_us": 136.25,
+     "p99_us": 151.083
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 60899042,
+     "rps": 235406,
+     "p50_us": 69.417,
+     "p95_us": 78.125,
+     "p99_us": 85.875
+    }
+   ],
+   "p50_us": 1539.0,
+   "p95_us": 2011.792,
+   "p99_us": 2112.625
+  },
+  {
+   "round": 12,
+   "mode": "hyper",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 477090041,
+   "rps": 420684,
+   "server_cpu_ms": 507.995,
+   "peak_rss_bytes": 38289408,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 35236250,
+     "rps": 406854,
+     "p50_us": 39.333,
+     "p95_us": 46.208,
+     "p99_us": 52.083
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 64087333,
+     "rps": 447390,
+     "p50_us": 137.583,
+     "p95_us": 218.75,
+     "p99_us": 245.792
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 279242208,
+     "rps": 410712,
+     "p50_us": 2499.75,
+     "p95_us": 2880.583,
+     "p99_us": 2970.917
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 63911208,
+     "rps": 448622,
+     "p50_us": 136.834,
+     "p95_us": 224.542,
+     "p99_us": 248.25
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 34613042,
+     "rps": 414179,
+     "p50_us": 37.916,
+     "p95_us": 47.208,
+     "p99_us": 67.125
+    }
+   ],
+   "p50_us": 2170.5,
+   "p95_us": 2830.166,
+   "p99_us": 2953.958
+  },
+  {
+   "round": 12,
+   "mode": "arm64-server",
+   "connections": 1024,
+   "requests": 200704,
+   "elapsed_ns": 240050374,
+   "rps": 836091,
+   "server_cpu_ms": 223.878,
+   "peak_rss_bytes": 8208384,
+   "phases": [
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19453416,
+     "rps": 736940,
+     "p50_us": 21.208,
+     "p95_us": 26.125,
+     "p99_us": 27.833
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 33118500,
+     "rps": 865740,
+     "p50_us": 73.458,
+     "p95_us": 81.792,
+     "p99_us": 86.334
+    },
+    {
+     "active": 1024,
+     "requests": 114688,
+     "elapsed_ns": 135446291,
+     "rps": 846742,
+     "p50_us": 1202.083,
+     "p95_us": 1253.292,
+     "p99_us": 1296.5
+    },
+    {
+     "active": 64,
+     "requests": 28672,
+     "elapsed_ns": 32802083,
+     "rps": 874091,
+     "p50_us": 72.833,
+     "p95_us": 81.625,
+     "p99_us": 85.917
+    },
+    {
+     "active": 16,
+     "requests": 14336,
+     "elapsed_ns": 19230084,
+     "rps": 745499,
+     "p50_us": 20.917,
+     "p95_us": 25.791,
+     "p99_us": 27.167
+    }
+   ],
+   "p50_us": 1176.459,
+   "p95_us": 1239.417,
+   "p99_us": 1284.25
+  }
+ ]
+}

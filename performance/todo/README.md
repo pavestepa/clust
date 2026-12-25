@@ -2,6 +2,212 @@
 
 The [Clust service](clust/main.cl) uses the bundled [HTTP](../../stdlib/http.cl) and [JSON](../../stdlib/json.cl) helpers. PURO runs by default after COLI verification. The comparison builds the same source with planning enabled and disabled. Compare the [byte buffer results](../results/2026-12-16/todo-bytes/README.md) with the [first local run](../results/2026-12-16/todo/README.md).
 
+## Async runtime and standalone ARM64
+
+See the [stage report](../results/2026-12-25/async-runtime/README.md) and
+[runtime contracts](../../docs/runtime-optimizations.md#puro-service-plans).
+Run on Darwin arm64 from the repository root with Clang, Python 3.9+, the locked Cargo
+dependencies cached, and libpq development files available through `pg_config`.
+No database or TCP listener is needed for the measurements.
+
+```sh
+set -e
+cargo build --locked --offline --release -p clust -p clust-runtime
+python3 -B performance/todo/test_async_runtime.py
+probe=performance/todo/async_runtime.py
+python3 -B "$probe" controls
+for stage in r0 r1 r2 r2b; do
+    python3 -B "$probe" "$stage" --build
+    "target/async-puro/$stage" --quiet
+    rounds=12
+    if [ "$stage" = r2 ]; then rounds=15; fi
+    python3 -B "$probe" "$stage" --rounds "$rounds"
+done
+python3 -B "$probe" r2 --long --rounds 10
+python3 -B "$probe" r2b --long --rounds 12
+python3 -B "$probe" report
+```
+
+The [runner](async_runtime.py) keeps frozen executables and writes JSON under
+`target/async-puro`. Use the same `--output-dir` on all commands to keep another series.
+Each native build uses the same PURO handler. The build-time `TODO_RUNTIME_STAGE` control
+selects the runtime policy. Native PURO defaults to [R345c](#combined-r3-and-r4-with-adaptive-r5).
+Set `TODO_RUNTIME_STAGE=r2` at build time for the previous baseline. The COLI adapter retains the
+original paths. Comparing COLI with PURO now includes these host policies unless R0 is forced.
+
+The [standalone server](async_pg/server.s) is handwritten Darwin ARM64, including its
+event loop, connection slots, HTTP/1.1 framing, JSON handling, table and response writer.
+The old `arm64` mode still means a codec under Hyper. The new `arm64-server` process uses
+only libSystem for OS access and startup. It accepts the same inherited Unix streams as
+the other servers. For a separate local smoke test set `TODO_ARM64_TCP=1` and run
+`target/async-puro/arm64` without `TODO_PAIR_FDS`. It requests an ephemeral loopback port
+and prints it on standard output. Stop the process after the smoke test.
+
+Use only the trusted [client corpus](async_pg/src/load.rs). The assembly server supports
+2,048 connections, IDs 1 through 65,535, a fixed header sequence, canonical title escaping
+and up to 256 decoded title bytes. It retains escaped bytes and does not validate general UTF-8.
+It is a specialized performance control. Invalid input may close the stream or fail the run.
+
+### PURO scheduling experiments R3 through R6
+
+The [results](../results/2026-12-25/async-next/README.md) include all measured rounds.
+R3, R4, R5 and R5wake each start at R2. Keep the uninstrumented server measurements
+separate from the allocation and scheduler probes. Run each command sequentially.
+
+```sh
+set -e
+cargo build --locked --offline --release -p clust -p clust-runtime
+cargo test --locked --offline --release -p clust --test compiler_modes
+out=target/async-next
+mkdir -p "$out"
+run_stage() {
+    python3 -B performance/todo/async_runtime.py --output-dir "$out" "$@"
+}
+run_stage controls
+run_stage r2 --build
+for stage in r3 r4 r5 r5wake; do
+    run_stage "$stage" --build
+    "$out/$stage" --quiet
+    "$out/$stage" --ignored --exact tests::native_1024_socket_pairs
+    run_stage "$stage"
+    run_stage "$stage" --long
+done
+cargo test --locked --offline --release -p clust-runtime --test send_storage -- --nocapture
+CLUST_WORKERS=2 cargo run --locked --offline --release -p clust-runtime --example scheduler_probe > "$out/scheduler.csv"
+run_stage report
+```
+
+The scheduler probe uses two workers and a pending read. It checks the wakeup delay
+of each of 96 worker jobs, 48 timer deadlines and the final byte. The busy case adds
+7,500 owner-local ready phases. Only the mixed probe submits worker jobs.
+The HTTP run of R5wake checks the idle path.
+
+The [R6 runner](async_owners.py) builds R2 and standalone R4 explicitly. Its results
+cover those two stages even when the default changes. Each process
+owns a disjoint stream set. The launcher creates the pairs before timing and uses
+one client process. The TCP variant creates loopback streams and enables TCP_NODELAY
+on both ends. Handshakes and acceptance are outside the measured interval.
+
+```sh
+run_owners() {
+    python3 -B performance/todo/async_owners.py --output-dir "$out" --backend kqueue "$@"
+}
+run_owners --build --owners 1
+run_owners --owners 4
+for n in 1 4; do
+    run_owners --owners "$n" --long
+    run_owners --owners "$n" --transport tcp
+    run_owners --owners "$n" --transport tcp --long
+    run_owners --owners "$n" --transport tcp --postgres --pool 16
+done
+run_stage report --csv "$out/summary.csv"
+```
+
+The optional database requires permission to initialize a local cluster. Leave
+`TODO_DATABASE_URL` unset. The private database uses one shared table and a fixed
+total number of sessions. The runner verifies that no rows remain after each sample.
+The standalone assembly server has no PostgreSQL adapter. Database runs exclude it.
+
+On a Linux host build the native compiler and runtime there, then repeat the owner
+commands with `--backend epoll` and separately `--backend uring` where allowed.
+Supply `--build` on the first run on each host. Explicit selection prevents fallback.
+The Linux harness skips Darwin assembly. Use separate output directories for each host.
+
+
+### Verify the native PURO default
+
+Run from the repository root with the [build prerequisites](#async-runtime-and-standalone-arm64).
+The compiler test checks that only eligible scalar exports receive the resume marker.
+The server tests exercise the default, R2 and explicit R345c with the same compiler.
+Cargo reads `TODO_RUNTIME_STAGE` at build time. Changing it after launch has no effect.
+
+```sh
+set -e
+cargo test --locked --offline --release -p clust --test compiler_modes only_verified_scalar_leaves_can_resume_locally -- --exact
+(
+    unset TODO_RUNTIME_STAGE
+    export TODO_CLUST="$PWD/target/release/clust"
+    check_todo_runtime() {
+        cargo test --release --locked --offline --manifest-path performance/todo/async_pg/Cargo.toml \
+            --target-dir target/async-combined/pairs --no-default-features --features native
+    }
+    check_todo_runtime
+    TODO_RUNTIME_STAGE=r2 check_todo_runtime
+    TODO_RUNTIME_STAGE=r345c check_todo_runtime
+)
+```
+
+`default_and_reference_runtime_policies` checks the schedule and transfer options.
+`verify_resume_contract` runs in the default and R345c builds. It checks that the
+generated handler permits one receive, rejects pipelined input and closing responses,
+and leaves COLI on its ordinary path. The full comparison below also exercises 1,024
+socket pairs and the endpoints that require inherited descriptors.
+
+### Combined R3 and R4 with adaptive R5
+
+[Measurements and decisions](../results/2026-12-25/async-combined/README.md)
+cover the following build-time choices. The selection applies to the native PURO adapter.
+An unset `TODO_RUNTIME_STAGE` selects the same policy as `TODO_RUNTIME_STAGE=r345c`.
+Keep the CPU and allocation probes separate from HTTP timing.
+
+| Stage | Transfer and ready-queue policy |
+| --- | --- |
+| `r34` | Store the completion inside the transfer frame. Resume a proven local leaf once on the final nonempty write. |
+| `r5adaptive` | Keep R2 transfers. Use the adaptive ready budget and notify a parking owner. |
+| `r345` | Combine R34 with the adaptive budget. All eligible leaves can resume locally. |
+| `r345b` | Allow local completion only on large ready turns. |
+| `r345c` | Account for outstanding I/O when choosing both the budget and the local completion hint. |
+
+Run these commands from the repository root on Darwin ARM64 after building the release
+compiler and runtime. All comparison builds share the same Clust proof and client code.
+The experiments retain the R2 baseline and rotate Hyper and the standalone assembly
+server in every round. Use separate output directories for different source revisions.
+
+```sh
+set -e
+out=target/async-combined
+combined() {
+    python3 -B performance/todo/async_runtime.py --output-dir "$out" "$@"
+}
+combined controls
+for stage in r2 r34 r5adaptive r345 r345b r345c; do
+    combined "$stage" --build
+    "$out/$stage" --quiet
+    "$out/$stage" --ignored --exact tests::native_1024_socket_pairs
+done
+combined r34
+combined r345
+combined r345 --long
+for stage in r345b r345c; do
+    combined "$stage"
+    combined "$stage" --ramp
+    combined "$stage" --long
+done
+combined report --csv "$out/summary.csv"
+CLUST_WORKERS=2 cargo run --release --locked --offline -p clust-runtime --example scheduler_probe > "$out/scheduler-final.csv"
+```
+
+The ramp keeps 1,024 preconnected Unix streams on one owner, warms them once, then
+runs 16, 64, 1,024, 64 and 16 active clients in order. The client always completes a
+whole CRUD cycle before changing the active set. Each level has its own timer. Overall
+throughput divides all requests by the sum of the five intervals. The aggregate p99
+pools individual latencies. In the CSV, the ramp aggregate lists the open stream count,
+phase rows list active streams and only the aggregate has CPU and RSS readings.
+
+To check the [saved series](../results/2026-12-25/async-combined/README.md) without
+rerunning the load generator, regenerate the CSV from the nine raw JSON files.
+The report validates round coverage, request counts, rates and percentile ordering.
+It prints the median of paired changes within rounds. The CSV lists each server's
+median separately, so dividing two CSV rates can give a different percentage.
+
+```sh
+set -e
+mkdir -p target
+results=performance/results/2026-12-25/async-combined
+python3 -B performance/todo/async_runtime.py report --output-dir "$results" --csv target/async-combined-recheck.csv
+cmp "$results/summary.csv" target/async-combined-recheck.csv
+```
+
 ## Live TCP and PostgreSQL in one command
 
 See the [verified live measurements](../results/2026-12-16/puro-backend/live/README.md) for all six variants, per-operation latency and the comparison with the in-memory runs.

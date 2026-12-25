@@ -22,6 +22,14 @@ fn parseHead(ctx: i64, data: Array<u8>): i32 {
     return method;
 }
 
+// The send owns the stream through completion. Only an empty prefix
+// permits one immediate receive without parsing a queued request.
+pub extern "C" fn todoHttpResume(pending: i32, status: i32): i32 {
+    if pending!=0 { return 0; }
+    if status==400 { return 0; }
+    return 1;
+}
+
 pub extern "C" fn todoHttp(ctx: i64, status: i32, id: i32, done: i32, n: i32): i32 {
     var data: Array<u8> = [];
     data.reserve(n as usize);
