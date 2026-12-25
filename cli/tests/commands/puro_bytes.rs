@@ -107,7 +107,9 @@ fn buffer_imports_require_scoped_byte_loans() {
         r#"extern "C" fn inspect(data:Array<u8>):i32;
             fn main():i32 { var a:Array<u8> = []; return inspect(a); }"#,
         r#"extern "C" fn inspect(data:Array<u32>):i32; fn main():i32 {return 0;}"#,
-        r#"pub extern "C" fn inspect(data:Array<u8>):i32 {return 0;}"#,
+        r#"pub extern "C" fn inspect(var data:Array<u8>):i32 {data.push(0);return 0;}"#,
+        r#"pub extern "C" fn inspect(data:Array<u32>):i32 {return 0;}"#,
+        r#"pub extern "C" fn inspect(data:Array<u8>):Array<u8> {return data;}"#,
         r#"extern "C" fn inspect():Array<u8>; fn main():i32 {return 0;}"#,
         r#"extern "C" fn inspect(data:Array<u8>, var dst:Array<u8>):i32;
             fn main():i32 { var a:Array<u8> = []; unsafe* {return inspect(a,a);} }"#,
@@ -260,5 +262,59 @@ fn http_byte_scan_preserves_suffix_and_absent_sentinel() {
             "{}",
             String::from_utf8_lossy(&run.stderr)
         );
+    }
+}
+
+#[test]
+fn readonly_export_borrows_c_storage_in_all_native_modes() {
+    let p = Project::new(
+        r#"extern "C" fn same(data: Array<u8>): i32;
+        pub extern "C" fn inspect(seed:i32, a:Array<u8>, b:Array<u8>): i32 {
+            if a.len()==0 {return seed;}
+            unsafe* {assert(same(a)==1);}
+            return seed + (a.at(a.len()-1) as i32) + (b.len() as i32);
+        }"#,
+    );
+    fs::write(
+        p.0.join("caller.c"),
+        r#"
+        #include <stdint.h>
+        #include <stddef.h>
+        extern int32_t inspect(int32_t,const uint8_t*,size_t,const uint8_t*,size_t);
+        static const uint8_t bytes[] = {17,2,100};
+        int32_t same(const uint8_t *p, size_t n) {return p == bytes && n == 3;}
+        int main(void) {
+            if (inspect(5, NULL, 0, NULL, 0) != 5) return 1;
+            return inspect(7, bytes, 3, bytes+1, 2) != 109;
+        }
+    "#,
+    )
+    .unwrap();
+    for mode in ["off", "analyze", "optimize"] {
+        let ir = invoke(&p, mode, "emit-llvm");
+        assert!(
+            ir.status.success(),
+            "{}",
+            String::from_utf8_lossy(&ir.stderr)
+        );
+        fs::write(p.0.join("handler.ll"), ir.stdout).unwrap();
+        let link = Command::new("clang")
+            .current_dir(&p.0)
+            .args([
+                "-O3",
+                "-Wno-override-module",
+                "handler.ll",
+                "caller.c",
+                "-o",
+                "caller",
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            link.status.success(),
+            "{}",
+            String::from_utf8_lossy(&link.stderr)
+        );
+        assert!(Command::new(p.0.join("caller")).status().unwrap().success());
     }
 }

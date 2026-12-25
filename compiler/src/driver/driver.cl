@@ -128,6 +128,8 @@ mod symbols;
 mod trusted;
 mod types;
 mod visibility;
+mod puro_trials;
+mod puro_packed;
 use core.string.String;
 use crate.disk.{arg, argc, canonical, read_file};
 use crate.diagnostic.Diagnostic;

@@ -90,7 +90,7 @@ fn source(f: Builder, g: Graph, arg: Node): usize {
     return n;
 }
 
-fn initialized(f: Builder, def: usize, append: usize, reads: Array<usize>): bool {
+pub fn initialized(f: Builder, def: usize, append: usize, reads: Array<usize>): bool {
     var seen: Array<u8> = [];
     while seen.len()<f.blocks.len() { seen.push(0); }
     var work: Array<usize> = [];

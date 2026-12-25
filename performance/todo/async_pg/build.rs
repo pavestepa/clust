@@ -18,6 +18,40 @@ fn main() {
         println!("cargo:rustc-check-cfg=cfg(runtime_{stage})");
     }
     let stage = env::var_os("TODO_RUNTIME_STAGE").unwrap_or_else(|| "r345c".into());
+    // Independent toggles keep a rejected trial out of later comparisons.
+    println!("cargo:rerun-if-env-changed=TODO_STREAM_TRIAL");
+    let trial = env::var("TODO_STREAM_TRIAL").unwrap_or_default();
+    let options = [
+        "control",
+        "r11general",
+        "r7",
+        "r8",
+        "r9",
+        "r10",
+        "r11",
+        "r11index",
+        "r11send",
+        "r12",
+        "r13",
+    ];
+    for name in options {
+        println!("cargo:rustc-check-cfg=cfg(trial_{name})");
+    }
+    let enabled = |name| trial.split(',').any(|flag| flag == name);
+    if !trial.is_empty() {
+        assert_eq!(stage, "r345c");
+        for name in trial.split(',') {
+            assert!(options.contains(&name), "Unknown stream trial {name}");
+            println!("cargo:rustc-cfg=trial_{name}");
+        }
+        assert!(enabled("control"), "Expected the stream test harness");
+        assert!(
+            enabled("r8")
+                || !["r9", "r10", "r11", "r11index", "r11send", "r12", "r13"]
+                    .iter()
+                    .any(|name| enabled(name))
+        );
+    }
     match stage.to_str() {
         Some("r0") => println!("cargo:rustc-cfg=runtime_r0"),
         Some("r1") => println!("cargo:rustc-cfg=runtime_r1"),
@@ -49,6 +83,9 @@ fn main() {
         compiler,
         "codec.cl",
         "http.cl",
+        "borrowed.cl",
+        "../../specializations/records.cl",
+        "../../specializations/view.cl",
         "codec.s",
         "../../../stdlib",
     ] {
@@ -109,6 +146,13 @@ fn main() {
                         .replace("todoHttp", &format!("{name}Http")),
                 );
             }
+            if name == "nativePuro" && enabled("control") {
+                program.push_str(&fs::read_to_string("../../specializations/records.cl").unwrap());
+                if enabled("r7") {
+                    program.push_str(&fs::read_to_string("../../specializations/view.cl").unwrap());
+                    program.push_str(&fs::read_to_string("borrowed.cl").unwrap());
+                }
+            }
             fs::write(&path, program).unwrap();
             let ir = out.join(format!("{name}.ll"));
             check(
@@ -161,13 +205,12 @@ fn main() {
             ir
         };
         let object = out.join(format!("{name}.o"));
-        check(
-            Command::new("clang")
-                .args(["-O3", "-Wno-override-module", "-c"])
-                .arg(input)
-                .arg("-o")
-                .arg(&object),
-        );
+        let mut cc = Command::new("clang");
+        cc.args(["-O3", "-Wno-override-module", "-c"]);
+        if darwin && enabled("r13") && name == "nativePuro" {
+            cc.arg("-mcpu=native");
+        }
+        check(cc.arg(input).arg("-o").arg(&object));
         archive.arg(object);
     }
     check(&mut archive);

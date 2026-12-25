@@ -33,7 +33,9 @@ extern "C" fn sendBytes(bytes: Array<u8>): i32;
 
 COLI checks loans in the caller. The generated wrapper reads the address and length from the vector descriptor. The callee must stay in bounds and must not keep the address, transfer ownership, unwind into Clust or modify read-only bytes. These are obligations on the foreign implementation. The compiler cannot verify arbitrary C. Keep calls inside `unsafe*` and handle partial writes and status codes according to the adapter's contract.
 
-This ABI does not support buffer returns, async imports, C exports or other element types. The bootstrap Rust emitter rejects these imports to prevent an incompatible calling convention. See the [Todo transport](../performance/todo/transport.c) for delimiter reads and buffered writes.
+Synchronous native C exports also accept immutable `Array<u8>` inputs. For example, `pub extern "C" fn weight(data: Array<u8>): u64` receives `const uint8_t *data, size_t length` on the supported 64-bit targets. The caller must keep these bytes valid and unmodified for the entire call. Read-only inputs may overlap. The wrapper builds a temporary vector descriptor on the stack. The caller retains ownership and Clust cannot consume, grow or retain the buffer.
+
+Mutable buffers are import-only. Buffer returns, asynchronous calls and other element types are unsupported. Use the native LLVM backend for this ABI. See the [Todo transport](../performance/todo/transport.c) for delimiter reads and buffered writes.
 
 ## Linking a library
 

@@ -64,3 +64,6 @@ mod puro_regions;
 
 #[path = "commands/managed_vectors.rs"]
 mod managed_vectors;
+
+#[path = "commands/puro_trials.rs"]
+mod puro_trials;

@@ -171,6 +171,50 @@ process can saturate before the servers do. The sum of per-process RSS peaks bou
 combined peak from above.
 
 
+### Bounded request and reply streams
+
+[Plan and decisions](native-compiler-checkpoints.md#r7-through-r13-specialization-study) · [Measurements](../performance/results/2026-12-26/stream-specializations/README.md) · [Implementation](../runtime/src/io/readiness/framed.rs)
+
+A synchronous handler can use the [read-only export ABI](ffi.md#borrowed-byte-buffers)
+independently of its scheduler. The C caller lends each initialized range for the
+duration of the call. The Todo adapter passes headers and bodies directly and
+writes replies to the owned output buffer through checked append operations.
+Decoding a title still materializes owned data. No foreign pointer becomes part
+of an outstanding operation.
+
+The optional `framed::Owner` manages a fixed set of nonblocking streams and
+calls a concrete `Service` with mutable per-stream state. A handler can request
+more bytes, return a reply with explicit consumed and written lengths, or close.
+The owner checks these lengths, retains the suffix and resumes partial sends at
+their previous offset. A blocked send switches interest to writability. Explicit
+cancellation unregisters the socket and retires the token. Tokens are local to
+one poller and are never reused.
+
+The FIFO processes at most 64 distinct ready streams per turn. With fusion
+enabled, one successful read can proceed directly through one handler call
+and one send attempt. A suffix, short write or interrupted call returns to the
+queue. A connection cannot use this shortcut to drain its whole pipeline.
+Choose either separate buffers or small, bounded arrays in the stream allocation.
+The indexed option maps one-based tokens directly to slots. On kqueue only this
+owner can keep level-triggered read filters armed between replies. Writes still
+use one-shot filters. The ordinary task driver retains its own registration rules.
+
+Darwin permits a separate optimization when a caller owns the socket settings.
+The framed owner can set `SO_NOSIGPIPE` once during construction. On the regular
+driver, `Driver::reuse_send_setup` enables a bounded weak lease cache. It applies
+the option at the first send and retries after a cache collision, a new lease
+or a failed setup. An observed descriptor number alone never establishes identity.
+The cache does not keep a descriptor open. Receive-only operations and readiness
+waits for other libraries do not change this option. Linux uses per-call
+`MSG_NOSIGNAL` and needs no such cache.
+
+Choose the ordinary driver for accept loops, explicit yields, timers, task joins,
+worker jobs and application-level suspension such as PostgreSQL. There is no
+automatic conversion of arbitrary async code to this owner. The experimental
+adapters select it only for preconnected memory-backed sessions. The R12 table
+is an application storage choice. R13 selects a bounded four-byte delimiter
+search on NEON targets with a scalar tail and a portable fallback.
+
 ## Verification
 
 - `cargo test --locked --workspace` covers generated native programs, faults, cancellation and the allocation counter. The isolated allocator test compares one yield with 65,536 yields. The mixed resource/scalar CLI test checks the result, owner cleanup and the number of worker submissions.

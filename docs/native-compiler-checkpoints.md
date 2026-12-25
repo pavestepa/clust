@@ -97,6 +97,113 @@ Do not trade observable ordering, safety or cancellation semantics for speed.
 
 [Runtime contracts](runtime-optimizations.md#puro-service-plans) · [R0 through R2b](../performance/results/2026-12-25/async-runtime/README.md) · [R3 through R6](../performance/results/2026-12-25/async-next/README.md) · [R345c reproduction](../performance/todo/README.md#combined-r3-and-r4-with-adaptive-r5)
 
+### R7 through R13 specialization study
+
+Use branch `compiler/puro-specializations` and the R345c behavior at `c9b0004` as
+the reference. Keep the existing default while evaluating independent changes.
+Compare each candidate to its actual parent, R345c, Hyper and the standalone
+Darwin ARM64 server. Rotate executables, discard warm-up, check every response,
+and record throughput, p99, CPU and peak RSS. Repeat outside HTTP with a binary
+stream protocol. Distinguish compiler features, reusable runtime facilities and
+application-specific choices. Report mixed or inconclusive results for review.
+
+| Stage | Candidate | Independent check |
+| --- | --- | --- |
+| R7 | Borrow read-only input for synchronous native exports. Emit replies into caller storage. | Byte transforms in Clust, including empty input and a failing ABI check |
+| R8 | Replace callback chains with a typed per-stream state machine for synchronous handlers. | Binary records with a separate Clust handler |
+| R9 | Fuse bounded immediate work and suspend on real backpressure. | Partial send, split read and pipelined input |
+| R10 | Co-locate state and bounded buffers under one owner. | Sparse and dense live sets |
+| R11 | Index stable connection slots and keep read filters armed. | Blocked writers, peer closure and readiness rearming |
+| R12 | Choose a dense key layout with sparse fallback and avoid unnecessary copies. | Dense and sparse non-HTTP key sets |
+| R13 | Specialize byte scanning and native code generation on ARM64. | Compare scalar and vector scans across alignment and length boundaries |
+
+#### Decisions on 26 December 2026
+
+[Results, including each intermediate control](../performance/results/2026-12-26/stream-specializations/README.md) · [Raw long run](../performance/results/2026-12-26/stream-specializations/r13-final.json) · [Reproduction](../performance/specializations/README.md) · [Runtime contract](runtime-optimizations.md#bounded-request-and-reply-streams)
+
+R345c remains the default. All seven trials ran on Darwin arm64. The strongest
+transferable combination for the tested request/reply workloads is R7 + R8 +
+R9 + R11. At 1,024 preconnected Unix streams it reached 898,105 HTTP requests/s
+and 1,096,734 binary records/s. The long paired gains over R345c were 43.64%
+and 38.10%. The HTTP interval against the handwritten ARM64 server includes
+parity. R12 reached 960,052 HTTP requests/s by changing the in-memory store.
+The compiler does not select these service implementations automatically.
+
+| Stage | Disposition | Evidence and remaining work |
+| --- | --- | --- |
+| R7 | Keep the read-only export capability | Both protocols improved. The caller must guarantee a stable synchronous loan. The checked append adapter is specific to the response format. |
+| R8 | Review as a standalone policy | Separate queue turns cost 13.23% on HTTP against R7 at 1,024 streams. Keep the typed state machine as a prerequisite for R9 and R11. |
+| R9 | Keep with R11 only | One bounded fused reply recovers throughput over R8. The R9 combination alone still trails R345c at saturation. |
+| R10 | Review | Inline buffers lost 1.93% on HTTP against R9. Exclude from R11 onward. Revisit smaller stream state and idle memory before enabling it. |
+| R11 | Retain as an opt-in runtime path | The fixed cohort works on both protocols. A separate send cache on the ordinary driver gained 17.36% on long HTTP and 30.18% on records. Investigate the 3.65% regression after returning to 16 active sockets. |
+| R12 | Keep scoped to dense stores | Paired long HTTP gain of 7.55% over R11. Sparse integer operations ran at 0.76× hash map throughput. Require a density or workload justification. |
+| R13 | Review | Long HTTP gain of 1.25% spans zero. Binary throughput fell 1.06%. Separate the NEON scan from CPU targeting and retest on other record sizes. |
+
+Before wider promotion, validate TCP and PostgreSQL, cancellation under real
+application suspension, Linux readiness backends and multiple owners. A future
+compiler selection rule needs to prove the handler is bounded, synchronous and
+unable to retain its input or output. The current service interface and explicit
+build choices restrict this experiment to that subset.
+
+## PURO across five workloads
+
+The [study](../performance/universality/README.md) separates optimizer effects
+from host runtime effects. Use the same read-only ABI for native Clust with PURO
+off and on. Compare against Rust, optimized C++ and handwritten Darwin AArch64
+kernels. Check each result against an independent model before using timings.
+Keep the original controls reproducible and report regressions alongside improvements.
+
+| Stage | Scope | Status and next evidence |
+| --- | --- | --- |
+| U0 | Establish one reproducible kernel per project | Measured on Darwin arm64. Eleven binaries passed 688 model comparisons each. Preserve the baseline corpus, allocation traffic and process RSS. |
+| U1 | Add transport and file I/O | Measured with a common Rust host. PURO throughput grew 1.49× over off for 32 KV Unix pairs, 5.14× for a bounded MQ queue and 14.04× for a 1 GiB log file. Check real Clust task suspensions separately. |
+| U2 | Expand coverage using the measured bottlenecks | Started. Sizes, false positives, capacity and checked sums are covered. Add persistent sparse keys, queue fan-out and cancellation, structured log parsing, multi-component ECS and compiler phase profiles. |
+| U3 | Evaluate compiler changes on independent inputs | T1–T4 selected for native PURO. Keep T5 experimental. Check fault order, compile time, code size and memory as eligibility broadens. |
+
+The [26 December report](../performance/results/2026-12-26/puro-universality/README.md)
+shows one reusable optimization across two programs. Read-only byte ranges
+eliminated temporary vectors in ClustMQ and ClustLog. The initial source and IR experiments motivated
+the guarded reductions and capacity rules below. Their original checked
+paths remain available whenever the proof or a runtime guard fails.
+
+Keep the large KV batch and the slower ownership handoff as regression cases.
+An independent KV table per invocation overweights zero initialization. The
+graph case measures traversal of compact validated words. Treat full compiler
+emission and traversal as separate measurements. The [full compiler check](../performance/results/2026-12-26/puro-universality/README.md#the-full-compiler-as-input)
+matched both drivers within each PURO mode. Only one line changed between
+modes, adding `alwaysinline` to a lexer predicate. The T1–T4 selection preserves R345c and the arithmetic policy.
+
+### Five compiler transformations
+
+**Native default on 26 December 2026.** The compiler selects T1, T2, T3
+and T4 without an environment override. Each rule still checks eligibility
+on the verified program. Selection is independent of the application name.
+[CLI controls](cli.md#puro) allow exact replay of the previous PURO and
+isolated experiments. T5 remains available for explicit evaluation.
+
+| Rule | Decision | Scope and fallback |
+| --- | --- | --- |
+| T1 | Enabled | Recognize a closed unit-stride byte sum. Require a zero index, a zero accumulator and a bound on every intermediate sum. Other inputs run the original checked loop. |
+| T2 | Enabled | Grow a fresh byte vector once for a validated initial `appendRange` of up to 64 MiB. Preserve geometric capacity. On allocation failure retry ordinary pushes. |
+| T3 | Enabled | Use the T1 proof for complete 16-byte chunks and handle remaining bytes with a scalar tail. Do not remove checks on the outer computation. |
+| T4 | Enabled on little-endian ARM64 | Prove complete 2-, 4- or 8-byte fields before issuing an unaligned load. Truncated and overflowing indices use the original decoder. |
+| T5 | Experimental | A stack region can eliminate one KV allocation but consumes up to 4 KiB per eligible call. The benefit on larger batches remains uncertain. |
+
+The [initial experiments](../performance/results/2026-12-26/puro-universality/README.md#hypotheses-tested-after-the-first-series)
+and [individual rule measurements](../performance/results/2026-12-26/puro-trials/README.md)
+precede the [T1–T4 default comparison](../performance/results/2026-12-26/puro-default/README.md).
+T1 accounted for most of the MQ gain. T3 added its largest benefit at
+255 bytes. T2 reduced World growth from 16 requests to one. T4 improved
+packed graph traversal. None of the five rules changed the LLVM output
+when compiling the full compiler itself.
+
+Keep the isolated T2 and T4 regressions on long MQ frames under review.
+Entry alignment alone did not explain them. Track queue handoff separately
+from payload reduction. For Log, prove that skipped lines cannot change
+other effects or errors before substituting candidate search.
+[Repeat the measurements](../performance/universality/README.md#native-compiler-trials)
+before widening an eligibility rule.
+
 ## PURO research and implementation
 
 The [global PURO work plan](#global-puro-work-plan) defines the next experiments and their promotion criteria. The measurements below are historical controls.

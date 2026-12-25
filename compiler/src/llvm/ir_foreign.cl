@@ -74,15 +74,33 @@ pub fn wrapper(var m: Module, index: usize, f: Builder, link: Symbol, types: Reg
 pub fn export_c(var m: Module, index: usize, f: Builder, symbol: String, args: String, ret: String) {
     let unit = f.result.equals(String.new("()"));
     var valid = !m.views[index] && !symbol.equals(String.new("abort")) && (unit || supported(f.result,false));
+    // A foreign caller owns the bytes. Expose a stack descriptor only for
+    // a verified read loan. Consuming and mutable parameters cannot use it.
+    var signature = String.new("");
+    var setup = String.new("");
     var i: usize = 0;
     while i<f.parameters.len() {
-        let local = f.locals[f.parameters[i]];
-        if !supported(local.ty,false) || (local.flags & 3)!=0 { valid = false; }
+        let p = f.parameters[i];
+        let local = f.locals[p];
+        if i>0 { signature.append(", "); }
+        if local.ty.equals(String.new("$core_vec<u8>")) && (local.flags & 3)==1 {
+            let n = number(p);
+            signature.append_string(fmt2("ptr %bytes~, i64 %size~",n,n));
+            setup.append_string(fmt1("  %a~ = alloca { ptr, i64, i64 }\n",n));
+            setup.append_string(fmt2("  store ptr %bytes~, ptr %a~\n",n,n));
+            setup.append_string(fmt2("  %len~ = getelementptr { ptr, i64, i64 }, ptr %a~, i32 0, i32 1\n",n,n));
+            setup.append_string(fmt2("  store i64 %size~, ptr %len~\n",n,n));
+            setup.append_string(fmt2("  %cap~ = getelementptr { ptr, i64, i64 }, ptr %a~, i32 0, i32 2\n",n,n));
+            setup.append_string(fmt2("  store i64 %size~, ptr %cap~\n",n,n));
+        } else if supported(local.ty,false) && (local.flags & 3)==0 {
+            signature.append_string(fmt2("i~ %a~",number(width(local.ty)),number(p)));
+        } else { valid = false; }
         i += 1;
     }
     if !valid { m.fail("unsupported LLVM C export signature"); return; }
     let c_ret = if unit {String.new("void")} else {copy_name(ret)};
-    m.body.append_string(fmt3("define ~ @~(~) {\n",c_ret,symbol,args));
+    m.body.append_string(fmt3("define ~ @~(~) {\n",c_ret,symbol,signature));
+    m.body.append_string(setup);
     m.body.append("  %fault = alloca i1\n  store i1 false, ptr %fault\n  ");
     if !unit { m.body.append("%r = "); }
     m.body.append_string(fmt2("call ~ @clust.f~(ptr %fault",ret,number(index)));

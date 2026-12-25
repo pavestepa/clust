@@ -28,6 +28,7 @@ pub(super) enum Poller {
     #[cfg(target_os = "macos")]
     Kqueue {
         fd: OwnedFd,
+        persistent_reads: bool,
         changes: Vec<event::kqueue::Event>,
         events: Vec<event::kqueue::Event>,
     },
@@ -47,6 +48,7 @@ impl Poller {
                 rustix::io::fcntl_setfd(&fd, rustix::io::FdFlags::CLOEXEC)?;
                 Self::Kqueue {
                     fd,
+                    persistent_reads: false,
                     changes: Vec::with_capacity(64),
                     events: Vec::with_capacity(64),
                 }
@@ -59,6 +61,18 @@ impl Poller {
             }
         })
     }
+    /// Only a dedicated framed owner may retain a read registration. The
+    /// general scheduler has independent queues for each direction.
+    #[cfg(target_os = "macos")]
+    pub fn retain_reads(&mut self) {
+        if let Self::Kqueue {
+            persistent_reads, ..
+        } = self
+        {
+            *persistent_reads = true;
+        }
+    }
+
     pub fn update(
         &mut self,
         fd: &Fd,
@@ -98,6 +112,7 @@ impl Poller {
             #[cfg(target_os = "macos")]
             Self::Kqueue {
                 fd: poller,
+                persistent_reads,
                 changes,
                 ..
             } => {
@@ -118,7 +133,8 @@ impl Poller {
                     if new {
                         // Wake sockets are level-triggered and stay registered.
                         let mut flags = EventFlags::ADD | EventFlags::ENABLE;
-                        if token != 0 && token != super::WORKER_WAKE {
+                        let keep = *persistent_reads && matches!(filter, EventFilter::Read(_));
+                        if token != 0 && token != super::WORKER_WAKE && !keep {
                             flags |= EventFlags::ONESHOT;
                         }
                         changes.push(Event::new(filter, flags, data));
@@ -157,9 +173,12 @@ impl Poller {
     /// rearm a direction if there are still operations waiting for it.
     pub fn remaining(&self, before: Interest, delivered: Interest) -> Interest {
         #[cfg(target_os = "macos")]
-        if matches!(self, Self::Kqueue { .. }) {
+        if let Self::Kqueue {
+            persistent_reads, ..
+        } = self
+        {
             return Interest {
-                read: before.read && !delivered.read,
+                read: before.read && (*persistent_reads || !delivered.read),
                 write: before.write && !delivered.write,
             };
         }
@@ -237,6 +256,7 @@ impl Poller {
                 fd,
                 changes,
                 events,
+                ..
             } => {
                 use event::kqueue::{self, EventFilter, EventFlags};
                 events.clear();

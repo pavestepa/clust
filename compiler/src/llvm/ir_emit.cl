@@ -81,7 +81,7 @@ fn slots(var b: Body, var m: Module, plan: Plan, f: Builder, types: Registry, it
     b.jump(f.entry);
 }
 
-fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, effects: Array<bool>, f: Builder, pc: usize, ret: String, types: Registry, items: Array<ModuleDecl>) {
+fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, effects: Array<bool>, f: Builder, pc: usize, ret: String, types: Registry, items: Array<ModuleDecl>, scoped: bool) {
     let block = f.blocks[pc];
     let kind = block.kind;
     b.out.append_string(id("b",pc));
@@ -105,7 +105,10 @@ fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, e
     else if kind==4 {
         let test = operand(b,m,f,block.target,types,items);
         b.branch(test.text,id("b",block.next),id("b",block.other));
-    } else if kind==5 { crate.ir_cleanup.end_storage(b,f,block); }
+    } else if kind==5 {
+        if scoped { crate.ir_regions.end_scope(b,m,block.ends); }
+        crate.ir_cleanup.end_storage(b,f,block);
+    }
     else if kind==6 || kind==7 {
         let unwind = f.blocks.len()+pc;
         let dest = place(b,m,f,block.target,unwind,types,items);
@@ -189,6 +192,7 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
         i += 1;
     }
     let ret = if m.views[index] {String.new("ptr")} else {physical(f.result,f.layout,types,items,m)};
+    let trials: u8 = if m.mode==2 && !effects[index] && m.variant==0 {crate.puro_trials.flags()} else {0};
     if effects[index] {
         if link<symbols.len() { m.fail("unsupported root frame ABI"); return; }
         if b.constructed.len()!=0 { m.fail("a suspending constructor needs field cleanup in its frame"); return; }
@@ -206,8 +210,12 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
         b.out.append("(ptr noalias %fault");
         if args.len()!=0 { b.out.append(", "); b.out.append_string(args); }
         b.out.append(")");
-        if index<m.inline.len() && m.inline[index] { b.out.append(" alwaysinline"); }
+        let packed: usize = if (trials & 8)!=0 && !m.views[index] {
+            crate.puro_packed.width(f,functions,m)
+        } else {0};
+        if packed!=0 || (index<m.inline.len() && m.inline[index]) { b.out.append(" alwaysinline"); }
         b.out.append(" {\nentry:\n");
+        if packed!=0 { crate.puro_packed.emit(b.out,m,f,packed,functions[index].name); }
         i = 0;
         while i<m.identities.len() {
             if m.identities[i].function==index {
@@ -244,9 +252,13 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
         if !m.checked { crate.ir_loops.analyze(b,m,f,functions,types); }
         else { crate.puro_ranges.hint(m,b,f,index); }
     }
+    var emitted = false;
     i = 0;
     while i<f.blocks.len() && m.error.len()==0 {
-        instruction(b,m,plan,graphs,effects,f,i,ret,types,items);
+        if !emitted && (trials & 5)!=0 && f.blocks[i].kind==3 &&
+           crate.puro_trials.reduction(b,m,f,functions,plan,i,trials) {
+            emitted = true;
+        } else { instruction(b,m,plan,graphs,effects,f,i,ret,types,items,(trials & 16)!=0); }
         i += 1;
     }
     if b.frame!=0 && m.error.len()==0 { crate.ir_frames.commits(b,m,f,types,items); }

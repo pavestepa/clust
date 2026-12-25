@@ -125,6 +125,28 @@ Native `build`, `run` and `emit-llvm` use PURO by default for standalone files a
 | `analyze` | Compute demand and obligations while emitting the same LLVM IR as `off`. |
 | `off` | Bypass PURO for diagnostics and controlled comparisons. |
 
+Native PURO enables [T1 through T4](native-compiler-checkpoints.md#five-compiler-transformations)
+by default. The compiler still needs a proof at each use. T1 and T3 cover
+checked byte sums, T2 sizes an initial byte append, and T4 specializes
+complete packed little-endian fields on ARM64. T5 uses stack storage for a
+bounded temporary buffer and remains experimental.
+
+`CLUST_PURO_TRIALS` replaces the selected rules for a single invocation.
+It has no effect in analysis mode, with PURO disabled or in the Rust backend.
+
+| Setting | Rules requested in native optimize mode |
+| --- | --- |
+| Unset | T1, T2, T3 and T4 |
+| `CLUST_PURO_TRIALS=''` | Original PURO before T1, with its other optimizations intact |
+| `CLUST_PURO_TRIALS=t1` | Guarded byte sum without the explicit SIMD path |
+| `CLUST_PURO_TRIALS=t3` | Vector sum including the T1 proof and a scalar tail |
+| `CLUST_PURO_TRIALS=t5` | Scoped byte storage alone |
+| `CLUST_PURO_TRIALS=t1,t2,t3,t4,t5` | Default rules plus T5 |
+
+Use lowercase names separated by commas without spaces. A malformed or
+unknown list disables the entire T1–T5 set. `CLUST_PURO_EXPLAIN=1` shows
+which rules the compiler actually applied.
+
 The explicit `--coli-only` flag takes precedence over `CLUST_PURO`. Set `CLUST_PURO_EXPLAIN=1` to print demand, obligations, parameter field paths, packed strides, connected owners and parameters, write-back masks, arena sizes, local identity slots, guarded updates, capacity choices, inlining costs and fallback reasons to stderr. LLVM IR stays on stdout. Build the CLI and runtime together before using parent-owned continuation frames. These commands exercise the default and both diagnostic modes.
 
 ```sh

@@ -60,6 +60,29 @@ fn workload(id: usize) -> Vec<Step> {
     steps
 }
 
+// Independent, non-HTTP control. Vary both length and alignment and
+// compute the expected little-endian reply without invoking Clust.
+#[cfg(test)]
+fn records(id: usize) -> Vec<Step> {
+    [0, 7, 16, 29, 63, 128, 511]
+        .into_iter()
+        .map(|n| {
+            let mut request: Vec<_> = (0..n).map(|i| ((i * 13 + id) % 251) as u8).collect();
+            let sum: u64 = request
+                .iter()
+                .enumerate()
+                .map(|(i, b)| (i as u64 + 1) * u64::from(*b))
+                .sum();
+            request.extend_from_slice(&[255, 254, 253, 252]);
+            Step {
+                request,
+                expected: sum.to_le_bytes().to_vec(),
+                status: 0,
+            }
+        })
+        .collect()
+}
+
 struct Client<T> {
     stream: BufReader<T>,
     steps: Vec<Step>,
@@ -81,6 +104,14 @@ impl<T: AsyncRead + AsyncWrite + Unpin> Client<T> {
         for step in &self.steps {
             let start = Instant::now();
             self.stream.get_mut().write_all(&step.request).await?;
+            #[cfg(test)]
+            if step.status == 0 {
+                let mut reply = [0; 8];
+                self.stream.read_exact(&mut reply).await?;
+                times.push(start.elapsed().as_nanos() as u64);
+                assert_eq!(reply.as_slice(), step.expected);
+                continue;
+            }
             self.line.clear();
             self.stream.read_line(&mut self.line).await?;
             let status = self
@@ -275,6 +306,8 @@ mod tests {
     ) {
         let cycles: usize = std::env::var("TODO_PAIR_CYCLES").unwrap().parse().unwrap();
         let reads = std::env::var_os("TODO_PAIR_READS").is_some();
+        let binary = std::env::var_os("TODO_PAIR_RECORDS").is_some();
+        assert!(!(binary && reads));
         let sockets = crate::pairs::streams();
         assert!(cycles > 0 && cycles.is_multiple_of(sockets.len()));
         let mut warm = JoinSet::new();
@@ -282,6 +315,9 @@ mod tests {
             let stream = convert(socket);
             warm.spawn(async move {
                 let mut client = Client::new(stream, i + 1);
+                if binary {
+                    client.steps = records(i + 1);
+                }
                 if reads {
                     // Seed one row and verify a successful GET before timing.
                     client.steps.truncate(2);

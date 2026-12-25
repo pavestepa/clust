@@ -206,6 +206,10 @@ impl Driver for IoDriver {
         self.inner.worker_signal()
     }
 
+    fn reuse_send_setup(&mut self) {
+        self.inner.reuse_send_setup();
+    }
+
     fn reuse_stream_setup(&mut self) {
         self.inner.reuse_stream_setup();
     }

@@ -24,17 +24,21 @@ pub fn skip(m: Module, index: usize, pc: usize): bool {
     return i<m.accesses.len() && (m.accesses[i].kind==2 || m.accesses[i].kind==3);
 }
 
-pub fn slots(var b: Body, m: Module, f: Builder) {
+pub fn slots(var b: Body, var m: Module, f: Builder) {
     var i: usize = 0;
     while i<m.regions.len() {
         let p = m.regions[i];
         if p.id==b.index && p.kind==4 {
             b.out.append_string(fmt1("  %puro.view~ = alloca { ptr, i64, i64 }\n",number(p.root)));
         }
-        if p.id==b.index && p.kind==3 {
+        if p.id==b.index && (p.kind==3 || p.kind==7) {
             let element = crate.ir_collections.element_key(f.locals[p.root].ty);
             let width = crate.ir_types.width(element);
             b.out.append_string(fmt4("  %puro.stack~ = alloca [~ x i~]\n  %puro.view~ = alloca { ptr, i64, i64 }\n",number(p.root),number(p.count),number(width),number(p.root)));
+            if m.regions[i].kind==7 {
+                m.declare(String.new("declare void @llvm.lifetime.start.p0(i64 immarg, ptr nocapture)"));
+                m.declare(String.new("declare void @llvm.lifetime.end.p0(i64 immarg, ptr nocapture)"));
+            }
         }
         i += 1;
     }
@@ -44,7 +48,10 @@ pub fn prepare(var b: Body, m: Module, pc: usize) {
     var i: usize = 0;
     while i<m.regions.len() {
         let p = m.regions[i];
-        if p.id==b.index && p.def==pc && p.kind==3 {
+        if p.id==b.index && p.def==pc && (p.kind==3 || p.kind==7) {
+            if p.kind==7 {
+                b.out.append_string(fmt2("  call void @llvm.lifetime.start.p0(i64 ~, ptr %puro.stack~)\n",number(p.count),number(p.root)));
+            }
             let base = b.tmp(fmt1("insertvalue { ptr, i64, i64 } zeroinitializer, ptr %puro.stack~, 0",number(p.root)));
             let desc = b.tmp(fmt2("insertvalue { ptr, i64, i64 } ~, i64 ~, 2",base,number(p.count)));
             b.out.append_string(fmt2("  store { ptr, i64, i64 } ~, ptr %puro.view~\n",desc,number(p.root)));
@@ -68,4 +75,15 @@ pub fn operation(var b: Body, var m: Module, f: Builder, pc: usize, at: usize, t
         b.store(String.new("i64"),next,len);
     }
     return String.new("0");
+}
+
+pub fn end_scope(var b: Body, m: Module, ends: Array<usize>) {
+    var i: usize = 0;
+    while i<m.regions.len() {
+        let p = m.regions[i];
+        if p.id==b.index && p.kind==7 && crate.provenance.contains(ends,p.root) {
+            b.out.append_string(fmt2("  call void @llvm.lifetime.end.p0(i64 ~, ptr %puro.stack~)\n",number(p.count),number(p.root)));
+        }
+        i += 1;
+    }
 }

@@ -202,7 +202,7 @@ pub class Graph {
         return true;
     }
 
-    fn literal(self, f: Builder, arg: Node, pc: usize): usize {
+    pub fn literal(self, f: Builder, arg: Node, pc: usize): usize {
         if arg.kind==1 && self.single(arg.slot)==pc && self.defs[arg.slot]<self.n {
             let b = f.blocks[self.defs[arg.slot]];
             if plain(b) && b.op==1 && b.args[0].kind==3 && crate.hir.integer(b.args[0].ty)<12 &&

@@ -115,7 +115,10 @@ fn lower(item: ModuleDecl, f: SyntaxNode, var symbols: Array<Symbol>, var errors
     }
     i = 0;
     while i < count && f.children[i].kind == 27 && errors.len() == 0 {
-        if !is_export && f.children[i].children.len() == 2 && byte_buffer(f.children[i].children[1]) {
+        if f.children[i].children.len() == 2 && byte_buffer(f.children[i].children[1]) {
+            if is_export && (f.children[i].flags & 3)!=0 {
+                fail(errors,f.children[i].span,"C exports only accept read-only byte buffers");
+            }
             if (f.flags & 1) != 0 { fail(errors,f.children[i].span,"C byte buffers require a synchronous call"); }
         } else if (f.children[i].flags & 3) != 0 {
             fail(errors,f.children[i].span,"scalar Rust adapters take immutable value parameters");

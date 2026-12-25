@@ -208,6 +208,15 @@ python3 -B performance/todo/async_runtime.py report --output-dir "$results" --cs
 cmp "$results/summary.csv" target/async-combined-recheck.csv
 ```
 
+## R345c and stream optimizations with PostgreSQL
+
+Use the [PostgreSQL check](../specializations/README.md#postgresql-check) for
+R345c, R7 and the R11 send cache against Hyper and the Hyper-hosted ARM64 codec.
+
+```sh
+python3 -B performance/specializations/postgres.py --quick
+```
+
 ## Live TCP and PostgreSQL in one command
 
 See the [verified live measurements](../results/2026-12-16/puro-backend/live/README.md) for all six variants, per-operation latency and the comparison with the in-memory runs.

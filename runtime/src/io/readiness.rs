@@ -9,6 +9,7 @@ use std::{
     time::Duration,
 };
 mod files;
+pub mod framed;
 mod operation;
 mod poller;
 use files::Files;
@@ -133,13 +134,21 @@ impl StreamSetup {
     }
 
     fn ensure(&mut self, fd: &Fd) -> rustix::io::Result<()> {
+        self.configure(fd, || rustix::io::ioctl_fionbio(&**fd, true))
+    }
+
+    fn configure(
+        &mut self,
+        fd: &Fd,
+        apply: impl FnOnce() -> rustix::io::Result<()>,
+    ) -> rustix::io::Result<()> {
         if self.leases.is_empty() {
-            return rustix::io::ioctl_fionbio(&**fd, true);
+            return apply();
         }
         let index = fd.as_raw_fd() as usize & (self.leases.len() - 1);
         let slot = &mut self.leases[index];
         if slot.as_ptr() != Arc::as_ptr(fd) {
-            rustix::io::ioctl_fionbio(&**fd, true)?;
+            apply()?;
             *slot = Arc::downgrade(fd);
         }
         Ok(())
@@ -156,6 +165,7 @@ pub struct ReadinessDriver {
     incoming: VecDeque<IoRequest>,
     sockets: HashMap<RawFd, SocketQueue>,
     setup: StreamSetup,
+    send_setup: StreamSetup,
     tokens: HashMap<u64, RawFd>,
     events: Vec<Event>,
     deferred: usize,
@@ -178,6 +188,7 @@ impl ReadinessDriver {
             incoming: VecDeque::new(),
             sockets: HashMap::new(),
             setup: StreamSetup::default(),
+            send_setup: StreamSetup::default(),
             tokens: HashMap::new(),
             events: Vec::with_capacity(64),
             deferred: 0,
@@ -261,7 +272,7 @@ impl ReadinessDriver {
             }
         }
         // Immediate transfers need no token, descriptor clone or registration.
-        match operation::attempt(request, false) {
+        match operation::attempt(request, false, &mut self.send_setup) {
             Attempt::Complete(phase) => {
                 self.complete(phase, ready);
                 Ok(())
@@ -300,7 +311,7 @@ impl ReadinessDriver {
                 let Some(request) = queue.pop_front() else {
                     break;
                 };
-                match operation::attempt(request, true) {
+                match operation::attempt(request, true, &mut self.send_setup) {
                     Attempt::Pending(request) => {
                         queue.push_front(request);
                         break;
@@ -408,6 +419,11 @@ impl Driver for ReadinessDriver {
         Ok(Some(signal))
     }
 
+    fn reuse_send_setup(&mut self) {
+        #[cfg(target_os = "macos")]
+        self.send_setup.enable(self.capacity);
+    }
+
     fn reuse_stream_setup(&mut self) {
         self.setup.enable(self.capacity / 8);
     }
@@ -489,6 +505,29 @@ impl Driver for ReadinessDriver {
 mod tests {
     use super::*;
     use std::{io::Read, os::unix::net::UnixStream};
+
+    #[test]
+    fn failed_setup_is_retried_and_successful_setup_is_per_lease() {
+        let (a, b) = UnixStream::pair().unwrap();
+        let a = Arc::new(OwnedFd::from(a));
+        let b = Arc::new(OwnedFd::from(b));
+        let mut setup = StreamSetup::default();
+        setup.enable(1);
+        assert!(setup
+            .configure(&a, || Err(rustix::io::Errno::INTR))
+            .is_err());
+        let mut calls = 0;
+        for fd in [&a, &a, &b, &a] {
+            setup
+                .configure(fd, || {
+                    calls += 1;
+                    Ok(())
+                })
+                .unwrap();
+        }
+        assert_eq!(calls, 3);
+        assert_eq!(Arc::strong_count(&a), 1);
+    }
 
     #[test]
     fn setup_tracks_the_lease_and_never_owns_the_stream() {

@@ -16,6 +16,13 @@ pub(super) fn runtime(out: &mut String) {
     out.push_str("\n}\nstruct ScalarSlot<T>(Option<T>);\nimpl<T:Copy> ScalarSlot<T> { fn read(&self)->T { self.0.expect(\"uninitialized continuation slot\") } fn write(&mut self,value:T) { self.0=Some(value); } fn clear(&mut self) { self.0=None; } }\n");
     // Keep platform drivers in the generated compilation unit, so installed
     // compilers do not depend on a checkout of the runtime source tree.
+    let framed = inline_modules(
+        include_str!("../../../../../runtime/src/io/readiness/framed.rs"),
+        &[(
+            "mod scan;",
+            include_str!("../../../../../runtime/src/io/readiness/framed/scan.rs"),
+        )],
+    );
     let readiness = inline_modules(
         include_str!("../../../../../runtime/src/io/readiness.rs"),
         &[
@@ -23,6 +30,7 @@ pub(super) fn runtime(out: &mut String) {
                 "mod files;",
                 include_str!("../../../../../runtime/src/io/readiness/files.rs"),
             ),
+            ("pub mod framed;", &framed),
             (
                 "mod operation;",
                 include_str!("../../../../../runtime/src/io/readiness/operation.rs"),

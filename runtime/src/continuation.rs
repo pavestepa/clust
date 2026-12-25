@@ -431,6 +431,9 @@ pub trait Driver {
     /// Opt in only when the owner controls nonblocking mode for the entire
     /// lifetime of each stream lease. Drivers without readiness may ignore it.
     fn reuse_stream_setup(&mut self) {}
+    /// The socket owner guarantees exclusive control of SO_NOSIGPIPE for
+    /// the entire lease. Drivers using per-call send flags need no cache.
+    fn reuse_send_setup(&mut self) {}
     /// Current owned requests, including admitted waits. Unknown drivers
     /// leave the adaptive scheduler on its ready-queue policy.
     fn outstanding(&self) -> Option<usize> {

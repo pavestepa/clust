@@ -1,0 +1,86 @@
+{
+  "compiler": "7f0c5459baf793abb03b43bcb910dc30cda6c879328b302a847d91663616e1ea",
+  "version": "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)",
+  "variants": {
+    "puro": {
+      "ir_sha256": "a1d5a57a637bc22c899e9ffea0be6ea9f74059fd5dad87dea1cf9dfdda3a7d95",
+      "object_sha256": "17fc135cd1f9ed35a1b8c86ca4f277782817906882a37bc39ea00467a1b13452",
+      "object_bytes": 11976,
+      "plans": []
+    },
+    "t1": {
+      "ir_sha256": "eeef7c4f9d1dd68052f167f4f455650d8216f41aa5b360a8c1feda8fea0b62f9",
+      "object_sha256": "f8bc65db92892d6ae8bd6003b905bd4acfcc331218fe4dac5681b1d16dfb3fad",
+      "object_bytes": 13184,
+      "plans": [
+        "PURO m0::deliver T1 bounded byte sum"
+      ]
+    },
+    "t2": {
+      "ir_sha256": "e8448d9ab60cc32eabe4eaa09064397be2d9ed1424971c6ff1547e3df417eee9",
+      "object_sha256": "834b315484affe86e3f85cfc3737705c0c7fb9e84fbf3ed716f7da25335990ed",
+      "object_bytes": 12000,
+      "plans": [
+        "PURO appendRange T2 initial geometric capacity"
+      ]
+    },
+    "t3": {
+      "ir_sha256": "1e53692f44811d9885a8b3f765a6348221d7d0979ebe01859e44f3b4d16fbeff",
+      "object_sha256": "2507d49405faa93934b7b34436a3d0b3362b73fff2039ab4bae1b81c7b3e89b3",
+      "object_bytes": 12256,
+      "plans": [
+        "PURO m0::deliver T1 bounded byte sum",
+        "PURO m0::deliver T3 vector byte sum with scalar tail"
+      ]
+    },
+    "t4": {
+      "ir_sha256": "be8e364a4302e271bd08c3a72abb958fe0f6a7f5f081f65449a1e6fb825cd056",
+      "object_sha256": "add9ca95c6f35ac5b07211f71b0dc835b858d31bbb2e24fa97ba8e4f23ed7f34",
+      "object_bytes": 12272,
+      "plans": [
+        "PURO m0::word T4 packed little-endian field, bytes=4"
+      ]
+    },
+    "t5": {
+      "ir_sha256": "5842e7131380ccf05a8593d99d317b9cd981e8149edb3328d620d55ef2cf7182",
+      "object_sha256": "0b13bd8eb0919c1fedf67d25cab66f95092dc5194e9394c20134926d84f879fe",
+      "object_bytes": 11888,
+      "plans": [
+        "PURO m0::kv local 6: T5 scoped byte region, cost=260 benefit=4112"
+      ]
+    },
+    "t1-t2-t3-t4-t5": {
+      "ir_sha256": "9af0bf5d91ed9ef168784d5cd701664c0eaa7266e8e5d0783f34257fc31f92b9",
+      "object_sha256": "ab217d2c3e23957e5c139bbaf5ac00d8e9f66f507a04d780114bafae661dcb66",
+      "object_bytes": 12464,
+      "plans": [
+        "PURO m0::kv local 6: T5 scoped byte region, cost=260 benefit=4112",
+        "PURO m0::word T4 packed little-endian field, bytes=4",
+        "PURO appendRange T2 initial geometric capacity",
+        "PURO m0::deliver T1 bounded byte sum",
+        "PURO m0::deliver T3 vector byte sum with scalar tail"
+      ]
+    }
+  },
+  "graph": {
+    "module": "9c6d1847849b4c310d96e4aff04971b6f857d9d57fcfd265b1e41e9cef660dd8",
+    "nodes": 2130,
+    "reachable": 2130,
+    "direct_edges": 15312,
+    "visited_edges": 15312
+  },
+  "corpus": {
+    "control": "4fa98553a047d6c3e63db64f9c1c9f3417bb9982175e250b2a5a802fce599387",
+    "changes": {
+      "performance/logquery/main.cl": [
+        "PURO appendRange T2 initial geometric capacity"
+      ],
+      "performance/logquery/retention.cl": [
+        "PURO appendRange T2 initial geometric capacity"
+      ],
+      "performance/todo/clust/main.cl": [
+        "PURO appendRange T2 initial geometric capacity"
+      ]
+    }
+  }
+}

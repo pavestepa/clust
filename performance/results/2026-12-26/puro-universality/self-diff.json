@@ -1,0 +1,23 @@
+{
+  "compiler": "27f2e854694e937ae7151c2bf9ed8861232142c624931089d664702ab5f0c25c",
+  "runner": "5ed48a9b0aa3d923bfb0fbef99be2306d901abd49b7999dc185067e94c564f5d",
+  "source": "305915e2c60723e550b2fad14961a5e0561ac37b51d2b988e7a309f0b94de044",
+  "outputs": {
+    "off": "5c77c0959f1a5aa14befa50c0668ffd42f4100799c5523fbc07f862227aa1601",
+    "optimize": "5f0ab9d371d36aa176d1bc68d5215ac119a38f82d128dbf04982158fc21b875d"
+  },
+  "differing_lines": 1,
+  "examples": [
+    {
+      "line": 5977781,
+      "off": "define internal i1 @clust.f535(ptr noalias %fault, ptr %a0, i64 %a2, { ptr, i64 } %a4) {",
+      "puro": "define internal i1 @clust.f535(ptr noalias %fault, ptr %a0, i64 %a2, { ptr, i64 } %a4) alwaysinline {"
+    }
+  ],
+  "explanation_headers": 3908,
+  "inline": [
+    "PURO m28::same: inline=false cost=366 calls=6 budget=4096",
+    "PURO m84::starts: inline=true cost=3752 calls=56 budget=4096",
+    "PURO m117::choose: inline=false cost=1035 calls=3 budget=4096"
+  ]
+}

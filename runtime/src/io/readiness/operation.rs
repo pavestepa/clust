@@ -57,7 +57,7 @@ fn accept(fd: &Fd) -> rustix::io::Result<OwnedFd> {
         Ok(accepted)
     }
 }
-fn send(fd: &Fd, buf: &[u8]) -> rustix::io::Result<usize> {
+pub(super) fn send(fd: &Fd, buf: &[u8]) -> rustix::io::Result<usize> {
     #[cfg(target_os = "linux")]
     return net::send(&**fd, buf, SendFlags::DONTWAIT | SendFlags::NOSIGNAL);
     #[cfg(target_os = "macos")]
@@ -67,7 +67,11 @@ fn send(fd: &Fd, buf: &[u8]) -> rustix::io::Result<usize> {
     }
 }
 
-pub(super) fn attempt(request: IoRequest, notified: bool) -> Attempt {
+pub(super) fn attempt(
+    request: IoRequest,
+    notified: bool,
+    _send_setup: &mut super::StreamSetup,
+) -> Attempt {
     match request {
         IoRequest::Wait { .. } if !notified => Attempt::Pending(request),
         IoRequest::Wait { done, .. } => {
@@ -122,6 +126,10 @@ pub(super) fn attempt(request: IoRequest, notified: bool) -> Attempt {
                     net::recv(&*fd, &mut buffer[range.clone()], RecvFlags::DONTWAIT)
                         .map(|(_, count)| count)
                 }
+                #[cfg(target_os = "macos")]
+                Transfer::Send if !_send_setup.leases.is_empty() => _send_setup
+                    .configure(&fd, || net::sockopt::set_socket_nosigpipe(&*fd, true))
+                    .and_then(|_| net::send(&*fd, &buffer[range.clone()], SendFlags::DONTWAIT)),
                 Transfer::Send => send(&fd, &buffer[range.clone()]),
                 _ => unreachable!("file operation must run in blocking pool"),
             };

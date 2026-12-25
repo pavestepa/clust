@@ -100,7 +100,10 @@ pub fn emit(var out: String, var m: Module, f: Builder, plan: u8) {
     } else {
         out.append_string(fmt2("  %bytes.capp = getelementptr { ptr, i64, i64 }, ptr ~, i32 0, i32 2\n  %bytes.cap = load i64, ptr %bytes.capp\n  %bytes.space = sub i64 %bytes.cap, %bytes.len\n  %bytes.ok = icmp ule i64 ~, %bytes.space\n",dst,count));
     }
-    out.append_string(fmt2("  br i1 %bytes.ok, label %bytes.fast, label %bytes.slow\nbytes.fast:\n  %bytes.data = load ptr, ptr ~\n  %bytes.to = getelementptr i8, ptr %bytes.data, i64 ~\n",dst,offset));
+    if plan==6 && (crate.puro_trials.flags() & 2)!=0 {
+        crate.puro_trials.grow(out,m,dst,count);
+    } else { out.append("  br i1 %bytes.ok, label %bytes.fast, label %bytes.slow\n"); }
+    out.append_string(fmt2("bytes.fast:\n  %bytes.data = load ptr, ptr ~\n  %bytes.to = getelementptr i8, ptr %bytes.data, i64 ~\n",dst,offset));
     if plan==5 {
         m.declare(String.new("declare void @llvm.memset.p0.i64(ptr, i8, i64, i1 immarg)"));
         out.append_string(fmt1("  call void @llvm.memset.p0.i64(ptr %bytes.to, i8 0, i64 ~, i1 false)\n",count));

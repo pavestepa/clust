@@ -7,6 +7,9 @@ mod pg;
 #[cfg(feature = "profile")]
 #[path = "native/profile.rs"]
 mod profile;
+#[cfg(all(test, trial_control, not(feature = "profile")))]
+#[path = "native/streams.rs"]
+mod streams;
 use clust_runtime::{
     continuation::{
         run_scheduled_with_budget, Driver, Fd, IoRequest, Phase, Readiness, Schedule, Step,
@@ -37,6 +40,8 @@ const BODY_LIMIT: usize = 1024;
 fn planned_driver(mut driver: IoDriver, handler: HandlerSet) -> IoDriver {
     if handler.puro && !cfg!(runtime_r0) {
         driver.reuse_stream_setup();
+        #[cfg(trial_r11general)]
+        driver.reuse_send_setup();
     }
     driver
 }
@@ -118,6 +123,35 @@ impl Pool {
     }
 }
 
+#[cfg(test)]
+fn apply(rows: &mut std::collections::HashMap<i32, Row>, id: i32, query: &Query) -> Option<Row> {
+    match query {
+        Query::Insert(title) => {
+            assert!(rows
+                .insert(
+                    id,
+                    Row {
+                        id,
+                        title: title.clone(),
+                        done: false
+                    }
+                )
+                .is_none());
+            rows.get(&id).cloned()
+        }
+        Query::Read => rows.get(&id).cloned(),
+        Query::Title(title) => {
+            rows.get_mut(&id).unwrap().title = title.clone();
+            rows.get(&id).cloned()
+        }
+        Query::Done(done) => {
+            rows.get_mut(&id).unwrap().done = *done;
+            rows.get(&id).cloned()
+        }
+        Query::Delete => rows.remove(&id),
+    }
+}
+
 impl Job {
     fn start(self, pool: Shared, slot: Slot) -> Step {
         match slot {
@@ -137,31 +171,7 @@ impl Job {
             Slot::Test(ref store) => {
                 let id = self.head.id;
                 let mut rows = store.borrow_mut();
-                let row = match &self.query {
-                    Query::Insert(title) => {
-                        assert!(rows
-                            .insert(
-                                id,
-                                Row {
-                                    id,
-                                    title: title.clone(),
-                                    done: false
-                                }
-                            )
-                            .is_none());
-                        rows.get(&id).cloned()
-                    }
-                    Query::Read => rows.get(&id).cloned(),
-                    Query::Title(title) => {
-                        rows.get_mut(&id).unwrap().title = title.clone();
-                        rows.get(&id).cloned()
-                    }
-                    Query::Done(done) => {
-                        rows.get_mut(&id).unwrap().done = *done;
-                        rows.get(&id).cloned()
-                    }
-                    Query::Delete => rows.remove(&id),
-                };
+                let row = apply(&mut rows, id, &self.query);
                 drop(rows);
                 let reply = Reply {
                     client: self.client,
@@ -245,6 +255,58 @@ impl Reply {
     }
 }
 
+fn delimiter(input: &[u8], marker: [u8; 4]) -> Option<usize> {
+    #[cfg(trial_r13)]
+    return clust_runtime::io::readiness::framed::find_marker(input, marker);
+    #[cfg(not(trial_r13))]
+    input.windows(4).position(|w| w == marker)
+}
+
+#[derive(Default)]
+struct Decoder {
+    scan: usize,
+    parsed: Option<(usize, Head)>,
+}
+
+impl Decoder {
+    fn parse(
+        &mut self,
+        handler: HandlerSet,
+        bytes: &[u8],
+    ) -> Result<Option<(usize, Head, Query)>, ()> {
+        let (end, head) = match self.parsed.take() {
+            Some(part) => part,
+            None => {
+                let limit = bytes.len().min(HEAD_LIMIT);
+                let Some(i) = delimiter(&bytes[self.scan..limit], *b"\r\n\r\n") else {
+                    if limit == HEAD_LIMIT {
+                        return Err(());
+                    }
+                    // A header terminator can straddle two receive completions.
+                    self.scan = limit.saturating_sub(3);
+                    return Ok(None);
+                };
+                let end = self.scan + i + 4;
+                let Some(head) = handler.head(&bytes[..end]) else {
+                    return Err(());
+                };
+                (end, head)
+            }
+        };
+        let total = end + head.size;
+        if bytes.len() < total {
+            self.parsed = Some((end, head));
+            return Ok(None);
+        }
+        let Some(query) = handler.query(head.method, &bytes[end..total]) else {
+            return Err(());
+        };
+
+        self.scan = 0;
+        Ok(Some((total, head, query)))
+    }
+}
+
 impl Client {
     fn new(fd: Fd, handler: HandlerSet) -> Self {
         Self {
@@ -276,31 +338,11 @@ impl Client {
     }
 
     fn frame(mut self, pool: Shared, scan: usize, parsed: Option<(usize, Head)>) -> Step {
-        let bytes = self.socket.input();
-        let (end, head) = match parsed {
-            Some(part) => part,
-            None => {
-                let limit = bytes.len().min(HEAD_LIMIT);
-                let Some(i) = bytes[scan..limit].windows(4).position(|w| w == b"\r\n\r\n") else {
-                    if limit == HEAD_LIMIT {
-                        return self.reply(pool, 400, None);
-                    }
-                    // A header terminator can straddle two receive completions.
-                    return self.read(pool, limit.saturating_sub(3), None);
-                };
-                let end = scan + i + 4;
-                let Some(head) = self.handler.head(&bytes[..end]) else {
-                    return self.reply(pool, 400, None);
-                };
-                (end, head)
-            }
-        };
-        let total = end + head.size;
-        if bytes.len() < total {
-            return self.read(pool, 0, Some((end, head)));
-        }
-        let Some(query) = self.handler.query(head.method, &bytes[end..total]) else {
-            return self.reply(pool, 400, None);
+        let mut decoder = Decoder { scan, parsed };
+        let (total, head, query) = match decoder.parse(self.handler, self.socket.input()) {
+            Ok(Some(request)) => request,
+            Ok(None) => return self.read(pool, decoder.scan, decoder.parsed),
+            Err(()) => return self.reply(pool, 400, None),
         };
         self.socket.consume(total);
         #[cfg(feature = "profile")]
@@ -597,6 +639,10 @@ mod tests {
     #[ignore = "requires inherited sockets from socket_bench.py"]
     fn socket_server() {
         let handler = HandlerSet::new(&env::var("TODO_PAIR_VARIANT").unwrap());
+        #[cfg(trial_control)]
+        if handler.puro && crate::pairs::database().is_none() && streams::serve() {
+            return;
+        }
         let store = Rc::new(RefCell::new(std::collections::HashMap::new()));
         let idle = match crate::pairs::database() {
             Some((dsn, size)) => {

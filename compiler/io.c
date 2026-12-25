@@ -355,3 +355,21 @@ int32_t frontend_puro(void) {
 int32_t frontend_explain(void) {
     return getenv("CLUST_PURO_EXPLAIN") != NULL;
 }
+
+// An explicit list replaces the defaults. An empty list replays pre-T1 PURO.
+int32_t frontend_puro_trials(void) {
+    const char *p = getenv("CLUST_PURO_TRIALS");
+    if (!p) p = "t1,t2,t3,t4";
+    int32_t mask = 0;
+    while (*p) {
+        if (p[0] != 't' || p[1] < '1' || p[1] > '5') return 0;
+        mask |= 1 << (p[1] - '1');
+        p += 2;
+        if (!*p) break;
+        if (*p++ != ',' || !*p) return 0;
+    }
+#if !defined(__BYTE_ORDER__) || __BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__
+    mask &= ~8;  // A native packed load must decode little-endian lanes.
+#endif
+    return mask;
+}

@@ -1,0 +1,91 @@
+{
+  "compiler": "27f2e854694e937ae7151c2bf9ed8861232142c624931089d664702ab5f0c25c",
+  "host": "macOS-26.6.2-arm64-arm-64bit",
+  "runner": "19ec2499782d2b21f7188acbd1f10b19bfdf5718818cf3a7754237e51281fba6",
+  "source": "305915e2c60723e550b2fad14961a5e0561ac37b51d2b988e7a309f0b94de044",
+  "files": 139,
+  "bytes": 1494045,
+  "samples": [
+    {
+      "round": 1,
+      "driver": "native",
+      "optimizer": "off",
+      "ns": 19314352083,
+      "peak_rss_bytes": 1934491648,
+      "cpu_us": 19260420,
+      "ir_bytes": 198164557,
+      "ir_sha256": "5c77c0959f1a5aa14befa50c0668ffd42f4100799c5523fbc07f862227aa1601"
+    },
+    {
+      "round": 1,
+      "driver": "rust",
+      "optimizer": "off",
+      "ns": 157069325084,
+      "peak_rss_bytes": 3320889344,
+      "cpu_us": 156951845,
+      "ir_bytes": 198164557,
+      "ir_sha256": "5c77c0959f1a5aa14befa50c0668ffd42f4100799c5523fbc07f862227aa1601"
+    },
+    {
+      "round": 1,
+      "driver": "rust",
+      "optimizer": "optimize",
+      "ns": 157986721959,
+      "peak_rss_bytes": 3503063040,
+      "cpu_us": 157808099,
+      "ir_bytes": 198164570,
+      "ir_sha256": "5f0ab9d371d36aa176d1bc68d5215ac119a38f82d128dbf04982158fc21b875d"
+    },
+    {
+      "round": 1,
+      "driver": "native",
+      "optimizer": "optimize",
+      "ns": 19730904834,
+      "peak_rss_bytes": 1936588800,
+      "cpu_us": 19682422,
+      "ir_bytes": 198164570,
+      "ir_sha256": "5f0ab9d371d36aa176d1bc68d5215ac119a38f82d128dbf04982158fc21b875d"
+    },
+    {
+      "round": 2,
+      "driver": "native",
+      "optimizer": "optimize",
+      "ns": 19688578500,
+      "peak_rss_bytes": 1939128320,
+      "cpu_us": 19665265,
+      "ir_bytes": 198164570,
+      "ir_sha256": "5f0ab9d371d36aa176d1bc68d5215ac119a38f82d128dbf04982158fc21b875d"
+    },
+    {
+      "round": 2,
+      "driver": "rust",
+      "optimizer": "optimize",
+      "ns": 156998830625,
+      "peak_rss_bytes": 3041361920,
+      "cpu_us": 156862926,
+      "ir_bytes": 198164570,
+      "ir_sha256": "5f0ab9d371d36aa176d1bc68d5215ac119a38f82d128dbf04982158fc21b875d"
+    },
+    {
+      "round": 2,
+      "driver": "rust",
+      "optimizer": "off",
+      "ns": 156241698791,
+      "peak_rss_bytes": 3640279040,
+      "cpu_us": 156144611,
+      "ir_bytes": 198164557,
+      "ir_sha256": "5c77c0959f1a5aa14befa50c0668ffd42f4100799c5523fbc07f862227aa1601"
+    },
+    {
+      "round": 2,
+      "driver": "native",
+      "optimizer": "off",
+      "ns": 18875698333,
+      "peak_rss_bytes": 1937883136,
+      "cpu_us": 18846051,
+      "ir_bytes": 198164557,
+      "ir_sha256": "5c77c0959f1a5aa14befa50c0668ffd42f4100799c5523fbc07f862227aa1601"
+    }
+  ],
+  "complete": true
+}

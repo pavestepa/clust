@@ -183,6 +183,10 @@ fn collect(var m: Module, index: usize, functions: Array<Node>, graphs: Array<Bu
             }
         }
         if element.equals(String.new("u8")) {
+            if (crate.puro_trials.flags() & 16)!=0 {
+                let n = crate.puro_trials.scratch(f,functions,g,def,sites,m.bytes);
+                if n!=0 { offer(choices,plans,group,Region.new(index,alloc,def,root,7,0,n),4+(n+15)/16,16+n); }
+            }
             let append = crate.puro_views.view(f,g,def,sites,m.readers,m.bytes);
             if append<g.n { offer(choices,plans,group,Region.new(index,alloc,def,root,4,append,0),12,32+sites.len()); }
         }
@@ -310,6 +314,7 @@ pub fn select(var m: Module, functions: Array<Node>, graphs: Array<Builder>, eff
             }
             if p.kind==4 { action = "borrowed byte range"; }
             if p.kind==3 { action = "bounded stack vector"; }
+            if p.kind==7 { action = "T5 scoped byte region"; }
             m.regions.push(Region.new(p.id,p.alloc,p.def,p.root,p.kind,p.call,p.count));
         }
         if m.explain {
@@ -403,9 +408,12 @@ pub fn validate(var m: Module, functions: Array<Node>, graphs: Array<Builder>, e
                     if s.call!=p.call { m.accesses.push(Use.new(p.id,s.loan,p.root,1)); }
                     j += 1;
                 }
-            } else if p.kind==3 {
+            } else if p.kind==3 || p.kind==7 {
                 let element = crate.ir_collections.element_key(f.locals[p.root].ty);
-                if crate.hir.integer(element)>=12 || g.bounded(f,p.def,sites,crate.ir_types.width(element)/8,loops,0)!=p.count { return false; }
+                if p.kind==7 {
+                    if !element.equals(String.new("u8")) || p.count==0 ||
+                       crate.puro_trials.scratch(f,functions,g,p.def,sites,m.bytes)!=p.count { return false; }
+                } else if crate.hir.integer(element)>=12 || g.bounded(f,p.def,sites,crate.ir_types.width(element)/8,loops,0)!=p.count { return false; }
                 var j: usize = 0;
                 while j<sites.len() {
                     let s = sites[j];
