@@ -241,7 +241,8 @@ pub class Graph {
         return 0;
     }
 
-    pub fn bounded(self, f: Builder, def: usize, sites: Array<Site>, width: usize): usize {
+    pub fn bounded(self, f: Builder, def: usize, sites: Array<Site>, width: usize,
+                   loops: Array<crate.puro_ranges.Cycle>, exact: usize): usize {
         var pushes: Array<usize> = [];
         var lengths: Array<usize> = [];
         var reserve = self.n+0;
@@ -263,7 +264,7 @@ pub class Graph {
         }
         let limit: usize = if width<=8 {32} else {256/width};
         if pushes.len()==1 {
-            let n = crate.puro_ranges.cardinality(f,def,pushes[0]);
+            let n = if exact!=0 {exact} else {crate.puro_ranges.cardinality(f,def,pushes[0],self.prev,loops)};
             if n>limit { return 0; }
             if n!=0 { return n; }
         }

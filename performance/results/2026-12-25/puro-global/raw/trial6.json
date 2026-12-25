@@ -1,0 +1,3276 @@
+{
+ "args": {
+  "label": "trial6",
+  "modes": [
+   "g0:off",
+   "g0",
+   "g5",
+   "g6"
+  ],
+  "reference": "g5",
+  "rounds": 12,
+  "cases": [
+   "late128",
+   "late127",
+   "late129"
+  ],
+  "build": []
+ },
+ "system": "macOS-26.6.2-arm64-arm-64bit",
+ "tools": {
+  "g0:off": [
+   "d33b99dec510cd172ab4c21da04fd2c5039f54ace8b71756d6f9afff945caee2",
+   "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)"
+  ],
+  "g0": [
+   "d33b99dec510cd172ab4c21da04fd2c5039f54ace8b71756d6f9afff945caee2",
+   "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)"
+  ],
+  "g5": [
+   "a48429bb3917603f9f84b7f2b7ee597ca7b181f475a97347705a9038a33c853d",
+   "clust 0.1.0 (development)"
+  ],
+  "g6": [
+   "f43ac684c3e4f47010905184e6aef0292f6be30df5a93d0f15ca4b379686f33e",
+   "clust 0.1.0 (development)"
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)"
+ },
+ "cases": {
+  "late128": {
+   "source": "870909535cac3585e177496389a3b0514f5cabd683586ca1025aac97d63f3b36",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "217b7cd630550e79f1cc609bb7569d8eda858f4840b6425b44c70764b0e7cbce",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       3.33492,
+       6078464
+      ],
+      [
+       3.49725,
+       6094848
+      ],
+      [
+       3.46387,
+       6094848
+      ],
+      [
+       3.41887,
+       6094848
+      ],
+      [
+       3.35588,
+       6094848
+      ],
+      [
+       3.34713,
+       6078464
+      ],
+      [
+       3.44408,
+       6062080
+      ],
+      [
+       3.49258,
+       6094848
+      ],
+      [
+       3.53983,
+       6045696
+      ],
+      [
+       3.50862,
+       6078464
+      ],
+      [
+       3.497,
+       6094848
+      ],
+      [
+       3.27646,
+       6062080
+      ]
+     ],
+     "emit": [
+      [
+       106.09283,
+       53772288
+      ],
+      [
+       108.31329,
+       53936128
+      ],
+      [
+       117.31625,
+       53886976
+      ],
+      [
+       115.42163,
+       54083584
+      ],
+      [
+       104.66379,
+       53854208
+      ],
+      [
+       102.58071,
+       53821440
+      ],
+      [
+       101.55333,
+       53772288
+      ],
+      [
+       102.89067,
+       53772288
+      ],
+      [
+       106.95488,
+       54149120
+      ],
+      [
+       105.3365,
+       54001664
+      ],
+      [
+       106.41412,
+       54149120
+      ],
+      [
+       104.55496,
+       54034432
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "48b64d32da6a1c339293ac64b577bd9c4a39ed3cf44d4631490b42dfde35a015",
+     "plans": [],
+     "vectors": [
+      274,
+      8400864,
+      4194304,
+      0
+     ],
+     "size": 71432,
+     "binary": "11d5015392d0cc4d3e40c25b07ed924914bbfaada847b62f4852685fd7cf9091",
+     "run_ms": 3.453975,
+     "run_ms_ratio": [
+      1.13851,
+      1.10702,
+      1.14974
+     ],
+     "run_rss": 6086656.0,
+     "run_rss_ratio": [
+      1.00813,
+      1.00543,
+      1.00815
+     ],
+     "emit_ms": 105.714665,
+     "emit_ms_ratio": [
+      0.10087,
+      0.09961,
+      0.10189
+     ],
+     "emit_rss": 53911552.0,
+     "emit_rss_ratio": [
+      0.66087,
+      0.65973,
+      0.66255
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       3.22213,
+       6029312
+      ],
+      [
+       2.97258,
+       6029312
+      ],
+      [
+       2.99325,
+       6029312
+      ],
+      [
+       3.03233,
+       6029312
+      ],
+      [
+       2.943,
+       6045696
+      ],
+      [
+       2.93017,
+       6045696
+      ],
+      [
+       3.07213,
+       6045696
+      ],
+      [
+       3.17762,
+       6029312
+      ],
+      [
+       3.10729,
+       6029312
+      ],
+      [
+       3.01087,
+       6029312
+      ],
+      [
+       3.04371,
+       6045696
+      ],
+      [
+       3.24633,
+       6045696
+      ]
+     ],
+     "emit": [
+      [
+       111.13175,
+       54231040
+      ],
+      [
+       113.63304,
+       54263808
+      ],
+      [
+       116.32767,
+       54165504
+      ],
+      [
+       121.27267,
+       54329344
+      ],
+      [
+       111.23462,
+       54181888
+      ],
+      [
+       107.55504,
+       54214656
+      ],
+      [
+       109.49946,
+       54394880
+      ],
+      [
+       110.264,
+       54312960
+      ],
+      [
+       115.49942,
+       54198272
+      ],
+      [
+       112.34679,
+       54231040
+      ],
+      [
+       112.98171,
+       54231040
+      ],
+      [
+       109.76475,
+       54198272
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "fa0714555f0127c4834109e158d045790fc166341f7536e90148b3968a1c2301",
+     "plans": [
+      "PURO m0::cold0 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold0 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold1 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold1 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold2 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold2 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold3 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold3 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold4 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold4 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold5 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold5 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold6 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold6 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold7 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold7 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold8 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold8 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold9 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold9 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold10 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold10 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold11 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold11 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold12 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold12 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold13 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold13 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold14 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold14 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold15 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold15 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold16 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold16 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold17 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold17 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold18 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold18 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold19 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold19 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold20 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold20 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold21 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold21 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold22 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold22 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold23 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold23 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold24 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold24 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold25 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold25 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold26 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold26 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold27 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold27 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold28 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold28 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold29 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold29 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold30 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold30 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold31 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold31 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold32 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold32 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold33 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold33 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold34 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold34 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold35 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold35 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold36 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold36 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold37 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold37 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold38 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold38 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold39 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold39 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold40 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold40 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold41 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold41 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold42 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold42 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold43 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold43 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold44 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold44 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold45 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold45 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold46 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold46 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold47 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold47 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold48 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold48 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold49 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold49 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold50 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold50 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=10 benefit=22"
+     ],
+     "vectors": [
+      172,
+      8395968,
+      4194304,
+      0
+     ],
+     "size": 52856,
+     "binary": "5e855206b50e3c095a77417054c00278566354cfb7d68fdec87382fe2b0a9b4f",
+     "run_ms": 3.03802,
+     "run_ms_ratio": [
+      0.99894,
+      0.98818,
+      1.03466
+     ],
+     "run_rss": 6029312.0,
+     "run_rss_ratio": [
+      1.0,
+      0.99729,
+      1.00136
+     ],
+     "emit_ms": 111.790705,
+     "emit_ms_ratio": [
+      0.10677,
+      0.10611,
+      0.10777
+     ],
+     "emit_rss": 54231040.0,
+     "emit_rss_ratio": [
+      0.66489,
+      0.66449,
+      0.66529
+     ]
+    },
+    "g5": {
+     "run": [
+      [
+       3.21563,
+       6029312
+      ],
+      [
+       3.03142,
+       6045696
+      ],
+      [
+       3.03554,
+       6029312
+      ],
+      [
+       2.92738,
+       6045696
+      ],
+      [
+       2.95525,
+       6029312
+      ],
+      [
+       2.95887,
+       6045696
+      ],
+      [
+       2.94813,
+       6029312
+      ],
+      [
+       3.07471,
+       6045696
+      ],
+      [
+       3.08937,
+       6045696
+      ],
+      [
+       3.24025,
+       6029312
+      ],
+      [
+       3.05942,
+       6045696
+      ],
+      [
+       3.12671,
+       6029312
+      ]
+     ],
+     "emit": [
+      [
+       1041.40683,
+       81575936
+      ],
+      [
+       1064.40712,
+       81592320
+      ],
+      [
+       1089.31783,
+       81608704
+      ],
+      [
+       1069.61271,
+       81625088
+      ],
+      [
+       1037.84217,
+       81510400
+      ],
+      [
+       1030.11508,
+       81526784
+      ],
+      [
+       1037.08825,
+       81559552
+      ],
+      [
+       1033.95121,
+       81641472
+      ],
+      [
+       1070.03504,
+       81592320
+      ],
+      [
+       1044.07521,
+       81510400
+      ],
+      [
+       1044.22883,
+       81575936
+      ],
+      [
+       1049.35029,
+       81592320
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "fa0714555f0127c4834109e158d045790fc166341f7536e90148b3968a1c2301",
+     "plans": [
+      "PURO m0::cold0 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold0 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold1 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold1 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold2 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold2 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold3 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold3 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold4 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold4 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold5 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold5 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold6 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold6 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold7 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold7 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold8 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold8 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold9 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold9 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold10 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold10 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold11 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold11 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold12 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold12 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold13 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold13 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold14 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold14 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold15 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold15 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold16 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold16 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold17 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold17 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold18 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold18 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold19 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold19 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold20 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold20 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold21 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold21 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold22 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold22 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold23 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold23 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold24 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold24 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold25 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold25 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold26 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold26 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold27 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold27 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold28 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold28 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold29 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold29 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold30 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold30 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold31 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold31 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold32 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold32 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold33 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold33 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold34 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold34 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold35 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold35 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold36 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold36 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold37 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold37 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold38 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold38 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold39 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold39 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold40 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold40 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold41 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold41 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold42 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold42 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold43 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold43 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold44 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold44 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold45 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold45 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold46 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold46 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold47 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold47 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold48 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold48 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold49 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold49 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold50 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold50 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=10 benefit=22"
+     ],
+     "vectors": [
+      172,
+      8395968,
+      4194304,
+      0
+     ],
+     "size": 52856,
+     "binary": "5e855206b50e3c095a77417054c00278566354cfb7d68fdec87382fe2b0a9b4f",
+     "run_ms": 3.04748,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 6037504.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 1044.15202,
+     "emit_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_rss": 81584128.0,
+     "emit_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g6": {
+     "run": [
+      [
+       2.85858,
+       3866624
+      ],
+      [
+       3.0405,
+       3866624
+      ],
+      [
+       3.02242,
+       3866624
+      ],
+      [
+       3.04913,
+       3866624
+      ],
+      [
+       2.84092,
+       3866624
+      ],
+      [
+       2.85796,
+       3866624
+      ],
+      [
+       2.88767,
+       3866624
+      ],
+      [
+       2.98287,
+       3866624
+      ],
+      [
+       2.95838,
+       3850240
+      ],
+      [
+       2.98796,
+       3866624
+      ],
+      [
+       2.82613,
+       3866624
+      ],
+      [
+       3.04546,
+       3866624
+      ]
+     ],
+     "emit": [
+      [
+       1066.70717,
+       81854464
+      ],
+      [
+       1096.56662,
+       81903616
+      ],
+      [
+       1075.65446,
+       81805312
+      ],
+      [
+       1091.98154,
+       81838080
+      ],
+      [
+       1096.06321,
+       81805312
+      ],
+      [
+       1038.27867,
+       81821696
+      ],
+      [
+       1059.36958,
+       81854464
+      ],
+      [
+       1097.10392,
+       81838080
+      ],
+      [
+       1065.90242,
+       81739776
+      ],
+      [
+       1061.92683,
+       81838080
+      ],
+      [
+       1064.04571,
+       81707008
+      ],
+      [
+       1096.72454,
+       81788928
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "fcedf84677a899e74fb26db7f45ec616cf3c9cb96bdc6d8b93876dc9afcf2665",
+     "plans": [
+      "PURO m0::cold0 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold0 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold1 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold1 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold2 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold2 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold3 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold3 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold4 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold4 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold5 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold5 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold6 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold6 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold7 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold7 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold8 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold8 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold9 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold9 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold10 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold10 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold11 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold11 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold12 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold12 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold13 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold13 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold14 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold14 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold15 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold15 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold16 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold16 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold17 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold17 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold18 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold18 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold19 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold19 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold20 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold20 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold21 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold21 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold22 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold22 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold23 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold23 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold24 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold24 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold25 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold25 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold26 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold26 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold27 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold27 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold28 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold28 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold29 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold29 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold30 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold30 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold31 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold31 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold32 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold32 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold33 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold33 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold34 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold34 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold35 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold35 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold36 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold36 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold37 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold37 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold38 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold38 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold39 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold39 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold40 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold40 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold41 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold41 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold42 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold42 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold43 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold43 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold44 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold44 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold45 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold45 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold46 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold46 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold47 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold47 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold48 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold48 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold49 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold49 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold50 local 6: exact initial capacity, cost=4 benefit=1",
+      "PURO m0::cold50 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold51 local 6: exact initial capacity, cost=4 benefit=1",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold64 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold64 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold65 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold65 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold66 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold66 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold67 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold67 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold68 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold68 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold69 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold69 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold70 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold70 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold71 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold71 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold72 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold72 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold73 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold73 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold74 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold74 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold75 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold75 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold76 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold76 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold77 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold77 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold78 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold78 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold79 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold79 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold80 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold80 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold81 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold81 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold82 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold82 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold83 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold83 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold84 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold84 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold85 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold85 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold86 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold86 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold87 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold87 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold88 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold88 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold89 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold89 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold90 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold90 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold91 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold91 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold92 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold92 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold93 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold93 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold94 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold94 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold95 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold95 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold96 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold96 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold97 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold97 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold98 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold98 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold99 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold99 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold100 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold100 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold101 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold101 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold102 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold102 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold103 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold103 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold104 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold104 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold105 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold105 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold106 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold106 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold107 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold107 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold108 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold108 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold109 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold109 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold110 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold110 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold111 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold111 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold112 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold112 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold113 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold113 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold114 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold114 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold115 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold115 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold116 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold116 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold117 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold117 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold118 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold118 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold119 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold119 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold120 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold120 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold121 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold121 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold122 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold122 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold123 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold123 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold124 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold124 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold125 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold125 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold126 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold126 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold127 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold127 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO m0::cold50: stack arena, 1 owners, 48 bytes, 48 separate, 48 live, score=28",
+      "PURO m0::cold51: stack arena, 1 owners, 48 bytes, 48 separate, 48 live, score=28"
+     ],
+     "vectors": [
+      153,
+      2407304,
+      2400008,
+      0
+     ],
+     "size": 52824,
+     "binary": "55bcdb680887a4461efe635bb0978a035afc31e9bf7c1261221d608c0f6fe70a",
+     "run_ms": 2.970625,
+     "run_ms_ratio": [
+      0.96801,
+      0.94067,
+      0.98758
+     ],
+     "run_rss": 3866624.0,
+     "run_rss_ratio": [
+      0.64044,
+      0.63957,
+      0.6413
+     ],
+     "emit_ms": 1071.180815,
+     "emit_ms_ratio": [
+      1.0212,
+      1.01251,
+      1.03768
+     ],
+     "emit_rss": 81829888.0,
+     "emit_rss_ratio": [
+      1.00301,
+      1.00241,
+      1.00362
+     ]
+    }
+   }
+  },
+  "late127": {
+   "source": "079e6cd007706f43dab44a5261e7a0cb97e8ed2da1b3cf4effa7eba016d20e9f",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "217b7cd630550e79f1cc609bb7569d8eda858f4840b6425b44c70764b0e7cbce",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       3.23683,
+       6094848
+      ],
+      [
+       3.29496,
+       6062080
+      ],
+      [
+       3.39542,
+       6094848
+      ],
+      [
+       3.26479,
+       6078464
+      ],
+      [
+       3.99296,
+       6078464
+      ],
+      [
+       3.78979,
+       6078464
+      ],
+      [
+       3.66879,
+       6045696
+      ],
+      [
+       3.73425,
+       6078464
+      ],
+      [
+       3.66533,
+       6094848
+      ],
+      [
+       3.63567,
+       6094848
+      ],
+      [
+       3.93354,
+       6094848
+      ],
+      [
+       3.856,
+       6062080
+      ]
+     ],
+     "emit": [
+      [
+       112.35804,
+       53641216
+      ],
+      [
+       107.01458,
+       53739520
+      ],
+      [
+       110.35504,
+       53673984
+      ],
+      [
+       107.38792,
+       53624832
+      ],
+      [
+       116.25692,
+       53575680
+      ],
+      [
+       110.5445,
+       53575680
+      ],
+      [
+       109.76829,
+       53739520
+      ],
+      [
+       102.03796,
+       53575680
+      ],
+      [
+       112.3805,
+       53624832
+      ],
+      [
+       104.619,
+       53886976
+      ],
+      [
+       106.85467,
+       53657600
+      ],
+      [
+       105.14846,
+       53624832
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "e3ce126afef476d42605c3175f929873dc2327eefe0ac28bc3c2f7cdde4fcbf9",
+     "plans": [],
+     "vectors": [
+      272,
+      8400768,
+      4194304,
+      0
+     ],
+     "size": 71400,
+     "binary": "41d043fe706cc71475fd0ae88e0e177cfe4050a26a45b607e0792d84d9097247",
+     "run_ms": 3.66706,
+     "run_ms_ratio": [
+      1.07489,
+      1.04654,
+      1.1014
+     ],
+     "run_rss": 6078464.0,
+     "run_rss_ratio": [
+      1.00813,
+      1.00542,
+      1.00814
+     ],
+     "emit_ms": 108.578105,
+     "emit_ms_ratio": [
+      0.10302,
+      0.10017,
+      0.10644
+     ],
+     "emit_rss": 53633024.0,
+     "emit_rss_ratio": [
+      0.66015,
+      0.65975,
+      0.66105
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       3.208,
+       6045696
+      ],
+      [
+       2.92125,
+       6045696
+      ],
+      [
+       2.93046,
+       6045696
+      ],
+      [
+       3.24725,
+       6045696
+      ],
+      [
+       3.58408,
+       6045696
+      ],
+      [
+       3.70508,
+       6045696
+      ],
+      [
+       3.5435,
+       6029312
+      ],
+      [
+       3.54792,
+       6045696
+      ],
+      [
+       3.25867,
+       6045696
+      ],
+      [
+       3.429,
+       6045696
+      ],
+      [
+       3.63979,
+       6045696
+      ],
+      [
+       3.53492,
+       6045696
+      ]
+     ],
+     "emit": [
+      [
+       108.82183,
+       53968896
+      ],
+      [
+       111.42229,
+       53870592
+      ],
+      [
+       119.56583,
+       54001664
+      ],
+      [
+       113.18025,
+       53952512
+      ],
+      [
+       119.48037,
+       53886976
+      ],
+      [
+       119.05033,
+       54149120
+      ],
+      [
+       116.41658,
+       54001664
+      ],
+      [
+       112.10458,
+       53985280
+      ],
+      [
+       110.78996,
+       54050816
+      ],
+      [
+       110.04421,
+       53886976
+      ],
+      [
+       112.76292,
+       54067200
+      ],
+      [
+       110.98967,
+       53936128
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "06d129b177faa40e9d13ed4d7188037c29e2f5590045f97067c9ad533d8c84df",
+     "plans": [
+      "PURO m0::cold0 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold0 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold1 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold1 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold2 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold2 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold3 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold3 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold4 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold4 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold5 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold5 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold6 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold6 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold7 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold7 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold8 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold8 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold9 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold9 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold10 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold10 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold11 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold11 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold12 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold12 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold13 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold13 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold14 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold14 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold15 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold15 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold16 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold16 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold17 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold17 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold18 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold18 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold19 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold19 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold20 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold20 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold21 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold21 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold22 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold22 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold23 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold23 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold24 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold24 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold25 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold25 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold26 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold26 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold27 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold27 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold28 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold28 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold29 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold29 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold30 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold30 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold31 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold31 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold32 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold32 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold33 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold33 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold34 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold34 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold35 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold35 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold36 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold36 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold37 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold37 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold38 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold38 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold39 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold39 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold40 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold40 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold41 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold41 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold42 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold42 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold43 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold43 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold44 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold44 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold45 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold45 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold46 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold46 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold47 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold47 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold48 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold48 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold49 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold49 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold50 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold50 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=10 benefit=22"
+     ],
+     "vectors": [
+      170,
+      8395872,
+      4194304,
+      0
+     ],
+     "size": 52824,
+     "binary": "ee12b0458f08b963ecf79a1f3ba7b5f82281481300c53dc3afa1faf3a03cbb43",
+     "run_ms": 3.48196,
+     "run_ms_ratio": [
+      1.00354,
+      0.96157,
+      1.01751
+     ],
+     "run_rss": 6045696.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.00272
+     ],
+     "emit_ms": 112.43375,
+     "emit_ms_ratio": [
+      0.1072,
+      0.10502,
+      0.10971
+     ],
+     "emit_rss": 53977088.0,
+     "emit_rss_ratio": [
+      0.66465,
+      0.66347,
+      0.66505
+     ]
+    },
+    "g5": {
+     "run": [
+      [
+       2.99887,
+       6045696
+      ],
+      [
+       2.90992,
+       6029312
+      ],
+      [
+       3.00033,
+       6045696
+      ],
+      [
+       3.61175,
+       6029312
+      ],
+      [
+       3.78692,
+       6045696
+      ],
+      [
+       3.44933,
+       6045696
+      ],
+      [
+       3.53221,
+       6045696
+      ],
+      [
+       3.49767,
+       6029312
+      ],
+      [
+       3.33275,
+       6029312
+      ],
+      [
+       3.39646,
+       6045696
+      ],
+      [
+       3.56617,
+       6045696
+      ],
+      [
+       4.30329,
+       6045696
+      ]
+     ],
+     "emit": [
+      [
+       1040.51417,
+       81199104
+      ],
+      [
+       1063.68604,
+       81264640
+      ],
+      [
+       1047.58058,
+       81346560
+      ],
+      [
+       1039.28379,
+       81149952
+      ],
+      [
+       1081.04742,
+       81248256
+      ],
+      [
+       1053.76229,
+       81215488
+      ],
+      [
+       1082.95208,
+       81248256
+      ],
+      [
+       1051.22875,
+       81215488
+      ],
+      [
+       1036.45821,
+       81248256
+      ],
+      [
+       1084.90675,
+       81248256
+      ],
+      [
+       1040.28483,
+       81264640
+      ],
+      [
+       1054.20108,
+       81264640
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "06d129b177faa40e9d13ed4d7188037c29e2f5590045f97067c9ad533d8c84df",
+     "plans": [
+      "PURO m0::cold0 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold0 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold1 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold1 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold2 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold2 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold3 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold3 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold4 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold4 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold5 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold5 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold6 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold6 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold7 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold7 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold8 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold8 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold9 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold9 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold10 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold10 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold11 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold11 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold12 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold12 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold13 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold13 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold14 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold14 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold15 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold15 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold16 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold16 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold17 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold17 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold18 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold18 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold19 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold19 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold20 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold20 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold21 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold21 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold22 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold22 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold23 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold23 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold24 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold24 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold25 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold25 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold26 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold26 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold27 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold27 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold28 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold28 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold29 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold29 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold30 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold30 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold31 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold31 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold32 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold32 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold33 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold33 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold34 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold34 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold35 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold35 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold36 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold36 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold37 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold37 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold38 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold38 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold39 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold39 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold40 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold40 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold41 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold41 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold42 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold42 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold43 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold43 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold44 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold44 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold45 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold45 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold46 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold46 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold47 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold47 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold48 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold48 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold49 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold49 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold50 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold50 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=10 benefit=22"
+     ],
+     "vectors": [
+      170,
+      8395872,
+      4194304,
+      0
+     ],
+     "size": 52824,
+     "binary": "ee12b0458f08b963ecf79a1f3ba7b5f82281481300c53dc3afa1faf3a03cbb43",
+     "run_ms": 3.4734999999999996,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 6045696.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 1052.49552,
+     "emit_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_rss": 81248256.0,
+     "emit_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g6": {
+     "run": [
+      [
+       2.76875,
+       3866624
+      ],
+      [
+       2.93629,
+       3866624
+      ],
+      [
+       2.85321,
+       3866624
+      ],
+      [
+       3.502,
+       3866624
+      ],
+      [
+       3.44792,
+       3866624
+      ],
+      [
+       3.37796,
+       3866624
+      ],
+      [
+       3.33583,
+       3866624
+      ],
+      [
+       3.14988,
+       3866624
+      ],
+      [
+       3.48108,
+       3866624
+      ],
+      [
+       3.18838,
+       3850240
+      ],
+      [
+       3.16704,
+       3866624
+      ],
+      [
+       3.47142,
+       3866624
+      ]
+     ],
+     "emit": [
+      [
+       1068.98158,
+       81395712
+      ],
+      [
+       1062.99233,
+       81428480
+      ],
+      [
+       1066.71717,
+       81510400
+      ],
+      [
+       1077.71592,
+       81444864
+      ],
+      [
+       1132.86596,
+       82542592
+      ],
+      [
+       1132.62037,
+       81395712
+      ],
+      [
+       1149.43625,
+       81346560
+      ],
+      [
+       1084.739,
+       81936384
+      ],
+      [
+       1077.72654,
+       81461248
+      ],
+      [
+       1071.21917,
+       81559552
+      ],
+      [
+       1078.09037,
+       81428480
+      ],
+      [
+       1113.09483,
+       81412096
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "c55f04413e895a63808a83facd1ffb2ee94d706c548744b441bb57a234b3ee01",
+     "plans": [
+      "PURO m0::cold0 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold0 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold1 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold1 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold2 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold2 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold3 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold3 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold4 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold4 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold5 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold5 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold6 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold6 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold7 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold7 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold8 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold8 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold9 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold9 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold10 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold10 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold11 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold11 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold12 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold12 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold13 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold13 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold14 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold14 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold15 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold15 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold16 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold16 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold17 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold17 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold18 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold18 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold19 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold19 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold20 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold20 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold21 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold21 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold22 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold22 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold23 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold23 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold24 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold24 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold25 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold25 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold26 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold26 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold27 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold27 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold28 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold28 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold29 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold29 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold30 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold30 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold31 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold31 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold32 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold32 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold33 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold33 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold34 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold34 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold35 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold35 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold36 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold36 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold37 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold37 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold38 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold38 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold39 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold39 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold40 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold40 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold41 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold41 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold42 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold42 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold43 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold43 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold44 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold44 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold45 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold45 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold46 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold46 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold47 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold47 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold48 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold48 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold49 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold49 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold50 local 6: exact initial capacity, cost=4 benefit=1",
+      "PURO m0::cold50 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold51 local 6: exact initial capacity, cost=4 benefit=1",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold64 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold64 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold65 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold65 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold66 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold66 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold67 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold67 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold68 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold68 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold69 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold69 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold70 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold70 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold71 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold71 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold72 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold72 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold73 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold73 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold74 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold74 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold75 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold75 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold76 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold76 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold77 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold77 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold78 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold78 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold79 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold79 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold80 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold80 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold81 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold81 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold82 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold82 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold83 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold83 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold84 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold84 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold85 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold85 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold86 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold86 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold87 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold87 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold88 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold88 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold89 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold89 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold90 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold90 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold91 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold91 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold92 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold92 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold93 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold93 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold94 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold94 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold95 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold95 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold96 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold96 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold97 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold97 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold98 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold98 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold99 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold99 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold100 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold100 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold101 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold101 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold102 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold102 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold103 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold103 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold104 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold104 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold105 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold105 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold106 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold106 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold107 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold107 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold108 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold108 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold109 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold109 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold110 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold110 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold111 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold111 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold112 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold112 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold113 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold113 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold114 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold114 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold115 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold115 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold116 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold116 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold117 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold117 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold118 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold118 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold119 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold119 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold120 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold120 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold121 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold121 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold122 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold122 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold123 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold123 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold124 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold124 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold125 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold125 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold126 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold126 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO m0::cold50: stack arena, 1 owners, 48 bytes, 48 separate, 48 live, score=28",
+      "PURO m0::cold51: stack arena, 1 owners, 48 bytes, 48 separate, 48 live, score=28"
+     ],
+     "vectors": [
+      151,
+      2407208,
+      2400008,
+      0
+     ],
+     "size": 52808,
+     "binary": "554c10ec53aa93323a4bd78cfb4eda6ac8e5503460c56c25ff2250826c9c18d0",
+     "run_ms": 3.262105,
+     "run_ms_ratio": [
+      0.94157,
+      0.90552,
+      0.97446
+     ],
+     "run_rss": 3866624.0,
+     "run_rss_ratio": [
+      0.63957,
+      0.63957,
+      0.6413
+     ],
+     "emit_ms": 1077.908455,
+     "emit_ms_ratio": [
+      1.03666,
+      1.02281,
+      1.0519
+     ],
+     "emit_rss": 81436672.0,
+     "emit_rss_ratio": [
+      1.00232,
+      1.00202,
+      1.00373
+     ]
+    }
+   }
+  },
+  "late129": {
+   "source": "e4c97a985e08a3f3714e09b0396a0dde137187c84ef86cae84daebbb3181684a",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "217b7cd630550e79f1cc609bb7569d8eda858f4840b6425b44c70764b0e7cbce",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       4.61217,
+       6078464
+      ],
+      [
+       3.9245,
+       6111232
+      ],
+      [
+       6.11033,
+       6094848
+      ],
+      [
+       5.27133,
+       6094848
+      ],
+      [
+       4.38746,
+       6094848
+      ],
+      [
+       3.62908,
+       6078464
+      ],
+      [
+       3.39621,
+       6094848
+      ],
+      [
+       3.41742,
+       6094848
+      ],
+      [
+       3.32667,
+       6078464
+      ],
+      [
+       4.09471,
+       6094848
+      ],
+      [
+       3.33479,
+       6094848
+      ],
+      [
+       3.30762,
+       6094848
+      ]
+     ],
+     "emit": [
+      [
+       101.31525,
+       54280192
+      ],
+      [
+       100.15179,
+       54280192
+      ],
+      [
+       102.36054,
+       54476800
+      ],
+      [
+       101.767,
+       54394880
+      ],
+      [
+       103.02029,
+       54329344
+      ],
+      [
+       110.20637,
+       54247424
+      ],
+      [
+       104.88958,
+       54362112
+      ],
+      [
+       106.04729,
+       54312960
+      ],
+      [
+       104.98821,
+       54312960
+      ],
+      [
+       109.27546,
+       54280192
+      ],
+      [
+       109.87663,
+       54427648
+      ],
+      [
+       111.25975,
+       54263808
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "b7f1feb03c4650d7e68fd5ef57820781267f34b19fefd60854432c87d4876d00",
+     "plans": [],
+     "vectors": [
+      276,
+      8400960,
+      4194304,
+      0
+     ],
+     "size": 71448,
+     "binary": "d4711c2e7fcf4b3b4b3ffb44545c2cd10b16d5c12ceea8ff66633efcba256485",
+     "run_ms": 3.77679,
+     "run_ms_ratio": [
+      1.10609,
+      1.02962,
+      1.17368
+     ],
+     "run_rss": 6094848.0,
+     "run_rss_ratio": [
+      1.00813,
+      1.00678,
+      1.01085
+     ],
+     "emit_ms": 104.938895,
+     "emit_ms_ratio": [
+      0.0997,
+      0.09896,
+      0.10322
+     ],
+     "emit_rss": 54312960.0,
+     "emit_rss_ratio": [
+      0.6631,
+      0.66286,
+      0.6644
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       4.97317,
+       6078464
+      ],
+      [
+       3.81908,
+       6045696
+      ],
+      [
+       4.18912,
+       6045696
+      ],
+      [
+       3.82875,
+       6045696
+      ],
+      [
+       4.84925,
+       6045696
+      ],
+      [
+       3.21458,
+       6045696
+      ],
+      [
+       3.13517,
+       6045696
+      ],
+      [
+       3.03825,
+       6045696
+      ],
+      [
+       2.89054,
+       6045696
+      ],
+      [
+       4.15317,
+       6045696
+      ],
+      [
+       2.9785,
+       6045696
+      ],
+      [
+       3.29696,
+       6045696
+      ]
+     ],
+     "emit": [
+      [
+       108.33054,
+       54657024
+      ],
+      [
+       106.93421,
+       54788096
+      ],
+      [
+       107.48629,
+       54738944
+      ],
+      [
+       107.47308,
+       54722560
+      ],
+      [
+       111.90942,
+       54607872
+      ],
+      [
+       116.045,
+       54738944
+      ],
+      [
+       110.45171,
+       54722560
+      ],
+      [
+       112.27667,
+       54607872
+      ],
+      [
+       112.37296,
+       54722560
+      ],
+      [
+       113.08246,
+       54706176
+      ],
+      [
+       115.61958,
+       54722560
+      ],
+      [
+       117.28854,
+       54673408
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "8fa1b721debeb14a5c9cd5306f021877b5451a2405ae2725c970a84c82761ffb",
+     "plans": [
+      "PURO m0::cold0 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold0 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold1 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold1 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold2 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold2 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold3 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold3 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold4 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold4 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold5 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold5 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold6 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold6 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold7 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold7 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold8 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold8 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold9 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold9 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold10 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold10 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold11 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold11 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold12 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold12 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold13 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold13 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold14 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold14 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold15 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold15 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold16 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold16 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold17 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold17 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold18 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold18 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold19 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold19 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold20 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold20 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold21 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold21 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold22 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold22 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold23 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold23 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold24 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold24 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold25 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold25 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold26 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold26 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold27 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold27 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold28 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold28 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold29 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold29 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold30 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold30 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold31 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold31 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold32 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold32 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold33 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold33 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold34 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold34 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold35 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold35 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold36 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold36 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold37 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold37 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold38 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold38 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold39 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold39 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold40 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold40 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold41 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold41 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold42 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold42 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold43 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold43 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold44 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold44 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold45 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold45 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold46 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold46 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold47 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold47 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold48 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold48 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold49 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold49 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold50 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold50 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=10 benefit=22"
+     ],
+     "vectors": [
+      174,
+      8396064,
+      4194304,
+      0
+     ],
+     "size": 52888,
+     "binary": "8fb27f971a7b2403f4372998168dab5dcf2f3a97db743dcccbbe044c77e7dc05",
+     "run_ms": 3.55802,
+     "run_ms_ratio": [
+      0.9836,
+      0.93114,
+      1.05949
+     ],
+     "run_rss": 6045696.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.00272
+     ],
+     "emit_ms": 112.09304499999999,
+     "emit_ms_ratio": [
+      0.10682,
+      0.10477,
+      0.10772
+     ],
+     "emit_rss": 54722560.0,
+     "emit_rss_ratio": [
+      0.66837,
+      0.66737,
+      0.66873
+     ]
+    },
+    "g5": {
+     "run": [
+      [
+       3.89554,
+       6045696
+      ],
+      [
+       3.95504,
+       6045696
+      ],
+      [
+       4.30529,
+       6045696
+      ],
+      [
+       4.57121,
+       6045696
+      ],
+      [
+       7.11313,
+       6062080
+      ],
+      [
+       3.50475,
+       6029312
+      ],
+      [
+       3.31738,
+       6029312
+      ],
+      [
+       2.89671,
+       6045696
+      ],
+      [
+       2.84917,
+       6045696
+      ],
+      [
+       3.72562,
+       6029312
+      ],
+      [
+       2.99592,
+       6029312
+      ],
+      [
+       3.08092,
+       6045696
+      ]
+     ],
+     "emit": [
+      [
+       1027.35413,
+       81903616
+      ],
+      [
+       1034.69508,
+       81920000
+      ],
+      [
+       1032.31625,
+       81920000
+      ],
+      [
+       1027.25025,
+       81854464
+      ],
+      [
+       1042.14008,
+       81936384
+      ],
+      [
+       1032.38792,
+       81821696
+      ],
+      [
+       1052.70233,
+       81838080
+      ],
+      [
+       1050.76463,
+       81903616
+      ],
+      [
+       1052.35679,
+       81788928
+      ],
+      [
+       1053.14288,
+       81870848
+      ],
+      [
+       1070.01212,
+       81838080
+      ],
+      [
+       1067.64417,
+       81920000
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "8fa1b721debeb14a5c9cd5306f021877b5451a2405ae2725c970a84c82761ffb",
+     "plans": [
+      "PURO m0::cold0 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold0 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold1 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold1 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold2 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold2 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold3 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold3 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold4 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold4 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold5 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold5 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold6 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold6 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold7 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold7 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold8 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold8 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold9 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold9 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold10 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold10 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold11 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold11 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold12 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold12 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold13 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold13 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold14 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold14 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold15 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold15 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold16 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold16 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold17 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold17 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold18 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold18 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold19 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold19 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold20 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold20 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold21 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold21 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold22 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold22 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold23 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold23 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold24 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold24 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold25 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold25 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold26 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold26 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold27 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold27 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold28 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold28 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold29 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold29 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold30 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold30 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold31 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold31 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold32 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold32 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold33 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold33 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold34 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold34 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold35 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold35 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold36 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold36 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold37 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold37 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold38 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold38 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold39 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold39 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold40 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold40 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold41 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold41 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold42 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold42 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold43 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold43 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold44 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold44 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold45 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold45 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold46 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold46 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold47 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold47 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold48 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold48 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold49 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold49 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold50 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold50 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=10 benefit=22"
+     ],
+     "vectors": [
+      174,
+      8396064,
+      4194304,
+      0
+     ],
+     "size": 52888,
+     "binary": "8fb27f971a7b2403f4372998168dab5dcf2f3a97db743dcccbbe044c77e7dc05",
+     "run_ms": 3.6151850000000003,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 6045696.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 1046.452355,
+     "emit_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_rss": 81887232.0,
+     "emit_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g6": {
+     "run": [
+      [
+       3.5275,
+       3866624
+      ],
+      [
+       3.50342,
+       3866624
+      ],
+      [
+       4.664,
+       3866624
+      ],
+      [
+       4.06308,
+       3866624
+      ],
+      [
+       3.95087,
+       3866624
+      ],
+      [
+       3.23983,
+       3866624
+      ],
+      [
+       2.99158,
+       3866624
+      ],
+      [
+       2.75454,
+       3866624
+      ],
+      [
+       2.76833,
+       3866624
+      ],
+      [
+       3.69346,
+       3866624
+      ],
+      [
+       3.19546,
+       3866624
+      ],
+      [
+       2.83812,
+       3866624
+      ]
+     ],
+     "emit": [
+      [
+       1039.50042,
+       82083840
+      ],
+      [
+       1045.58858,
+       82132992
+      ],
+      [
+       1045.42463,
+       82116608
+      ],
+      [
+       1070.28629,
+       82132992
+      ],
+      [
+       1054.4965,
+       82001920
+      ],
+      [
+       1047.23837,
+       82116608
+      ],
+      [
+       1084.65825,
+       82165760
+      ],
+      [
+       1072.47083,
+       82100224
+      ],
+      [
+       1073.27504,
+       82067456
+      ],
+      [
+       1082.52283,
+       82067456
+      ],
+      [
+       1077.55,
+       82018304
+      ],
+      [
+       1078.31142,
+       82149376
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "4f2da6f5244d2a549bb91a50b636b3ff6d9f1d116fe44a8eb301de699ab17d4c",
+     "plans": [
+      "PURO m0::cold0 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold0 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold1 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold1 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold2 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold2 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold3 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold3 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold4 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold4 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold5 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold5 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold6 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold6 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold7 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold7 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold8 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold8 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold9 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold9 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold10 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold10 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold11 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold11 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold12 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold12 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold13 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold13 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold14 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold14 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold15 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold15 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold16 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold16 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold17 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold17 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold18 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold18 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold19 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold19 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold20 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold20 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold21 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold21 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold22 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold22 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold23 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold23 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold24 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold24 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold25 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold25 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold26 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold26 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold27 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold27 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold28 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold28 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold29 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold29 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold30 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold30 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold31 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold31 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold32 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold32 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold33 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold33 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold34 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold34 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold35 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold35 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold36 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold36 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold37 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold37 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold38 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold38 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold39 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold39 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold40 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold40 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold41 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold41 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold42 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold42 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold43 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold43 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold44 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold44 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold45 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold45 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold46 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold46 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold47 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold47 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold48 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold48 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold49 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold49 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold50 local 6: exact initial capacity, cost=4 benefit=1",
+      "PURO m0::cold50 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold51 local 6: exact initial capacity, cost=4 benefit=1",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold64 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold64 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold65 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold65 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold66 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold66 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold67 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold67 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold68 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold68 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold69 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold69 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold70 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold70 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold71 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold71 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold72 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold72 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold73 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold73 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold74 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold74 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold75 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold75 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold76 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold76 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold77 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold77 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold78 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold78 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold79 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold79 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold80 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold80 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold81 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold81 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold82 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold82 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold83 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold83 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold84 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold84 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold85 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold85 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold86 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold86 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold87 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold87 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold88 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold88 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold89 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold89 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold90 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold90 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold91 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold91 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold92 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold92 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold93 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold93 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold94 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold94 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold95 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold95 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold96 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold96 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold97 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold97 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold98 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold98 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold99 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold99 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold100 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold100 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold101 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold101 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold102 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold102 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold103 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold103 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold104 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold104 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold105 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold105 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold106 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold106 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold107 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold107 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold108 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold108 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold109 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold109 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold110 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold110 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold111 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold111 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold112 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold112 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold113 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold113 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold114 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold114 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold115 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold115 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold116 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold116 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold117 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold117 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold118 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold118 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold119 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold119 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold120 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold120 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold121 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold121 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold122 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold122 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold123 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold123 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold124 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold124 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold125 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold125 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold126 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold126 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold127 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold127 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold128 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold128 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO m0::cold50: stack arena, 1 owners, 48 bytes, 48 separate, 48 live, score=28",
+      "PURO m0::cold51: stack arena, 1 owners, 48 bytes, 48 separate, 48 live, score=28"
+     ],
+     "vectors": [
+      155,
+      2407400,
+      2400008,
+      0
+     ],
+     "size": 52856,
+     "binary": "12eea1e66fbf13986c632f79d37a0e49f1993c482d9d1e1fb96587974bbe87d5",
+     "run_ms": 3.371625,
+     "run_ms_ratio": [
+      0.9228,
+      0.89532,
+      0.9815
+     ],
+     "run_rss": 3866624.0,
+     "run_rss_ratio": [
+      0.63957,
+      0.63957,
+      0.6413
+     ],
+     "emit_ms": 1071.37856,
+     "emit_ms_ratio": [
+      1.01354,
+      1.01118,
+      1.02428
+     ],
+     "emit_rss": 82108416.0,
+     "emit_rss_ratio": [
+      1.0025,
+      1.0023,
+      1.0034
+     ]
+    }
+   }
+  }
+ }
+}

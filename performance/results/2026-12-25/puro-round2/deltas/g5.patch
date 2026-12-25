@@ -1,0 +1,27 @@
+--- a/compiler/src/puro/puro_arena.cl
++++ b/compiler/src/puro/puro_arena.cl
+@@ -210,0 +211 @@
++    var conflicts: usize = 0;
+@@ -216 +217,6 @@
+-            if i!=j && overlap(owners[i],owners[j]) { mask = mask | bit(j); }
++            if j<i && overlap(owners[i],owners[j]) {
++                mask = mask | bit(j);
++                let reverse = edges[j] | bit(i);
++                edges[j] = reverse;
++                conflicts += 1;
++            }
+@@ -223,10 +229,4 @@
+-    // Extend the search only for pairwise-disjoint windows. For larger
+-    // overlapping sets keep the original limit of twelve placements.
+-    var limit = owners.len();
+-    if limit>12 {
+-        i = 0;
+-        while i<edges.len() {
+-            if edges[i]!=0 { limit = 12; break; }
+-            i += 1;
+-        }
+-    }
++    // A dense twelve-owner group has 66 conflict pairs. Keep that
++    // search bound for denser inputs, but admit sparse overlaps up to
++    // sixteen owners. The byte-range check below still covers every pair.
++    let limit = if conflicts>66 {12 as usize} else {owners.len()};

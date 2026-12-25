@@ -28,18 +28,21 @@ pub fn call(var out: String, target: usize, ptr: String, n: usize, first: usize)
 }
 
 pub fn adapter(var m: Module, drop_id: usize): usize {
-    if drop_id==0 || drop_id>m.may_fault.len() { return drop_id; }
+    // A weak target owns a synthetic drop function directly after the
+    // user functions. It too must report through a fresh fault flag.
+    let first = m.may_fault.len()+m.weak_keys.len();
+    if drop_id==0 || drop_id>first { return drop_id; }
     let key = id("$element$",drop_id);
     let known = m.drop_for(key);
     if known!=0 { return known; }
     let index = m.may_fault.len()+m.helpers;
     m.helpers += 1;
-    m.required.push(drop_id-1);
+    if drop_id<=m.may_fault.len() { m.required.push(drop_id-1); }
     m.drop_keys.push(key);
     m.drop_layouts.push(0);
     m.drop_ids.push(index+1);
     var out = begin(index,false);
-    call(out,drop_id-1,String.new("%v"),1,m.may_fault.len());
+    call(out,drop_id-1,String.new("%v"),1,first);
     finish(out);
     m.glue.append_string(out);
     return index+1;

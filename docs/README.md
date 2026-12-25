@@ -16,6 +16,8 @@ See the [behavior revision](semantics/behavior.md) for target changes and open d
 | Document | Purpose |
 | --- | --- |
 | [Native compiler checkpoints](native-compiler-checkpoints.md) | Current plan: implemented behavior, remaining checkpoints, build-time budget and acceptance tests. |
+| [Native PURO across functions](architecture.md#native-puro-across-functions) | How field demand, layout, streaming, storage checks and shared snapshots work in the native compiler. |
+| [PURO experiments, 25 December](../performance/results/2026-12-25/puro-round2/README.md) | [First pass](../performance/results/2026-12-25/puro-global/README.md), second-pass comparisons with COLI and Rust, [Todo workload length](../performance/results/2026-12-25/puro-round2/README.md#todo-workload-length) and [reproduction steps](../performance/puro-global/round2/README.md). |
 | [Task index](todo/README.md) | Individual tasks, research hypotheses, controls and acceptance checks. Start with [native coverage](todo/native-backend-coverage.md), [the runtime port](todo/runtime-in-clust.md) and [compiler performance](todo/compiler-performance.md). |
 | [Compiler port and measurements](research/compiler-in-clust.md) | Rust reference, phase comparisons, checkpoints and recovery, bootstrap and PURO measurements. See the [current handoff](native-compiler-checkpoints.md#compiler-in-clust-experiment). |
 | [Cross-function storage and database results](../performance/results/2026-12-16/puro-db/README.md) | Connected array layouts, mutable field updates, arena reuse and weak identities compared with earlier Clust builds and Rust. |

@@ -184,6 +184,15 @@ async fn measure<T: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
         .max()
         .unwrap()
         .duration_since(start);
+    // The test-only GET trace leaves one seeded row per connection.
+    // Check deletion after the clock stops, before the streams close.
+    #[cfg(test)]
+    if std::env::var_os("TODO_PAIR_READS").is_some() {
+        for (id, _, _, client) in &mut finished {
+            client.steps = vec![workload(*id).remove(5)];
+            client.cycle(&mut Vec::new()).await?;
+        }
+    }
     finished.sort_unstable_by_key(|x| x.0);
     let latencies: Vec<_> = finished.into_iter().map(|x| x.1).collect();
     Ok(json!({"elapsed_ns":elapsed.as_nanos() as u64, "ns_by_connection":latencies}))
@@ -218,6 +227,7 @@ mod tests {
     #[ignore = "requires inherited sockets from socket_bench.py"]
     async fn socket_client() {
         let cycles: usize = std::env::var("TODO_PAIR_CYCLES").unwrap().parse().unwrap();
+        let reads = std::env::var_os("TODO_PAIR_READS").is_some();
         let sockets = crate::pairs::streams();
         assert!(cycles > 0 && cycles.is_multiple_of(sockets.len()));
         let mut warm = JoinSet::new();
@@ -225,7 +235,14 @@ mod tests {
             let stream = tokio::net::UnixStream::from_std(socket).unwrap();
             warm.spawn(async move {
                 let mut client = Client::new(stream, i + 1);
+                if reads {
+                    // Seed one row and verify a successful GET before timing.
+                    client.steps.truncate(2);
+                }
                 client.cycle(&mut Vec::new()).await.unwrap();
+                if reads {
+                    client.steps.remove(0);
+                }
                 (i + 1, client)
             });
         }
@@ -233,7 +250,10 @@ mod tests {
         while let Some(task) = warm.join_next().await {
             clients.push(task.unwrap());
         }
-        let result = measure(clients, cycles).await.unwrap();
+        // Keep the request count equal to the seven-operation CRUD trace.
+        let result = measure(clients, if reads { 7 * cycles } else { cycles })
+            .await
+            .unwrap();
         println!("SOCKET_SAMPLE {result}");
     }
 

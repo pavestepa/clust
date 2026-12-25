@@ -1,0 +1,3970 @@
+{
+ "args": {
+  "label": "smoke",
+  "run_only": true,
+  "modes": [
+   "g0:off",
+   "g0",
+   "fixed",
+   "g2",
+   "g3",
+   "g4",
+   "g5",
+   "g6",
+   "g7",
+   "g8",
+   "final:off",
+   "final"
+  ],
+  "reference": "g0",
+  "rounds": 12,
+  "cases": [
+   "logs",
+   "database",
+   "windows",
+   "histogram"
+  ],
+  "build": []
+ },
+ "system": "macOS-26.6.2-arm64-arm-64bit",
+ "tools": {
+  "g0:off": [
+   "d33b99dec510cd172ab4c21da04fd2c5039f54ace8b71756d6f9afff945caee2",
+   "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)"
+  ],
+  "g0": [
+   "d33b99dec510cd172ab4c21da04fd2c5039f54ace8b71756d6f9afff945caee2",
+   "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)"
+  ],
+  "fixed": [
+   "9543eb75da8ca0c984caefdd0ac35dcce6f89a51b0de3171ba65e3ded04d2b0e",
+   "clust 0.1.0 (development)"
+  ],
+  "g2": [
+   "4a59fb3552f98770a748a1e22fb9cc6a886e80180a579f0dcc498dcdefa34087",
+   "clust 0.1.0 (development)"
+  ],
+  "g3": [
+   "858e07c41a54b234a9ec80fd45da8116134a2e631b62f6b904bea068120e8578",
+   "clust 0.1.0 (development)"
+  ],
+  "g4": [
+   "d3eaade50c6cb2eee4abad96fbcf0f244e14744939bf319a94d27f4fcddfd4ae",
+   "clust 0.1.0 (development)"
+  ],
+  "g5": [
+   "a48429bb3917603f9f84b7f2b7ee597ca7b181f475a97347705a9038a33c853d",
+   "clust 0.1.0 (development)"
+  ],
+  "g6": [
+   "f43ac684c3e4f47010905184e6aef0292f6be30df5a93d0f15ca4b379686f33e",
+   "clust 0.1.0 (development)"
+  ],
+  "g7": [
+   "8abe273e8fe08388a3af59879c1bcf068f2187a92d4217581dc5ddc602706d6a",
+   "clust 0.1.0 (development)"
+  ],
+  "g8": [
+   "a96dc5322100f2f751216344cd2bfd3678c6e698cb236edc9973f7f23a5cb9f4",
+   "clust 0.1.0 (development)"
+  ],
+  "final:off": [
+   "61cbdc2f8616b6e613e25f263f23573736621d5a57db7e73d703e410efdfc507",
+   "clust 0.1.0 (development, native Clust, bootstrap P8+P9)"
+  ],
+  "final": [
+   "61cbdc2f8616b6e613e25f263f23573736621d5a57db7e73d703e410efdfc507",
+   "clust 0.1.0 (development, native Clust, bootstrap P8+P9)"
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)"
+ },
+ "cases": {
+  "logs": {
+   "source": "e7bd13a53b2fb7af8fc946ae9dba8fbf441ae229c89f1477325e3b10a5a58ece",
+   "input": "f63b4f2662fccef360707ce3b09b087e9112388ef2254c98f0d96cc4c4024c28",
+   "output": "bd0fcf881e5f2034cef5f7af9360a33a2eab497a34597fb6d5239b41404b66a9",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       48.32979,
+       1900544
+      ],
+      [
+       50.465,
+       1851392
+      ],
+      [
+       52.78363,
+       1884160
+      ],
+      [
+       55.20571,
+       1884160
+      ],
+      [
+       52.8325,
+       1884160
+      ],
+      [
+       52.44421,
+       1835008
+      ],
+      [
+       50.67346,
+       1835008
+      ],
+      [
+       51.81329,
+       1851392
+      ],
+      [
+       52.64671,
+       1851392
+      ],
+      [
+       49.85054,
+       1835008
+      ],
+      [
+       53.71167,
+       1851392
+      ],
+      [
+       50.29767,
+       1884160
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "01eed3c36db15ade87481eb3af996d7eab8f76c6183147037a6bf070b9c3ba12",
+     "plans": [],
+     "size": 50696,
+     "binary": "acb6217581a5d369774f3599b26391c0aa65b8e4e7b52b87cf0193e8800add0d",
+     "run_ms": 52.12875,
+     "run_ms_ratio": [
+      5.94642,
+      5.71621,
+      6.1528
+     ],
+     "run_rss": 1851392.0,
+     "run_rss_ratio": [
+      1.08654,
+      1.08173,
+      1.10577
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       8.38254,
+       1703936
+      ],
+      [
+       8.49367,
+       1703936
+      ],
+      [
+       9.84096,
+       1703936
+      ],
+      [
+       9.08929,
+       1703936
+      ],
+      [
+       9.23058,
+       1703936
+      ],
+      [
+       9.36092,
+       1703936
+      ],
+      [
+       8.49629,
+       1703936
+      ],
+      [
+       8.23846,
+       1703936
+      ],
+      [
+       8.44796,
+       1703936
+      ],
+      [
+       8.37633,
+       1703936
+      ],
+      [
+       8.52817,
+       1703936
+      ],
+      [
+       8.81058,
+       1703936
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "6ec26a6136a5cd73c4dd143ac346f3236af1a37bbe820a448ecc3e825ffe71a6",
+     "plans": [
+      "PURO m0::record local 12: borrowed byte range, cost=12 benefit=42",
+      "PURO m0::batch local 12: streaming reduction, cost=11 benefit=48",
+      "PURO m0::decimal: inline=true cost=336 calls=3 budget=4096",
+      "PURO $core_bytes_matchText: inline=true cost=64 calls=4 budget=4096"
+     ],
+     "size": 51016,
+     "binary": "d6990c971b96cb3d2a118a7e59cef6e2cabdce9b5b14e480aed1715231871184",
+     "run_ms": 8.512229999999999,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 1703936.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "fixed": {
+     "run": [
+      [
+       8.25925,
+       1703936
+      ],
+      [
+       8.14242,
+       1703936
+      ],
+      [
+       9.16038,
+       1703936
+      ],
+      [
+       9.03183,
+       1703936
+      ],
+      [
+       8.87187,
+       1703936
+      ],
+      [
+       9.36254,
+       1703936
+      ],
+      [
+       8.2635,
+       1703936
+      ],
+      [
+       8.05875,
+       1703936
+      ],
+      [
+       8.41325,
+       1703936
+      ],
+      [
+       8.24071,
+       1703936
+      ],
+      [
+       8.47638,
+       1703936
+      ],
+      [
+       8.64537,
+       1703936
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "6ec26a6136a5cd73c4dd143ac346f3236af1a37bbe820a448ecc3e825ffe71a6",
+     "plans": [
+      "PURO m0::record local 12: borrowed byte range, cost=12 benefit=42",
+      "PURO m0::batch local 12: streaming reduction, cost=11 benefit=48",
+      "PURO m0::decimal: inline=true cost=336 calls=3 budget=4096",
+      "PURO $core_bytes_matchText: inline=true cost=64 calls=4 budget=4096"
+     ],
+     "size": 51016,
+     "binary": "d6990c971b96cb3d2a118a7e59cef6e2cabdce9b5b14e480aed1715231871184",
+     "run_ms": 8.444815,
+     "run_ms_ratio": [
+      0.98253,
+      0.96687,
+      0.9938
+     ],
+     "run_rss": 1703936.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g2": {
+     "run": [
+      [
+       8.21375,
+       1703936
+      ],
+      [
+       8.037,
+       1703936
+      ],
+      [
+       8.22821,
+       1703936
+      ],
+      [
+       9.16692,
+       1703936
+      ],
+      [
+       8.91058,
+       1703936
+      ],
+      [
+       9.21296,
+       1703936
+      ],
+      [
+       8.33175,
+       1703936
+      ],
+      [
+       9.14367,
+       1703936
+      ],
+      [
+       8.30525,
+       1703936
+      ],
+      [
+       8.354,
+       1703936
+      ],
+      [
+       8.36479,
+       1703936
+      ],
+      [
+       8.35442,
+       1703936
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "6ec26a6136a5cd73c4dd143ac346f3236af1a37bbe820a448ecc3e825ffe71a6",
+     "plans": [
+      "PURO m0::record local 12: borrowed byte range, cost=12 benefit=42",
+      "PURO m0::batch local 12: streaming reduction, cost=11 benefit=48",
+      "PURO m0::decimal: inline=true cost=336 calls=3 budget=4096",
+      "PURO $core_bytes_matchText: inline=true cost=64 calls=4 budget=4096"
+     ],
+     "size": 51016,
+     "binary": "d6990c971b96cb3d2a118a7e59cef6e2cabdce9b5b14e480aed1715231871184",
+     "run_ms": 8.354209999999998,
+     "run_ms_ratio": [
+      0.98074,
+      0.95678,
+      0.99076
+     ],
+     "run_rss": 1703936.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g3": {
+     "run": [
+      [
+       7.97996,
+       1703936
+      ],
+      [
+       8.13258,
+       1703936
+      ],
+      [
+       9.02208,
+       1703936
+      ],
+      [
+       9.06004,
+       1703936
+      ],
+      [
+       8.76383,
+       1703936
+      ],
+      [
+       9.23638,
+       1703936
+      ],
+      [
+       8.26108,
+       1703936
+      ],
+      [
+       9.62304,
+       1703936
+      ],
+      [
+       8.25737,
+       1703936
+      ],
+      [
+       8.16692,
+       1703936
+      ],
+      [
+       8.39696,
+       1703936
+      ],
+      [
+       8.47408,
+       1703936
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "6ec26a6136a5cd73c4dd143ac346f3236af1a37bbe820a448ecc3e825ffe71a6",
+     "plans": [
+      "PURO m0::record local 12: borrowed byte range, cost=12 benefit=42",
+      "PURO m0::batch local 12: streaming reduction, cost=11 benefit=48",
+      "PURO m0::decimal: inline=true cost=336 calls=3 budget=4096",
+      "PURO $core_bytes_matchText: inline=true cost=64 calls=4 budget=4096"
+     ],
+     "size": 51016,
+     "binary": "d6990c971b96cb3d2a118a7e59cef6e2cabdce9b5b14e480aed1715231871184",
+     "run_ms": 8.43552,
+     "run_ms_ratio": [
+      0.97366,
+      0.95473,
+      0.98566
+     ],
+     "run_rss": 1703936.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g4": {
+     "run": [
+      [
+       8.06783,
+       1703936
+      ],
+      [
+       8.00517,
+       1703936
+      ],
+      [
+       9.10592,
+       1703936
+      ],
+      [
+       9.22004,
+       1703936
+      ],
+      [
+       9.04579,
+       1703936
+      ],
+      [
+       9.212,
+       1703936
+      ],
+      [
+       8.29258,
+       1703936
+      ],
+      [
+       9.91883,
+       1703936
+      ],
+      [
+       8.21117,
+       1703936
+      ],
+      [
+       8.24333,
+       1703936
+      ],
+      [
+       8.41625,
+       1703936
+      ],
+      [
+       8.39625,
+       1703936
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "6ec26a6136a5cd73c4dd143ac346f3236af1a37bbe820a448ecc3e825ffe71a6",
+     "plans": [
+      "PURO m0::record local 12: borrowed byte range, cost=12 benefit=42",
+      "PURO m0::batch local 12: streaming reduction, cost=11 benefit=48",
+      "PURO m0::decimal: inline=true cost=336 calls=3 budget=4096",
+      "PURO $core_bytes_matchText: inline=true cost=64 calls=4 budget=4096"
+     ],
+     "size": 51016,
+     "binary": "d6990c971b96cb3d2a118a7e59cef6e2cabdce9b5b14e480aed1715231871184",
+     "run_ms": 8.40625,
+     "run_ms_ratio": [
+      0.978,
+      0.95772,
+      0.9855
+     ],
+     "run_rss": 1703936.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g5": {
+     "run": [
+      [
+       8.029,
+       1703936
+      ],
+      [
+       7.93496,
+       1703936
+      ],
+      [
+       9.41979,
+       1703936
+      ],
+      [
+       9.12658,
+       1703936
+      ],
+      [
+       9.15525,
+       1703936
+      ],
+      [
+       8.86913,
+       1703936
+      ],
+      [
+       8.90583,
+       1703936
+      ],
+      [
+       9.79696,
+       1703936
+      ],
+      [
+       8.31254,
+       1703936
+      ],
+      [
+       8.378,
+       1703936
+      ],
+      [
+       8.40396,
+       1703936
+      ],
+      [
+       8.29087,
+       1703936
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "6ec26a6136a5cd73c4dd143ac346f3236af1a37bbe820a448ecc3e825ffe71a6",
+     "plans": [
+      "PURO m0::record local 12: borrowed byte range, cost=12 benefit=42",
+      "PURO m0::batch local 12: streaming reduction, cost=11 benefit=48",
+      "PURO m0::decimal: inline=true cost=336 calls=3 budget=4096",
+      "PURO $core_bytes_matchText: inline=true cost=64 calls=4 budget=4096"
+     ],
+     "size": 51016,
+     "binary": "d6990c971b96cb3d2a118a7e59cef6e2cabdce9b5b14e480aed1715231871184",
+     "run_ms": 8.636545,
+     "run_ms_ratio": [
+      0.9847,
+      0.95233,
+      1.00215
+     ],
+     "run_rss": 1703936.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g6": {
+     "run": [
+      [
+       7.97892,
+       1703936
+      ],
+      [
+       8.05942,
+       1703936
+      ],
+      [
+       9.374,
+       1703936
+      ],
+      [
+       9.28946,
+       1703936
+      ],
+      [
+       9.16054,
+       1703936
+      ],
+      [
+       8.80829,
+       1703936
+      ],
+      [
+       9.29829,
+       1703936
+      ],
+      [
+       8.98263,
+       1703936
+      ],
+      [
+       8.24842,
+       1703936
+      ],
+      [
+       8.21092,
+       1703936
+      ],
+      [
+       8.57329,
+       1703936
+      ],
+      [
+       8.23542,
+       1703936
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "6ec26a6136a5cd73c4dd143ac346f3236af1a37bbe820a448ecc3e825ffe71a6",
+     "plans": [
+      "PURO m0::record local 12: borrowed byte range, cost=12 benefit=42",
+      "PURO m0::batch local 12: streaming reduction, cost=11 benefit=48",
+      "PURO m0::decimal: inline=true cost=336 calls=3 budget=4096",
+      "PURO $core_bytes_matchText: inline=true cost=64 calls=4 budget=4096"
+     ],
+     "size": 51016,
+     "binary": "d6990c971b96cb3d2a118a7e59cef6e2cabdce9b5b14e480aed1715231871184",
+     "run_ms": 8.69079,
+     "run_ms_ratio": [
+      0.97832,
+      0.95036,
+      1.01366
+     ],
+     "run_rss": 1703936.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g7": {
+     "run": [
+      [
+       8.07912,
+       1703936
+      ],
+      [
+       8.10646,
+       1703936
+      ],
+      [
+       9.00567,
+       1703936
+      ],
+      [
+       9.19238,
+       1703936
+      ],
+      [
+       9.17625,
+       1703936
+      ],
+      [
+       8.86588,
+       1703936
+      ],
+      [
+       9.30517,
+       1703936
+      ],
+      [
+       8.13142,
+       1703936
+      ],
+      [
+       8.37621,
+       1703936
+      ],
+      [
+       8.31333,
+       1703936
+      ],
+      [
+       8.68542,
+       1703936
+      ],
+      [
+       8.52571,
+       1703936
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "6ec26a6136a5cd73c4dd143ac346f3236af1a37bbe820a448ecc3e825ffe71a6",
+     "plans": [
+      "PURO m0::record local 12: borrowed byte range, cost=12 benefit=42",
+      "PURO m0::batch local 12: streaming reduction, cost=11 benefit=48",
+      "PURO m0::decimal: inline=true cost=336 calls=3 budget=4096",
+      "PURO $core_bytes_matchText: inline=true cost=64 calls=4 budget=4096"
+     ],
+     "size": 51016,
+     "binary": "d6990c971b96cb3d2a118a7e59cef6e2cabdce9b5b14e480aed1715231871184",
+     "run_ms": 8.605565,
+     "run_ms_ratio": [
+      0.98926,
+      0.95911,
+      1.00273
+     ],
+     "run_rss": 1703936.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g8": {
+     "run": [
+      [
+       8.59088,
+       1703936
+      ],
+      [
+       8.05787,
+       1703936
+      ],
+      [
+       8.84262,
+       1703936
+      ],
+      [
+       9.03629,
+       1703936
+      ],
+      [
+       9.14733,
+       1703936
+      ],
+      [
+       8.81504,
+       1703936
+      ],
+      [
+       9.21242,
+       1703936
+      ],
+      [
+       8.23717,
+       1703936
+      ],
+      [
+       8.67246,
+       1703936
+      ],
+      [
+       8.23808,
+       1703936
+      ],
+      [
+       8.31971,
+       1703936
+      ],
+      [
+       8.415,
+       1703936
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "6ec26a6136a5cd73c4dd143ac346f3236af1a37bbe820a448ecc3e825ffe71a6",
+     "plans": [
+      "PURO m0::record local 12: borrowed byte range, cost=12 benefit=42",
+      "PURO m0::batch local 12: streaming reduction, cost=11 benefit=48",
+      "PURO m0::decimal: inline=true cost=336 calls=3 budget=4096",
+      "PURO $core_bytes_matchText: inline=true cost=64 calls=4 budget=4096"
+     ],
+     "size": 51016,
+     "binary": "d6990c971b96cb3d2a118a7e59cef6e2cabdce9b5b14e480aed1715231871184",
+     "run_ms": 8.63167,
+     "run_ms_ratio": [
+      0.98724,
+      0.9519,
+      1.01235
+     ],
+     "run_rss": 1703936.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "final:off": {
+     "run": [
+      [
+       50.45558,
+       1851392
+      ],
+      [
+       53.08271,
+       1851392
+      ],
+      [
+       52.69812,
+       1884160
+      ],
+      [
+       54.11958,
+       1851392
+      ],
+      [
+       52.90913,
+       1867776
+      ],
+      [
+       54.82996,
+       1851392
+      ],
+      [
+       51.36733,
+       1884160
+      ],
+      [
+       51.32963,
+       1851392
+      ],
+      [
+       51.981,
+       1900544
+      ],
+      [
+       49.94446,
+       1835008
+      ],
+      [
+       51.4975,
+       1835008
+      ],
+      [
+       50.20783,
+       1835008
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "01eed3c36db15ade87481eb3af996d7eab8f76c6183147037a6bf070b9c3ba12",
+     "plans": [],
+     "size": 50696,
+     "binary": "acb6217581a5d369774f3599b26391c0aa65b8e4e7b52b87cf0193e8800add0d",
+     "run_ms": 51.73925,
+     "run_ms_ratio": [
+      5.99085,
+      5.79463,
+      6.09947
+     ],
+     "run_rss": 1851392.0,
+     "run_rss_ratio": [
+      1.08654,
+      1.08173,
+      1.10096
+     ]
+    },
+    "final": {
+     "run": [
+      [
+       8.25371,
+       1703936
+      ],
+      [
+       8.17996,
+       1703936
+      ],
+      [
+       9.30725,
+       1703936
+      ],
+      [
+       9.16437,
+       1703936
+      ],
+      [
+       9.93783,
+       1703936
+      ],
+      [
+       8.94271,
+       1703936
+      ],
+      [
+       10.16621,
+       1703936
+      ],
+      [
+       8.33908,
+       1703936
+      ],
+      [
+       8.62942,
+       1703936
+      ],
+      [
+       8.5005,
+       1703936
+      ],
+      [
+       8.26996,
+       1703936
+      ],
+      [
+       8.61867,
+       1703936
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "6ec26a6136a5cd73c4dd143ac346f3236af1a37bbe820a448ecc3e825ffe71a6",
+     "plans": [
+      "PURO m0::record local 12: borrowed byte range, cost=12 benefit=42",
+      "PURO m0::batch local 12: streaming reduction, cost=11 benefit=48",
+      "PURO m0::decimal: inline=true cost=336 calls=3 budget=4096",
+      "PURO $core_bytes_matchText: inline=true cost=64 calls=4 budget=4096"
+     ],
+     "size": 51016,
+     "binary": "d6990c971b96cb3d2a118a7e59cef6e2cabdce9b5b14e480aed1715231871184",
+     "run_ms": 8.624044999999999,
+     "run_ms_ratio": [
+      0.99645,
+      0.96639,
+      1.01815
+     ],
+     "run_rss": 1703936.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  "database": {
+   "source": "6b4b6cc0c21b8b21dc222cf8c272052900b1c9c354dd5138793966d63901cf6a",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "adcf3749bef433739ffa15dc578ce05368151ff1aaadf0750e831dbc678ca05b",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       27.28479,
+       24985600
+      ],
+      [
+       28.34404,
+       24985600
+      ],
+      [
+       29.49142,
+       24969216
+      ],
+      [
+       25.27004,
+       24985600
+      ],
+      [
+       23.15246,
+       24969216
+      ],
+      [
+       25.52508,
+       24969216
+      ],
+      [
+       19.78821,
+       24952832
+      ],
+      [
+       22.99667,
+       24969216
+      ],
+      [
+       22.20079,
+       24969216
+      ],
+      [
+       23.23271,
+       24985600
+      ],
+      [
+       25.40812,
+       24969216
+      ],
+      [
+       26.70708,
+       24969216
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "473e8625e27b0919c9a53eea381031b4236beb9fc0f5c2235abbe51cf978ee91",
+     "plans": [],
+     "vectors": [
+      53,
+      70782464,
+      35391488,
+      0
+     ],
+     "size": 50424,
+     "binary": "714bf8d39b8ec97948e231495eb484be2348b3f561271445fd1fed821f4d5fdc",
+     "run_ms": 25.339080000000003,
+     "run_ms_ratio": [
+      2.19731,
+      2.09116,
+      2.36259
+     ],
+     "run_rss": 24969216.0,
+     "run_rss_ratio": [
+      2.06225,
+      2.06225,
+      2.0636
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       13.73062,
+       12107776
+      ],
+      [
+       13.08388,
+       12107776
+      ],
+      [
+       12.886,
+       12107776
+      ],
+      [
+       12.02613,
+       12107776
+      ],
+      [
+       9.77942,
+       12107776
+      ],
+      [
+       10.58258,
+       12107776
+      ],
+      [
+       8.88046,
+       12107776
+      ],
+      [
+       11.05042,
+       12107776
+      ],
+      [
+       9.41621,
+       12091392
+      ],
+      [
+       10.79842,
+       12107776
+      ],
+      [
+       8.81825,
+       12107776
+      ],
+      [
+       14.48837,
+       12107776
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "9e1eec330f5495a19c0e3cec8405a2b33b4c86e474d9028509855bfd55b00d9f",
+     "plans": [
+      "PURO connected storage: 1 owners, 2 parameters, stride 24 bytes, cost=15 benefit=85",
+      "PURO m0::lookup: connected field mask 0x7",
+      "PURO main: connected field mask 0x7",
+      "PURO m0::query: connected field mask 0x7",
+      "PURO connected storage: 1 owners, 3 parameters, stride 32 bytes, cost=21 benefit=144",
+      "PURO m0::revise: connected field mask 0x1e",
+      "PURO main: connected field mask 0x1e",
+      "PURO m0::subtotal: connected field mask 0x1e",
+      "PURO connected storage: 1 owners, 1 parameters, stride 8 bytes, cost=4 benefit=13",
+      "PURO connected storage: 1 owners, 3 parameters, stride 8 bytes, cost=8 benefit=6",
+      "PURO main: heap arena, 4 owners, 10650688 bytes, 10650656 separate, 10650656 live, score=76"
+     ],
+     "vectors": [
+      1,
+      10650688,
+      10650688,
+      0
+     ],
+     "size": 50376,
+     "binary": "bdbaf408ef2142ceef3ffe6956290ffba9e6260d7fc893988cd28da3e347d6d1",
+     "run_ms": 10.924420000000001,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 12107776.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "fixed": {
+     "run": [
+      [
+       13.54779,
+       12107776
+      ],
+      [
+       11.41396,
+       12107776
+      ],
+      [
+       14.14963,
+       12107776
+      ],
+      [
+       13.53533,
+       12107776
+      ],
+      [
+       9.63621,
+       12091392
+      ],
+      [
+       12.61946,
+       12107776
+      ],
+      [
+       8.70312,
+       12107776
+      ],
+      [
+       9.0295,
+       12107776
+      ],
+      [
+       8.07342,
+       12107776
+      ],
+      [
+       10.76287,
+       12107776
+      ],
+      [
+       7.9075,
+       12107776
+      ],
+      [
+       14.43033,
+       12107776
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "9e1eec330f5495a19c0e3cec8405a2b33b4c86e474d9028509855bfd55b00d9f",
+     "plans": [
+      "PURO connected storage: 1 owners, 2 parameters, stride 24 bytes, cost=15 benefit=85",
+      "PURO m0::lookup: connected field mask 0x7",
+      "PURO main: connected field mask 0x7",
+      "PURO m0::query: connected field mask 0x7",
+      "PURO connected storage: 1 owners, 3 parameters, stride 32 bytes, cost=21 benefit=144",
+      "PURO m0::revise: connected field mask 0x1e",
+      "PURO main: connected field mask 0x1e",
+      "PURO m0::subtotal: connected field mask 0x1e",
+      "PURO connected storage: 1 owners, 1 parameters, stride 8 bytes, cost=4 benefit=13",
+      "PURO connected storage: 1 owners, 3 parameters, stride 8 bytes, cost=8 benefit=6",
+      "PURO main: heap arena, 4 owners, 10650688 bytes, 10650656 separate, 10650656 live, score=76"
+     ],
+     "vectors": [
+      1,
+      10650688,
+      10650688,
+      0
+     ],
+     "size": 50376,
+     "binary": "bdbaf408ef2142ceef3ffe6956290ffba9e6260d7fc893988cd28da3e347d6d1",
+     "run_ms": 11.088415,
+     "run_ms_ratio": [
+      0.98602,
+      0.88454,
+      1.04739
+     ],
+     "run_rss": 12107776.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g2": {
+     "run": [
+      [
+       13.24263,
+       12107776
+      ],
+      [
+       11.00342,
+       12107776
+      ],
+      [
+       12.50383,
+       12107776
+      ],
+      [
+       9.27575,
+       12107776
+      ],
+      [
+       10.17917,
+       12107776
+      ],
+      [
+       14.03288,
+       12107776
+      ],
+      [
+       8.184,
+       12091392
+      ],
+      [
+       8.62796,
+       12107776
+      ],
+      [
+       7.90062,
+       12107776
+      ],
+      [
+       13.61404,
+       12107776
+      ],
+      [
+       7.99421,
+       12107776
+      ],
+      [
+       14.29937,
+       12107776
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "9e1eec330f5495a19c0e3cec8405a2b33b4c86e474d9028509855bfd55b00d9f",
+     "plans": [
+      "PURO connected storage: 1 owners, 2 parameters, stride 24 bytes, cost=15 benefit=85",
+      "PURO m0::lookup: connected field mask 0x7",
+      "PURO main: connected field mask 0x7",
+      "PURO m0::query: connected field mask 0x7",
+      "PURO connected storage: 1 owners, 3 parameters, stride 32 bytes, cost=21 benefit=144",
+      "PURO m0::revise: connected field mask 0x1e",
+      "PURO main: connected field mask 0x1e",
+      "PURO m0::subtotal: connected field mask 0x1e",
+      "PURO connected storage: 1 owners, 1 parameters, stride 8 bytes, cost=4 benefit=13",
+      "PURO connected storage: 1 owners, 3 parameters, stride 8 bytes, cost=8 benefit=6",
+      "PURO main: heap arena, 4 owners, 10650688 bytes, 10650656 separate, 10650656 live, score=76"
+     ],
+     "vectors": [
+      1,
+      10650688,
+      10650688,
+      0
+     ],
+     "size": 50376,
+     "binary": "bdbaf408ef2142ceef3ffe6956290ffba9e6260d7fc893988cd28da3e347d6d1",
+     "run_ms": 10.591294999999999,
+     "run_ms_ratio": [
+      0.94302,
+      0.84002,
+      1.01392
+     ],
+     "run_rss": 12107776.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g3": {
+     "run": [
+      [
+       12.59212,
+       12107776
+      ],
+      [
+       11.91958,
+       12107776
+      ],
+      [
+       12.06133,
+       12107776
+      ],
+      [
+       13.66462,
+       12107776
+      ],
+      [
+       12.75133,
+       12107776
+      ],
+      [
+       10.64071,
+       12107776
+      ],
+      [
+       7.84433,
+       12107776
+      ],
+      [
+       9.65896,
+       12107776
+      ],
+      [
+       8.09946,
+       12107776
+      ],
+      [
+       11.87575,
+       12107776
+      ],
+      [
+       9.36763,
+       12107776
+      ],
+      [
+       11.66621,
+       12107776
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "9e1eec330f5495a19c0e3cec8405a2b33b4c86e474d9028509855bfd55b00d9f",
+     "plans": [
+      "PURO connected storage: 1 owners, 2 parameters, stride 24 bytes, cost=15 benefit=85",
+      "PURO m0::lookup: connected field mask 0x7",
+      "PURO main: connected field mask 0x7",
+      "PURO m0::query: connected field mask 0x7",
+      "PURO connected storage: 1 owners, 3 parameters, stride 32 bytes, cost=21 benefit=144",
+      "PURO m0::revise: connected field mask 0x1e",
+      "PURO main: connected field mask 0x1e",
+      "PURO m0::subtotal: connected field mask 0x1e",
+      "PURO connected storage: 1 owners, 1 parameters, stride 8 bytes, cost=4 benefit=13",
+      "PURO connected storage: 1 owners, 3 parameters, stride 8 bytes, cost=8 benefit=6",
+      "PURO main: heap arena, 4 owners, 10650688 bytes, 10650656 separate, 10650656 live, score=76"
+     ],
+     "vectors": [
+      1,
+      10650688,
+      10650688,
+      0
+     ],
+     "size": 50376,
+     "binary": "bdbaf408ef2142ceef3ffe6956290ffba9e6260d7fc893988cd28da3e347d6d1",
+     "run_ms": 11.77098,
+     "run_ms_ratio": [
+      0.92654,
+      0.8787,
+      1.08103
+     ],
+     "run_rss": 12107776.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g4": {
+     "run": [
+      [
+       14.23917,
+       12107776
+      ],
+      [
+       12.07992,
+       12091392
+      ],
+      [
+       12.01187,
+       12107776
+      ],
+      [
+       14.16108,
+       12107776
+      ],
+      [
+       10.995,
+       12107776
+      ],
+      [
+       10.51754,
+       12107776
+      ],
+      [
+       8.39608,
+       12107776
+      ],
+      [
+       9.15021,
+       12107776
+      ],
+      [
+       8.67325,
+       12107776
+      ],
+      [
+       12.38387,
+       12107776
+      ],
+      [
+       8.14258,
+       12107776
+      ],
+      [
+       12.12375,
+       12107776
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "9e1eec330f5495a19c0e3cec8405a2b33b4c86e474d9028509855bfd55b00d9f",
+     "plans": [
+      "PURO connected storage: 1 owners, 2 parameters, stride 24 bytes, cost=15 benefit=85",
+      "PURO m0::lookup: connected field mask 0x7",
+      "PURO main: connected field mask 0x7",
+      "PURO m0::query: connected field mask 0x7",
+      "PURO connected storage: 1 owners, 3 parameters, stride 32 bytes, cost=21 benefit=144",
+      "PURO m0::revise: connected field mask 0x1e",
+      "PURO main: connected field mask 0x1e",
+      "PURO m0::subtotal: connected field mask 0x1e",
+      "PURO connected storage: 1 owners, 1 parameters, stride 8 bytes, cost=4 benefit=13",
+      "PURO connected storage: 1 owners, 3 parameters, stride 8 bytes, cost=8 benefit=6",
+      "PURO main: heap arena, 4 owners, 10650688 bytes, 10650656 separate, 10650656 live, score=76"
+     ],
+     "vectors": [
+      1,
+      10650688,
+      10650688,
+      0
+     ],
+     "size": 50376,
+     "binary": "bdbaf408ef2142ceef3ffe6956290ffba9e6260d7fc893988cd28da3e347d6d1",
+     "run_ms": 11.503435,
+     "run_ms_ratio": [
+      0.93881,
+      0.92218,
+      1.08067
+     ],
+     "run_rss": 12107776.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g5": {
+     "run": [
+      [
+       13.7245,
+       12107776
+      ],
+      [
+       11.09838,
+       12107776
+      ],
+      [
+       11.97667,
+       12107776
+      ],
+      [
+       13.96496,
+       12107776
+      ],
+      [
+       12.17388,
+       12107776
+      ],
+      [
+       12.927,
+       12107776
+      ],
+      [
+       7.97104,
+       12107776
+      ],
+      [
+       11.45337,
+       12107776
+      ],
+      [
+       8.10163,
+       12107776
+      ],
+      [
+       11.86958,
+       12107776
+      ],
+      [
+       8.74083,
+       12107776
+      ],
+      [
+       12.93708,
+       12107776
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "9e1eec330f5495a19c0e3cec8405a2b33b4c86e474d9028509855bfd55b00d9f",
+     "plans": [
+      "PURO connected storage: 1 owners, 2 parameters, stride 24 bytes, cost=15 benefit=85",
+      "PURO m0::lookup: connected field mask 0x7",
+      "PURO main: connected field mask 0x7",
+      "PURO m0::query: connected field mask 0x7",
+      "PURO connected storage: 1 owners, 3 parameters, stride 32 bytes, cost=21 benefit=144",
+      "PURO m0::revise: connected field mask 0x1e",
+      "PURO main: connected field mask 0x1e",
+      "PURO m0::subtotal: connected field mask 0x1e",
+      "PURO connected storage: 1 owners, 1 parameters, stride 8 bytes, cost=4 benefit=13",
+      "PURO connected storage: 1 owners, 3 parameters, stride 8 bytes, cost=8 benefit=6",
+      "PURO main: heap arena, 4 owners, 10650688 bytes, 10650656 separate, 10650656 live, score=76"
+     ],
+     "vectors": [
+      1,
+      10650688,
+      10650688,
+      0
+     ],
+     "size": 50376,
+     "binary": "bdbaf408ef2142ceef3ffe6956290ffba9e6260d7fc893988cd28da3e347d6d1",
+     "run_ms": 11.923124999999999,
+     "run_ms_ratio": [
+      0.99539,
+      0.89526,
+      1.13021
+     ],
+     "run_rss": 12107776.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g6": {
+     "run": [
+      [
+       15.1975,
+       12107776
+      ],
+      [
+       13.23679,
+       12107776
+      ],
+      [
+       12.56004,
+       12107776
+      ],
+      [
+       8.06896,
+       12107776
+      ],
+      [
+       10.03854,
+       12107776
+      ],
+      [
+       12.10913,
+       12107776
+      ],
+      [
+       9.11529,
+       12107776
+      ],
+      [
+       13.23104,
+       12107776
+      ],
+      [
+       9.35846,
+       12107776
+      ],
+      [
+       9.93421,
+       12107776
+      ],
+      [
+       9.23929,
+       12091392
+      ],
+      [
+       11.87012,
+       12107776
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "9e1eec330f5495a19c0e3cec8405a2b33b4c86e474d9028509855bfd55b00d9f",
+     "plans": [
+      "PURO connected storage: 1 owners, 2 parameters, stride 24 bytes, cost=15 benefit=85",
+      "PURO m0::lookup: connected field mask 0x7",
+      "PURO main: connected field mask 0x7",
+      "PURO m0::query: connected field mask 0x7",
+      "PURO connected storage: 1 owners, 3 parameters, stride 32 bytes, cost=21 benefit=144",
+      "PURO m0::revise: connected field mask 0x1e",
+      "PURO main: connected field mask 0x1e",
+      "PURO m0::subtotal: connected field mask 0x1e",
+      "PURO connected storage: 1 owners, 1 parameters, stride 8 bytes, cost=4 benefit=13",
+      "PURO connected storage: 1 owners, 3 parameters, stride 8 bytes, cost=8 benefit=6",
+      "PURO main: heap arena, 4 owners, 10650688 bytes, 10650656 separate, 10650656 live, score=76"
+     ],
+     "vectors": [
+      1,
+      10650688,
+      10650688,
+      0
+     ],
+     "size": 50376,
+     "binary": "bdbaf408ef2142ceef3ffe6956290ffba9e6260d7fc893988cd28da3e347d6d1",
+     "run_ms": 10.954329999999999,
+     "run_ms_ratio": [
+      1.01907,
+      0.94734,
+      1.07729
+     ],
+     "run_rss": 12107776.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g7": {
+     "run": [
+      [
+       14.52375,
+       12107776
+      ],
+      [
+       12.87508,
+       12107776
+      ],
+      [
+       12.40137,
+       12107776
+      ],
+      [
+       8.34279,
+       12107776
+      ],
+      [
+       12.6075,
+       12107776
+      ],
+      [
+       13.58521,
+       12107776
+      ],
+      [
+       9.17737,
+       12107776
+      ],
+      [
+       8.26037,
+       12107776
+      ],
+      [
+       9.23471,
+       12107776
+      ],
+      [
+       8.32737,
+       12107776
+      ],
+      [
+       10.70288,
+       12107776
+      ],
+      [
+       12.53433,
+       12107776
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "9e1eec330f5495a19c0e3cec8405a2b33b4c86e474d9028509855bfd55b00d9f",
+     "plans": [
+      "PURO connected storage: 1 owners, 2 parameters, stride 24 bytes, cost=15 benefit=85",
+      "PURO m0::lookup: connected field mask 0x7",
+      "PURO main: connected field mask 0x7",
+      "PURO m0::query: connected field mask 0x7",
+      "PURO connected storage: 1 owners, 3 parameters, stride 32 bytes, cost=21 benefit=144",
+      "PURO m0::revise: connected field mask 0x1e",
+      "PURO main: connected field mask 0x1e",
+      "PURO m0::subtotal: connected field mask 0x1e",
+      "PURO connected storage: 1 owners, 1 parameters, stride 8 bytes, cost=4 benefit=13",
+      "PURO connected storage: 1 owners, 3 parameters, stride 8 bytes, cost=8 benefit=6",
+      "PURO main: heap arena, 4 owners, 10650688 bytes, 10650656 separate, 10650656 live, score=76"
+     ],
+     "vectors": [
+      1,
+      10650688,
+      10650688,
+      0
+     ],
+     "size": 50376,
+     "binary": "bdbaf408ef2142ceef3ffe6956290ffba9e6260d7fc893988cd28da3e347d6d1",
+     "run_ms": 11.552125,
+     "run_ms_ratio": [
+      0.98238,
+      0.81815,
+      1.13574
+     ],
+     "run_rss": 12107776.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g8": {
+     "run": [
+      [
+       13.67946,
+       12107776
+      ],
+      [
+       12.60838,
+       12107776
+      ],
+      [
+       13.68433,
+       12107776
+      ],
+      [
+       9.25854,
+       12107776
+      ],
+      [
+       10.84475,
+       12107776
+      ],
+      [
+       13.20996,
+       12107776
+      ],
+      [
+       8.26454,
+       12107776
+      ],
+      [
+       7.68687,
+       12107776
+      ],
+      [
+       12.05042,
+       12107776
+      ],
+      [
+       8.76092,
+       12107776
+      ],
+      [
+       11.11504,
+       12107776
+      ],
+      [
+       12.46787,
+       12107776
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "9e1eec330f5495a19c0e3cec8405a2b33b4c86e474d9028509855bfd55b00d9f",
+     "plans": [
+      "PURO connected storage: 1 owners, 2 parameters, stride 24 bytes, cost=15 benefit=85",
+      "PURO m0::lookup: connected field mask 0x7",
+      "PURO main: connected field mask 0x7",
+      "PURO m0::query: connected field mask 0x7",
+      "PURO connected storage: 1 owners, 3 parameters, stride 32 bytes, cost=21 benefit=144",
+      "PURO m0::revise: connected field mask 0x1e",
+      "PURO main: connected field mask 0x1e",
+      "PURO m0::subtotal: connected field mask 0x1e",
+      "PURO connected storage: 1 owners, 1 parameters, stride 8 bytes, cost=4 benefit=13",
+      "PURO connected storage: 1 owners, 3 parameters, stride 8 bytes, cost=8 benefit=6",
+      "PURO main: heap arena, 4 owners, 10650688 bytes, 10650656 separate, 10650656 live, score=76"
+     ],
+     "vectors": [
+      1,
+      10650688,
+      10650688,
+      0
+     ],
+     "size": 50376,
+     "binary": "bdbaf408ef2142ceef3ffe6956290ffba9e6260d7fc893988cd28da3e347d6d1",
+     "run_ms": 11.582730000000002,
+     "run_ms_ratio": [
+      0.97997,
+      0.83593,
+      1.1786
+     ],
+     "run_rss": 12107776.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "final:off": {
+     "run": [
+      [
+       28.22587,
+       24985600
+      ],
+      [
+       25.8885,
+       24985600
+      ],
+      [
+       28.70429,
+       24969216
+      ],
+      [
+       23.09825,
+       24969216
+      ],
+      [
+       28.49275,
+       24985600
+      ],
+      [
+       26.05696,
+       24969216
+      ],
+      [
+       25.56429,
+       24969216
+      ],
+      [
+       22.26604,
+       24985600
+      ],
+      [
+       24.44058,
+       24985600
+      ],
+      [
+       24.27742,
+       24969216
+      ],
+      [
+       26.73958,
+       24969216
+      ],
+      [
+       29.59479,
+       24985600
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "473e8625e27b0919c9a53eea381031b4236beb9fc0f5c2235abbe51cf978ee91",
+     "plans": [],
+     "vectors": [
+      53,
+      70782464,
+      35391488,
+      0
+     ],
+     "size": 50424,
+     "binary": "714bf8d39b8ec97948e231495eb484be2348b3f561271445fd1fed821f4d5fdc",
+     "run_ms": 25.97273,
+     "run_ms_ratio": [
+      2.2379,
+      2.0288,
+      2.73715
+     ],
+     "run_rss": 24977408.0,
+     "run_rss_ratio": [
+      2.06292,
+      2.06225,
+      2.0636
+     ]
+    },
+    "final": {
+     "run": [
+      [
+       10.74092,
+       12107776
+      ],
+      [
+       12.28275,
+       12107776
+      ],
+      [
+       13.77804,
+       12107776
+      ],
+      [
+       10.30546,
+       12107776
+      ],
+      [
+       8.79504,
+       12107776
+      ],
+      [
+       12.39258,
+       12107776
+      ],
+      [
+       13.45796,
+       12107776
+      ],
+      [
+       10.24825,
+       12107776
+      ],
+      [
+       11.73771,
+       12107776
+      ],
+      [
+       9.73933,
+       12107776
+      ],
+      [
+       9.97746,
+       12091392
+      ],
+      [
+       14.06054,
+       12107776
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "9e1eec330f5495a19c0e3cec8405a2b33b4c86e474d9028509855bfd55b00d9f",
+     "plans": [
+      "PURO connected storage: 1 owners, 2 parameters, stride 24 bytes, cost=15 benefit=85",
+      "PURO m0::lookup: connected field mask 0x7",
+      "PURO main: connected field mask 0x7",
+      "PURO m0::query: connected field mask 0x7",
+      "PURO connected storage: 1 owners, 3 parameters, stride 32 bytes, cost=21 benefit=144",
+      "PURO m0::revise: connected field mask 0x1e",
+      "PURO main: connected field mask 0x1e",
+      "PURO m0::subtotal: connected field mask 0x1e",
+      "PURO connected storage: 1 owners, 1 parameters, stride 8 bytes, cost=4 benefit=13",
+      "PURO connected storage: 1 owners, 3 parameters, stride 8 bytes, cost=8 benefit=6",
+      "PURO main: heap arena, 4 owners, 10650688 bytes, 10650656 separate, 10650656 live, score=76"
+     ],
+     "vectors": [
+      1,
+      10650688,
+      10650688,
+      0
+     ],
+     "size": 50376,
+     "binary": "bdbaf408ef2142ceef3ffe6956290ffba9e6260d7fc893988cd28da3e347d6d1",
+     "run_ms": 11.239315,
+     "run_ms_ratio": [
+      0.95462,
+      0.90063,
+      1.15125
+     ],
+     "run_rss": 12107776.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  "windows": {
+   "source": "d8178cecd6ca98155c4282c3714958363642abc547e7d4b3dd05faf8c88876ab",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "4ef6de2723e7de5a2bf5fcea611d68a841f5f237015a8b6264b194cb4be1fa8d",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       7.68537,
+       20496384
+      ],
+      [
+       7.60408,
+       20480000
+      ],
+      [
+       7.44842,
+       20496384
+      ],
+      [
+       7.51663,
+       20496384
+      ],
+      [
+       7.42642,
+       20496384
+      ],
+      [
+       7.56846,
+       20480000
+      ],
+      [
+       7.479,
+       20496384
+      ],
+      [
+       7.69879,
+       20496384
+      ],
+      [
+       7.70362,
+       20496384
+      ],
+      [
+       7.51717,
+       20496384
+      ],
+      [
+       7.72808,
+       20496384
+      ],
+      [
+       7.63275,
+       20496384
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "3fa4c884c9b2dfbcabf1f13fde7c6caac4ebcba9a7567193768adff4bc96b02b",
+     "plans": [],
+     "vectors": [
+      38,
+      33554368,
+      16777216,
+      0
+     ],
+     "size": 50424,
+     "binary": "c9be6815cd43f3338ecbb0c3a02103d94419990ac16154c4770435c02f161550",
+     "run_ms": 7.58627,
+     "run_ms_ratio": [
+      1.09462,
+      1.08175,
+      1.11844
+     ],
+     "run_rss": 20496384.0,
+     "run_rss_ratio": [
+      2.085,
+      2.085,
+      2.085
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       6.68229,
+       9830400
+      ],
+      [
+       6.97863,
+       9830400
+      ],
+      [
+       6.818,
+       9830400
+      ],
+      [
+       7.00821,
+       9830400
+      ],
+      [
+       6.77117,
+       9830400
+      ],
+      [
+       6.74458,
+       9830400
+      ],
+      [
+       7.07154,
+       9830400
+      ],
+      [
+       6.83242,
+       9830400
+      ],
+      [
+       6.9545,
+       9830400
+      ],
+      [
+       6.88667,
+       9830400
+      ],
+      [
+       6.93267,
+       9830400
+      ],
+      [
+       7.10767,
+       9830400
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ae8d208ef2926f63b6b3f8b5654edeb172e08042fe71bef452fd947c093f7b01",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=16",
+      "PURO main: heap arena, 2 owners, 8388608 bytes, 16777216 separate, 8388608 live, score=530"
+     ],
+     "vectors": [
+      1,
+      8388608,
+      8388608,
+      0
+     ],
+     "size": 50376,
+     "binary": "6d440191004b65c32b19dc305a5dc95166ab0387b62a25ee67da5dc0a1f4f867",
+     "run_ms": 6.90967,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 9830400.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "fixed": {
+     "run": [
+      [
+       6.74113,
+       9830400
+      ],
+      [
+       6.7995,
+       9830400
+      ],
+      [
+       6.89142,
+       9830400
+      ],
+      [
+       6.80883,
+       9830400
+      ],
+      [
+       6.85404,
+       9830400
+      ],
+      [
+       6.78008,
+       9830400
+      ],
+      [
+       7.01262,
+       9830400
+      ],
+      [
+       6.93762,
+       9830400
+      ],
+      [
+       6.95825,
+       9830400
+      ],
+      [
+       6.90917,
+       9830400
+      ],
+      [
+       7.01679,
+       9830400
+      ],
+      [
+       7.01283,
+       9830400
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ae8d208ef2926f63b6b3f8b5654edeb172e08042fe71bef452fd947c093f7b01",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=16",
+      "PURO main: heap arena, 2 owners, 8388608 bytes, 16777216 separate, 8388608 live, score=530"
+     ],
+     "vectors": [
+      1,
+      8388608,
+      8388608,
+      0
+     ],
+     "size": 50376,
+     "binary": "6d440191004b65c32b19dc305a5dc95166ab0387b62a25ee67da5dc0a1f4f867",
+     "run_ms": 6.900295,
+     "run_ms_ratio": [
+      1.00427,
+      0.98916,
+      1.01145
+     ],
+     "run_rss": 9830400.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g2": {
+     "run": [
+      [
+       6.70946,
+       9830400
+      ],
+      [
+       6.89371,
+       9830400
+      ],
+      [
+       7.61062,
+       9830400
+      ],
+      [
+       6.79829,
+       9830400
+      ],
+      [
+       6.82817,
+       9830400
+      ],
+      [
+       6.73187,
+       9830400
+      ],
+      [
+       7.00592,
+       9830400
+      ],
+      [
+       6.94796,
+       9830400
+      ],
+      [
+       6.89313,
+       9830400
+      ],
+      [
+       8.70346,
+       9830400
+      ],
+      [
+       7.10217,
+       9830400
+      ],
+      [
+       6.85308,
+       9830400
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ae8d208ef2926f63b6b3f8b5654edeb172e08042fe71bef452fd947c093f7b01",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=16",
+      "PURO main: heap arena, 2 owners, 8388608 bytes, 16777216 separate, 8388608 live, score=530"
+     ],
+     "vectors": [
+      1,
+      8388608,
+      8388608,
+      0
+     ],
+     "size": 50376,
+     "binary": "6d440191004b65c32b19dc305a5dc95166ab0387b62a25ee67da5dc0a1f4f867",
+     "run_ms": 6.89342,
+     "run_ms_ratio": [
+      1.00109,
+      0.98928,
+      1.02068
+     ],
+     "run_rss": 9830400.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g3": {
+     "run": [
+      [
+       6.72054,
+       9814016
+      ],
+      [
+       6.92183,
+       9830400
+      ],
+      [
+       6.80017,
+       9814016
+      ],
+      [
+       6.76708,
+       9830400
+      ],
+      [
+       6.63912,
+       9830400
+      ],
+      [
+       6.828,
+       9830400
+      ],
+      [
+       7.12962,
+       9830400
+      ],
+      [
+       7.22421,
+       9830400
+      ],
+      [
+       6.91104,
+       9830400
+      ],
+      [
+       6.97612,
+       9830400
+      ],
+      [
+       7.06704,
+       9830400
+      ],
+      [
+       6.822,
+       9814016
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ae8d208ef2926f63b6b3f8b5654edeb172e08042fe71bef452fd947c093f7b01",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=16",
+      "PURO main: heap arena, 2 owners, 8388608 bytes, 16777216 separate, 8388608 live, score=530"
+     ],
+     "vectors": [
+      1,
+      8388608,
+      8388608,
+      0
+     ],
+     "size": 50376,
+     "binary": "6d440191004b65c32b19dc305a5dc95166ab0387b62a25ee67da5dc0a1f4f867",
+     "run_ms": 6.86952,
+     "run_ms_ratio": [
+      1.00155,
+      0.98618,
+      1.01268
+     ],
+     "run_rss": 9830400.0,
+     "run_rss_ratio": [
+      1.0,
+      0.99917,
+      1.0
+     ]
+    },
+    "g4": {
+     "run": [
+      [
+       6.72346,
+       9830400
+      ],
+      [
+       6.91217,
+       9830400
+      ],
+      [
+       6.75854,
+       9830400
+      ],
+      [
+       6.81421,
+       9830400
+      ],
+      [
+       6.79108,
+       9830400
+      ],
+      [
+       6.67867,
+       9830400
+      ],
+      [
+       7.04892,
+       9830400
+      ],
+      [
+       7.06212,
+       9830400
+      ],
+      [
+       6.88025,
+       9830400
+      ],
+      [
+       6.79775,
+       9830400
+      ],
+      [
+       7.27663,
+       9830400
+      ],
+      [
+       7.26612,
+       9830400
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ae8d208ef2926f63b6b3f8b5654edeb172e08042fe71bef452fd947c093f7b01",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=16",
+      "PURO main: heap arena, 2 owners, 8388608 bytes, 16777216 separate, 8388608 live, score=530"
+     ],
+     "vectors": [
+      1,
+      8388608,
+      8388608,
+      0
+     ],
+     "size": 50376,
+     "binary": "6d440191004b65c32b19dc305a5dc95166ab0387b62a25ee67da5dc0a1f4f867",
+     "run_ms": 6.84723,
+     "run_ms_ratio": [
+      0.99404,
+      0.98978,
+      1.01423
+     ],
+     "run_rss": 9830400.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g5": {
+     "run": [
+      [
+       6.59183,
+       9830400
+      ],
+      [
+       6.8455,
+       9830400
+      ],
+      [
+       7.46975,
+       9830400
+      ],
+      [
+       6.77646,
+       9830400
+      ],
+      [
+       6.77404,
+       9830400
+      ],
+      [
+       6.91179,
+       9830400
+      ],
+      [
+       6.88504,
+       9830400
+      ],
+      [
+       6.94487,
+       9830400
+      ],
+      [
+       6.78858,
+       9830400
+      ],
+      [
+       6.94667,
+       9830400
+      ],
+      [
+       7.20321,
+       9830400
+      ],
+      [
+       6.96438,
+       9830400
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ae8d208ef2926f63b6b3f8b5654edeb172e08042fe71bef452fd947c093f7b01",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=16",
+      "PURO main: heap arena, 2 owners, 8388608 bytes, 16777216 separate, 8388608 live, score=530"
+     ],
+     "vectors": [
+      1,
+      8388608,
+      8388608,
+      0
+     ],
+     "size": 50376,
+     "binary": "6d440191004b65c32b19dc305a5dc95166ab0387b62a25ee67da5dc0a1f4f867",
+     "run_ms": 6.898415,
+     "run_ms_ratio": [
+      0.99344,
+      0.97799,
+      1.02063
+     ],
+     "run_rss": 9830400.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g6": {
+     "run": [
+      [
+       6.62925,
+       9830400
+      ],
+      [
+       6.90829,
+       9830400
+      ],
+      [
+       6.87967,
+       9830400
+      ],
+      [
+       7.24704,
+       9830400
+      ],
+      [
+       6.683,
+       9830400
+      ],
+      [
+       6.74246,
+       9814016
+      ],
+      [
+       6.88767,
+       9830400
+      ],
+      [
+       6.88008,
+       9830400
+      ],
+      [
+       6.73813,
+       9830400
+      ],
+      [
+       7.05742,
+       9830400
+      ],
+      [
+       7.15696,
+       9830400
+      ],
+      [
+       6.99538,
+       9830400
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ae8d208ef2926f63b6b3f8b5654edeb172e08042fe71bef452fd947c093f7b01",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=16",
+      "PURO main: heap arena, 2 owners, 8388608 bytes, 16777216 separate, 8388608 live, score=530"
+     ],
+     "vectors": [
+      1,
+      8388608,
+      8388608,
+      0
+     ],
+     "size": 50376,
+     "binary": "6d440191004b65c32b19dc305a5dc95166ab0387b62a25ee67da5dc0a1f4f867",
+     "run_ms": 6.883875,
+     "run_ms_ratio": [
+      0.99587,
+      0.98559,
+      1.01692
+     ],
+     "run_rss": 9830400.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g7": {
+     "run": [
+      [
+       6.58575,
+       9830400
+      ],
+      [
+       6.8975,
+       9830400
+      ],
+      [
+       6.92346,
+       9830400
+      ],
+      [
+       6.91329,
+       9830400
+      ],
+      [
+       6.69658,
+       9830400
+      ],
+      [
+       6.65133,
+       9830400
+      ],
+      [
+       6.80942,
+       9830400
+      ],
+      [
+       6.99017,
+       9830400
+      ],
+      [
+       6.80658,
+       9830400
+      ],
+      [
+       7.40896,
+       9830400
+      ],
+      [
+       7.69358,
+       9830400
+      ],
+      [
+       6.9375,
+       9830400
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ae8d208ef2926f63b6b3f8b5654edeb172e08042fe71bef452fd947c093f7b01",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=16",
+      "PURO main: heap arena, 2 owners, 8388608 bytes, 16777216 separate, 8388608 live, score=530"
+     ],
+     "vectors": [
+      1,
+      8388608,
+      8388608,
+      0
+     ],
+     "size": 50376,
+     "binary": "6d440191004b65c32b19dc305a5dc95166ab0387b62a25ee67da5dc0a1f4f867",
+     "run_ms": 6.905395,
+     "run_ms_ratio": [
+      0.98742,
+      0.98214,
+      1.01928
+     ],
+     "run_rss": 9830400.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g8": {
+     "run": [
+      [
+       6.60313,
+       9830400
+      ],
+      [
+       7.06629,
+       9830400
+      ],
+      [
+       7.48458,
+       9830400
+      ],
+      [
+       6.75454,
+       9830400
+      ],
+      [
+       6.73904,
+       9830400
+      ],
+      [
+       6.88121,
+       9830400
+      ],
+      [
+       6.86733,
+       9830400
+      ],
+      [
+       7.06354,
+       9830400
+      ],
+      [
+       7.11983,
+       9830400
+      ],
+      [
+       6.96825,
+       9830400
+      ],
+      [
+       7.13788,
+       9830400
+      ],
+      [
+       6.88708,
+       9830400
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ae8d208ef2926f63b6b3f8b5654edeb172e08042fe71bef452fd947c093f7b01",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=16",
+      "PURO main: heap arena, 2 owners, 8388608 bytes, 16777216 separate, 8388608 live, score=530"
+     ],
+     "vectors": [
+      1,
+      8388608,
+      8388608,
+      0
+     ],
+     "size": 50376,
+     "binary": "6d440191004b65c32b19dc305a5dc95166ab0387b62a25ee67da5dc0a1f4f867",
+     "run_ms": 6.927665,
+     "run_ms_ratio": [
+      1.0122,
+      0.97964,
+      1.02669
+     ],
+     "run_rss": 9830400.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "final:off": {
+     "run": [
+      [
+       7.43071,
+       20496384
+      ],
+      [
+       7.90583,
+       20480000
+      ],
+      [
+       7.58725,
+       20496384
+      ],
+      [
+       7.40067,
+       20496384
+      ],
+      [
+       7.47562,
+       20496384
+      ],
+      [
+       7.47071,
+       20496384
+      ],
+      [
+       7.58842,
+       20496384
+      ],
+      [
+       7.59708,
+       20496384
+      ],
+      [
+       7.78287,
+       20496384
+      ],
+      [
+       7.55092,
+       20496384
+      ],
+      [
+       7.91854,
+       20496384
+      ],
+      [
+       7.71479,
+       20496384
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "3fa4c884c9b2dfbcabf1f13fde7c6caac4ebcba9a7567193768adff4bc96b02b",
+     "plans": [],
+     "vectors": [
+      38,
+      33554368,
+      16777216,
+      0
+     ],
+     "size": 50424,
+     "binary": "c9be6815cd43f3338ecbb0c3a02103d94419990ac16154c4770435c02f161550",
+     "run_ms": 7.587835,
+     "run_ms_ratio": [
+      1.10979,
+      1.09094,
+      1.11597
+     ],
+     "run_rss": 20496384.0,
+     "run_rss_ratio": [
+      2.085,
+      2.085,
+      2.085
+     ]
+    },
+    "final": {
+     "run": [
+      [
+       6.97833,
+       9830400
+      ],
+      [
+       7.01638,
+       9830400
+      ],
+      [
+       6.8725,
+       9830400
+      ],
+      [
+       6.72271,
+       9830400
+      ],
+      [
+       6.81175,
+       9830400
+      ],
+      [
+       6.73088,
+       9830400
+      ],
+      [
+       6.97125,
+       9830400
+      ],
+      [
+       7.137,
+       9830400
+      ],
+      [
+       6.96467,
+       9830400
+      ],
+      [
+       6.76383,
+       9830400
+      ],
+      [
+       6.95862,
+       9830400
+      ],
+      [
+       6.93725,
+       9830400
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ae8d208ef2926f63b6b3f8b5654edeb172e08042fe71bef452fd947c093f7b01",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=16",
+      "PURO main: heap arena, 2 owners, 8388608 bytes, 16777216 separate, 8388608 live, score=530"
+     ],
+     "vectors": [
+      1,
+      8388608,
+      8388608,
+      0
+     ],
+     "size": 50376,
+     "binary": "6d440191004b65c32b19dc305a5dc95166ab0387b62a25ee67da5dc0a1f4f867",
+     "run_ms": 6.947934999999999,
+     "run_ms_ratio": [
+      1.0026,
+      0.98399,
+      1.00699
+     ],
+     "run_rss": 9830400.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  "histogram": {
+   "source": "a7cb119b07a5879d90e31e8b03d3ad91fb5bbcadab9655ca79c8ff43322011eb",
+   "input": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986",
+   "output": "ff76dd07c0161d7b7823e6b3e4708e9930a5ffa825b450861fa42431a8bcbdd8",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       22.73354,
+       1409024
+      ],
+      [
+       22.622,
+       1409024
+      ],
+      [
+       22.49971,
+       1409024
+      ],
+      [
+       22.76042,
+       1409024
+      ],
+      [
+       22.85254,
+       1409024
+      ],
+      [
+       22.72029,
+       1409024
+      ],
+      [
+       22.48583,
+       1409024
+      ],
+      [
+       23.14304,
+       1409024
+      ],
+      [
+       22.83658,
+       1409024
+      ],
+      [
+       22.9245,
+       1409024
+      ],
+      [
+       22.83012,
+       1409024
+      ],
+      [
+       23.45042,
+       1409024
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "4a42e5e59b71f8bde36605667c362115ae35de2e707977c452176098f95c14c5",
+     "plans": [],
+     "vectors": [
+      1,
+      1024,
+      1024,
+      0
+     ],
+     "size": 50424,
+     "binary": "ffa98ae68e017c5edbd28c0de1b24d7b0449fa8a987fa41e739a23711ba25988",
+     "run_ms": 22.795270000000002,
+     "run_ms_ratio": [
+      1.00002,
+      0.99742,
+      1.00534
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       22.68933,
+       1409024
+      ],
+      [
+       22.70096,
+       1409024
+      ],
+      [
+       22.59904,
+       1409024
+      ],
+      [
+       23.19771,
+       1409024
+      ],
+      [
+       22.81108,
+       1409024
+      ],
+      [
+       22.75862,
+       1409024
+      ],
+      [
+       22.51229,
+       1409024
+      ],
+      [
+       22.754,
+       1409024
+      ],
+      [
+       22.80875,
+       1409024
+      ],
+      [
+       22.72629,
+       1409024
+      ],
+      [
+       22.86192,
+       1409024
+      ],
+      [
+       22.801,
+       1409024
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ea09858729fe353293f07ae7cb516df30639e70487f3f0722e6ccade83cb9d9b",
+     "plans": [
+      "PURO main local 8: bounded stack vector, cost=132 benefit=272"
+     ],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50344,
+     "binary": "394daf5d74c5910e63ed7657c1527becc91e386369546eb425e1d1c048699f0f",
+     "run_ms": 22.75631,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "fixed": {
+     "run": [
+      [
+       22.76558,
+       1409024
+      ],
+      [
+       22.74225,
+       1409024
+      ],
+      [
+       22.55229,
+       1409024
+      ],
+      [
+       22.86104,
+       1409024
+      ],
+      [
+       22.87883,
+       1409024
+      ],
+      [
+       22.92204,
+       1409024
+      ],
+      [
+       22.54617,
+       1409024
+      ],
+      [
+       23.36933,
+       1409024
+      ],
+      [
+       22.83308,
+       1409024
+      ],
+      [
+       22.89425,
+       1409024
+      ],
+      [
+       23.14013,
+       1409024
+      ],
+      [
+       22.82704,
+       1409024
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ea09858729fe353293f07ae7cb516df30639e70487f3f0722e6ccade83cb9d9b",
+     "plans": [
+      "PURO main local 8: bounded stack vector, cost=132 benefit=272"
+     ],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50344,
+     "binary": "394daf5d74c5910e63ed7657c1527becc91e386369546eb425e1d1c048699f0f",
+     "run_ms": 22.84706,
+     "run_ms_ratio": [
+      1.00239,
+      1.0011,
+      1.00729
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g2": {
+     "run": [
+      [
+       23.40675,
+       1409024
+      ],
+      [
+       22.65604,
+       1409024
+      ],
+      [
+       22.80054,
+       1409024
+      ],
+      [
+       22.63629,
+       1409024
+      ],
+      [
+       22.81204,
+       1409024
+      ],
+      [
+       22.74354,
+       1409024
+      ],
+      [
+       22.66117,
+       1409024
+      ],
+      [
+       22.75962,
+       1409024
+      ],
+      [
+       22.7705,
+       1409024
+      ],
+      [
+       22.84829,
+       1409024
+      ],
+      [
+       22.72771,
+       1409024
+      ],
+      [
+       22.92692,
+       1409024
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ea09858729fe353293f07ae7cb516df30639e70487f3f0722e6ccade83cb9d9b",
+     "plans": [
+      "PURO main local 8: bounded stack vector, cost=132 benefit=272"
+     ],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50344,
+     "binary": "394daf5d74c5910e63ed7657c1527becc91e386369546eb425e1d1c048699f0f",
+     "run_ms": 22.76506,
+     "run_ms_ratio": [
+      1.00014,
+      0.99817,
+      1.00607
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g3": {
+     "run": [
+      [
+       22.71688,
+       1409024
+      ],
+      [
+       22.64321,
+       1409024
+      ],
+      [
+       22.52696,
+       1409024
+      ],
+      [
+       22.55917,
+       1409024
+      ],
+      [
+       22.73029,
+       1409024
+      ],
+      [
+       22.82046,
+       1409024
+      ],
+      [
+       22.56317,
+       1409024
+      ],
+      [
+       22.90271,
+       1409024
+      ],
+      [
+       22.918,
+       1409024
+      ],
+      [
+       22.72342,
+       1409024
+      ],
+      [
+       22.82825,
+       1409024
+      ],
+      [
+       22.91783,
+       1409024
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ea09858729fe353293f07ae7cb516df30639e70487f3f0722e6ccade83cb9d9b",
+     "plans": [
+      "PURO main local 8: bounded stack vector, cost=132 benefit=272"
+     ],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50344,
+     "binary": "394daf5d74c5910e63ed7657c1527becc91e386369546eb425e1d1c048699f0f",
+     "run_ms": 22.726855,
+     "run_ms_ratio": [
+      1.00054,
+      0.99713,
+      1.00375
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g4": {
+     "run": [
+      [
+       22.90054,
+       1409024
+      ],
+      [
+       22.59992,
+       1409024
+      ],
+      [
+       22.62471,
+       1409024
+      ],
+      [
+       22.48396,
+       1409024
+      ],
+      [
+       22.61067,
+       1409024
+      ],
+      [
+       22.92892,
+       1409024
+      ],
+      [
+       22.39929,
+       1409024
+      ],
+      [
+       22.86613,
+       1409024
+      ],
+      [
+       22.87183,
+       1409024
+      ],
+      [
+       22.75821,
+       1409024
+      ],
+      [
+       22.89579,
+       1409024
+      ],
+      [
+       22.90646,
+       1409024
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ea09858729fe353293f07ae7cb516df30639e70487f3f0722e6ccade83cb9d9b",
+     "plans": [
+      "PURO main local 8: bounded stack vector, cost=132 benefit=272"
+     ],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50344,
+     "binary": "394daf5d74c5910e63ed7657c1527becc91e386369546eb425e1d1c048699f0f",
+     "run_ms": 22.81217,
+     "run_ms_ratio": [
+      1.00144,
+      0.99526,
+      1.00478
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g5": {
+     "run": [
+      [
+       22.80337,
+       1409024
+      ],
+      [
+       22.58513,
+       1409024
+      ],
+      [
+       22.57683,
+       1409024
+      ],
+      [
+       22.59183,
+       1409024
+      ],
+      [
+       22.78646,
+       1409024
+      ],
+      [
+       22.84937,
+       1409024
+      ],
+      [
+       22.51592,
+       1409024
+      ],
+      [
+       22.76017,
+       1409024
+      ],
+      [
+       23.06158,
+       1409024
+      ],
+      [
+       22.73717,
+       1409024
+      ],
+      [
+       22.75992,
+       1409024
+      ],
+      [
+       22.93937,
+       1409024
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ea09858729fe353293f07ae7cb516df30639e70487f3f0722e6ccade83cb9d9b",
+     "plans": [
+      "PURO main local 8: bounded stack vector, cost=132 benefit=272"
+     ],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50344,
+     "binary": "394daf5d74c5910e63ed7657c1527becc91e386369546eb425e1d1c048699f0f",
+     "run_ms": 22.760044999999998,
+     "run_ms_ratio": [
+      1.00022,
+      0.99723,
+      1.00451
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g6": {
+     "run": [
+      [
+       22.71833,
+       1409024
+      ],
+      [
+       22.76692,
+       1409024
+      ],
+      [
+       22.61308,
+       1409024
+      ],
+      [
+       22.53967,
+       1409024
+      ],
+      [
+       22.79379,
+       1409024
+      ],
+      [
+       22.71604,
+       1409024
+      ],
+      [
+       22.87275,
+       1409024
+      ],
+      [
+       22.83625,
+       1409024
+      ],
+      [
+       23.07417,
+       1409024
+      ],
+      [
+       22.81871,
+       1409024
+      ],
+      [
+       22.85021,
+       1409024
+      ],
+      [
+       22.87346,
+       1409024
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ea09858729fe353293f07ae7cb516df30639e70487f3f0722e6ccade83cb9d9b",
+     "plans": [
+      "PURO main local 8: bounded stack vector, cost=132 benefit=272"
+     ],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50344,
+     "binary": "394daf5d74c5910e63ed7657c1527becc91e386369546eb425e1d1c048699f0f",
+     "run_ms": 22.80625,
+     "run_ms_ratio": [
+      1.00209,
+      0.99936,
+      1.00384
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g7": {
+     "run": [
+      [
+       22.72779,
+       1409024
+      ],
+      [
+       22.72558,
+       1409024
+      ],
+      [
+       22.55908,
+       1409024
+      ],
+      [
+       23.12579,
+       1409024
+      ],
+      [
+       22.73075,
+       1409024
+      ],
+      [
+       22.915,
+       1409024
+      ],
+      [
+       22.80692,
+       1409024
+      ],
+      [
+       22.419,
+       1409024
+      ],
+      [
+       22.90338,
+       1409024
+      ],
+      [
+       22.89142,
+       1409024
+      ],
+      [
+       22.82088,
+       1409024
+      ],
+      [
+       22.80187,
+       1409024
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ea09858729fe353293f07ae7cb516df30639e70487f3f0722e6ccade83cb9d9b",
+     "plans": [
+      "PURO main local 8: bounded stack vector, cost=132 benefit=272"
+     ],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50344,
+     "binary": "394daf5d74c5910e63ed7657c1527becc91e386369546eb425e1d1c048699f0f",
+     "run_ms": 22.804395,
+     "run_ms_ratio": [
+      1.00056,
+      0.99755,
+      1.00551
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "g8": {
+     "run": [
+      [
+       22.86271,
+       1409024
+      ],
+      [
+       22.64608,
+       1409024
+      ],
+      [
+       22.77617,
+       1409024
+      ],
+      [
+       22.61704,
+       1409024
+      ],
+      [
+       22.88162,
+       1409024
+      ],
+      [
+       22.75196,
+       1409024
+      ],
+      [
+       22.78621,
+       1409024
+      ],
+      [
+       22.42254,
+       1409024
+      ],
+      [
+       22.68617,
+       1409024
+      ],
+      [
+       22.84567,
+       1409024
+      ],
+      [
+       23.05475,
+       1409024
+      ],
+      [
+       22.77979,
+       1409024
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ea09858729fe353293f07ae7cb516df30639e70487f3f0722e6ccade83cb9d9b",
+     "plans": [
+      "PURO main local 8: bounded stack vector, cost=132 benefit=272"
+     ],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50344,
+     "binary": "394daf5d74c5910e63ed7657c1527becc91e386369546eb425e1d1c048699f0f",
+     "run_ms": 22.77798,
+     "run_ms_ratio": [
+      1.0014,
+      0.9961,
+      1.00774
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "final:off": {
+     "run": [
+      [
+       22.86242,
+       1409024
+      ],
+      [
+       22.58946,
+       1409024
+      ],
+      [
+       22.66971,
+       1409024
+      ],
+      [
+       22.64392,
+       1409024
+      ],
+      [
+       22.82888,
+       1409024
+      ],
+      [
+       22.80092,
+       1409024
+      ],
+      [
+       22.68025,
+       1409024
+      ],
+      [
+       22.45925,
+       1409024
+      ],
+      [
+       22.85679,
+       1409024
+      ],
+      [
+       22.70846,
+       1409024
+      ],
+      [
+       23.00262,
+       1409024
+      ],
+      [
+       22.8195,
+       1409024
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "4a42e5e59b71f8bde36605667c362115ae35de2e707977c452176098f95c14c5",
+     "plans": [],
+     "vectors": [
+      1,
+      1024,
+      1024,
+      0
+     ],
+     "size": 50424,
+     "binary": "ffa98ae68e017c5edbd28c0de1b24d7b0449fa8a987fa41e739a23711ba25988",
+     "run_ms": 22.75469,
+     "run_ms_ratio": [
+      1.00134,
+      0.99715,
+      1.00464
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "final": {
+     "run": [
+      [
+       22.73517,
+       1409024
+      ],
+      [
+       22.59192,
+       1409024
+      ],
+      [
+       22.6375,
+       1409024
+      ],
+      [
+       22.74892,
+       1409024
+      ],
+      [
+       22.6875,
+       1409024
+      ],
+      [
+       22.78204,
+       1409024
+      ],
+      [
+       22.67063,
+       1409024
+      ],
+      [
+       23.1265,
+       1409024
+      ],
+      [
+       22.852,
+       1409024
+      ],
+      [
+       22.72437,
+       1409024
+      ],
+      [
+       23.7515,
+       1409024
+      ],
+      [
+       22.93679,
+       1409024
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "ea09858729fe353293f07ae7cb516df30639e70487f3f0722e6ccade83cb9d9b",
+     "plans": [
+      "PURO main local 8: bounded stack vector, cost=132 benefit=272"
+     ],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50344,
+     "binary": "394daf5d74c5910e63ed7657c1527becc91e386369546eb425e1d1c048699f0f",
+     "run_ms": 22.742044999999997,
+     "run_ms_ratio": [
+      1.0018,
+      0.99756,
+      1.00649
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  }
+ }
+}

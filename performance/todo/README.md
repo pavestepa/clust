@@ -24,6 +24,12 @@ Each launch writes a log under `target/todo-live`. The timestamped directories i
 
 ## Checked Todo comparison without a listener
 
+The [December 25 comparison](../results/2026-12-25/puro-round2/README.md#todo-in-memory)
+separates CRUD from seeded GETs. The [workload-length experiment](../results/2026-12-25/puro-round2/README.md#todo-workload-length)
+keeps 1,024 socket pairs open for 7, 28 or 112 requests per connection. Report the request
+count alongside throughput and p99. Use the three hosted variants to compare codecs on Hyper.
+Comparing a native server with a hosted one also changes the HTTP adapter and request scheduling.
+
 See the [concurrent and sequential results](../results/2026-12-16/puro-backend/README.md). Run each command separately from the repository root on Apple Silicon. Use native Python 3.9 or later with assertions enabled, the release Rust toolchain, locked Cargo dependencies, Clang and `pg_config` for the async crate. A PostgreSQL server is unnecessary. The previous compiler is optional. Add `--previous /absolute/path/to/clust` to each command for a same-source comparison with an earlier release binary.
 
 ```sh

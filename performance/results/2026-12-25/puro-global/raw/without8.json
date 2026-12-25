@@ -1,0 +1,183 @@
+{
+ "args": {
+  "label": "without8",
+  "run_only": true,
+  "modes": [
+   "without8",
+   "verified"
+  ],
+  "reference": "without8",
+  "rounds": 12,
+  "cases": [
+   "pair"
+  ],
+  "build": []
+ },
+ "system": "macOS-26.6.2-arm64-arm-64bit",
+ "tools": {
+  "without8": [
+   "c69b40b41d894ba3358d1f7db9c419c82216aa851dba1c5a30095d1eea3e2e47",
+   "clust 0.1.0 (development)"
+  ],
+  "verified": [
+   "7c4a352512f7522260ab18c85a7b851a05cdafc402d6cec58220b5f300513465",
+   "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)"
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)"
+ },
+ "cases": {
+  "pair": {
+   "source": "eb7b433b5b911adb71dfa67b3224bc5b75293b99f3fd96d78ae5cc61c2cc1957",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "085c348f64a3b543e973a33749e90ba20847b99016a87e5228847597d61ce582",
+   "checks": "on",
+   "samples": {
+    "without8": {
+     "run": [
+      [
+       14.82612,
+       1769472
+      ],
+      [
+       15.19308,
+       1769472
+      ],
+      [
+       15.15025,
+       1769472
+      ],
+      [
+       15.13133,
+       1769472
+      ],
+      [
+       14.56421,
+       1769472
+      ],
+      [
+       16.27058,
+       1769472
+      ],
+      [
+       14.78717,
+       1769472
+      ],
+      [
+       14.87667,
+       1769472
+      ],
+      [
+       14.60962,
+       1769472
+      ],
+      [
+       14.6615,
+       1769472
+      ],
+      [
+       15.19763,
+       1769472
+      ],
+      [
+       15.1875,
+       1769472
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "3b5b96f51985d9d3b440e26b4397d1ef38e5aba6dc74993ceef8d367cc041808",
+     "plans": [],
+     "size": 2153016,
+     "binary": "23034b8beb112c006baf9893a903a5be8c60118e8ef1fedc01316531becb0bee",
+     "run_ms": 15.004000000000001,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 1769472.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "verified": {
+     "run": [
+      [
+       11.881,
+       1736704
+      ],
+      [
+       11.68858,
+       1736704
+      ],
+      [
+       11.71504,
+       1736704
+      ],
+      [
+       11.51858,
+       1736704
+      ],
+      [
+       11.54071,
+       1736704
+      ],
+      [
+       11.84867,
+       1736704
+      ],
+      [
+       11.79121,
+       1736704
+      ],
+      [
+       11.7645,
+       1736704
+      ],
+      [
+       11.53121,
+       1736704
+      ],
+      [
+       11.78808,
+       1736704
+      ],
+      [
+       11.82367,
+       1736704
+      ],
+      [
+       11.56229,
+       1736704
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "f677a9b0cf533ad245a4febbdce85d67a1717524d83f61300dfb1afdd61e07ee",
+     "plans": [
+      "PURO shared record: one atomic word"
+     ],
+     "size": 2153016,
+     "binary": "d443bc5cdd9559aea4b35b3c8faa0769002a198cbbc58b4d66eb1f9e2e32ba77",
+     "run_ms": 11.73977,
+     "run_ms_ratio": [
+      0.78364,
+      0.76532,
+      0.7949
+     ],
+     "run_rss": 1736704.0,
+     "run_rss_ratio": [
+      0.98148,
+      0.98148,
+      0.98148
+     ]
+    }
+   }
+  }
+ }
+}

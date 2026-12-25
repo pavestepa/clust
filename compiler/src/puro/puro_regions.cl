@@ -29,7 +29,7 @@ pub class Region {
     }
 }
 
-fn last_copy(f: Builder, root: usize, after: usize, sites: Array<Site>, effects: Array<bool>): bool {
+fn last_copy(f: Builder, root: usize, after: usize, observed: Array<bool>, effects: Array<bool>): bool {
     var seen: Array<bool> = [];
     while seen.len()<f.blocks.len() { seen.push(false); }
     var todo: Array<usize> = [after];
@@ -40,11 +40,7 @@ fn last_copy(f: Builder, root: usize, after: usize, sites: Array<Site>, effects:
         i += 1;
         if seen[pc] { continue; }
         seen[pc] = true;
-        var j: usize = 0;
-        while j<sites.len() {
-            if sites[j].loan==pc || sites[j].call==pc { return false; }
-            j += 1;
-        }
+        if observed[pc] { return false; }
         let b = f.blocks[pc];
         if b.kind==5 && contains(b.ends,root) { continue; }
         if b.kind==7 && (crate.flow.waits(b) || (b.op==8 && effects[b.slot])) { wait = true; }
@@ -61,14 +57,27 @@ fn release(f: Builder, root: usize, sites: Array<Site>, effects: Array<bool>, by
         let s = sites[i];
         let op = bytes[s.target];
         if op==6 && s.arg==1 { copies.push(s.call); }
-        if copies.len()>8 || (op==0 && (s.kind==0 || s.kind==5 || s.kind==6)) { return f.blocks.len(); }
+        if op==0 && (s.kind==0 || s.kind==5 || s.kind==6) { return f.blocks.len(); }
+        i += 1;
+    }
+    if copies.len()==0 { return f.blocks.len(); }
+    // Index every observation, including earlier copies reached on a back
+    // edge. Bound the number of proofs attempted, not the number of uses.
+    var observed: Array<bool> = [];
+    while observed.len()<f.blocks.len() { observed.push(false); }
+    i = 0;
+    while i<sites.len() {
+        observed[sites[i].loan] = true;
+        observed[sites[i].call] = true;
         i += 1;
     }
     i = copies.len();
-    while i>0 {
+    var fuel: usize = 8;
+    while i>0 && fuel>0 {
+        fuel -= 1;
         i -= 1;
         let pc = copies[i];
-        if last_copy(f,root,f.blocks[pc].next,sites,effects) { return pc; }
+        if last_copy(f,root,f.blocks[pc].next,observed,effects) { return pc; }
     }
     return f.blocks.len();
 }
@@ -96,7 +105,7 @@ pub fn saving(count: usize): usize {
 }
 
 fn offer(var choices: Array<Candidate>, var plans: Array<Region>, group: usize, plan: Region, cost: usize, benefit: usize) {
-    if plans.len()>=128 { return; }
+    if plans.len()>=512 { return; }
     choices.push(Candidate.new(group,cost,benefit));
     plans.push(plan);
 }
@@ -104,12 +113,13 @@ fn offer(var choices: Array<Candidate>, var plans: Array<Region>, group: usize, 
 fn collect(var m: Module, index: usize, functions: Array<Node>, graphs: Array<Builder>, f: Builder, effects: Array<bool>,
            folds: Array<crate.puro_scan.Fold>, views: Array<bool>, types: crate.nominals.Registry, summary: crate.puro_fields.Summary,
            var choices: Array<Candidate>, var plans: Array<Region>) {
-    if f.blocks.len()>2048 || plans.len()>=128 { return; }
+    if f.blocks.len()>2048 || plans.len()>=512 { return; }
     var i: usize = 0;
     while i<f.blocks.len() && (f.blocks[i].op!=14 || f.blocks[i].kind!=7) { i += 1; }
     if i==f.blocks.len() { return; }
     let g = Graph.new(f);
-    while i<f.blocks.len() && plans.len()<128 {
+    let loops = crate.puro_ranges.production(f);
+    while i<f.blocks.len() && plans.len()<512 {
         let alloc = i+0;
         let b = f.blocks[i];
         i += 1;
@@ -154,7 +164,7 @@ fn collect(var m: Module, index: usize, functions: Array<Node>, graphs: Array<Bu
             let mask = column.mask+0;
             if column.pack(mask) {
                 column.root = root;
-                var count = crate.puro_ranges.cardinality(f,def,producer);
+                var count = crate.puro_ranges.cardinality(f,def,producer,g.prev,loops);
                 var cost = 8+column.cost+column.snapshots.len()*((width+7)/8);
                 var benefit = (width-column.width)*(column.calls.len()+column.loads.len());
                 if count>4 && count<=67108864/column.width { benefit += saving(count); cost += 1; }
@@ -165,8 +175,9 @@ fn collect(var m: Module, index: usize, functions: Array<Node>, graphs: Array<Bu
             }
         }
         let push = exact(f,g,sites,true);
+        var count: usize = 0;
         if push<g.n {
-            let count = crate.puro_ranges.cardinality(f,def,push);
+            count = crate.puro_ranges.cardinality(f,def,push,g.prev,loops);
             if count>4 && count<=67108864/width {
                 offer(choices,plans,group,Region.new(index,alloc,def,root,2,push,count),4,saving(count));
             }
@@ -176,11 +187,88 @@ fn collect(var m: Module, index: usize, functions: Array<Node>, graphs: Array<Bu
             if append<g.n { offer(choices,plans,group,Region.new(index,alloc,def,root,4,append,0),12,32+sites.len()); }
         }
         if crate.hir.integer(element)>=12 { continue; }
-        let bounded = g.bounded(f,def,sites,width);
+        let bounded = g.bounded(f,def,sites,width,loops,count);
         if bounded!=0 {
             offer(choices,plans,group,Region.new(index,alloc,def,root,3,0,bounded),4+(bounded*width+7)/8,16+bounded);
         }
     }
+}
+
+// A u128 selection mask cannot represent later offers. Keep the compact
+// solver for small modules. For larger sets, record one choice per owner
+// and capacity, then reconstruct a single solution under the same budget.
+fn large(choices: Array<Candidate>, plans: Array<Region>, limit: usize): Array<bool> {
+    // All feasible costs are multiples of this unit. Collapsing equal
+    // columns preserves both the optimal score and the original tie order.
+    var unit = limit;
+    var costs: Array<usize> = [];
+    var k: usize = 0;
+    while k<choices.len() && unit>1 {
+        var n = choices[k].cost+0;
+        while n!=0 {
+            let r = unit%n;
+            unit = n;
+            n = r;
+        }
+        k += 1;
+    }
+    let budget = limit/unit;
+    var score: Array<usize> = [];
+    var take: Array<usize> = [];
+    var result: Array<bool> = [];
+    while score.len()<=budget { score.push(0); }
+    // Estimate the gap to the next geometric capacity once per exact
+    // reservation. Scale the gap using the same capped log as growth.
+    var gains: Array<usize> = [];
+    var index: usize = 0;
+    while index<choices.len() {
+        var gain = choices[index].benefit+0;
+        if plans[index].kind==2 {
+            let count = plans[index].count;
+            var capacity: usize = 4;
+            while capacity<count { capacity *= 2; }
+            if capacity>count { gain += saving(capacity-count); }
+        }
+        gains.push(gain);
+        costs.push(choices[index].cost/unit);
+        index += 1;
+    }
+    var start: usize = 0;
+    while start<choices.len() {
+        var end = start+1;
+        while end<choices.len() && choices[end].owner==choices[start].owner { end += 1; }
+        while result.len()<end { result.push(false); }
+        var cap = budget+1;
+        while cap>0 {
+            cap -= 1;
+            var best = score[cap]+0;
+            var picked = choices.len();
+            var j = start+0;
+            while j<end {
+                let price = costs[j];
+                if cap>=price {
+                    let value = score[cap-price]+gains[j];
+                    if value>best { best = value; picked = j+0; }
+                }
+                j += 1;
+            }
+            score[cap] = best;
+            take.push(picked);
+        }
+        start = end;
+    }
+    var cap: usize = 0;
+    while score[cap]!=score[budget] { cap += 1; }
+    var pos = take.len();
+    while pos>0 {
+        pos -= budget+1;
+        let choice = take[pos+budget-cap];
+        if choice<choices.len() {
+            result[choice] = true;
+            cap -= costs[choice];
+        }
+    }
+    return result;
 }
 
 pub fn select(var m: Module, functions: Array<Node>, graphs: Array<Builder>, effects: Array<bool>,
@@ -193,13 +281,16 @@ pub fn select(var m: Module, functions: Array<Node>, graphs: Array<Builder>, eff
         collect(m,i,functions,graphs,graphs[i],effects,folds,views,types,summary,choices,plans);
         i += 1;
     }
-    let mask = choose(choices,512);
+    var extended: Array<bool> = [];
+    var mask: u128 = 0;
+    if choices.len()>128 { extended = large(choices,plans,512); }
+    else { mask = choose(choices,512); }
     i = 0;
     while i<plans.len() {
         let p = plans[i];
         let name = functions[p.id].name;
         var action: str = "alternative skipped by search";
-        if selected(mask,i) {
+        if (extended.len()==0 && selected(mask,i)) || (extended.len()!=0 && extended[i]) {
             if p.kind==1 { action = "release copied source before suspension"; }
             if p.kind==6 {
                 let c = m.columns[p.call];
@@ -275,50 +366,55 @@ pub fn validate(var m: Module, functions: Array<Node>, graphs: Array<Builder>, e
                 types: crate.nominals.Registry, summary: crate.puro_fields.Summary): bool {
     var i: usize = 0;
     while i<m.regions.len() {
-        let p = m.regions[i];
-        i += 1;
-        if p.kind==1 || p.kind==5 { continue; }
-        let f = graphs[p.id];
-        if effects[p.id] || p.alloc>=f.blocks.len() || f.blocks[p.alloc].op!=14 { return false; }
+        if m.regions[i].kind==1 || m.regions[i].kind==5 { i += 1; continue; }
+        let id = m.regions[i].id+0;
+        let f = graphs[id];
         let g = Graph.new(f);
-        if g.fresh(f,functions,p.alloc)!=p.def || f.blocks[p.def].target.slot!=p.root { return false; }
-        var sites: Array<Site> = [];
-        if !g.sites(f,functions,p.root,sites) { return false; }
-        if p.kind==6 {
-            let push = exact(f,g,sites,false);
-            if push==g.n || (p.count!=0 && crate.puro_ranges.cardinality(f,p.def,push)!=p.count) { return false; }
-            if p.call>=m.columns.len() || m.columns[p.call].count!=p.count { return false; }
-            var actual = crate.puro_columns.Column.new(p.id,p.root);
-            let empty: Array<usize> = [];
-            let key = crate.ir_collections.element_key(f.locals[p.root].ty);
-            if !actual.shape(key,empty,m,types) || !actual.observe(f,g,sites,graphs,summary) { return false; }
-            let mask = actual.mask+0;
-            if !actual.pack(mask) || !crate.puro_columns.same(m.columns[p.call],actual) { return false; }
-        } else if p.kind==2 {
-            if exact(f,g,sites,true)!=p.call || crate.puro_ranges.cardinality(f,p.def,p.call)!=p.count { return false; }
-            let target = f.blocks[p.call].slot;
-            if !contains(m.sized,target) { m.sized.push(target); }
-            m.accesses.push(Use.new(p.id,p.call,p.count,4));
-        } else if p.kind==4 {
-            if crate.puro_views.view(f,g,p.def,sites,m.readers,m.bytes)!=p.call { return false; }
-            m.accesses.push(Use.new(p.id,p.call,p.root,5));
-            var j: usize = 0;
-            while j<sites.len() {
-                let s = sites[j];
-                if s.call!=p.call { m.accesses.push(Use.new(p.id,s.loan,p.root,1)); }
-                j += 1;
-            }
-        } else if p.kind==3 {
-            let element = crate.ir_collections.element_key(f.locals[p.root].ty);
-            if crate.hir.integer(element)>=12 || g.bounded(f,p.def,sites,crate.ir_types.width(element)/8)!=p.count { return false; }
-            var j: usize = 0;
-            while j<sites.len() {
-                let s = sites[j];
-                m.accesses.push(Use.new(p.id,s.loan,p.root,1));
-                if s.kind==1 || s.kind==2 { m.accesses.push(Use.new(p.id,s.call,p.root,s.kind+1)); }
-                j += 1;
-            }
-        } else { return false; }
+        let loops = crate.puro_ranges.production(f);
+        while i<m.regions.len() && m.regions[i].id==id {
+            let p = m.regions[i];
+            i += 1;
+            if p.kind==1 || p.kind==5 { continue; }
+            if effects[id] || p.def>=f.blocks.len() || p.root>=f.locals.len() || p.alloc>=f.blocks.len() || f.blocks[p.alloc].op!=14 { return false; }
+            if g.fresh(f,functions,p.alloc)!=p.def || f.blocks[p.def].target.slot!=p.root { return false; }
+            var sites: Array<Site> = [];
+            if !g.sites(f,functions,p.root,sites) { return false; }
+            if p.kind==6 {
+                let push = exact(f,g,sites,false);
+                if push==g.n || (p.count!=0 && crate.puro_ranges.cardinality(f,p.def,push,g.prev,loops)!=p.count) { return false; }
+                if p.call>=m.columns.len() || m.columns[p.call].count!=p.count { return false; }
+                var actual = crate.puro_columns.Column.new(p.id,p.root);
+                let empty: Array<usize> = [];
+                let key = crate.ir_collections.element_key(f.locals[p.root].ty);
+                if !actual.shape(key,empty,m,types) || !actual.observe(f,g,sites,graphs,summary) { return false; }
+                let mask = actual.mask+0;
+                if !actual.pack(mask) || !crate.puro_columns.same(m.columns[p.call],actual) { return false; }
+            } else if p.kind==2 {
+                if exact(f,g,sites,true)!=p.call || crate.puro_ranges.cardinality(f,p.def,p.call,g.prev,loops)!=p.count { return false; }
+                let target = f.blocks[p.call].slot;
+                if !contains(m.sized,target) { m.sized.push(target); }
+                m.accesses.push(Use.new(p.id,p.call,p.count,4));
+            } else if p.kind==4 {
+                if crate.puro_views.view(f,g,p.def,sites,m.readers,m.bytes)!=p.call { return false; }
+                m.accesses.push(Use.new(p.id,p.call,p.root,5));
+                var j: usize = 0;
+                while j<sites.len() {
+                    let s = sites[j];
+                    if s.call!=p.call { m.accesses.push(Use.new(p.id,s.loan,p.root,1)); }
+                    j += 1;
+                }
+            } else if p.kind==3 {
+                let element = crate.ir_collections.element_key(f.locals[p.root].ty);
+                if crate.hir.integer(element)>=12 || g.bounded(f,p.def,sites,crate.ir_types.width(element)/8,loops,0)!=p.count { return false; }
+                var j: usize = 0;
+                while j<sites.len() {
+                    let s = sites[j];
+                    m.accesses.push(Use.new(p.id,s.loan,p.root,1));
+                    if s.kind==1 || s.kind==2 { m.accesses.push(Use.new(p.id,s.call,p.root,s.kind+1)); }
+                    j += 1;
+                }
+            } else { return false; }
+        }
     }
     return true;
 }

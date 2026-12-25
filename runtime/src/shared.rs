@@ -7,6 +7,8 @@ use std::sync::{
 
 enum Cell {
     Word(AtomicU64),
+    // Keep both lanes under one lock without a separate boxed allocation.
+    Pair(Mutex<[u64; 2]>),
     Record(Mutex<Box<[u64]>>),
 }
 
@@ -14,6 +16,7 @@ impl Cell {
     fn new(words: &[u64]) -> Self {
         match words {
             [word] => Self::Word(AtomicU64::new(*word)),
+            [a, b] => Self::Pair(Mutex::new([*a, *b])),
             _ => Self::Record(Mutex::new(words.into())),
         }
     }
@@ -21,6 +24,7 @@ impl Cell {
     fn load(&self, out: &mut [u64]) {
         match self {
             Self::Word(v) => out[0] = v.load(Ordering::Acquire),
+            Self::Pair(pair) => out.copy_from_slice(&*pair.lock().unwrap()),
             Self::Record(row) => out.copy_from_slice(&row.lock().unwrap()),
         }
     }
@@ -30,6 +34,14 @@ impl Cell {
             Self::Word(v) => v
                 .compare_exchange(before[0], after[0], Ordering::AcqRel, Ordering::Acquire)
                 .is_ok(),
+            Self::Pair(pair) => {
+                let mut row = pair.lock().unwrap();
+                if row.as_slice() != before {
+                    return false;
+                }
+                row.copy_from_slice(after);
+                true
+            }
             Self::Record(row) => {
                 let mut row = row.lock().unwrap();
                 if row.as_ref() != before {
@@ -78,8 +90,20 @@ unsafe extern "C" fn clust_shared_drop_v1(slot: *const *const Cell) {
 mod tests {
     use super::*;
     #[test]
+    fn stale_pair_updates_preserve_the_entire_new_snapshot() {
+        let cell = Cell::new(&[1, 2]);
+        assert!(matches!(cell, Cell::Pair(_)));
+        assert!(cell.commit(&[1, 2], &[1, u64::MAX]));
+        assert!(!cell.commit(&[1, 2], &[3, 4]));
+        assert!(!cell.commit(&[0, u64::MAX], &[3, 4]));
+        let mut out = [0; 2];
+        cell.load(&mut out);
+        assert_eq!(out, [1, u64::MAX]);
+    }
+
+    #[test]
     fn competing_writers_retry_whole_snapshots() {
-        for n in [1, 2] {
+        for n in [1, 2, 3] {
             let cell = Arc::new(Cell::new(&vec![0; n]));
             let weak = Arc::downgrade(&cell);
             std::thread::scope(|scope| {

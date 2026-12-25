@@ -1,0 +1,221 @@
+{
+ "args": {
+  "label": "without5",
+  "run_only": true,
+  "modes": [
+   "without5",
+   "verified"
+  ],
+  "reference": "without5",
+  "rounds": 12,
+  "cases": [
+   "windows16"
+  ],
+  "build": []
+ },
+ "system": "macOS-26.6.2-arm64-arm-64bit",
+ "tools": {
+  "without5": [
+   "fbb759b13f2690548f4abf1c44f9bf059a00c4e96cf0b2b137e63d61b9e1ad7d",
+   "clust 0.1.0 (development)"
+  ],
+  "verified": [
+   "7c4a352512f7522260ab18c85a7b851a05cdafc402d6cec58220b5f300513465",
+   "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)"
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)"
+ },
+ "cases": {
+  "windows16": {
+   "source": "657dfe550f6f986d5ac557ea3f3008592acd1393061228fd0c45eadb52bd80b4",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "d2ce69684634a2b47e98edc6ede6ad461d4e5176f125e341938e1e09b459ed49",
+   "checks": "on",
+   "samples": {
+    "without5": {
+     "run": [
+      [
+       4.00858,
+       6471680
+      ],
+      [
+       4.15683,
+       6471680
+      ],
+      [
+       4.31721,
+       6471680
+      ],
+      [
+       4.57883,
+       6471680
+      ],
+      [
+       3.98008,
+       6471680
+      ],
+      [
+       4.05063,
+       6471680
+      ],
+      [
+       3.96346,
+       6455296
+      ],
+      [
+       4.07225,
+       6455296
+      ],
+      [
+       3.97288,
+       6471680
+      ],
+      [
+       4.05842,
+       6455296
+      ],
+      [
+       4.13508,
+       6422528
+      ],
+      [
+       4.264,
+       6471680
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "8a561bf421040ba68162595a6a0eb02bc519fcea0ec730dfd91a73cda0777434",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 16: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 21: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 26: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 31: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 36: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 41: exact initial capacity, cost=4 benefit=14",
+      "PURO main: heap arena, 8 owners, 524288 bytes, 4194304 separate, 524288 live, score=704"
+     ],
+     "vectors": [
+      121,
+      8912640,
+      4718592,
+      0
+     ],
+     "size": 50424,
+     "binary": "1e890ed5b198dd2b9a476a22c7348d71c83e267dd030c6b69aa7ed9cb5b325ba",
+     "run_ms": 4.065335,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 6471680.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "verified": {
+     "run": [
+      [
+       3.8025,
+       1933312
+      ],
+      [
+       3.86321,
+       1933312
+      ],
+      [
+       3.76788,
+       1933312
+      ],
+      [
+       4.0275,
+       1933312
+      ],
+      [
+       3.82837,
+       1933312
+      ],
+      [
+       3.81421,
+       1933312
+      ],
+      [
+       3.80758,
+       1933312
+      ],
+      [
+       3.82358,
+       1933312
+      ],
+      [
+       3.73304,
+       1933312
+      ],
+      [
+       4.11371,
+       1933312
+      ],
+      [
+       3.93767,
+       1933312
+      ],
+      [
+       3.91637,
+       1933312
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "4101e0100ff3394c8b2fabf64499c8942a50572ef51a1799fce6315626bf54f1",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 16: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 21: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 26: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 31: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 36: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 41: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 46: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 51: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 56: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 61: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 66: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 71: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 76: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 81: exact initial capacity, cost=4 benefit=14",
+      "PURO main: heap arena, 16 owners, 524288 bytes, 8388608 separate, 524288 live, score=936"
+     ],
+     "vectors": [
+      1,
+      524288,
+      524288,
+      0
+     ],
+     "size": 50376,
+     "binary": "e97ae28462a43aa8f0305ce72b2f079041565d400a7eb8e9660fe3e5382ec0f3",
+     "run_ms": 3.825975,
+     "run_ms_ratio": [
+      0.94063,
+      0.92392,
+      0.95647
+     ],
+     "run_rss": 1933312.0,
+     "run_rss_ratio": [
+      0.29873,
+      0.29873,
+      0.29949
+     ]
+    }
+   }
+  }
+ }
+}

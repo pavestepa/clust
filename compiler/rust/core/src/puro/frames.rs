@@ -11,20 +11,23 @@ pub(crate) struct FramePlan {
     pub children: BTreeSet<usize>,
 }
 
-// Upper bound for the native header and scalar slots, including padding.
-// Nested slots are counted separately in reverse dependency order.
+const MAX_WORDS: usize = 64;
+
+// Match the scalar fields in llvm::frame::header and the native PURO planner.
+// Nested child slots follow the aligned prefix in reverse dependency order.
 fn own_words(f: &Function) -> Option<usize> {
-    let scalar = |t: &Type| {
-        matches!(
-            t,
-            Type::Bool | Type::Unit | Type::F32 | Type::F64 | Type::Char
-        ) || matches!(t,Type::Integer(i) if i.bits() <= 64)
+    let width = |ty: &Type| match ty {
+        Type::Bool | Type::Unit => Some(1),
+        Type::F32 | Type::Char => Some(4),
+        Type::F64 => Some(8),
+        Type::Integer(i) if i.bits() <= 64 => Some(i.bits() as usize / 8),
+        _ => None,
     };
+    let mut bytes = 16usize;
     if f.result_view.is_some()
-        || !scalar(&f.result)
-        || f.locals.len() > 62
+        || width(&f.result).is_none()
+        || f.locals.len() > MAX_WORDS * 8 - bytes
         || !f.drop_reads.is_empty()
-        || f.locals.iter().any(|l| l.view.is_some() || !scalar(&l.ty))
         || f.blocks.iter().any(|b| {
             matches!(
                 &b.terminator,
@@ -40,11 +43,20 @@ fn own_words(f: &Function) -> Option<usize> {
     {
         return None;
     }
-    Some(2 + f.locals.len())
+    for local in &f.locals {
+        if local.view.is_some() {
+            return None;
+        }
+        let size = width(&local.ty)?;
+        bytes = bytes.next_multiple_of(size) + size;
+        if bytes > MAX_WORDS * 8 {
+            return None;
+        }
+    }
+    Some(bytes.div_ceil(8))
 }
 
 pub(crate) fn select(program: &Program, effects: &[bool]) -> Vec<FramePlan> {
-    const MAX_WORDS: usize = 64;
     let n = program.functions.len();
     let mut plans: Vec<_> = (0..n).map(|_| FramePlan::default()).collect();
     let mut callers = vec![vec![]; n];

@@ -1,0 +1,2168 @@
+{
+ "args": {
+  "label": "boundaries",
+  "modes": [
+   "g0:off",
+   "g0",
+   "rust"
+  ],
+  "reference": "g0",
+  "rounds": 12,
+  "cases": [
+   "reduce128",
+   "reduce129",
+   "wide32",
+   "wide33",
+   "wide63",
+   "windows13",
+   "late128"
+  ],
+  "build": []
+ },
+ "system": "macOS-26.6.2-arm64-arm-64bit",
+ "tools": {
+  "g0:off": [
+   "d33b99dec510cd172ab4c21da04fd2c5039f54ace8b71756d6f9afff945caee2",
+   "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)"
+  ],
+  "g0": [
+   "d33b99dec510cd172ab4c21da04fd2c5039f54ace8b71756d6f9afff945caee2",
+   "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)"
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)"
+ },
+ "cases": {
+  "reduce128": {
+   "source": "a73ba9b3637f503fe7f08ed45807df8fc9f8027e0a1b2541369b875a2c44fcec",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "1677d6e0699f58a42c3ae73dd1396cb9dd19bab60476fafc7e72cfbd86a2e1dd",
+   "checks": "off",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       71.18921,
+       1409024
+      ],
+      [
+       72.55171,
+       1409024
+      ],
+      [
+       70.78708,
+       1409024
+      ],
+      [
+       70.93442,
+       1409024
+      ],
+      [
+       71.52554,
+       1409024
+      ],
+      [
+       70.56279,
+       1409024
+      ],
+      [
+       73.534,
+       1409024
+      ],
+      [
+       70.99096,
+       1409024
+      ],
+      [
+       70.92096,
+       1409024
+      ],
+      [
+       70.93479,
+       1409024
+      ],
+      [
+       72.59004,
+       1409024
+      ],
+      [
+       73.355,
+       1409024
+      ]
+     ],
+     "emit": [
+      [
+       4.26717,
+       6848512
+      ],
+      [
+       4.06487,
+       6832128
+      ],
+      [
+       4.35529,
+       6815744
+      ],
+      [
+       3.95108,
+       6832128
+      ],
+      [
+       3.99492,
+       6717440
+      ],
+      [
+       4.06625,
+       6815744
+      ],
+      [
+       3.99288,
+       6717440
+      ],
+      [
+       4.11988,
+       6832128
+      ],
+      [
+       4.07963,
+       6832128
+      ],
+      [
+       3.84413,
+       6832128
+      ],
+      [
+       4.18208,
+       6881280
+      ],
+      [
+       3.92083,
+       6766592
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "8212eec2b4fd33911a64f470ecf124ebb99c8a690ae3782b022b41d478b16000",
+     "plans": [],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50280,
+     "binary": "eced5f9cb46e10b10aa53126df73f5f271d03671b43996f6a63a8f9b2524449b",
+     "run_ms": 71.090085,
+     "run_ms_ratio": [
+      1.04795,
+      1.04625,
+      1.06792
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.01176,
+      1.01176,
+      1.01176
+     ],
+     "emit_ms": 4.06556,
+     "emit_ms_ratio": [
+      0.76038,
+      0.73109,
+      0.7772
+     ],
+     "emit_rss": 6832128.0,
+     "emit_rss_ratio": [
+      0.95423,
+      0.95195,
+      0.96087
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       68.22596,
+       1392640
+      ],
+      [
+       67.74896,
+       1392640
+      ],
+      [
+       67.60929,
+       1392640
+      ],
+      [
+       67.74596,
+       1392640
+      ],
+      [
+       67.69117,
+       1392640
+      ],
+      [
+       67.8155,
+       1392640
+      ],
+      [
+       68.03733,
+       1392640
+      ],
+      [
+       67.74067,
+       1392640
+      ],
+      [
+       67.67763,
+       1392640
+      ],
+      [
+       67.84783,
+       1392640
+      ],
+      [
+       68.16279,
+       1392640
+      ],
+      [
+       66.82017,
+       1392640
+      ]
+     ],
+     "emit": [
+      [
+       5.55762,
+       7127040
+      ],
+      [
+       5.19529,
+       7077888
+      ],
+      [
+       5.18729,
+       7159808
+      ],
+      [
+       5.54962,
+       7127040
+      ],
+      [
+       5.25892,
+       7110656
+      ],
+      [
+       5.26733,
+       7159808
+      ],
+      [
+       5.30946,
+       7127040
+      ],
+      [
+       5.413,
+       7159808
+      ],
+      [
+       5.71363,
+       7159808
+      ],
+      [
+       5.25483,
+       7110656
+      ],
+      [
+       5.33146,
+       7143424
+      ],
+      [
+       5.36625,
+       7094272
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "d740e5896cb6ff36b21542515850bd040393f37f6d726f72a882258715d4644c",
+     "plans": [
+      "  decision: fused wrapping sum"
+     ],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50280,
+     "binary": "5cf8b778f87b873124c9f9f52ef7a5c36cca5d82781186f12b0fbbced90fa3ab",
+     "run_ms": 67.74745999999999,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 1392640.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 5.32046,
+     "emit_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_rss": 7127040.0,
+     "emit_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  "reduce129": {
+   "source": "ae6c32d9643011a92d19173cad4977dbe6231d2057a3caea0e8f7a751c160a48",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "78a11375f855e3ff952246cb760c189b3c2ee3e549e9b85fa34b788320dc8c23",
+   "checks": "off",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       77.86592,
+       1409024
+      ],
+      [
+       78.24929,
+       1409024
+      ],
+      [
+       75.439,
+       1409024
+      ],
+      [
+       69.16171,
+       1409024
+      ],
+      [
+       71.26812,
+       1409024
+      ],
+      [
+       73.78158,
+       1409024
+      ],
+      [
+       70.45,
+       1409024
+      ],
+      [
+       71.03533,
+       1409024
+      ],
+      [
+       71.46488,
+       1409024
+      ],
+      [
+       73.31625,
+       1409024
+      ],
+      [
+       71.05267,
+       1409024
+      ],
+      [
+       74.16112,
+       1409024
+      ]
+     ],
+     "emit": [
+      [
+       4.26675,
+       6995968
+      ],
+      [
+       4.42733,
+       6914048
+      ],
+      [
+       4.25517,
+       6979584
+      ],
+      [
+       4.56879,
+       6897664
+      ],
+      [
+       4.29067,
+       6864896
+      ],
+      [
+       4.56483,
+       6881280
+      ],
+      [
+       4.36854,
+       6995968
+      ],
+      [
+       4.18296,
+       6946816
+      ],
+      [
+       4.34817,
+       6930432
+      ],
+      [
+       4.03921,
+       6864896
+      ],
+      [
+       4.39146,
+       6995968
+      ],
+      [
+       4.83838,
+       6946816
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "61784888360f31f254edb31a611dce6abca0bceeccc9e625563745d47dfac459",
+     "plans": [],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50280,
+     "binary": "2ec63c75f14206617bcf51eb55ca4d17d61035f2fa16c52dac5e1b6b048f3283",
+     "run_ms": 72.390565,
+     "run_ms_ratio": [
+      1.002,
+      0.97831,
+      1.0069
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 4.3583549999999995,
+     "emit_ms_ratio": [
+      0.98403,
+      0.94245,
+      1.06277
+     ],
+     "emit_rss": 6938624.0,
+     "emit_rss_ratio": [
+      0.97814,
+      0.96897,
+      0.98031
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       77.91779,
+       1409024
+      ],
+      [
+       78.007,
+       1409024
+      ],
+      [
+       79.29738,
+       1409024
+      ],
+      [
+       70.14021,
+       1409024
+      ],
+      [
+       70.82396,
+       1409024
+      ],
+      [
+       73.71504,
+       1409024
+      ],
+      [
+       74.6605,
+       1409024
+      ],
+      [
+       73.18988,
+       1409024
+      ],
+      [
+       71.12508,
+       1409024
+      ],
+      [
+       71.4345,
+       1409024
+      ],
+      [
+       70.52192,
+       1409024
+      ],
+      [
+       70.69804,
+       1409024
+      ]
+     ],
+     "emit": [
+      [
+       4.43696,
+       7143424
+      ],
+      [
+       4.16546,
+       7127040
+      ],
+      [
+       4.47567,
+       7012352
+      ],
+      [
+       4.17029,
+       7127040
+      ],
+      [
+       4.66346,
+       7159808
+      ],
+      [
+       4.26962,
+       7110656
+      ],
+      [
+       4.53508,
+       7159808
+      ],
+      [
+       4.47779,
+       7159808
+      ],
+      [
+       4.3275,
+       7077888
+      ],
+      [
+       4.56792,
+       6995968
+      ],
+      [
+       4.1325,
+       7143424
+      ],
+      [
+       4.66575,
+       7077888
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "61784888360f31f254edb31a611dce6abca0bceeccc9e625563745d47dfac459",
+     "plans": [],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50280,
+     "binary": "2ec63c75f14206617bcf51eb55ca4d17d61035f2fa16c52dac5e1b6b048f3283",
+     "run_ms": 72.31219,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 4.456315,
+     "emit_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_rss": 7127040.0,
+     "emit_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  "wide32": {
+   "source": "b5895073c4e062310e824fe5ade0a9683171033b824e8798e160b3d1a4c94ada",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "703d2ea39bbb61ca6990e20de82780610f7fbdea3df635f207363100f59d0c6e",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       14.42629,
+       37175296
+      ],
+      [
+       13.65708,
+       37175296
+      ],
+      [
+       12.68108,
+       37175296
+      ],
+      [
+       15.46979,
+       37142528
+      ],
+      [
+       13.68667,
+       37158912
+      ],
+      [
+       14.49067,
+       37158912
+      ],
+      [
+       14.12317,
+       37158912
+      ],
+      [
+       14.93788,
+       37175296
+      ],
+      [
+       12.57704,
+       37175296
+      ],
+      [
+       10.11421,
+       37175296
+      ],
+      [
+       8.484,
+       37175296
+      ],
+      [
+       11.17796,
+       37175296
+      ]
+     ],
+     "emit": [
+      [
+       17.37058,
+       12517376
+      ],
+      [
+       16.7035,
+       12517376
+      ],
+      [
+       16.36225,
+       12533760
+      ],
+      [
+       16.01558,
+       12500992
+      ],
+      [
+       16.2385,
+       12599296
+      ],
+      [
+       15.88792,
+       12500992
+      ],
+      [
+       15.99333,
+       12599296
+      ],
+      [
+       16.07608,
+       12402688
+      ],
+      [
+       16.09996,
+       12517376
+      ],
+      [
+       15.94171,
+       12369920
+      ],
+      [
+       16.19654,
+       12533760
+      ],
+      [
+       15.87367,
+       12369920
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "971cb06cb69c4fd30fdd919ad2029e1e03a03cc2aa6005148ef1488ad7ddfb3f",
+     "plans": [],
+     "vectors": [
+      16,
+      67107840,
+      33554432,
+      0
+     ],
+     "size": 50376,
+     "binary": "c4194a87454bd5bb0fe2edf90878f72c113064dc4123d33132f43f084c5b2ede",
+     "run_ms": 13.671875,
+     "run_ms_ratio": [
+      3.25382,
+      3.07161,
+      3.8217
+     ],
+     "run_rss": 37175296.0,
+     "run_rss_ratio": [
+      10.36073,
+      10.35845,
+      10.40826
+     ],
+     "emit_ms": 16.08802,
+     "emit_ms_ratio": [
+      0.95508,
+      0.93969,
+      0.96996
+     ],
+     "emit_rss": 12517376.0,
+     "emit_rss_ratio": [
+      0.97887,
+      0.97314,
+      0.98332
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       4.38792,
+       3571712
+      ],
+      [
+       5.06279,
+       3588096
+      ],
+      [
+       4.00312,
+       3588096
+      ],
+      [
+       4.42617,
+       3588096
+      ],
+      [
+       3.42321,
+       3571712
+      ],
+      [
+       4.50033,
+       3588096
+      ],
+      [
+       3.15212,
+       3588096
+      ],
+      [
+       4.09796,
+       3571712
+      ],
+      [
+       3.01821,
+       3571712
+      ],
+      [
+       3.59037,
+       3588096
+      ],
+      [
+       2.83208,
+       3571712
+      ],
+      [
+       3.55133,
+       3588096
+      ]
+     ],
+     "emit": [
+      [
+       17.81004,
+       12845056
+      ],
+      [
+       17.10783,
+       12730368
+      ],
+      [
+       16.98204,
+       12828672
+      ],
+      [
+       16.78721,
+       12730368
+      ],
+      [
+       16.70929,
+       12812288
+      ],
+      [
+       17.04796,
+       12746752
+      ],
+      [
+       16.72737,
+       12681216
+      ],
+      [
+       16.98571,
+       12730368
+      ],
+      [
+       16.94725,
+       12877824
+      ],
+      [
+       17.14204,
+       12746752
+      ],
+      [
+       16.73021,
+       12648448
+      ],
+      [
+       17.01479,
+       12763136
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "5d62cd7db01c1a6ba48c36d329e920b499fd78f56a3f7ced7d63aadf20cce172",
+     "plans": [
+      "PURO main local 4: compact row vector, cost=13 benefit=1200"
+     ],
+     "vectors": [
+      16,
+      4194240,
+      2097152,
+      0
+     ],
+     "size": 50376,
+     "binary": "ac54ac7d6224e42504d06fd73cea50922556a47cb3155ce27e7f4a2d931e30f5",
+     "run_ms": 3.796745,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 3588096.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 16.983875,
+     "emit_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_rss": 12746752.0,
+     "emit_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  "wide33": {
+   "source": "016faf8633b3f301ce137eb9159c5d99a5ac11278c723a2f1d10e043eea80b69",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "10bf6d0ab5756944e613406f77d05dbc4289227f2bdec8462e664cdd3944805b",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       7.274,
+       37208064
+      ],
+      [
+       7.56154,
+       37208064
+      ],
+      [
+       7.44342,
+       37208064
+      ],
+      [
+       7.04375,
+       37208064
+      ],
+      [
+       6.67875,
+       37208064
+      ],
+      [
+       6.41021,
+       37208064
+      ],
+      [
+       6.73392,
+       37208064
+      ],
+      [
+       6.59392,
+       37208064
+      ],
+      [
+       7.55929,
+       37208064
+      ],
+      [
+       8.43908,
+       37208064
+      ],
+      [
+       20.493,
+       37208064
+      ],
+      [
+       18.05496,
+       37208064
+      ]
+     ],
+     "emit": [
+      [
+       15.87758,
+       12632064
+      ],
+      [
+       15.82975,
+       12632064
+      ],
+      [
+       15.78971,
+       12484608
+      ],
+      [
+       15.95025,
+       12681216
+      ],
+      [
+       15.68075,
+       12582912
+      ],
+      [
+       15.77496,
+       12664832
+      ],
+      [
+       15.74358,
+       12484608
+      ],
+      [
+       15.73725,
+       12533760
+      ],
+      [
+       15.54817,
+       12615680
+      ],
+      [
+       15.68521,
+       12468224
+      ],
+      [
+       15.50367,
+       12632064
+      ],
+      [
+       15.58846,
+       12582912
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "01ad2ebc3cb1f00e4b8c4abe8e148bdb5baa1443b528c5c0aeb1156ed7e828f4",
+     "plans": [],
+     "vectors": [
+      16,
+      69204960,
+      34603008,
+      0
+     ],
+     "size": 50376,
+     "binary": "e753cb6dc05495e362601a679f50781d8076e6ff20726428f9848da036a81766",
+     "run_ms": 7.35871,
+     "run_ms_ratio": [
+      1.02567,
+      0.97911,
+      1.05599
+     ],
+     "run_rss": 37208064.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 15.740414999999999,
+     "emit_ms_ratio": [
+      0.97068,
+      0.9585,
+      0.97395
+     ],
+     "emit_rss": 12599296.0,
+     "emit_rss_ratio": [
+      0.98275,
+      0.97892,
+      0.99099
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       7.76817,
+       37208064
+      ],
+      [
+       7.61121,
+       37208064
+      ],
+      [
+       7.28129,
+       37208064
+      ],
+      [
+       6.84479,
+       37208064
+      ],
+      [
+       7.2255,
+       37208064
+      ],
+      [
+       6.64442,
+       37191680
+      ],
+      [
+       6.49062,
+       37208064
+      ],
+      [
+       6.47675,
+       37208064
+      ],
+      [
+       7.29125,
+       37208064
+      ],
+      [
+       7.854,
+       37208064
+      ],
+      [
+       8.71717,
+       37208064
+      ],
+      [
+       9.52433,
+       37208064
+      ]
+     ],
+     "emit": [
+      [
+       16.35954,
+       12763136
+      ],
+      [
+       16.27338,
+       12894208
+      ],
+      [
+       16.41158,
+       12746752
+      ],
+      [
+       16.32917,
+       12763136
+      ],
+      [
+       16.39421,
+       12681216
+      ],
+      [
+       16.18775,
+       12713984
+      ],
+      [
+       16.17396,
+       12746752
+      ],
+      [
+       16.21029,
+       12713984
+      ],
+      [
+       16.37754,
+       12894208
+      ],
+      [
+       16.39804,
+       12828672
+      ],
+      [
+       16.14158,
+       12779520
+      ],
+      [
+       15.84758,
+       12894208
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "01ad2ebc3cb1f00e4b8c4abe8e148bdb5baa1443b528c5c0aeb1156ed7e828f4",
+     "plans": [],
+     "vectors": [
+      16,
+      69204960,
+      34603008,
+      0
+     ],
+     "size": 50376,
+     "binary": "e753cb6dc05495e362601a679f50781d8076e6ff20726428f9848da036a81766",
+     "run_ms": 7.28627,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 37208064.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 16.301275,
+     "emit_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_rss": 12763136.0,
+     "emit_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  "wide63": {
+   "source": "9e5e1142878955af95f7efcc7be17a789edf6c70cddc6c1c6d6aac54f2303abf",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "853f569d45fb4784e636053a2d4598057421d0ab3593eb24908288494913a989",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       15.54854,
+       69648384
+      ],
+      [
+       14.15387,
+       69648384
+      ],
+      [
+       14.39846,
+       69648384
+      ],
+      [
+       12.33008,
+       69632000
+      ],
+      [
+       12.00413,
+       69632000
+      ],
+      [
+       12.49396,
+       69648384
+      ],
+      [
+       12.14213,
+       69648384
+      ],
+      [
+       10.25788,
+       69648384
+      ],
+      [
+       10.06775,
+       69648384
+      ],
+      [
+       10.67517,
+       69648384
+      ],
+      [
+       9.71958,
+       69648384
+      ],
+      [
+       9.00825,
+       69648384
+      ]
+     ],
+     "emit": [
+      [
+       18.28117,
+       13385728
+      ],
+      [
+       18.73483,
+       13877248
+      ],
+      [
+       18.75558,
+       13942784
+      ],
+      [
+       18.77417,
+       13959168
+      ],
+      [
+       18.65017,
+       13910016
+      ],
+      [
+       18.50887,
+       14008320
+      ],
+      [
+       18.64004,
+       13991936
+      ],
+      [
+       18.76421,
+       13991936
+      ],
+      [
+       18.65987,
+       13991936
+      ],
+      [
+       18.97608,
+       13959168
+      ],
+      [
+       18.42171,
+       14073856
+      ],
+      [
+       18.62042,
+       13910016
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "e6a58511fd8629923a02510d606a743772d6bb53e216b60d9f8268ae05dba7b4",
+     "plans": [],
+     "vectors": [
+      16,
+      132118560,
+      66060288,
+      0
+     ],
+     "size": 50376,
+     "binary": "d5c0e9e0c0c3f92ac784ab9221e4118f1188c549147a0c079ec5b26c5928fd8f",
+     "run_ms": 12.073129999999999,
+     "run_ms_ratio": [
+      1.01736,
+      0.95579,
+      1.05825
+     ],
+     "run_rss": 69648384.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.00024
+     ],
+     "emit_ms": 18.65502,
+     "emit_ms_ratio": [
+      0.96657,
+      0.9559,
+      0.97145
+     ],
+     "emit_rss": 13959168.0,
+     "emit_rss_ratio": [
+      0.9799,
+      0.97701,
+      0.98439
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       14.52917,
+       69632000
+      ],
+      [
+       12.97733,
+       69648384
+      ],
+      [
+       13.76088,
+       69648384
+      ],
+      [
+       13.40867,
+       69648384
+      ],
+      [
+       15.48638,
+       69648384
+      ],
+      [
+       11.62925,
+       69648384
+      ],
+      [
+       12.56617,
+       69648384
+      ],
+      [
+       10.85121,
+       69632000
+      ],
+      [
+       10.07404,
+       69648384
+      ],
+      [
+       10.49479,
+       69632000
+      ],
+      [
+       9.382,
+       69632000
+      ],
+      [
+       8.85304,
+       69648384
+      ]
+     ],
+     "emit": [
+      [
+       19.33175,
+       14319616
+      ],
+      [
+       19.36646,
+       14270464
+      ],
+      [
+       19.46308,
+       14286848
+      ],
+      [
+       19.20067,
+       14254080
+      ],
+      [
+       19.21796,
+       14123008
+      ],
+      [
+       19.40392,
+       14188544
+      ],
+      [
+       19.15992,
+       14270464
+      ],
+      [
+       19.386,
+       14254080
+      ],
+      [
+       19.47933,
+       14221312
+      ],
+      [
+       19.51367,
+       14270464
+      ],
+      [
+       19.36533,
+       14270464
+      ],
+      [
+       19.2805,
+       14221312
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "e6a58511fd8629923a02510d606a743772d6bb53e216b60d9f8268ae05dba7b4",
+     "plans": [],
+     "vectors": [
+      16,
+      132118560,
+      66060288,
+      0
+     ],
+     "size": 50376,
+     "binary": "d5c0e9e0c0c3f92ac784ab9221e4118f1188c549147a0c079ec5b26c5928fd8f",
+     "run_ms": 12.09771,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 69648384.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 19.365895000000002,
+     "emit_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_rss": 14262272.0,
+     "emit_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  "windows13": {
+   "source": "6e8d1ec12aff81aeded620c2bce58698c25e49629c17fa9d19eb9d3c71063f55",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "76d1c6140f1131e9fd3ad29b4fe3b6a1fb44b1cb8fd4994f78064bd359400988",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       6.24658,
+       8650752
+      ],
+      [
+       5.82883,
+       8650752
+      ],
+      [
+       4.77346,
+       8634368
+      ],
+      [
+       5.20521,
+       8634368
+      ],
+      [
+       4.147,
+       8634368
+      ],
+      [
+       4.36146,
+       8634368
+      ],
+      [
+       4.35717,
+       8650752
+      ],
+      [
+       4.68037,
+       8634368
+      ],
+      [
+       3.99204,
+       8634368
+      ],
+      [
+       3.83604,
+       8650752
+      ],
+      [
+       3.90854,
+       8650752
+      ],
+      [
+       4.04913,
+       8650752
+      ]
+     ],
+     "emit": [
+      [
+       65.52704,
+       27803648
+      ],
+      [
+       65.21829,
+       27754496
+      ],
+      [
+       65.86942,
+       27852800
+      ],
+      [
+       66.28142,
+       27803648
+      ],
+      [
+       65.66254,
+       27885568
+      ],
+      [
+       66.38638,
+       27885568
+      ],
+      [
+       65.71062,
+       27820032
+      ],
+      [
+       66.065,
+       27770880
+      ],
+      [
+       66.2045,
+       27820032
+      ],
+      [
+       66.30258,
+       27754496
+      ],
+      [
+       66.124,
+       27852800
+      ],
+      [
+       66.086,
+       27820032
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "7102ea9da918791786d50b88c380258c12ba43562f54061dfa5431d15ef5722f",
+     "plans": [],
+     "vectors": [
+      195,
+      13631072,
+      6815744,
+      0
+     ],
+     "size": 50424,
+     "binary": "e546ff9a965a4d7b7f76bcea9642a296d26237a984526f77ba8d968eba0792ea",
+     "run_ms": 4.3593150000000005,
+     "run_ms_ratio": [
+      1.08729,
+      1.00514,
+      1.16497
+     ],
+     "run_rss": 8642560.0,
+     "run_rss_ratio": [
+      1.80034,
+      1.79863,
+      1.80205
+     ],
+     "emit_ms": 66.0755,
+     "emit_ms_ratio": [
+      0.87352,
+      0.87062,
+      0.87725
+     ],
+     "emit_rss": 27820032.0,
+     "emit_rss_ratio": [
+      0.98381,
+      0.9815,
+      0.98462
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       6.49862,
+       4800512
+      ],
+      [
+       4.86833,
+       4800512
+      ],
+      [
+       4.82238,
+       4800512
+      ],
+      [
+       4.69463,
+       4800512
+      ],
+      [
+       4.064,
+       4800512
+      ],
+      [
+       4.05979,
+       4800512
+      ],
+      [
+       3.63304,
+       4800512
+      ],
+      [
+       4.01354,
+       4800512
+      ],
+      [
+       3.62821,
+       4800512
+      ],
+      [
+       3.7005,
+       4800512
+      ],
+      [
+       3.35842,
+       4800512
+      ],
+      [
+       4.27142,
+       4751360
+      ]
+     ],
+     "emit": [
+      [
+       75.07942,
+       28327936
+      ],
+      [
+       75.96325,
+       28180480
+      ],
+      [
+       75.60929,
+       28262400
+      ],
+      [
+       75.43988,
+       28311552
+      ],
+      [
+       75.46871,
+       28295168
+      ],
+      [
+       75.54742,
+       28344320
+      ],
+      [
+       75.70621,
+       28262400
+      ],
+      [
+       75.30625,
+       28344320
+      ],
+      [
+       75.72583,
+       28262400
+      ],
+      [
+       76.00621,
+       28344320
+      ],
+      [
+       75.61938,
+       28311552
+      ],
+      [
+       75.33675,
+       28344320
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "0c990527dce58ea5ff95d3a5e9ae8e0951e821d6b743ee59dd6e95fd31db6e6f",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 16: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 21: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 26: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 31: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 36: exact initial capacity, cost=4 benefit=14",
+      "PURO main local 41: exact initial capacity, cost=4 benefit=14",
+      "PURO main: heap arena, 8 owners, 524288 bytes, 4194304 separate, 524288 live, score=704"
+     ],
+     "vectors": [
+      76,
+      5767008,
+      3145728,
+      0
+     ],
+     "size": 50424,
+     "binary": "76bbc1a3e2d50d240c76d7eecca58fa85e59eda3f1c5607a62527fe5629653dc",
+     "run_ms": 4.061895,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 4800512.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 75.578355,
+     "emit_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_rss": 28311552.0,
+     "emit_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  "late128": {
+   "source": "870909535cac3585e177496389a3b0514f5cabd683586ca1025aac97d63f3b36",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "217b7cd630550e79f1cc609bb7569d8eda858f4840b6425b44c70764b0e7cbce",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       6.44025,
+       6078464
+      ],
+      [
+       6.25608,
+       6078464
+      ],
+      [
+       5.60013,
+       6094848
+      ],
+      [
+       4.68229,
+       6062080
+      ],
+      [
+       3.84804,
+       6078464
+      ],
+      [
+       3.99817,
+       6062080
+      ],
+      [
+       4.60187,
+       6078464
+      ],
+      [
+       4.22938,
+       6094848
+      ],
+      [
+       3.65567,
+       6078464
+      ],
+      [
+       3.45675,
+       6094848
+      ],
+      [
+       3.55483,
+       6062080
+      ],
+      [
+       4.16713,
+       6111232
+      ]
+     ],
+     "emit": [
+      [
+       101.77496,
+       53886976
+      ],
+      [
+       101.80046,
+       53936128
+      ],
+      [
+       102.593,
+       53886976
+      ],
+      [
+       100.94888,
+       54018048
+      ],
+      [
+       101.77004,
+       53772288
+      ],
+      [
+       102.41504,
+       53903360
+      ],
+      [
+       103.71804,
+       53886976
+      ],
+      [
+       102.43104,
+       53772288
+      ],
+      [
+       103.60467,
+       54067200
+      ],
+      [
+       102.29738,
+       54001664
+      ],
+      [
+       102.91379,
+       53772288
+      ],
+      [
+       102.32442,
+       53854208
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "48b64d32da6a1c339293ac64b577bd9c4a39ed3cf44d4631490b42dfde35a015",
+     "plans": [],
+     "vectors": [
+      274,
+      8400864,
+      4194304,
+      0
+     ],
+     "size": 71432,
+     "binary": "11d5015392d0cc4d3e40c25b07ed924914bbfaada847b62f4852685fd7cf9091",
+     "run_ms": 4.198255,
+     "run_ms_ratio": [
+      1.18826,
+      1.16468,
+      1.21888
+     ],
+     "run_rss": 6078464.0,
+     "run_rss_ratio": [
+      1.00678,
+      1.00407,
+      1.00814
+     ],
+     "emit_ms": 102.36973,
+     "emit_ms_ratio": [
+      0.94447,
+      0.93865,
+      0.94889
+     ],
+     "emit_rss": 53886976.0,
+     "emit_rss_ratio": [
+      0.9929,
+      0.99155,
+      0.99456
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       5.46387,
+       6045696
+      ],
+      [
+       5.27637,
+       6045696
+      ],
+      [
+       4.70263,
+       6045696
+      ],
+      [
+       3.80929,
+       6045696
+      ],
+      [
+       3.95267,
+       6045696
+      ],
+      [
+       3.30812,
+       6045696
+      ],
+      [
+       3.67521,
+       6029312
+      ],
+      [
+       3.37875,
+       6045696
+      ],
+      [
+       3.1305,
+       6029312
+      ],
+      [
+       3.22729,
+       6045696
+      ],
+      [
+       2.97333,
+       6045696
+      ],
+      [
+       3.58742,
+       6029312
+      ]
+     ],
+     "emit": [
+      [
+       107.7125,
+       54312960
+      ],
+      [
+       108.58062,
+       54280192
+      ],
+      [
+       107.89663,
+       54198272
+      ],
+      [
+       107.83325,
+       54296576
+      ],
+      [
+       108.30825,
+       54329344
+      ],
+      [
+       108.48363,
+       54280192
+      ],
+      [
+       107.26704,
+       54345728
+      ],
+      [
+       108.82971,
+       54231040
+      ],
+      [
+       108.36646,
+       54329344
+      ],
+      [
+       109.09825,
+       54231040
+      ],
+      [
+       108.6815,
+       54247424
+      ],
+      [
+       108.06029,
+       54247424
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "fa0714555f0127c4834109e158d045790fc166341f7536e90148b3968a1c2301",
+     "plans": [
+      "PURO m0::cold0 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold0 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold1 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold1 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold2 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold2 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold3 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold3 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold4 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold4 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold5 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold5 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold6 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold6 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold7 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold7 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold8 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold8 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold9 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold9 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold10 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold10 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold11 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold11 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold12 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold12 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold13 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold13 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold14 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold14 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold15 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold15 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold16 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold16 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold17 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold17 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold18 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold18 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold19 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold19 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold20 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold20 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold21 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold21 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold22 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold22 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold23 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold23 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold24 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold24 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold25 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold25 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold26 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold26 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold27 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold27 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold28 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold28 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold29 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold29 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold30 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold30 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold31 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold31 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold32 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold32 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold33 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold33 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold34 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold34 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold35 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold35 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold36 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold36 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold37 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold37 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold38 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold38 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold39 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold39 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold40 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold40 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold41 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold41 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold42 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold42 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold43 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold43 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold44 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold44 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold45 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold45 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold46 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold46 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold47 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold47 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold48 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold48 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold49 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold49 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold50 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold50 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=10 benefit=22"
+     ],
+     "vectors": [
+      172,
+      8395968,
+      4194304,
+      0
+     ],
+     "size": 52856,
+     "binary": "5e855206b50e3c095a77417054c00278566354cfb7d68fdec87382fe2b0a9b4f",
+     "run_ms": 3.631315,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 6045696.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 108.337355,
+     "emit_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_rss": 54280192.0,
+     "emit_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   }
+  }
+ }
+}

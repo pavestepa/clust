@@ -1,0 +1,2068 @@
+{
+ "args": {
+  "label": "held",
+  "run_only": false,
+  "modes": [
+   "g0:off",
+   "g0",
+   "verified:off",
+   "verified"
+  ],
+  "reference": "g0",
+  "rounds": 12,
+  "cases": [
+   "wide57",
+   "windows14",
+   "late92"
+  ],
+  "build": []
+ },
+ "system": "macOS-26.6.2-arm64-arm-64bit",
+ "tools": {
+  "g0:off": [
+   "d33b99dec510cd172ab4c21da04fd2c5039f54ace8b71756d6f9afff945caee2",
+   "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)"
+  ],
+  "g0": [
+   "d33b99dec510cd172ab4c21da04fd2c5039f54ace8b71756d6f9afff945caee2",
+   "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)"
+  ],
+  "verified:off": [
+   "7c4a352512f7522260ab18c85a7b851a05cdafc402d6cec58220b5f300513465",
+   "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)"
+  ],
+  "verified": [
+   "7c4a352512f7522260ab18c85a7b851a05cdafc402d6cec58220b5f300513465",
+   "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)"
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)"
+ },
+ "cases": {
+  "wide57": {
+   "source": "e4c8b44cb4cad8dc6c0a21c7169cd6fa3a206dd2e378519d7fc89fe1d264450c",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "2b95489bca5d289a2bec192a65a88e991aa6649728fd6c32a8b24df72cfe03b5",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       5.83408,
+       33243136
+      ],
+      [
+       5.47817,
+       33275904
+      ],
+      [
+       5.08092,
+       33275904
+      ],
+      [
+       5.21338,
+       33243136
+      ],
+      [
+       4.84708,
+       33275904
+      ],
+      [
+       4.62812,
+       33275904
+      ],
+      [
+       4.60308,
+       33243136
+      ],
+      [
+       4.81621,
+       33275904
+      ],
+      [
+       4.63638,
+       33275904
+      ],
+      [
+       4.94058,
+       33243136
+      ],
+      [
+       4.55667,
+       33243136
+      ],
+      [
+       4.75633,
+       33243136
+      ]
+     ],
+     "emit": [
+      [
+       17.66771,
+       13778944
+      ],
+      [
+       17.45975,
+       13762560
+      ],
+      [
+       17.35721,
+       13729792
+      ],
+      [
+       16.92192,
+       13631488
+      ],
+      [
+       17.57242,
+       13762560
+      ],
+      [
+       17.53383,
+       13238272
+      ],
+      [
+       17.37079,
+       13828096
+      ],
+      [
+       17.75446,
+       13746176
+      ],
+      [
+       17.545,
+       13762560
+      ],
+      [
+       17.84712,
+       13828096
+      ],
+      [
+       17.3565,
+       13795328
+      ],
+      [
+       17.33846,
+       13598720
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "a0ca2bc5125c4c07c793ba44f24bd900aedc0e594981fc3dcc64cf10a499c198",
+     "plans": [],
+     "vectors": [
+      15,
+      59767008,
+      29884416,
+      0
+     ],
+     "size": 50376,
+     "binary": "a577dffca8b224495c8131e1d874d2540dbcfdece9006214b76f3a69a8306240",
+     "run_ms": 4.831645,
+     "run_ms_ratio": [
+      0.9849,
+      0.94528,
+      1.01906
+     ],
+     "run_rss": 33259520.0,
+     "run_rss_ratio": [
+      1.0,
+      0.99902,
+      1.0
+     ],
+     "emit_ms": 17.496789999999997,
+     "emit_ms_ratio": [
+      0.97391,
+      0.96119,
+      0.98202
+     ],
+     "emit_rss": 13762560.0,
+     "emit_rss_ratio": [
+      0.98477,
+      0.97782,
+      0.98709
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       6.89042,
+       33275904
+      ],
+      [
+       5.48525,
+       33275904
+      ],
+      [
+       5.254,
+       33275904
+      ],
+      [
+       5.11246,
+       33243136
+      ],
+      [
+       4.75958,
+       33275904
+      ],
+      [
+       4.99463,
+       33275904
+      ],
+      [
+       4.95683,
+       33275904
+      ],
+      [
+       4.8605,
+       33275904
+      ],
+      [
+       4.418,
+       33275904
+      ],
+      [
+       4.79642,
+       33275904
+      ],
+      [
+       4.737,
+       33275904
+      ],
+      [
+       4.85883,
+       33275904
+      ]
+     ],
+     "emit": [
+      [
+       17.84388,
+       13991936
+      ],
+      [
+       18.18775,
+       13975552
+      ],
+      [
+       18.03517,
+       13926400
+      ],
+      [
+       17.75675,
+       13991936
+      ],
+      [
+       18.10246,
+       13926400
+      ],
+      [
+       17.955,
+       14073856
+      ],
+      [
+       17.67321,
+       13860864
+      ],
+      [
+       17.86567,
+       13975552
+      ],
+      [
+       18.37712,
+       13828096
+      ],
+      [
+       18.18996,
+       14090240
+      ],
+      [
+       17.86962,
+       13991936
+      ],
+      [
+       17.67442,
+       14008320
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "a0ca2bc5125c4c07c793ba44f24bd900aedc0e594981fc3dcc64cf10a499c198",
+     "plans": [],
+     "vectors": [
+      15,
+      59767008,
+      29884416,
+      0
+     ],
+     "size": 50376,
+     "binary": "a577dffca8b224495c8131e1d874d2540dbcfdece9006214b76f3a69a8306240",
+     "run_ms": 4.908665,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 33275904.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 17.912309999999998,
+     "emit_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_rss": 13983744.0,
+     "emit_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "verified:off": {
+     "run": [
+      [
+       6.93946,
+       33275904
+      ],
+      [
+       5.98754,
+       33243136
+      ],
+      [
+       5.24225,
+       33275904
+      ],
+      [
+       5.19567,
+       33275904
+      ],
+      [
+       5.34112,
+       33243136
+      ],
+      [
+       5.1625,
+       33275904
+      ],
+      [
+       4.88246,
+       33275904
+      ],
+      [
+       4.71596,
+       33243136
+      ],
+      [
+       4.77096,
+       33275904
+      ],
+      [
+       4.74021,
+       33275904
+      ],
+      [
+       4.83312,
+       33275904
+      ],
+      [
+       4.80125,
+       33275904
+      ]
+     ],
+     "emit": [
+      [
+       17.42671,
+       13746176
+      ],
+      [
+       17.62575,
+       13631488
+      ],
+      [
+       17.47867,
+       13615104
+      ],
+      [
+       17.39492,
+       13680640
+      ],
+      [
+       17.38975,
+       13615104
+      ],
+      [
+       17.47358,
+       13533184
+      ],
+      [
+       17.35112,
+       13680640
+      ],
+      [
+       17.40508,
+       13598720
+      ],
+      [
+       17.087,
+       13615104
+      ],
+      [
+       17.48475,
+       13598720
+      ],
+      [
+       17.38633,
+       13615104
+      ],
+      [
+       17.36875,
+       13746176
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "a0ca2bc5125c4c07c793ba44f24bd900aedc0e594981fc3dcc64cf10a499c198",
+     "plans": [],
+     "vectors": [
+      15,
+      59767008,
+      29884416,
+      0
+     ],
+     "size": 50376,
+     "binary": "a577dffca8b224495c8131e1d874d2540dbcfdece9006214b76f3a69a8306240",
+     "run_ms": 5.02248,
+     "run_ms_ratio": [
+      1.0117,
+      0.98822,
+      1.05675
+     ],
+     "run_rss": 33275904.0,
+     "run_rss_ratio": [
+      1.0,
+      0.99951,
+      1.0
+     ],
+     "emit_ms": 17.4,
+     "emit_ms_ratio": [
+      0.97307,
+      0.96517,
+      0.97812
+     ],
+     "emit_rss": 13615104.0,
+     "emit_rss_ratio": [
+      0.97765,
+      0.97305,
+      0.98186
+     ]
+    },
+    "verified": {
+     "run": [
+      [
+       3.41071,
+       2523136
+      ],
+      [
+       3.05433,
+       2539520
+      ],
+      [
+       2.76375,
+       2539520
+      ],
+      [
+       2.62,
+       2539520
+      ],
+      [
+       2.79321,
+       2539520
+      ],
+      [
+       2.63054,
+       2539520
+      ],
+      [
+       2.67475,
+       2539520
+      ],
+      [
+       2.49162,
+       2539520
+      ],
+      [
+       2.53667,
+       2539520
+      ],
+      [
+       2.66046,
+       2523136
+      ],
+      [
+       2.41354,
+       2539520
+      ],
+      [
+       2.60729,
+       2539520
+      ]
+     ],
+     "emit": [
+      [
+       18.23313,
+       13991936
+      ],
+      [
+       17.85667,
+       14106624
+      ],
+      [
+       18.00112,
+       14024704
+      ],
+      [
+       17.99404,
+       13860864
+      ],
+      [
+       18.04662,
+       14008320
+      ],
+      [
+       18.31654,
+       13910016
+      ],
+      [
+       17.91054,
+       13926400
+      ],
+      [
+       18.42246,
+       14024704
+      ],
+      [
+       18.26863,
+       13893632
+      ],
+      [
+       18.3195,
+       13975552
+      ],
+      [
+       17.94175,
+       14123008
+      ],
+      [
+       17.84146,
+       13926400
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "fb19c355df0f0ed21008dd3122c444acb58d730e22f5dccfefdd1f7e09788d87",
+     "plans": [
+      "PURO main local 4: compact row vector, cost=13 benefit=2200"
+     ],
+     "vectors": [
+      15,
+      2097088,
+      1048576,
+      0
+     ],
+     "size": 50376,
+     "binary": "ef3cb46806d45ee6904d85ecf59d7224ce2bb530d7de00c2282bd2c950b7b3bd",
+     "run_ms": 2.6455,
+     "run_ms_ratio": [
+      0.53164,
+      0.51255,
+      0.55575
+     ],
+     "run_rss": 2539520.0,
+     "run_rss_ratio": [
+      0.07632,
+      0.07632,
+      0.07632
+     ],
+     "emit_ms": 18.023870000000002,
+     "emit_ms_ratio": [
+      1.00829,
+      0.99751,
+      1.01678
+     ],
+     "emit_rss": 13983744.0,
+     "emit_rss_ratio": [
+      1.00412,
+      0.99301,
+      1.00647
+     ]
+    }
+   }
+  },
+  "windows14": {
+   "source": "b2230859f66fd9ab3f6dcfc18f72c4cfb19e3d44324ed62acb90083a4c5b53ec",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "9575cd774c379f5aef1cef711f95157f088d6981641f3856f1d17a4120876b97",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       4.18233,
+       5455872
+      ],
+      [
+       3.80325,
+       5488640
+      ],
+      [
+       3.45279,
+       5455872
+      ],
+      [
+       3.45342,
+       5488640
+      ],
+      [
+       3.10733,
+       5488640
+      ],
+      [
+       2.91471,
+       5505024
+      ],
+      [
+       3.08133,
+       5488640
+      ],
+      [
+       3.19638,
+       5488640
+      ],
+      [
+       3.25183,
+       5472256
+      ],
+      [
+       3.03187,
+       5455872
+      ],
+      [
+       3.03475,
+       5505024
+      ],
+      [
+       3.21787,
+       5488640
+      ]
+     ],
+     "emit": [
+      [
+       83.11008,
+       29114368
+      ],
+      [
+       81.75042,
+       28999680
+      ],
+      [
+       75.69163,
+       29048832
+      ],
+      [
+       73.22883,
+       28884992
+      ],
+      [
+       73.19421,
+       28917760
+      ],
+      [
+       73.51188,
+       28966912
+      ],
+      [
+       73.07363,
+       28901376
+      ],
+      [
+       75.92154,
+       29065216
+      ],
+      [
+       72.94154,
+       29065216
+      ],
+      [
+       73.42212,
+       29097984
+      ],
+      [
+       73.25917,
+       28999680
+      ],
+      [
+       73.31471,
+       28917760
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "60aeed4c9ca52d4d7593592ddfcd119a4d45eb76c294819a424e785f90ddac7a",
+     "plans": [],
+     "vectors": [
+      196,
+      7339584,
+      3670016,
+      0
+     ],
+     "size": 50424,
+     "binary": "c0b4504387c42f3fb682c0e61c47dbff1294cf4efa1243923dfd4c7aa374a93b",
+     "run_ms": 3.207125,
+     "run_ms_ratio": [
+      1.01057,
+      0.97822,
+      1.04133
+     ],
+     "run_rss": 5488640.0,
+     "run_rss_ratio": [
+      1.54884,
+      1.54378,
+      1.55814
+     ],
+     "emit_ms": 73.368415,
+     "emit_ms_ratio": [
+      0.88047,
+      0.87857,
+      0.8987
+     ],
+     "emit_rss": 28999680.0,
+     "emit_rss_ratio": [
+      0.98281,
+      0.97868,
+      0.98716
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       4.13,
+       3522560
+      ],
+      [
+       3.67842,
+       3555328
+      ],
+      [
+       3.44754,
+       3555328
+      ],
+      [
+       3.29296,
+       3522560
+      ],
+      [
+       3.15425,
+       3522560
+      ],
+      [
+       3.13021,
+       3555328
+      ],
+      [
+       3.28808,
+       3555328
+      ],
+      [
+       3.16954,
+       3522560
+      ],
+      [
+       2.91367,
+       3522560
+      ],
+      [
+       2.96246,
+       3522560
+      ],
+      [
+       3.12438,
+       3522560
+      ],
+      [
+       2.93162,
+       3555328
+      ]
+     ],
+     "emit": [
+      [
+       84.24129,
+       29376512
+      ],
+      [
+       86.83592,
+       29507584
+      ],
+      [
+       85.68842,
+       29343744
+      ],
+      [
+       83.32417,
+       29605888
+      ],
+      [
+       83.28108,
+       29523968
+      ],
+      [
+       82.643,
+       29442048
+      ],
+      [
+       85.97763,
+       29360128
+      ],
+      [
+       83.62462,
+       29589504
+      ],
+      [
+       83.44104,
+       29573120
+      ],
+      [
+       83.26883,
+       29327360
+      ],
+      [
+       83.41067,
+       29655040
+      ],
+      [
+       83.38813,
+       29573120
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "43eda1d94b638c83819390f35baa5e571db6ddf0486d9019858307f5c521922d",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 16: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 21: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 26: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 31: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 36: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 41: exact initial capacity, cost=4 benefit=13",
+      "PURO main: heap arena, 8 owners, 262144 bytes, 2097152 separate, 262144 live, score=704"
+     ],
+     "vectors": [
+      85,
+      3407680,
+      1835008,
+      0
+     ],
+     "size": 50424,
+     "binary": "76f1aa72abf82b2b9488ac4b3b5b9ae3936f368d81993ba232197fddc7b68150",
+     "run_ms": 3.1618950000000003,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 3522560.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 83.425855,
+     "emit_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_rss": 29515776.0,
+     "emit_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "verified:off": {
+     "run": [
+      [
+       4.43717,
+       5505024
+      ],
+      [
+       4.27808,
+       5472256
+      ],
+      [
+       3.51404,
+       5488640
+      ],
+      [
+       3.40933,
+       5455872
+      ],
+      [
+       3.27221,
+       5505024
+      ],
+      [
+       3.38454,
+       5488640
+      ],
+      [
+       3.08892,
+       5488640
+      ],
+      [
+       2.98937,
+       5472256
+      ],
+      [
+       3.14421,
+       5488640
+      ],
+      [
+       3.28571,
+       5488640
+      ],
+      [
+       3.01154,
+       5488640
+      ],
+      [
+       2.83312,
+       5472256
+      ]
+     ],
+     "emit": [
+      [
+       74.01875,
+       28770304
+      ],
+      [
+       79.67608,
+       29048832
+      ],
+      [
+       73.51762,
+       28770304
+      ],
+      [
+       73.69088,
+       29065216
+      ],
+      [
+       73.33492,
+       28950528
+      ],
+      [
+       74.48713,
+       28721152
+      ],
+      [
+       75.696,
+       28737536
+      ],
+      [
+       73.75354,
+       29097984
+      ],
+      [
+       73.53021,
+       29065216
+      ],
+      [
+       73.35225,
+       28983296
+      ],
+      [
+       73.23179,
+       28950528
+      ],
+      [
+       72.99213,
+       28950528
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "60aeed4c9ca52d4d7593592ddfcd119a4d45eb76c294819a424e785f90ddac7a",
+     "plans": [],
+     "vectors": [
+      196,
+      7339584,
+      3670016,
+      0
+     ],
+     "size": 50424,
+     "binary": "c0b4504387c42f3fb682c0e61c47dbff1294cf4efa1243923dfd4c7aa374a93b",
+     "run_ms": 3.2789599999999997,
+     "run_ms_ratio": [
+      1.03637,
+      0.96514,
+      1.08019
+     ],
+     "run_rss": 5488640.0,
+     "run_rss_ratio": [
+      1.55116,
+      1.54378,
+      1.55814
+     ],
+     "emit_ms": 73.610545,
+     "emit_ms_ratio": [
+      0.88074,
+      0.87831,
+      0.88317
+     ],
+     "emit_rss": 28950528.0,
+     "emit_rss_ratio": [
+      0.98052,
+      0.97887,
+      0.98311
+     ]
+    },
+    "verified": {
+     "run": [
+      [
+       4.01842,
+       1687552
+      ],
+      [
+       3.82554,
+       1687552
+      ],
+      [
+       3.51671,
+       1687552
+      ],
+      [
+       3.10708,
+       1687552
+      ],
+      [
+       2.91358,
+       1687552
+      ],
+      [
+       2.95104,
+       1687552
+      ],
+      [
+       2.90542,
+       1687552
+      ],
+      [
+       2.99892,
+       1687552
+      ],
+      [
+       2.83054,
+       1687552
+      ],
+      [
+       2.99617,
+       1687552
+      ],
+      [
+       2.83412,
+       1687552
+      ],
+      [
+       2.79029,
+       1687552
+      ]
+     ],
+     "emit": [
+      [
+       100.40367,
+       29360128
+      ],
+      [
+       99.26683,
+       29491200
+      ],
+      [
+       93.13196,
+       29278208
+      ],
+      [
+       90.31087,
+       29474816
+      ],
+      [
+       90.283,
+       29261824
+      ],
+      [
+       90.59879,
+       29261824
+      ],
+      [
+       90.87483,
+       29278208
+      ],
+      [
+       89.80171,
+       29245440
+      ],
+      [
+       89.34833,
+       29343744
+      ],
+      [
+       90.05671,
+       29523968
+      ],
+      [
+       89.97854,
+       29573120
+      ],
+      [
+       89.94525,
+       29327360
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "05f7985b76587be50cfdf576e51219975000edfc665834cc0de1ffdfae760bd7",
+     "plans": [
+      "PURO main local 6: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 11: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 16: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 21: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 26: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 31: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 36: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 41: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 46: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 51: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 56: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 61: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 66: exact initial capacity, cost=4 benefit=13",
+      "PURO main local 71: exact initial capacity, cost=4 benefit=13",
+      "PURO main: heap arena, 14 owners, 262144 bytes, 3670016 separate, 262144 live, score=878"
+     ],
+     "vectors": [
+      1,
+      262144,
+      262144,
+      0
+     ],
+     "size": 50376,
+     "binary": "87e72f097a0c2d91d10c9ef57362be9783d9474db34a6d43bc322f69103db914",
+     "run_ms": 2.973605,
+     "run_ms_ratio": [
+      0.94898,
+      0.93323,
+      0.99218
+     ],
+     "run_rss": 1687552.0,
+     "run_rss_ratio": [
+      0.47907,
+      0.47465,
+      0.47907
+     ],
+     "emit_ms": 90.29693499999999,
+     "emit_ms_ratio": [
+      1.08268,
+      1.07625,
+      1.09157
+     ],
+     "emit_rss": 29335552.0,
+     "emit_rss_ratio": [
+      0.99639,
+      0.99197,
+      0.9986
+     ]
+    }
+   }
+  },
+  "late92": {
+   "source": "197dceb297a2f33f22f0941b2672e6efe11cc8d2a0709f558a1c19961f828ddd",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "5d14e31773c02ac457cfea0cdf70eca2dd6afcb1cd8eb788ba30322be1dcb67d",
+   "checks": "on",
+   "samples": {
+    "g0:off": {
+     "run": [
+      [
+       4.37208,
+       3063808
+      ],
+      [
+       3.83396,
+       3063808
+      ],
+      [
+       3.79988,
+       3063808
+      ],
+      [
+       3.41617,
+       3063808
+      ],
+      [
+       3.44354,
+       3063808
+      ],
+      [
+       3.11683,
+       3063808
+      ],
+      [
+       2.90958,
+       3063808
+      ],
+      [
+       3.101,
+       3080192
+      ],
+      [
+       2.871,
+       3080192
+      ],
+      [
+       2.653,
+       3063808
+      ],
+      [
+       2.79267,
+       3063808
+      ],
+      [
+       2.73021,
+       3063808
+      ]
+     ],
+     "emit": [
+      [
+       78.76363,
+       41762816
+      ],
+      [
+       73.98917,
+       41844736
+      ],
+      [
+       74.43433,
+       41861120
+      ],
+      [
+       73.64083,
+       41811968
+      ],
+      [
+       75.62954,
+       41746432
+      ],
+      [
+       75.40567,
+       41943040
+      ],
+      [
+       76.38979,
+       41877504
+      ],
+      [
+       76.17367,
+       41893888
+      ],
+      [
+       75.61346,
+       41779200
+      ],
+      [
+       75.589,
+       41910272
+      ],
+      [
+       76.19925,
+       41779200
+      ],
+      [
+       74.05221,
+       41926656
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "b4c049b2a88dcd74a1d44ac16f05f756b0aedc88582a0212d4781cf1971beb48",
+     "plans": [],
+     "vectors": [
+      201,
+      4203104,
+      2097152,
+      0
+     ],
+     "size": 53752,
+     "binary": "26e6c1e9be12bee8e66049e019c7345b5fc1edc82a55fc63c971792001510db3",
+     "run_ms": 3.108915,
+     "run_ms_ratio": [
+      0.99962,
+      0.91534,
+      1.06089
+     ],
+     "run_rss": 3063808.0,
+     "run_rss_ratio": [
+      0.99468,
+      0.99468,
+      1.0
+     ],
+     "emit_ms": 75.60123,
+     "emit_ms_ratio": [
+      0.92782,
+      0.92328,
+      0.9321
+     ],
+     "emit_rss": 41852928.0,
+     "emit_rss_ratio": [
+      0.98897,
+      0.98799,
+      0.99301
+     ]
+    },
+    "g0": {
+     "run": [
+      [
+       4.25833,
+       3080192
+      ],
+      [
+       3.58787,
+       3080192
+      ],
+      [
+       3.00396,
+       3080192
+      ],
+      [
+       3.32204,
+       3063808
+      ],
+      [
+       3.58408,
+       3063808
+      ],
+      [
+       3.53321,
+       3080192
+      ],
+      [
+       3.30538,
+       3080192
+      ],
+      [
+       2.92871,
+       3080192
+      ],
+      [
+       2.70096,
+       3063808
+      ],
+      [
+       2.79696,
+       3080192
+      ],
+      [
+       2.87158,
+       3080192
+      ],
+      [
+       3.15933,
+       3080192
+      ]
+     ],
+     "emit": [
+      [
+       84.54017,
+       42237952
+      ],
+      [
+       80.18379,
+       42287104
+      ],
+      [
+       80.453,
+       42336256
+      ],
+      [
+       79.89921,
+       42303488
+      ],
+      [
+       79.39204,
+       42270720
+      ],
+      [
+       81.35013,
+       42254336
+      ],
+      [
+       81.82988,
+       42156032
+      ],
+      [
+       82.02112,
+       42156032
+      ],
+      [
+       81.38029,
+       42336256
+      ],
+      [
+       81.82296,
+       42369024
+      ],
+      [
+       81.71221,
+       42336256
+      ],
+      [
+       80.47042,
+       42156032
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "564828556db33678d0f171e9ffada1b81f8f98d58320227056de16e6be64eaa8",
+     "plans": [
+      "PURO m0::cold0 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold0 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold1 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold1 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold2 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold2 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold3 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold3 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold4 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold4 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold5 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold5 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold6 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold6 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold7 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold7 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold8 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold8 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold9 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold9 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold10 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold10 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold11 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold11 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold12 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold12 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold13 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold13 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold14 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold14 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold15 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold15 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold16 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold16 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold17 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold17 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold18 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold18 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold19 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold19 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold20 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold20 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold21 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold21 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold22 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold22 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold23 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold23 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold24 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold24 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold25 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold25 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold26 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold26 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold27 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold27 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold28 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold28 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold29 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold29 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold30 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold30 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold31 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold31 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold32 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold32 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold33 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold33 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold34 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold34 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold35 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold35 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold36 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold36 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold37 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold37 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold38 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold38 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold39 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold39 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold40 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold40 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold41 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold41 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold42 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold42 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold43 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold43 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold44 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold44 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold45 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold45 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold46 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold46 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold47 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold47 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold48 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold48 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold49 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold49 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold50 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold50 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=10 benefit=22"
+     ],
+     "vectors": [
+      99,
+      4198208,
+      2097152,
+      0
+     ],
+     "size": 51768,
+     "binary": "08ffd9a4a6fd433af8dd422381dbdc8a61b3ca181d072d7e0ee46aae47b63dbd",
+     "run_ms": 3.232355,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 3080192.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_ms": 81.36520999999999,
+     "emit_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "emit_rss": 42278912.0,
+     "emit_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "verified:off": {
+     "run": [
+      [
+       4.70175,
+       3080192
+      ],
+      [
+       3.89629,
+       3063808
+      ],
+      [
+       3.82371,
+       3063808
+      ],
+      [
+       3.84033,
+       3063808
+      ],
+      [
+       3.21704,
+       3063808
+      ],
+      [
+       3.06763,
+       3080192
+      ],
+      [
+       2.76246,
+       3063808
+      ],
+      [
+       2.7395,
+       3063808
+      ],
+      [
+       2.74487,
+       3063808
+      ],
+      [
+       2.76933,
+       3063808
+      ],
+      [
+       3.2875,
+       3063808
+      ],
+      [
+       2.91938,
+       3080192
+      ]
+     ],
+     "emit": [
+      [
+       78.31704,
+       41680896
+      ],
+      [
+       77.27004,
+       41861120
+      ],
+      [
+       74.56233,
+       41484288
+      ],
+      [
+       73.93321,
+       41582592
+      ],
+      [
+       75.22517,
+       41680896
+      ],
+      [
+       75.80083,
+       41828352
+      ],
+      [
+       75.67442,
+       41517056
+      ],
+      [
+       76.58333,
+       41877504
+      ],
+      [
+       76.09104,
+       41910272
+      ],
+      [
+       74.72667,
+       41517056
+      ],
+      [
+       76.02854,
+       41615360
+      ],
+      [
+       74.2125,
+       41500672
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "b4c049b2a88dcd74a1d44ac16f05f756b0aedc88582a0212d4781cf1971beb48",
+     "plans": [],
+     "vectors": [
+      201,
+      4203104,
+      2097152,
+      0
+     ],
+     "size": 53752,
+     "binary": "26e6c1e9be12bee8e66049e019c7345b5fc1edc82a55fc63c971792001510db3",
+     "run_ms": 3.142335,
+     "run_ms_ratio": [
+      1.00319,
+      0.91082,
+      1.12449
+     ],
+     "run_rss": 3063808.0,
+     "run_rss_ratio": [
+      0.99734,
+      0.99468,
+      1.0
+     ],
+     "emit_ms": 75.73762500000001,
+     "emit_ms_ratio": [
+      0.92861,
+      0.92505,
+      0.93435
+     ],
+     "emit_rss": 41648128.0,
+     "emit_rss_ratio": [
+      0.98544,
+      0.98297,
+      0.98992
+     ]
+    },
+    "verified": {
+     "run": [
+      [
+       3.83708,
+       3014656
+      ],
+      [
+       4.04475,
+       3014656
+      ],
+      [
+       3.23067,
+       3014656
+      ],
+      [
+       3.09762,
+       3014656
+      ],
+      [
+       3.36592,
+       3014656
+      ],
+      [
+       3.59721,
+       3014656
+      ],
+      [
+       2.56738,
+       3014656
+      ],
+      [
+       3.22242,
+       3014656
+      ],
+      [
+       3.18354,
+       3014656
+      ],
+      [
+       3.07546,
+       3014656
+      ],
+      [
+       2.94596,
+       3014656
+      ],
+      [
+       2.55,
+       3014656
+      ]
+     ],
+     "emit": [
+      [
+       85.79387,
+       42303488
+      ],
+      [
+       83.38942,
+       42516480
+      ],
+      [
+       80.99508,
+       42172416
+      ],
+      [
+       80.08908,
+       42221568
+      ],
+      [
+       83.95329,
+       42450944
+      ],
+      [
+       82.88133,
+       42237952
+      ],
+      [
+       82.3525,
+       42467328
+      ],
+      [
+       82.66371,
+       42221568
+      ],
+      [
+       82.29408,
+       42254336
+      ],
+      [
+       82.13667,
+       42188800
+      ],
+      [
+       82.90821,
+       42237952
+      ],
+      [
+       81.2475,
+       42188800
+      ]
+     ],
+     "build": [],
+     "edit": [],
+     "ir": "21d72d4e0b022d906e04c0deddb8cb2bc8f6bfe88164506ea37fb40d8d81d5ac",
+     "plans": [
+      "PURO m0::cold0 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold0 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold1 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold1 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold2 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold2 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold3 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold3 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold4 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold4 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold5 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold5 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold6 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold6 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold7 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold7 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold8 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold8 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold9 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold9 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold10 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold10 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold11 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold11 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold12 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold12 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold13 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold13 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold14 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold14 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold15 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold15 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold16 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold16 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold17 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold17 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold18 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold18 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold19 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold19 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold20 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold20 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold21 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold21 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold22 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold22 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold23 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold23 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold24 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold24 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold25 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold25 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold26 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold26 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold27 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold27 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold28 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold28 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold29 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold29 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold30 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold30 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold31 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold31 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold32 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold32 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold33 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold33 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold34 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold34 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold35 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold35 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold36 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold36 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold37 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold37 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold38 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold38 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold39 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold39 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold40 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold40 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold41 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold41 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold42 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold42 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold43 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold43 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold44 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold44 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold45 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold45 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold46 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold46 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold47 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold47 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold48 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold48 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold49 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold49 local 6: bounded stack vector, cost=10 benefit=22",
+      "PURO m0::cold50 local 6: exact initial capacity, cost=4 benefit=1",
+      "PURO m0::cold50 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold51 local 6: exact initial capacity, cost=4 benefit=1",
+      "PURO m0::cold51 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold52 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold53 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold54 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold55 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold56 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold57 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold58 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold59 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold60 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold61 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold62 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold63 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold64 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold64 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold65 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold65 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold66 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold66 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold67 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold67 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold68 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold68 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold69 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold69 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold70 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold70 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold71 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold71 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold72 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold72 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold73 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold73 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold74 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold74 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold75 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold75 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold76 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold76 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold77 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold77 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold78 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold78 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold79 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold79 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold80 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold80 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold81 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold81 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold82 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold82 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold83 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold83 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold84 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold84 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold85 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold85 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold86 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold86 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold87 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold87 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold88 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold88 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold89 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold89 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold90 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold90 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO m0::cold91 local 6: alternative skipped by search, cost=4 benefit=1",
+      "PURO m0::cold91 local 6: alternative skipped by search, cost=10 benefit=22",
+      "PURO main local 6: exact initial capacity, cost=4 benefit=16",
+      "PURO m0::cold50: stack arena, 1 owners, 48 bytes, 48 separate, 48 live, score=28",
+      "PURO m0::cold51: stack arena, 1 owners, 48 bytes, 48 separate, 48 live, score=28"
+     ],
+     "vectors": [
+      81,
+      1563896,
+      1560056,
+      0
+     ],
+     "size": 51736,
+     "binary": "d8755c297ef9237d2c2f1573e79215e18e4340c1feccb861e2c834ccb44278e2",
+     "run_ms": 3.20298,
+     "run_ms_ratio": [
+      1.02201,
+      0.91676,
+      1.09993
+     ],
+     "run_rss": 3014656.0,
+     "run_rss_ratio": [
+      0.97872,
+      0.97872,
+      0.98134
+     ],
+     "emit_ms": 82.508105,
+     "emit_ms_ratio": [
+      1.01044,
+      1.00656,
+      1.01683
+     ],
+     "emit_rss": 42237952.0,
+     "emit_rss_ratio": [
+      1.00019,
+      0.99787,
+      1.00291
+     ]
+    }
+   }
+  }
+ }
+}

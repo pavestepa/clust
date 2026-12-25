@@ -366,8 +366,30 @@ fn candidate(var m: Module, functions: Array<Node>, graphs: Array<Builder>, effe
 // A rejected proposal never changes the semantic graph. Rebuild the ABI
 // from that graph, discarding the physical layout and all dependent hints.
 pub fn lower(var m: Module, functions: Array<Node>, graphs: Array<Builder>, effects: Array<bool>, foreign: Array<bool>,
-             views: Array<bool>, facts: Array<crate.returns.Fact>, evidence: Evidence, var types: Registry, items: Array<ModuleDecl>): Array<Builder> {
+             views: Array<bool>, facts: Array<crate.returns.Fact>, writes: Array<crate.returns.Fact>, evidence: Evidence, var types: Registry, items: Array<ModuleDecl>): Array<Builder> {
     let output = candidate(m,functions,graphs,effects,foreign,views,facts,evidence,types,items);
+    // A region always forces a new graph in candidate. Validate it before
+    // publishing any body. reject also clears partial access and size hints.
+    if m.error.len()==0 && m.regions.len()!=0 {
+        var summary = crate.puro_fields.Summary.new();
+        if m.packed.len()!=0 {
+            var sink = String.new("");
+            summary = crate.puro_fields.infer(sink,false,functions,output,effects,foreign,facts,writes,types,items);
+        }
+        if !crate.puro_regions.validate(m,functions,output,effects,types,summary) {
+            if m.explain {
+                m.explanation.append("PURO rejected storage for");
+                var i: usize = 0;
+                while i<m.regions.len() {
+                    let p = m.regions[i];
+                    m.explanation.append_string(crate.ir_format.fmt2(" ~:~",functions[p.id].name,crate.ir_text.number(p.root)));
+                    i += 1;
+                }
+                m.explanation.append("\n");
+            }
+            m.fail("invalid storage certificate after ABI lowering");
+        }
+    }
     if m.error.len()==0 || (!m.tuples.active && m.reductions.len()==0 && m.loops.len()==0 && m.regions.len()==0) { return output; }
     if m.explain {
         m.explanation.append("PURO rejected physical MIR, using baseline: ");

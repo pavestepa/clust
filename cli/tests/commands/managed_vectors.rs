@@ -425,3 +425,41 @@ fn main(): i32 {
         None,
     );
 }
+
+#[test]
+fn weak_vector_drop_uses_a_fresh_fault_flag_for_each_item() {
+    let source = format!(
+        "{FAILING}
+fn main(): i32 {{
+    var xs: Array<Item> = [];
+    let item = Item.new(4);
+    let handle: weak Item = item;
+    xs.push(item);
+    xs.push(Item.new(3));
+    assert(handle.is_alive());
+    xs.set(0, Item.new(2));
+    return 0;
+}}"
+    );
+    let project = Project::new(&source);
+    for mode in ["off", "optimize"] {
+        let output = native(&project, mode, "emit-llvm");
+        let reference = Command::new(env!("CARGO_BIN_EXE_clust"))
+            .current_dir(&project.0)
+            .env("CLUST_PURO", mode)
+            .args([
+                "emit-llvm",
+                "main.cl",
+                "--release",
+                "--overflow-checks=on",
+                "--by-rust-compile",
+            ])
+            .output()
+            .unwrap();
+        assert!(output.status.success() && reference.status.success());
+        assert!(output.stdout == reference.stdout, "{mode}");
+        let result = native(&project, mode, "run");
+        assert_eq!(result.status.code(), Some(101));
+        assert_eq!(result.stdout, b"423");
+    }
+}

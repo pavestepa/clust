@@ -1,0 +1,20 @@
+--- a/compiler/src/puro/puro_fields.cl
++++ b/compiler/src/puro/puro_fields.cl
+@@ -224,2 +224,15 @@
+-                            let target = if b.op==8 {b.slot+1} else {0};
+-                            self.observe(f,base,flow,i,b.args[j],kind,target,j);
++                            // The callable occupies argument zero. Only a closed set
++                            // of synchronous targets can contribute precise paths.
++                            if b.op==20 && b.slot==0 && j>0 && b.name.len()!=0 {
++                                var targets = crate.flow.Callees.new(b);
++                                var fuel: usize = 8;
++                                while targets.more && fuel>0 {
++                                    let to = targets.next(b);
++                                    self.observe(f,base,flow,i,b.args[j],kind,to+1,j-1);
++                                    fuel -= 1;
++                                }
++                                if targets.more { self.observe(f,base,flow,i,b.args[j],6,0,0); }
++                            } else {
++                                let target = if b.op==8 {b.slot+1} else {0};
++                                self.observe(f,base,flow,i,b.args[j],kind,target,j);
++                            }

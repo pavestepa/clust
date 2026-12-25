@@ -1,0 +1,197 @@
+--- a/compiler/src/puro/puro_arena.cl
++++ b/compiler/src/puro/puro_arena.cl
+@@ -77 +77 @@
+-fn member(m: Module, index: usize, f: Builder, g: Graph, def: usize, root: usize, sites: Array<Site>, var owners: Array<Slot>) {
++fn member(m: Module, index: usize, f: Builder, g: Graph, def: usize, root: usize, sites: Array<Site>, var owners: Array<Slot>, loops: Array<crate.puro_ranges.Cycle>) {
+@@ -136 +136 @@
+-    if capacity==0 || capacity>67108864/width || crate.puro_ranges.cardinality(f,def,push)!=capacity { return; }
++    if capacity==0 || capacity>67108864/width || crate.puro_ranges.cardinality(f,def,push,g.prev,loops)!=capacity { return; }
+@@ -326,0 +327 @@
++        let loops = crate.puro_ranges.production(f);
+@@ -335 +336 @@
+-                    if g.sites(f,functions,root,sites) { member(m,index,f,g,def,root,sites,owners); }
++                    if g.sites(f,functions,root,sites) { member(m,index,f,g,def,root,sites,owners,loops); }
+--- a/compiler/src/puro/puro_graph.cl
++++ b/compiler/src/puro/puro_graph.cl
+@@ -244 +244,2 @@
+-    pub fn bounded(self, f: Builder, def: usize, sites: Array<Site>, width: usize): usize {
++    pub fn bounded(self, f: Builder, def: usize, sites: Array<Site>, width: usize,
++                   loops: Array<crate.puro_ranges.Cycle>, exact: usize): usize {
+@@ -266 +267 @@
+-            let n = crate.puro_ranges.cardinality(f,def,pushes[0]);
++            let n = if exact!=0 {exact} else {crate.puro_ranges.cardinality(f,def,pushes[0],self.prev,loops)};
+--- a/compiler/src/puro/puro_network.cl
++++ b/compiler/src/puro/puro_network.cl
+@@ -237 +237 @@
+-                    let n = crate.puro_ranges.cardinality(f,node.def,pc);
++                    let n = crate.puro_ranges.cardinality(f,node.def,pc,g.prev,crate.puro_ranges.production(f));
+--- a/compiler/src/puro/puro_ranges.cl
++++ b/compiler/src/puro/puro_ranges.cl
+@@ -349,4 +349,3 @@
+-fn incoming(var prev: Array<usize>, pc: usize, target: usize) {
+-    if prev[target]==prev.len() { prev[target] = pc; }
+-    else { let many = prev.len()+1; prev[target] = many; }
+-}
++// Production and consumption each need one header per window. Discover
++// them once for an immutable graph. Rebuild after every MIR rewrite.
++pub fn production(f: Builder): Array<Cycle> { return bounded_cycles(f,32); }
+@@ -356,4 +355 @@
+-pub fn cardinality(f: Builder, def: usize, push: usize): usize {
+-    // Independent production and consumption loops use two headers per
+-    // window. Give cardinality its own bound without widening loop peeling.
+-    let list = bounded_cycles(f,32);
++pub fn cardinality(f: Builder, def: usize, push: usize, prev: crate.calls.Edges, list: Array<Cycle>): usize {
+@@ -367,10 +362,0 @@
+-    let n = f.blocks.len();
+-    var prev: Array<usize> = [];
+-    while prev.len()<n { prev.push(n); }
+-    i = 0;
+-    while i<n {
+-        let b = f.blocks[i];
+-        if b.kind>=3 { incoming(prev,i,b.next); }
+-        if b.kind==4 || b.kind>=6 { incoming(prev,i,b.other); }
+-        i += 1;
+-    }
+@@ -380,2 +366,2 @@
+-    while i<96 && pc!=f.entry && prev[pc]<n && !trace.exposed[slot] {
+-        let at = prev[pc];
++    while i<96 && pc!=f.entry && prev.starts[pc]+1==prev.starts[pc+1] && !trace.exposed[slot] {
++        let at = prev.targets[prev.starts[pc]];
+--- a/compiler/src/puro/puro_regions.cl
++++ b/compiler/src/puro/puro_regions.cl
+@@ -120,0 +121 @@
++    let loops = crate.puro_ranges.production(f);
+@@ -166 +167 @@
+-                var count = crate.puro_ranges.cardinality(f,def,producer);
++                var count = crate.puro_ranges.cardinality(f,def,producer,g.prev,loops);
+@@ -176,0 +178 @@
++        var count: usize = 0;
+@@ -178 +180 @@
+-            let count = crate.puro_ranges.cardinality(f,def,push);
++            count = crate.puro_ranges.cardinality(f,def,push,g.prev,loops);
+@@ -188 +190 @@
+-        let bounded = g.bounded(f,def,sites,width);
++        let bounded = g.bounded(f,def,sites,width,loops,count);
+@@ -198 +200,16 @@
+-fn large(choices: Array<Candidate>, plans: Array<Region>, budget: usize): Array<bool> {
++fn large(choices: Array<Candidate>, plans: Array<Region>, limit: usize): Array<bool> {
++    // All feasible costs are multiples of this unit. Collapsing equal
++    // columns preserves both the optimal score and the original tie order.
++    var unit = limit;
++    var costs: Array<usize> = [];
++    var k: usize = 0;
++    while k<choices.len() && unit>1 {
++        var n = choices[k].cost+0;
++        while n!=0 {
++            let r = unit%n;
++            unit = n;
++            n = r;
++        }
++        k += 1;
++    }
++    let budget = limit/unit;
+@@ -215,0 +233 @@
++        costs.push(choices[index].cost/unit);
+@@ -230,3 +248,3 @@
+-                let c = choices[j];
+-                if cap>=c.cost {
+-                    let value = score[cap-c.cost]+gains[j];
++                let price = costs[j];
++                if cap>=price {
++                    let value = score[cap-price]+gains[j];
+@@ -250 +268 @@
+-            cap -= choices[choice].cost;
++            cap -= costs[choice];
+@@ -351,5 +369,3 @@
+-        let p = m.regions[i];
+-        i += 1;
+-        if p.kind==1 || p.kind==5 { continue; }
+-        let f = graphs[p.id];
+-        if effects[p.id] || p.def>=f.blocks.len() || p.root>=f.locals.len() || p.alloc>=f.blocks.len() || f.blocks[p.alloc].op!=14 { return false; }
++        if m.regions[i].kind==1 || m.regions[i].kind==5 { i += 1; continue; }
++        let id = m.regions[i].id+0;
++        let f = graphs[id];
+@@ -357,38 +373,45 @@
+-        if g.fresh(f,functions,p.alloc)!=p.def || f.blocks[p.def].target.slot!=p.root { return false; }
+-        var sites: Array<Site> = [];
+-        if !g.sites(f,functions,p.root,sites) { return false; }
+-        if p.kind==6 {
+-            let push = exact(f,g,sites,false);
+-            if push==g.n || (p.count!=0 && crate.puro_ranges.cardinality(f,p.def,push)!=p.count) { return false; }
+-            if p.call>=m.columns.len() || m.columns[p.call].count!=p.count { return false; }
+-            var actual = crate.puro_columns.Column.new(p.id,p.root);
+-            let empty: Array<usize> = [];
+-            let key = crate.ir_collections.element_key(f.locals[p.root].ty);
+-            if !actual.shape(key,empty,m,types) || !actual.observe(f,g,sites,graphs,summary) { return false; }
+-            let mask = actual.mask+0;
+-            if !actual.pack(mask) || !crate.puro_columns.same(m.columns[p.call],actual) { return false; }
+-        } else if p.kind==2 {
+-            if exact(f,g,sites,true)!=p.call || crate.puro_ranges.cardinality(f,p.def,p.call)!=p.count { return false; }
+-            let target = f.blocks[p.call].slot;
+-            if !contains(m.sized,target) { m.sized.push(target); }
+-            m.accesses.push(Use.new(p.id,p.call,p.count,4));
+-        } else if p.kind==4 {
+-            if crate.puro_views.view(f,g,p.def,sites,m.readers,m.bytes)!=p.call { return false; }
+-            m.accesses.push(Use.new(p.id,p.call,p.root,5));
+-            var j: usize = 0;
+-            while j<sites.len() {
+-                let s = sites[j];
+-                if s.call!=p.call { m.accesses.push(Use.new(p.id,s.loan,p.root,1)); }
+-                j += 1;
+-            }
+-        } else if p.kind==3 {
+-            let element = crate.ir_collections.element_key(f.locals[p.root].ty);
+-            if crate.hir.integer(element)>=12 || g.bounded(f,p.def,sites,crate.ir_types.width(element)/8)!=p.count { return false; }
+-            var j: usize = 0;
+-            while j<sites.len() {
+-                let s = sites[j];
+-                m.accesses.push(Use.new(p.id,s.loan,p.root,1));
+-                if s.kind==1 || s.kind==2 { m.accesses.push(Use.new(p.id,s.call,p.root,s.kind+1)); }
+-                j += 1;
+-            }
+-        } else { return false; }
++        let loops = crate.puro_ranges.production(f);
++        while i<m.regions.len() && m.regions[i].id==id {
++            let p = m.regions[i];
++            i += 1;
++            if p.kind==1 || p.kind==5 { continue; }
++            if effects[id] || p.def>=f.blocks.len() || p.root>=f.locals.len() || p.alloc>=f.blocks.len() || f.blocks[p.alloc].op!=14 { return false; }
++            if g.fresh(f,functions,p.alloc)!=p.def || f.blocks[p.def].target.slot!=p.root { return false; }
++            var sites: Array<Site> = [];
++            if !g.sites(f,functions,p.root,sites) { return false; }
++            if p.kind==6 {
++                let push = exact(f,g,sites,false);
++                if push==g.n || (p.count!=0 && crate.puro_ranges.cardinality(f,p.def,push,g.prev,loops)!=p.count) { return false; }
++                if p.call>=m.columns.len() || m.columns[p.call].count!=p.count { return false; }
++                var actual = crate.puro_columns.Column.new(p.id,p.root);
++                let empty: Array<usize> = [];
++                let key = crate.ir_collections.element_key(f.locals[p.root].ty);
++                if !actual.shape(key,empty,m,types) || !actual.observe(f,g,sites,graphs,summary) { return false; }
++                let mask = actual.mask+0;
++                if !actual.pack(mask) || !crate.puro_columns.same(m.columns[p.call],actual) { return false; }
++            } else if p.kind==2 {
++                if exact(f,g,sites,true)!=p.call || crate.puro_ranges.cardinality(f,p.def,p.call,g.prev,loops)!=p.count { return false; }
++                let target = f.blocks[p.call].slot;
++                if !contains(m.sized,target) { m.sized.push(target); }
++                m.accesses.push(Use.new(p.id,p.call,p.count,4));
++            } else if p.kind==4 {
++                if crate.puro_views.view(f,g,p.def,sites,m.readers,m.bytes)!=p.call { return false; }
++                m.accesses.push(Use.new(p.id,p.call,p.root,5));
++                var j: usize = 0;
++                while j<sites.len() {
++                    let s = sites[j];
++                    if s.call!=p.call { m.accesses.push(Use.new(p.id,s.loan,p.root,1)); }
++                    j += 1;
++                }
++            } else if p.kind==3 {
++                let element = crate.ir_collections.element_key(f.locals[p.root].ty);
++                if crate.hir.integer(element)>=12 || g.bounded(f,p.def,sites,crate.ir_types.width(element)/8,loops,0)!=p.count { return false; }
++                var j: usize = 0;
++                while j<sites.len() {
++                    let s = sites[j];
++                    m.accesses.push(Use.new(p.id,s.loan,p.root,1));
++                    if s.kind==1 || s.kind==2 { m.accesses.push(Use.new(p.id,s.call,p.root,s.kind+1)); }
++                    j += 1;
++                }
++            } else { return false; }
++        }

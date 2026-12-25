@@ -1,0 +1,43 @@
+--- a/compiler/src/puro/puro_scan.cl
++++ b/compiler/src/puro/puro_scan.cl
+@@ -438,2 +438,2 @@
+-                 root: usize, element: String, length: usize, at: usize, checked: bool): bool {
+-        if crate.hir.integer(element)>=12 || length>=g.n { return false; }
++                 root: usize, element: String, length: usize, at: usize, checked: bool, var projection: Fold): bool {
++        if length>=g.n { return false; }
+@@ -512 +512 @@
+-            if prefix.values[index]!=4 || !f.locals[index].ty.equals(String.new("usize")) || !f.locals[acc].ty.equals(element) { continue; }
++            if prefix.values[index]!=4 || !f.locals[index].ty.equals(String.new("usize")) || crate.hir.integer(f.locals[acc].ty)>=12 { continue; }
+@@ -524,2 +524,6 @@
+-            if step.walk(f,functions,views,header)!=1 || step.values[index]!=15 || step.values[acc]!=18 ||
+-               step.fault!=0 || step.data_bits[acc]>255 { return false; }
++            if step.walk(f,functions,views,header)!=1 || step.values[index]!=15 || step.values[acc]!=18 { return false; }
++            let part = (step.data_bits[acc]/256) as usize;
++            if part==0 && !f.locals[acc].ty.equals(element) { return false; }
++            if part!=0 && (!starts(element,"(") || part>64) { return false; }
++            if step.fault!=0 && crate.hir.integer(f.locals[acc].ty)<6 { return false; }
++            projection.field = part;
+@@ -540 +544 @@
+-            self.op = step.data_bits[acc] as u8;
++            self.op = (step.data_bits[acc]%256) as u8;
+--- a/compiler/src/puro/puro_stream.cl
++++ b/compiler/src/puro/puro_stream.cl
+@@ -222,2 +222,4 @@
+-            if !self.loop_fold.prove(f,functions,views,g,root,element,length,at,self.checked) { return false; }
+-            self.states.push(State.new(self.loop_fold.op,self.loop_fold.initial,copy_name(element),0));
++            var projection = Fold.new();
++            if !self.loop_fold.prove(f,functions,views,g,root,element,length,at,self.checked,projection) { return false; }
++            let key = copy_name(f.locals[self.loop_fold.result].ty);
++            self.states.push(State.new(self.loop_fold.op,self.loop_fold.initial,key,projection.field));
+@@ -259,0 +262,3 @@
++        // A projected inline loop also eliminates the length and indexed
++        // access sites that compete with a packed row representation.
++        if self.loop_fold.op!=0 && self.states[0].field!=0 { self.benefit += 2*bytes; }
+@@ -267 +272,6 @@
+-        if sum && self.checked { self.bound(f); }
++        if sum && self.checked {
++            self.bound(f);
++            // Inline loops have no helper call at which to replay a fault.
++            // Keep the original loop unless every checked prefix is safe.
++            if self.loop_fold.op!=0 && self.states[0].delayed { return false; }
++        }

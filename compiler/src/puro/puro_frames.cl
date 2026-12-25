@@ -11,10 +11,21 @@ fn scalar(ty: String): bool {
 }
 
 fn own(f: Builder, views: Array<bool>): usize {
-    if !scalar(f.result) || f.locals.len()>62 { return 0; }
+    if !scalar(f.result) || f.locals.len()>496 { return 0; }
+    // Match the scalar prefix emitted by ir_frames.header. Account for
+    // alignment before every field and the trailing i64 child array.
+    var bytes: usize = 16;
     var i: usize = 0;
     while i<f.locals.len() {
-        if (f.locals[i].flags & 3)!=0 || !scalar(f.locals[i].ty) { return 0; }
+        let key = f.locals[i].ty;
+        if (f.locals[i].flags & 3)!=0 || !scalar(key) { return 0; }
+        var width = (crate.ir_types.width(key)+7)/8;
+        if key.equals(String.new("()")) { width = 1; }
+        if key.equals(String.new("f32")) { width = 4; }
+        if key.equals(String.new("f64")) { width = 8; }
+        if width!=1 && width!=2 && width!=4 && width!=8 { return 0; }
+        bytes = ((bytes+width-1)/width+1)*width;
+        if bytes>512 { return 0; }
         i += 1;
     }
     i = 0;
@@ -23,7 +34,7 @@ fn own(f: Builder, views: Array<bool>): usize {
         if b.kind==7 && (b.op==19 || b.op==20 || (b.op==8 && views[b.slot])) { return 0; }
         i += 1;
     }
-    return 2+f.locals.len();
+    return (bytes+7)/8;
 }
 
 pub class Slots {

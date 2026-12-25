@@ -1,0 +1,5 @@
+--- a/compiler/src/puro/puro_reduce.cl
++++ b/compiler/src/puro/puro_reduce.cl
+@@ -34 +34 @@
+-    return product.array && product.length>=1 && product.length<=128 && product.fields[0].name.equals(String.new("u64"));
++    return product.array && product.length>=1 && product.length<=256 && product.fields[0].name.equals(String.new("u64"));

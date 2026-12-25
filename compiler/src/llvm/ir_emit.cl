@@ -195,7 +195,7 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
         b.frame = index+1;
         crate.ir_frames.header(b,m,f,index,root,ret,types,items);
     } else {
-        if !m.views[index] { crate.ir_reads.analyze(b,f,functions,facts,writes,types,items); }
+        if !m.views[index] { crate.ir_reads.analyze(b,m,f,functions,facts,writes,types,items); }
         let args = parameters(m,b,plan,f,types,items);
         if link<symbols.len() { crate.ir_foreign.export_c(m,index,f,symbols[link].symbol,args,ret); }
         b.out.append_string(fmt2("define internal ~ @clust.f~",ret,number(index)));
@@ -300,7 +300,7 @@ pub fn emit(var m: Module, functions: Array<Node>, graphs: Array<Builder>, facts
         i = 0;
         while i<count { m.pending.push(i); i += 1; }
     }
-    let physical = crate.ir_abi.lower(m,functions,graphs,effects,foreign,views,facts,evidence,types,items);
+    let physical = crate.ir_abi.lower(m,functions,graphs,effects,foreign,views,facts,writes,evidence,types,items);
     if m.error.len()!=0 { return; }
     if physical.len()==0 {
         generate(m,entry,functions,graphs,facts,writes,effects,foreign,views,links,types,items,symbols,sources);
@@ -313,15 +313,6 @@ fn generate(var m: Module, entry: usize, functions: Array<Node>, graphs: Array<B
             writes: Array<Fact>, effects: Array<bool>, foreign: Array<bool>, views: Array<bool>, links: Array<usize>,
             types: Registry, items: Array<ModuleDecl>, symbols: Array<Symbol>, sources: Array<Source>) {
     let count = graphs.len();
-    var summary = crate.puro_fields.Summary.new();
-    if m.packed.len()!=0 {
-        var sink = String.new("");
-        summary = crate.puro_fields.infer(sink,false,functions,graphs,effects,foreign,facts,writes,types,items);
-    }
-    if !crate.puro_regions.validate(m,functions,graphs,effects,types,summary) {
-        m.fail("invalid PURO storage plan after ABI lowering");
-        return;
-    }
     var seen: Array<bool> = [];
     while seen.len()<count { seen.push(false); }
     m.may_fault = crate.ir_effects.may_fault(functions,graphs,types,effects,foreign,views,m.checked);

@@ -38,19 +38,49 @@ fn lane(var b: Body, index: usize): String {
     return b.tmp(fmt1("getelementptr i64, ptr %shared_words, i64 ~",number(index)));
 }
 
+// A closed scalar record that fits in one word can use the existing
+// atomic cell. Compute the layout from the payload type on every path,
+// including both sides of a retry. Never pack a prefix of a larger record.
+fn single_word(m: Module, shape: usize, types: Registry): bool {
+    if m.mode!=2 || shape>=types.products.len() || types.products[shape].fields.len()<2 { return false; }
+    var bits: usize = 0;
+    var i: usize = 0;
+    while i<types.products[shape].fields.len() {
+        let n = crate.ir_types.width(types.products[shape].fields[i].name);
+        if n==0 || n>64-bits { return false; }
+        bits += n;
+        i += 1;
+    }
+    return true;
+}
+
 fn pack(var b: Body, var m: Module, key: String, ty: String, value: String, offset: usize,
         types: Registry, items: Array<ModuleDecl>): usize {
     let shape = types.shape(key);
     let tuple = shape<types.products.len();
     let count: usize = if tuple {types.products[shape].fields.len()} else {1};
+    let compact = single_word(m,shape,types);
+    var bits: usize = 0;
+    var packed = String.new("0");
     var i: usize = 0;
     while i<count {
         var word = if tuple {b.extract(ty,value,i)} else {copy_name(value)};
         let scalar = if tuple {physical(types.products[shape].fields[i].name,0,types,items,m)} else {copy_name(ty)};
         if !scalar.equals(String.new("i64")) { word = b.tmp(fmt2("zext ~ ~ to i64",scalar,word)); }
-        let ptr = lane(b,offset+i);
-        b.store(String.new("i64"),word,ptr);
+        if compact {
+            if bits!=0 { word = b.tmp(fmt2("shl i64 ~, ~",word,number(bits))); }
+            packed = b.tmp(fmt2("or i64 ~, ~",packed,word));
+            bits += crate.ir_types.width(types.products[shape].fields[i].name);
+        } else {
+            let ptr = lane(b,offset+i);
+            b.store(String.new("i64"),word,ptr);
+        }
         i += 1;
+    }
+    if compact {
+        let ptr = lane(b,offset);
+        b.store(String.new("i64"),packed,ptr);
+        return 1;
     }
     return count;
 }
@@ -70,6 +100,9 @@ pub fn operation(var b: Body, var m: Module, f: Builder, block: Block, first: Va
     if block.name.equals(String.new("shared_new")) {
         let key = crate.ir_values.source(f,block.args[0]);
         let n = pack(b,m,key,first.ty,first.text,0,types,items);
+        if m.explain && single_word(m,types.shape(key),types) {
+            m.explanation.append("PURO shared record: one atomic word\n");
+        }
         let ptr = b.tmp(fmt1("call ptr @clust_shared_new_v1(ptr %shared_words, i64 ~)",number(n)));
         let bits = b.tmp(fmt1("ptrtoint ptr ~ to i64",ptr));
         return b.tmp(fmt1("insertvalue { i64 } zeroinitializer, i64 ~, 0",bits));
@@ -96,12 +129,19 @@ pub fn operation(var b: Body, var m: Module, f: Builder, block: Block, first: Va
     let shape = types.shape(key);
     let tuple = shape<types.products.len();
     let count: usize = if tuple {types.products[shape].fields.len()} else {1};
-    b.out.append_string(fmt2("  call void @clust_shared_load_v1(ptr ~, ptr %shared_words, i64 ~)\n",ptr,number(count)));
+    let compact = single_word(m,shape,types);
+    let lanes: usize = if compact {1} else {count};
+    b.out.append_string(fmt2("  call void @clust_shared_load_v1(ptr ~, ptr %shared_words, i64 ~)\n",ptr,number(lanes)));
+    var bits: usize = 0;
     var result = String.new("zeroinitializer");
     var i: usize = 0;
     while i<count {
-        let at = lane(b,i);
+        let at = lane(b,if compact {0} else {i});
         var word = b.load(String.new("i64"),at);
+        if compact {
+            if bits!=0 { word = b.tmp(fmt2("lshr i64 ~, ~",word,number(bits))); }
+            bits += crate.ir_types.width(types.products[shape].fields[i].name);
+        }
         let scalar = if tuple {physical(types.products[shape].fields[i].name,0,types,items,m)} else {copy_name(ty)};
         if !scalar.equals(String.new("i64")) { word = b.tmp(fmt2("trunc i64 ~ to ~",word,scalar)); }
         if tuple { result = b.tmp(fmt5("insertvalue ~ ~, ~ ~, ~",ty,result,scalar,word,number(i))); }

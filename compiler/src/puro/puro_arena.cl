@@ -74,7 +74,7 @@ fn reach(f: Builder, g: Graph, var todo: Array<usize>, forward: bool): Array<boo
     return seen;
 }
 
-fn member(m: Module, index: usize, f: Builder, g: Graph, def: usize, root: usize, sites: Array<Site>, var owners: Array<Slot>) {
+fn member(m: Module, index: usize, f: Builder, g: Graph, def: usize, root: usize, sites: Array<Site>, var owners: Array<Slot>, loops: Array<crate.puro_ranges.Cycle>) {
     var push = g.n+0;
     var uses: Array<usize> = [];
     var loans: Array<usize> = [];
@@ -92,9 +92,12 @@ fn member(m: Module, index: usize, f: Builder, g: Graph, def: usize, root: usize
             let slot = f.blocks[s.call].target.slot;
             let c = m.columns[col];
             var j: usize = 0;
-            while j<c.writes.len() && c.writes[j].slot!=slot { j += 1; }
-            if j==c.writes.len() { return; }
-            uses.push(c.writes[j].pc);
+            let before = uses.len();
+            while j<c.writes.len() {
+                if c.writes[j].slot==slot { uses.push(c.writes[j].pc); }
+                j += 1;
+            }
+            if uses.len()==before { return; }
         }
         if crate.ir_regions.lookup(m,index,s.loan)<m.accesses.len() { return; }
         loans.push(s.loan);
@@ -130,7 +133,7 @@ fn member(m: Module, index: usize, f: Builder, g: Graph, def: usize, root: usize
         capacity = m.accesses[a].root;
         width = crate.ir_types.width(key)/8;
     }
-    if capacity==0 || capacity>67108864/width || crate.puro_ranges.cardinality(f,def,push)!=capacity { return; }
+    if capacity==0 || capacity>67108864/width || crate.puro_ranges.cardinality(f,def,push,g.prev,loops)!=capacity { return; }
     var start: Array<usize> = [push];
     var live = reach(f,g,start,true);
     let needed = reach(f,g,uses,false);
@@ -198,25 +201,35 @@ fn pack(owners: Array<Slot>, sorted: Array<usize>, edges: Array<u64>, mask: u64,
 }
 
 pub fn choose(owners: Array<Slot>, budget: usize, var pool: Pool) {
-    if owners.len()==0 || owners.len()>12 { return; }
+    if owners.len()==0 || owners.len()>16 { return; }
     let sorted = order(owners,false);
     let calls = order(owners,true);
     var edges: Array<u64> = [];
     var offsets: Array<usize> = [];
     var best: Array<usize> = [];
     var selected: u64 = 0;
+    var conflicts: usize = 0;
     var i: usize = 0;
     while i<owners.len() {
         var mask: u64 = 0;
         var j: usize = 0;
         while j<owners.len() {
-            if i!=j && overlap(owners[i],owners[j]) { mask = mask | bit(j); }
+            if j<i && overlap(owners[i],owners[j]) {
+                mask = mask | bit(j);
+                let reverse = edges[j] | bit(i);
+                edges[j] = reverse;
+                conflicts += 1;
+            }
             j += 1;
         }
         edges.push(mask);
         offsets.push(0);
         i += 1;
     }
+    // A dense twelve-owner group has 66 conflict pairs. Keep that
+    // search bound for denser inputs, but admit sparse overlaps up to
+    // sixteen owners. The byte-range check below still covers every pair.
+    let limit = if conflicts>66 {12 as usize} else {owners.len()};
     var round: usize = 0;
     while round<2 {
         var mask: u64 = 0;
@@ -225,7 +238,7 @@ pub fn choose(owners: Array<Slot>, budget: usize, var pool: Pool) {
         var demand: Array<usize> = [];
         while demand.len()<owners[0].live.len() { demand.push(0); }
         i = 0;
-        while i<owners.len() {
+        while i<limit {
             let k = if round==0 {sorted[i]} else {calls[i]};
             i += 1;
             mask = mask | bit(k);
@@ -311,15 +324,16 @@ pub fn select(var m: Module, functions: Array<Node>, graphs: Array<Builder>) {
         }
         if !enabled { continue; }
         let g = Graph.new(f);
+        let loops = crate.puro_ranges.production(f);
         var owners: Array<Slot> = [];
         j = 0;
-        while j<g.n && owners.len()<12 {
+        while j<g.n && owners.len()<16 {
             if f.blocks[j].kind==7 && f.blocks[j].op==14 && crate.ir_types.vector(f.locals[f.blocks[j].target.slot].ty) {
                 let def = g.fresh(f,functions,j);
                 if def<g.n {
                     let root = f.blocks[def].target.slot;
                     var sites: Array<Site> = [];
-                    if g.sites(f,functions,root,sites) { member(m,index,f,g,def,root,sites,owners); }
+                    if g.sites(f,functions,root,sites) { member(m,index,f,g,def,root,sites,owners,loops); }
                 }
             }
             j += 1;

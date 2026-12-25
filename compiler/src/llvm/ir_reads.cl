@@ -33,7 +33,7 @@ fn allowed(block: Block, functions: Array<Node>, f: Builder): bool {
     return starts(name,"$core_vec.at$") && block.args.len()==2 && (f.locals[block.target.slot].flags & 3)==1;
 }
 
-pub fn analyze(var b: Body, f: Builder, functions: Array<Node>, facts: Array<Fact>, writes: Array<Fact>,
+pub fn analyze(var b: Body, m: Module, f: Builder, functions: Array<Node>, facts: Array<Fact>, writes: Array<Fact>,
                types: Registry, items: Array<ModuleDecl>) {
     if b.resources || !numeric(f.result,types) { return; }
     var i: usize = 0;
@@ -68,6 +68,11 @@ pub fn analyze(var b: Body, f: Builder, functions: Array<Node>, facts: Array<Fac
                     root = p;
                 }
             }
+        }
+        // The scalar shortcut indexes logical elements. Packed rows require
+        // their physical stride and may also need a snapshot or write-back.
+        if root<f.locals.len() && crate.ir_columns.lookup(m,b.index,i,false)<m.columns.len() {
+            root = f.locals.len();
         }
         b.reads.push(root);
         i += 1;

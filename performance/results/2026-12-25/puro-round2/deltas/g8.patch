@@ -1,0 +1,34 @@
+--- a/runtime/src/shared.rs
++++ b/runtime/src/shared.rs
+@@ -9,0 +10,2 @@
++    // Keep both lanes under one lock without a separate boxed allocation.
++    Pair(Mutex<[u64; 2]>),
+@@ -16,0 +19 @@
++            [a, b] => Self::Pair(Mutex::new([*a, *b])),
+@@ -23,0 +27 @@
++            Self::Pair(pair) => out.copy_from_slice(&*pair.lock().unwrap()),
+@@ -32,0 +37,8 @@
++            Self::Pair(pair) => {
++                let mut row = pair.lock().unwrap();
++                if row.as_slice() != before {
++                    return false;
++                }
++                row.copy_from_slice(after);
++                true
++            }
+@@ -80,0 +93,12 @@
++    fn stale_pair_updates_preserve_the_entire_new_snapshot() {
++        let cell = Cell::new(&[1, 2]);
++        assert!(matches!(cell, Cell::Pair(_)));
++        assert!(cell.commit(&[1, 2], &[1, u64::MAX]));
++        assert!(!cell.commit(&[1, 2], &[3, 4]));
++        assert!(!cell.commit(&[0, u64::MAX], &[3, 4]));
++        let mut out = [0; 2];
++        cell.load(&mut out);
++        assert_eq!(out, [1, u64::MAX]);
++    }
++
++    #[test]
+@@ -82 +106 @@
+-        for n in [1, 2] {
++        for n in [1, 2, 3] {

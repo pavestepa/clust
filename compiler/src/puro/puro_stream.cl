@@ -219,8 +219,10 @@ pub class Stream {
             i += 1;
         }
         if at<g.n {
-            if !self.loop_fold.prove(f,functions,views,g,root,element,length,at,self.checked) { return false; }
-            self.states.push(State.new(self.loop_fold.op,self.loop_fold.initial,copy_name(element),0));
+            var projection = Fold.new();
+            if !self.loop_fold.prove(f,functions,views,g,root,element,length,at,self.checked,projection) { return false; }
+            let key = copy_name(f.locals[self.loop_fold.result].ty);
+            self.states.push(State.new(self.loop_fold.op,self.loop_fold.initial,key,projection.field));
         }
         i = 0;
         while i<sites.len() {
@@ -257,6 +259,9 @@ pub class Stream {
         self.cost = self.states.len()*(1+p);
         if self.loop_fold.op!=0 { self.cost += 1; }
         self.benefit = bytes*(p+self.queries.len())+16;
+        // A projected inline loop also eliminates the length and indexed
+        // access sites that compete with a packed row representation.
+        if self.loop_fold.op!=0 && self.states[0].field!=0 { self.benefit += 2*bytes; }
         var sum = false;
         i = 0;
         while i<self.states.len() {
@@ -264,7 +269,12 @@ pub class Stream {
             if self.states[i].op==43 { sum = true; }
             i += 1;
         }
-        if sum && self.checked { self.bound(f); }
+        if sum && self.checked {
+            self.bound(f);
+            // Inline loops have no helper call at which to replay a fault.
+            // Keep the original loop unless every checked prefix is safe.
+            if self.loop_fold.op!=0 && self.states[0].delayed { return false; }
+        }
         return true;
     }
 

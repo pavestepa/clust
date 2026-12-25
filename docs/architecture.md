@@ -36,10 +36,57 @@ The [native compiler](../compiler/README.md) owns application compilation. The C
 | Check and specialize | `preparation.cl`, `bodies.cl` and `specialize.cl` build typed functions and converge on parameter and return behavior. |
 | Prove ownership | `flow.cl` lowers control flow. `returns.cl` derives return and write summaries. `validation.cl` constructs `Checked` and validates moves, initialization, borrows, suspension and cleanup on the final graphs. |
 | Plan | `puro.cl` uses verified graphs and demand information. Analysis mode emits baseline code. Optimization mode proposes transformations under explicit budgets. P14 is absent from application compilation. |
-| Lower and emit | `ir_abi.cl` rechecks changed physical graphs. `ir_emit.cl` validates storage and emits LLVM. A rejected optimization can retry from the checked input in a fresh module. |
+| Lower and emit | [ABI lowering](../compiler/src/llvm/ir_abi.cl) checks the physical graph and storage plan before [LLVM emission](../compiler/src/llvm/ir_emit.cl). It can discard the plan and retry once from verified input. |
 | Link and run | `native_tools.cl` builds tool arguments. The [POSIX adapter](../compiler/io.c) handles files and processes. Clang links the [runtime](../runtime/) where required. |
 
 The [bootstrap](../compiler/bootstrap/) optimizes the compiler executable itself. Its buffer, lifetime and graph reuse rules are distinct from the PURO decisions made for a user's program. The [historical comparisons](native-compiler-checkpoints.md#compiler-in-clust-experiment) include intermediate phase checks, native execution and self-compilation.
+
+### Native PURO across functions
+
+COLI proves that the program is valid. PURO uses that evidence to choose how to store and
+access each value. The following limits bound compiler work. Reaching one keeps a more
+conservative representation without changing which programs the language accepts.
+
+Consider a row with eight `u64` fields and a helper selected at runtime. One possible
+helper reads the second field and the other reads the sixth. If the compiler knows both
+targets and proves that no other use needs the remaining fields, it can store 16 bytes
+per row instead of 64. At 524,288 rows this saves 24 MiB of live vector payload. The
+[dispatch probe](../performance/puro-global/round2/inputs.py) exercises this case.
+
+1. [Field summaries](../compiler/src/puro/puro_fields.cl) combine the requirements of up
+   to eight known synchronous targets. An unknown target or a larger set keeps the full
+   argument. A recursive component that exceeds its analysis budget loses precision locally.
+2. [Column planning](../compiler/src/puro/puro_columns.cl) tracks at most 64 scalar leaves
+   at depth eight. A short exclusive path can contain up to 16 aliases and eight verified
+   update calls. Each call writes modified fields back on both success and unwind. A join,
+   backedge or competing observation can prevent reuse of the temporary row.
+3. [Streaming](../compiler/src/puro/puro_stream.cl) can remove the buffer entirely when a
+   projected tuple field feeds an eligible reduction. Checked unsigned addition requires
+   a bound on every prefix. Otherwise moving the addition could make overflow precede a
+   later producer fault. Wrapping addition and supported bitwise operations use separate
+   checks. The fixed-array symbolic reduction limit stays at 128 elements.
+4. [Regional selection](../compiler/src/puro/puro_regions.cl) considers up to 512 offers
+   under a 512-unit budget, choosing at most one plan per owner. The larger search divides
+   costs and budget by a common divisor. [Arena placement](../compiler/src/puro/puro_arena.cl)
+   checks each pair of live ranges once. Up to 16 owners can participate with at most
+   66 conflicting pairs. Denser groups retain the 12-placement bound.
+
+**Validation and cleanup.** The compiler rechecks layout, stride, field masks and call sites
+after ABI changes. If a candidate fails, lowering clears dependent choices and retries with
+planning disabled. [Packed reads](../compiler/src/llvm/ir_reads.cl) use the physical stride
+even when a helper returns a scalar through a local. The [element cleanup adapter](../compiler/src/llvm/ir_glue.cl)
+gives synthetic weak-target destructors a fresh fault flag so an existing failure cannot
+hide a second one.
+
+**Lifetime and sharing.** Last-copy analysis indexes every observer and attempts at most
+eight proofs, starting with the latest copy. A later observer keeps the source alive.
+For [shared records](../compiler/src/llvm/ir_shared.cl), a complete supported scalar snapshot
+that fits in 64 bits can use one atomic word. The [runtime](../runtime/src/shared.rs) keeps
+two words inline under one mutex and uses a locked boxed slice for larger records. A stale
+update fails without modifying any field.
+
+See the [current checkpoints](native-compiler-checkpoints.md#global-puro-work-plan) for
+the evidence and limits of each change.
 
 ### Rust reference implementation
 
@@ -68,7 +115,17 @@ The [tuple planner](../compiler/rust/core/src/puro/tuples.rs) joins compatible s
 
 The [inlining search](../compiler/rust/core/src/puro/search.rs) uses a 0/1 knapsack over at most 128 candidates and 4,096 estimated growth units. The score counts exposed direct call sites. Costs use call count times MIR block count or 16 units per bundled match. Arithmetic leaves with two to eight direct calls qualify when a parameter used in a divisor or comparison receives literal integers across those calls. This only requests LLVM inlining. The hint supplies no value or range proof. Ties prefer less growth and then earlier candidates. Remaining budget can inline a single call per borrowed-range consumer where the caller forwards its own readonly byte parameter. The planner excludes recursive edges and unresolved indirect calls in that search. The bound controls a cost model, not machine-code size or elapsed time.
 
-The [async planner](../compiler/rust/core/src/puro/frames.rs) walks direct suspending calls from leaves to callers after ABI lowering. A suspended parent can lend one aligned slot to successive direct scalar children. Each eligible activation costs two header words plus one word per scalar local plus its largest embedded child. Sibling lifetimes are disjoint. Nested lifetimes add. The limit is 512 bytes per borrowed subtree. Recursive dependencies never become ready. Spawned jobs, indirect calls and managed payloads keep independent storage. A heap parent can still lend a slot to an eligible child. The emitter zeroes a slot before reuse. Status 8 keeps the parent alive until success, failure or cancellation. Modules using this ABI require the matching `clust_runtime_root_v2` entry. Scheduling and user cleanup remain in place.
+The [native async planner](../compiler/src/puro/puro_frames.cl) and its [Rust counterpart](../compiler/rust/core/src/puro/frames.rs)
+walk direct suspending calls from leaves to callers. A suspended parent can lend one slot to
+successive direct scalar children. Each activation starts with a 16-byte header. The planner
+aligns each scalar to its one-, two-, four- or eight-byte width, rounds the resulting prefix
+up to eight bytes and adds its largest embedded child. Sibling lifetimes are disjoint. Nested
+lifetimes add. A 512-byte subtree fits. A 520-byte subtree keeps separate storage.
+Recursive dependencies never become ready. Spawned jobs, indirect calls and managed payloads
+keep independent storage. A heap parent can still lend a slot to an eligible child. The emitter
+zeroes a slot before reuse. Status 8 keeps the parent alive until success, failure or cancellation.
+Modules using this ABI require the matching `clust_runtime_root_v2` entry. Scheduling and user
+cleanup remain in place.
 
 The [byte planner](../compiler/rust/core/src/puro/bytes.rs) recognizes six contracts reserved for bundled `core.bytes` functions. It verifies the scalar types, vector element types and access modes before selecting a plan. The [LLVM emitter](../compiler/rust/core/src/llvm/bytes.rs) checks the signature again after backend transformations. Valid ranges with sufficient existing capacity use bulk memory operations. Growth, aliasing of source and destination descriptors and failed range preconditions use the original MIR. This preserves the source growth schedule, partial progress on allocation failure and panic sites. Matching text has a separate false result on invalid bounds. The HTTP parser uses `core.bytes.scanByte`. PURO tests the first eight bytes in parallel only when the initialized suffix contains at least eight bytes. The first nonzero byte of the comparison mask gives the first match, counting zero bits from the end appropriate to the native byte order. Short suffixes and prefix misses use `memchr` on the initialized suffix. A hit is in the half-open interval from the offset to the length. The emitted range facts hold only on that edge. Absence and offsets at or beyond the end return the length. The same primitive can implement a user-defined function after the induction check below.
 

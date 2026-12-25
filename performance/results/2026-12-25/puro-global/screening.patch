@@ -1,0 +1,41 @@
+--- a/puro_columns.cl
++++ b/puro_columns.cl
+@@ -118 +118 @@
+-        if path.len()>8 || self.leaves.len()>=64 { return false; }
++        if crate.ir_text.starts(key,"$poly$") || path.len()>8 || self.leaves.len()>=64 || m.drop_for(key)!=0 || m.tracked(key,0)!=0 { return false; }
+@@ -125 +124,0 @@
+-        if crate.ir_text.starts(key,"$poly$") || m.drop_for(key)!=0 || m.tracked(key,0)!=0 { return false; }
+--- a/puro_arena.cl
++++ b/puro_arena.cl
+@@ -221 +221 @@
+-    // overlapping sets keep the original limit of twelve placements.
++    // overlapping sets preserve the original twelve-owner search.
+--- a/puro_regions.cl
++++ b/puro_regions.cl
+@@ -203,15 +202,0 @@
+-    // Estimate the gap to the next geometric capacity once per exact
+-    // reservation. Scale the gap using the same capped log as growth.
+-    var gains: Array<usize> = [];
+-    var index: usize = 0;
+-    while index<choices.len() {
+-        var gain = choices[index].benefit+0;
+-        if plans[index].kind==2 {
+-            let count = plans[index].count;
+-            var capacity: usize = 4;
+-            while capacity<count { capacity *= 2; }
+-            if capacity>count { gain += saving(capacity-count); }
+-        }
+-        gains.push(gain);
+-        index += 1;
+-    }
+@@ -232 +217,6 @@
+-                    let value = score[cap-c.cost]+gains[j];
++                    // Price unused geometric growth separately from the
++                    // number of allocation requests, once per selected owner.
++                    var gain = c.benefit+0;
++                    let count = plans[j].count;
++                    if plans[j].kind==2 && count>4096 && (count & (count-1))!=0 { gain += 16; }
++                    let value = score[cap-c.cost]+gain;
+@@ -355 +345 @@
+-        if effects[p.id] || p.def>=f.blocks.len() || p.root>=f.locals.len() || p.alloc>=f.blocks.len() || f.blocks[p.alloc].op!=14 { return false; }
++        if effects[p.id] || p.alloc>=f.blocks.len() || f.blocks[p.alloc].op!=14 { return false; }

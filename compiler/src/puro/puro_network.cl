@@ -234,7 +234,7 @@ class Component {
                 self.owners += 1;
                 let pc = crate.puro_regions.exact(f,g,node.methods,false);
                 if pc<g.n {
-                    let n = crate.puro_ranges.cardinality(f,node.def,pc);
+                    let n = crate.puro_ranges.cardinality(f,node.def,pc,g.prev,crate.puro_ranges.production(f));
                     if n>4 { self.roots.push(Region.new(node.id,0,node.def,node.slot,2,pc,n)); }
                 }
             }
@@ -252,7 +252,7 @@ class Component {
         else {
             let k = self.columns[0];
             let all = m.columns[k].bytes+0;
-            if mask!=0 && mask<crate.puro_columns.bit(m.columns[k].leaves.len())-1 {
+            if mask!=0 && mask<crate.puro_columns.full_mask(m.columns[k].leaves.len()) {
                 i = 0;
                 while i<self.columns.len() {
                     let at = self.columns[i];
@@ -281,6 +281,30 @@ class Component {
         }
         self.roots = active;
         return self.columns.len()!=0 || self.roots.len()!=0;
+    }
+
+    // Connected columns are added after local region validation. Recheck
+    // the shared stride and physical call sites before committing the group.
+    pub fn valid(self, m: Module, functions: Array<Node>, graphs: Array<Builder>): bool {
+        var i: usize = 0;
+        while i<self.columns.len() {
+            let c = m.columns[self.columns[i]];
+            if c.mask==0 || c.mask!=m.columns[self.columns[0]].mask ||
+               c.offset(c.leaves.len())!=self.width { return false; }
+            let f = graphs[c.owner];
+            var j: usize = 0;
+            while j<c.calls.len() {
+                let a = c.calls[j];
+                if a.pc>=f.blocks.len() { return false; }
+                let b = f.blocks[a.pc];
+                if b.kind!=7 || b.op!=8 || b.slot!=a.slot ||
+                   (crate.puro_graph.method(functions[b.slot].name) as usize)!=a.field ||
+                   crate.ir_columns.lookup(m,c.owner,a.pc,false)<m.columns.len() { return false; }
+                j += 1;
+            }
+            i += 1;
+        }
+        return true;
     }
 
     pub fn install(self, var m: Module, functions: Array<Node>, graphs: Array<Builder>) {
@@ -365,7 +389,10 @@ pub fn extend(var m: Module, functions: Array<Node>, graphs: Array<Builder>, eff
     let mask = choose(choices,512);
     i = 0;
     while i<groups.len() {
-        if selected(mask,i) { groups[i].install(m,functions,graphs); }
+        if selected(mask,i) {
+            if groups[i].valid(m,functions,graphs) { groups[i].install(m,functions,graphs); }
+            else if m.explain { m.explanation.append("PURO rejected inconsistent connected layout\n"); }
+        }
         i += 1;
     }
 }

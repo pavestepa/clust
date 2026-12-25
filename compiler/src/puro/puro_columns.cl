@@ -16,6 +16,13 @@ pub fn bit(i: usize): u64 {
     return one << (i as u64);
 }
 
+// Shifting by 64 is invalid in checked mode and wraps in unchecked
+// mode. A full-width layout has no sentinel bit above its last leaf.
+pub fn full_mask(count: usize): u64 {
+    if count==64 { return 18446744073709551615; }
+    return bit(count)-1;
+}
+
 pub fn hex(mask: u64): String {
     var out = String.new("");
     var n: usize = 1;
@@ -108,19 +115,20 @@ pub class Column {
     }
 
     pub fn shape(var self, key: String, path: Array<usize>, m: Module, types: Registry): bool {
-        if crate.ir_text.starts(key,"$poly$") || path.len()>8 || self.leaves.len()>=32 || m.drop_for(key)!=0 || m.tracked(key,0)!=0 { return false; }
+        if path.len()>8 || self.leaves.len()>=64 { return false; }
         if integer(key)<12 {
             let bytes = crate.ir_types.width(key)/8;
             self.bytes += bytes;
             self.leaves.push(Leaf.new(path.copy(),bytes));
             return true;
         }
+        if crate.ir_text.starts(key,"$poly$") || m.drop_for(key)!=0 || m.tracked(key,0)!=0 { return false; }
         let product = types.shape(key);
         let owner = types.find(key);
         let tuple = product<types.products.len();
         if tuple && types.products[product].array || !tuple && owner>=types.instances.len() { return false; }
         let n = if tuple {types.products[product].fields.len()} else {types.instances[owner].fields.len()};
-        if n==0 || n>32 { return false; }
+        if n==0 || n>64 { return false; }
         var i: usize = 0;
         while i<n {
             var next = path.copy();
@@ -143,7 +151,7 @@ pub class Column {
     }
 
     pub fn pack(var self, mask: u64): bool {
-        if mask==0 || (self.mask & mask)!=self.mask || mask>=bit(self.leaves.len())-1 { return false; }
+        if mask==0 || (self.mask & mask)!=self.mask || mask>=full_mask(self.leaves.len()) { return false; }
         self.mask = mask;
         let width = self.offset(self.leaves.len());
         self.width = width;
@@ -413,66 +421,90 @@ pub class Column {
         return touched==read && written==write;
     }
 
-    fn mutation(var self, f: Builder, g: Graph, at: usize, slot: usize, graphs: Array<Builder>, summary: Summary): bool {
+    // Keep a single snapshot for a short exclusive loan. Each accepted
+    // helper commits its own writes, including on its fault edge. Stop at
+    // joins, backedges and any competing access to the original vector.
+    fn mutation(var self, f: Builder, g: Graph, at: usize, slot: usize, graphs: Array<Builder>, summary: Summary,
+                sites: Array<Site>): bool {
         if g.defs[slot]!=at || (f.locals[slot].flags & 3)!=2 { return false; }
         var segment: Array<usize> = [];
-        var next = at;
-        while segment.len()<128 && f.blocks[next].kind>=5 {
-            next = f.blocks[next].next;
-            if contains(segment,next) { break; }
-            segment.push(next);
+        var todo: Array<usize> = [f.blocks[at].next];
+        var i: usize = 0;
+        while i<todo.len() && i<128 {
+            let pc = todo[i]+0;
+            i += 1;
+            if pc==at || pc==f.entry || g.prev.starts[pc]+1!=g.prev.starts[pc+1] { continue; }
+            var j: usize = 0;
+            while j<sites.len() && sites[j].loan!=pc && sites[j].call!=pc { j += 1; }
+            if j<sites.len() { continue; }
+            segment.push(pc);
+            let block = f.blocks[pc];
+            if block.kind>=3 { todo.push(block.next); }
+            if block.kind==4 { todo.push(block.other); }
         }
-        var k = slot;
-        var fuel: usize = 8;
-        while fuel>0 {
-            fuel -= 1;
-            let pc = g.single(k);
-            if pc>=g.n || !contains(segment,pc) { return false; }
-            let b = f.blocks[pc];
-            if b.kind!=7 || b.target.children.len()!=0 { return false; }
-            let dst = b.target.slot;
-            if b.op==4 && direct(b.args[0],k) && g.defs[dst]==pc && f.locals[dst].ty.equals(f.locals[k].ty) {
-                k = dst;
-                continue;
-            }
-            var end = pc;
-            var touched: u64 = 0;
-            var written: u64 = 0;
-            if b.op==12 {
-                let leaf = self.projection(f,pc,k);
-                if leaf==self.leaves.len() { return false; }
-                end = self.assignment(f,g,dst);
-                if !contains(segment,end) { return false; }
-                touched = bit(leaf);
-                written = bit(leaf);
-            } else if b.op==8 {
-                let arg = self.helper(f,pc,k,graphs,summary);
-                if arg==b.args.len() { return false; }
-                let s = summary.slots[summary.base[b.slot]+arg];
+        var aliases: Array<usize> = [slot];
+        var mask: u64 = 0;
+        let first = self.writes.len();
+        i = 0;
+        while i<aliases.len() {
+            if aliases.len()>16 { return false; }
+            let k = aliases[i]+0;
+            i += 1;
+            var u = g.uses.starts[k]+0;
+            while u<g.uses.starts[k+1] {
+                let pc = g.uses.targets[u];
+                u += 1;
+                if !contains(segment,pc) { return false; }
+                let b = f.blocks[pc];
+                if b.kind!=7 || b.target.children.len()!=0 { return false; }
+                let dst = b.target.slot;
+                if b.op==4 && direct(b.args[0],k) && g.defs[dst]==pc && (f.locals[dst].flags & 3)==2 &&
+                   f.locals[dst].ty.equals(f.locals[k].ty) && !contains(aliases,dst) {
+                    aliases.push(dst);
+                    continue;
+                }
+                var end = pc;
+                var touched: u64 = 0;
+                var written: u64 = 0;
+                if b.op==12 {
+                    // Scalar addresses keep the original single-use proof.
+                    if g.single(k)!=pc || self.writes.len()!=first || i!=aliases.len() { return false; }
+                    let leaf = self.projection(f,pc,k);
+                    if leaf==self.leaves.len() { return false; }
+                    end = self.assignment(f,g,dst);
+                    if !contains(segment,end) { return false; }
+                    touched = bit(leaf);
+                    written = bit(leaf);
+                } else if b.op==8 {
+                    let arg = self.helper(f,pc,k,graphs,summary);
+                    if arg==b.args.len() { return false; }
+                    let s = summary.slots[summary.base[b.slot]+arg];
+                    var j: usize = 0;
+                    while j<s.paths.len() {
+                        let path = s.paths[j];
+                        let field = self.find(path.fields);
+                        if field>=self.leaves.len() || (path.kind!=1 && path.kind!=2) { return false; }
+                        touched = touched | bit(field);
+                        if path.kind==2 { written = written | bit(field); }
+                        j += 1;
+                    }
+                    if written==0 || !self.check_helpers(graphs,summary,b.slot,arg,touched,written) { return false; }
+                } else { return false; }
+                if self.writes.len()-first>=8 { return false; }
                 var j: usize = 0;
-                while j<s.paths.len() {
-                    let path = s.paths[j];
-                    let field = self.find(path.fields);
-                    if field>=self.leaves.len() || (path.kind!=1 && path.kind!=2) { return false; }
-                    touched = touched | bit(field);
-                    if path.kind==2 { written = written | bit(field); }
+                while j<self.writes.len() {
+                    if self.writes[j].pc==end { return false; }
                     j += 1;
                 }
-                if written==0 || !self.check_helpers(graphs,summary,b.slot,arg,touched,written) { return false; }
-            } else { return false; }
-            var j: usize = 0;
-            while j<self.writes.len() {
-                if self.writes[j].pc==end { return false; }
-                j += 1;
+                mask = mask | touched;
+                self.writes.push(Access.new(end,slot,written as usize));
             }
-            self.mask = self.mask | touched;
-            self.snapshots.push(Snapshot.new(slot,touched));
-            self.writes.push(Access.new(end,slot,written as usize));
-            return true;
         }
-        return false;
+        if mask==0 { return false; }
+        self.mask = self.mask | mask;
+        self.snapshots.push(Snapshot.new(slot,mask));
+        return true;
     }
-
 
     pub fn observe(var self, f: Builder, g: Graph, sites: Array<Site>, graphs: Array<Builder>, summary: Summary): bool {
         var i: usize = 0;
@@ -499,7 +531,7 @@ pub class Column {
                     }
                 }
             } else if s.kind==6 {
-                if !self.mutation(f,g,s.call,slot,graphs,summary) { return false; }
+                if !self.mutation(f,g,s.call,slot,graphs,summary,sites) { return false; }
             } else if s.kind!=1 && s.kind!=4 { return false; }
             self.calls.push(Access.new(s.call,s.target,s.kind as usize));
         }
@@ -509,7 +541,15 @@ pub class Column {
 
     pub fn explain(self, var out: String, functions: Array<Node>) {
         let name = functions[self.owner].name;
-        out.append_string(fmt5("PURO ~ local ~: field mask 0x~, stride ~ bytes, ~ readonly row snapshots\n",name,number(self.root),hex(self.mask),number(self.width),number(self.snapshots.len()-self.writes.len())));
+        var readonly = self.snapshots.len();
+        var n: usize = 0;
+        while n<self.snapshots.len() {
+            var j: usize = 0;
+            while j<self.writes.len() && self.writes[j].slot!=self.snapshots[n].slot { j += 1; }
+            if j<self.writes.len() { readonly -= 1; }
+            n += 1;
+        }
+        out.append_string(fmt5("PURO ~ local ~: field mask 0x~, stride ~ bytes, ~ readonly row snapshots\n",name,number(self.root),hex(self.mask),number(self.width),number(readonly)));
         var i: usize = 0;
         while i<self.writes.len() {
             out.append_string(fmt2("PURO ~: write back field mask 0x~\n",name,hex(self.writes[i].field as u64)));

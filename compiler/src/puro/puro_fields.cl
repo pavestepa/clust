@@ -153,7 +153,7 @@ pub class Summary {
         self.first = first;
     }
 
-    fn record(var self, index: usize, effect: u8, path: Array<usize>): bool {
+    pub fn record(var self, index: usize, effect: u8, path: Array<usize>): bool {
         let saved = self.slots[index];
         if saved.paths.len()!=0 && saved.paths[0].kind==6 { return false; }
         var copy = Effects.new(saved.tracked);
@@ -221,8 +221,21 @@ pub class Summary {
                     var j: usize = 0;
                     while j<b.args.len() {
                         if b.args[j].kind==2 {
-                            let target = if b.op==8 {b.slot+1} else {0};
-                            self.observe(f,base,flow,i,b.args[j],kind,target,j);
+                            // The callable occupies argument zero. Only a closed set
+                            // of synchronous targets can contribute precise paths.
+                            if b.op==20 && b.slot==0 && j>0 && b.name.len()!=0 {
+                                var targets = crate.flow.Callees.new(b);
+                                var fuel: usize = 8;
+                                while targets.more && fuel>0 {
+                                    let to = targets.next(b);
+                                    self.observe(f,base,flow,i,b.args[j],kind,to+1,j-1);
+                                    fuel -= 1;
+                                }
+                                if targets.more { self.observe(f,base,flow,i,b.args[j],6,0,0); }
+                            } else {
+                                let target = if b.op==8 {b.slot+1} else {0};
+                                self.observe(f,base,flow,i,b.args[j],kind,target,j);
+                            }
                         }
                         j += 1;
                     }
@@ -279,9 +292,28 @@ pub fn infer(var out: String, explain: bool, functions: Array<Node>, graphs: Arr
     summary.base.push(summary.slots.len());
     var sweep = crate.calls.Sweep.new(edges);
     while sweep.component(edges) {
+        // The worklist shrinks between rounds. Remember every member of
+        // a recursive component so a timeout cannot publish partial facts.
+        var members: Array<usize> = [];
+        if sweep.cyclic { members = sweep.work.copy(); }
         var round: usize = 0;
         while sweep.work.len()!=0 {
-            if round>=128 { return Summary.new(); }
+            if round>=128 {
+                let empty: Array<usize> = [];
+                i = 0;
+                while i<members.len() {
+                    let id = members[i];
+                    var pos = summary.base[id]+0;
+                    while pos<summary.base[id+1] {
+                        if summary.slots[pos].tracked { summary.record(pos,6,empty); }
+                        pos += 1;
+                    }
+                    i += 1;
+                }
+                if explain { out.append_string(fmt2("PURO ~: field budget exhausted for ~ functions\n",functions[sweep.root].name,number(members.len()))); }
+                sweep.end_round(empty);
+                break;
+            }
             var changed: Array<usize> = [];
             i = 0;
             while i<sweep.work.len() {

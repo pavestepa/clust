@@ -917,8 +917,16 @@ fn closed_mutable_loans_scatter_only_the_verified_writes() {
     assert!(checked_plan(&fault).contains("write back field mask 0x2"));
     compare(&fault, true, 101);
     let multiple = source.replace("edit(first);", "edit(first);edit(first);");
-    assert!(!checked_plan(&multiple).contains("write back field mask"));
+    assert_eq!(
+        checked_plan(&multiple)
+            .matches("write back field mask 0x2")
+            .count(),
+        2
+    );
     assert_eq!(compare(&multiple, true, 0).1, b"134\n");
+    let excessive = source.replace("edit(first);", &"edit(first);".repeat(9));
+    assert!(!checked_plan(&excessive).contains("write back field mask"));
+    assert_eq!(compare(&excessive, true, 0).1, b"148\n");
 }
 
 #[test]
@@ -1196,4 +1204,305 @@ fn guarded_updates_preserve_the_first_active_overflow_and_skip_unsafe_terms() {
     let effect = source.replace("sum+=value", "print(n);sum+=value");
     assert!(!checked_plan(&effect).contains(hint));
     assert_eq!(compare(&effect, true, 0).1, b"012253\n");
+}
+
+#[test]
+fn packed_readers_use_the_producer_stride_even_without_streaming() {
+    let source = include_str!("../../../performance/puro-study/fold.cl")
+        .replace("extern \"C\" fn getchar(): i32;", "")
+        .replace("unsafe* { seed = getchar() as u64; }", "seed = 81;")
+        .replace("1048576", "4097")
+        .replace("return sum(rows);", "let value = sum(rows); return value;");
+    let materialized = source.replace("return value;", "return value + 1;");
+    assert!(checked_plan(&materialized).contains("connected field mask 0x2"));
+    assert!(checked_plan(&source).contains("streaming reduction"));
+    for checked in [true, false] {
+        let (ir, _) = compare(&materialized, checked, 0);
+        assert!(ir.contains(".column1("));
+        assert!(!compare(&source, checked, 0).0.contains("call ptr @realloc"));
+    }
+}
+
+#[test]
+fn named_results_preserve_the_first_checked_fault() {
+    let relay = CHECKED_RELAY
+        .replace("return total(v);", "let x=total(v);let y=x;return y;")
+        .replace("u8=5", "u8=6");
+    assert!(checked_plan(&relay).contains("deferred checked addition"));
+    assert_eq!(compare(&relay, true, 101).1, b"37");
+    assert_eq!(compare(&relay, false, 0).1, b"30\n7");
+    let changed = relay.replace("return y;", "return y ^ 1;");
+    assert!(!checked_plan(&changed).contains("streaming reduction"));
+    assert_eq!(compare(&changed, true, 101).1, b"37");
+}
+
+#[test]
+fn packed_rows_can_use_the_top_bit_without_shifting_by_word_size() {
+    for n in [32, 33, 63, 64, 65] {
+        let fields = vec!["u64"; n].join(",");
+        let values = (0..n)
+            .map(|i| format!("x+{i}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        let last = n - 1;
+        let source = format!(
+            "fn main():i32{{
+                var a:Array<({fields})>=[];
+                var i:usize=0;
+                while i<64 {{ let x=i as u64; a.push(({values})); i+=1; }}
+                println(a.at(61).{last}+a.at(13).1);
+                return 0;
+            }}"
+        );
+        let plan = checked_plan(&source);
+        assert_eq!(plan.contains("compact row vector"), n <= 64, "{plan}");
+        if n == 64 {
+            assert!(plan.contains("0x8000000000000002"));
+        }
+        let (_, output) = compare(&source, true, 0);
+        assert_eq!(output, format!("{}\n", 75 + last).as_bytes());
+    }
+}
+
+#[test]
+fn late_owner_competes_with_more_than_one_mask_of_alternatives() {
+    let mut source = String::new();
+    let mut calls = String::new();
+    for i in 0..70 {
+        source.push_str(&format!(
+            "fn helper{i}(x:u64):u64 {{
+                var a:Array<u64>=[]; var j:usize=0;
+                while j<6 {{ a.push(x); j+=1; }}
+                return a.at(1)+0;
+            }}\n"
+        ));
+        calls.push_str(&format!("x=helper{i}(x);\n"));
+    }
+    source.push_str(&format!(
+        "fn main():i32 {{
+            var x:u64=3;
+            {calls}
+            var data:Array<u64>=[]; var j:usize=0;
+            while j<300001 {{ data.push(x); j+=1; }}
+            println(data.at(300000)+0); return 0;
+        }}"
+    ));
+    let plan = checked_plan(&source);
+    assert!(plan.contains("reserve exactly 300001 elements"));
+    assert_eq!(compare(&source, true, 0).1, b"3\n");
+}
+
+#[test]
+fn last_copy_proof_counts_observers_after_many_appends() {
+    let append = "appendRange(field, original, 97, length);";
+    let source = include_str!("../../../performance/logquery/retention.cl")
+        .replace("extern \"C\" fn snapshot(): i32;", "")
+        .replace("extern \"C\" fn getchar(): i32;", "")
+        .replace("unsafe* { snapshot(); }", "")
+        .replace("unsafe* { control = getchar(); }", "control=4;")
+        .replace(append, &append.repeat(16))
+        .replace("field.len() == length", "field.len() == length * 16");
+    for (observer, release) in [("", true), ("assert(original.at(97)==77);", false)] {
+        let code = source.replace("// SECOND_USE", observer);
+        assert_eq!(
+            checked_plan(&code).contains("release copied source"),
+            release
+        );
+        compare(&code, true, 0);
+    }
+}
+
+#[test]
+fn shared_record_is_packed_only_when_the_whole_snapshot_fits() {
+    for (ty, zero, compact) in [("i32", "0", true), ("u64", "0u64", false)] {
+        let source = format!(
+            "fn update(stats:shared {{a:{ty},b:{ty}}}):async i32 {{
+                var i=0;
+                while i<4096 {{
+                    stats.edit(s=>{{s.a+=1;s.b+=2;}});
+                    if i%64==0 {{ assert(stats.read(s=>s.b==s.a*2)); yieldNow(); }}
+                    i+=1;
+                }}
+                return 0;
+            }}
+            fn main():async i32 {{
+                let stats=shared {{a:{zero},b:{zero}}};
+                let x=spawn(update(stats)); let y=spawn(update(stats));
+                x.join(); y.join();
+                assert(stats.read(s=>s.a)==8192);
+                println(stats.read(s=>s.b)); return 0;
+            }}"
+        );
+        assert_eq!(checked_plan(&source).contains("one atomic word"), compact);
+        assert_eq!(compare(&source, true, 0).1, b"16384\n");
+    }
+}
+
+#[test]
+fn shared_snapshot_preserves_signed_bits_between_boolean_fields() {
+    let source = r#"
+fn update(v:shared {a:bool,b:i32,c:bool}):async i32 {
+    assert(v.read(s=>s.a));
+    assert(v.read(s=>s.b)==2147483647);
+    assert(!v.read(s=>s.c));
+    v.edit(s=>{s.a=false;s.b=-7;s.c=true;});
+    return 0;
+}
+fn main():async i32 {
+    let v=shared {a:true,b:2147483647,c:false};
+    let child=spawn(update(v));
+    child.join();
+    assert(!v.read(s=>s.a));
+    assert(v.read(s=>s.b)==-7);
+    assert(v.read(s=>s.c));
+    return 0;
+}
+"#;
+    assert!(checked_plan(source).contains("one atomic word"));
+    compare(source, true, 0);
+    compare(source, false, 0);
+}
+
+#[test]
+fn thirteen_disjoint_vectors_can_reuse_one_arena_slot() {
+    let mut source = String::from("fn main():i32 {\n");
+    for i in 0..13 {
+        source.push_str(&format!("var a{i}:Array<u64>=[];\n"));
+    }
+    source.push_str("var i:usize=0;\n");
+    for n in 0..13 {
+        source.push_str(&format!(
+            "i=0; while i<1024 {{ a{n}.push((i+{n}) as u64);i+=1; }} println(a{n}.at(0));\n"
+        ));
+    }
+    source.push_str("return 0; }");
+    let expected = (0..13).map(|k| format!("{k}\n")).collect::<String>();
+    assert!(checked_plan(&source).contains("heap arena, 13 owners, 8192 bytes"));
+    assert_eq!(compare(&source, true, 0).1, expected.as_bytes());
+    let live = source.replace("return 0;", "println(a0.at(900)); return 0;");
+    assert!(checked_plan(&live).contains("heap arena, 13 owners, 16384 bytes"));
+    assert_eq!(compare(&live, true, 0).1, (expected + "900\n").as_bytes());
+}
+
+const INDIRECT_FIELDS: &str = r#"
+class Row {
+    pub a:u64;pub b:u64;pub c:u64;pub d:u64;
+    new(x:u64){a=x;b=x+1;c=x+2;d=x+3;}
+}
+fn left(r:Row):u64 {return r.b+0;}
+fn right(r:Row):u64 {return r.d+0;}
+fn apply(op:(Row)=>u64,r:Row):u64 {return op(r);}
+fn main():i32 {
+    var rows:Array<Row> = [];
+    var i:usize=0;
+    while i<64 {rows.push(Row.new(i as u64));i+=1;}
+    i=0;
+    var total:u64=0;
+    while i<64 {
+        let op:(Row)=>u64=if i%2==0 {left} else {right};
+        total+=apply(op,rows.at(i));
+        i+=1;
+    }
+    println(total);
+    return 0;
+}
+"#;
+
+#[test]
+fn indirect_summary_unions_targets_and_preserves_identity() {
+    let plan = checked_plan(INDIRECT_FIELDS);
+    assert!(plan.contains("field mask 0xa, stride 16 bytes"), "{plan}");
+    assert!(plan.contains("parameter 1: field effects {(Read, [1]), (Read, [3])}"));
+    assert_eq!(compare(INDIRECT_FIELDS, true, 0).1, b"2144\n");
+    let identity = INDIRECT_FIELDS.replace(
+        "return r.d+0;",
+        "if same_identity(r,r) {return r.d+0;} return 0;",
+    );
+    let plan = checked_plan(&identity);
+    assert!(plan.contains("(Identity, [])"));
+    assert!(!plan.contains("field mask"));
+    assert_eq!(compare(&identity, true, 0).1, b"2144\n");
+}
+
+#[test]
+fn projected_local_fold_requires_a_safe_prefix_or_wrapping_arithmetic() {
+    let code = r#"
+fn main():i32 {
+    var data:Array<(u64,u64,u64,u64)> = [];
+    var i:usize=0;
+    while i<64 {
+        let x=i as u64;
+        data.push((x,x+1,x*17+2,x+3));
+        i+=1;
+    }
+    var acc:u64=19;
+    var k:usize=0;
+    while k<data.len() {acc=acc+data.at(k).2;k+=1;}
+    println(acc);
+    return 0;
+}
+"#;
+    assert!(checked_plan(code).contains("streaming reduction"));
+    assert_eq!(compare(code, true, 0).1, b"34419\n");
+    let filter = code
+        .replace(
+            "data.push((x,x+1,x*17+2,x+3));",
+            "if i%7<4 {data.push((x,x+1,x*17+2,x+3));}",
+        )
+        .replace("acc+data", "acc^data");
+    assert!(checked_plan(&filter).contains("streaming reduction"));
+    assert!(!compare(&filter, true, 0).0.contains("call ptr @realloc"));
+    let bad = code
+        .replace("=19;", "=18446744073709551614;")
+        .replace("var acc", "print(7);var acc");
+    assert!(!checked_plan(&bad).contains("streaming reduction"));
+    assert_eq!(compare(&bad, true, 101).1, b"7");
+    assert_eq!(compare(&bad, false, 0).1, b"734398\n");
+    let retained = code.replace("println(acc);", "println(data.at(1).0);println(acc);");
+    assert!(!checked_plan(&retained).contains("streaming reduction"));
+    assert_eq!(compare(&retained, true, 0).1, b"1\n34419\n");
+}
+
+#[test]
+fn branch_writes_commit_on_each_path_without_releasing_the_row_early() {
+    let code = INDIRECT_FIELDS
+        .replace(
+            "fn main()",
+            "fn bump(var r:Row){r.b+=3;} fn add(var r:Row){r.d+=r.b;} fn main()",
+        )
+        .replace(
+            "let op:(Row)=>u64=if i%2==0 {left} else {right};",
+            "var r=rows.at_mut(i); if i%2==0 {bump(r);} else {add(r);}",
+        )
+        .replace(
+            "total+=apply(op,rows.at(i));",
+            "total+=rows.at(i).b+rows.at(i).d;",
+        );
+    let plan = checked_plan(&code);
+    assert!(plan.contains("write back field mask 0x2"));
+    assert!(plan.contains("write back field mask 0x8"));
+    assert_eq!(compare(&code, true, 0).1, b"5440\n");
+    let fail = code.replace("r.d+=r.b;", "r.d+=r.b;print(8);assert(false);");
+    assert_eq!(compare(&fail, true, 101).1, b"8");
+}
+
+#[test]
+fn embedded_scalar_frames_use_aligned_bytes_and_preserve_the_word_limit() {
+    for (n, bytes) in [(56, 504), (57, 512), (58, 0)] {
+        let code = format!(
+            "fn child(x:i32):async i32 {{var v=x;{} yieldNow();return v;}}
+            fn main():async i32 {{println(child(1));return 0;}}",
+            "v+=1;".repeat(n)
+        );
+        let plan = checked_plan(&code);
+        if bytes != 0 {
+            assert!(
+                plan.contains(&format!("shared child slot <= {bytes} bytes")),
+                "{plan}"
+            );
+        }
+        let (ir, output) = compare(&code, true, 0);
+        assert_eq!(ir.contains("%child.slot ="), bytes != 0);
+        assert_eq!(output, format!("{}\n", n + 1).as_bytes());
+    }
 }

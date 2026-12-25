@@ -361,12 +361,20 @@ fn forwarded(f: Builder, n: usize): usize {
                 aliases[b.ends[i]] = false;
                 i += 1;
             }
-        } else if b.kind==7 && target==n && b.target.children.len()==0 && b.args.len()==1 && cleanup(f,b.other) {
+        } else if b.kind==7 && b.target.children.len()==0 && b.args.len()==1 && cleanup(f,b.other) {
             let arg = b.args[0];
-            if !crate.puro_graph.direct(arg,arg.slot) || !aliases[arg.slot] { return n; }
-            if b.op==4 { aliases[b.target.slot] = true; }
-            else if b.op==8 { target = b.slot; result = b.target.slot; }
-            else { return n; }
+            if target!=n {
+                // A named scalar result may pass through plain copies.
+                // Keep exactly one chain and reject projections or effects.
+                if arg.slot!=result || arg.children.len()!=0 ||
+                   !((b.op==1 && arg.kind==1) || (b.op==2 && arg.kind==2)) { return n; }
+                result = b.target.slot;
+            } else {
+                if !crate.puro_graph.direct(arg,arg.slot) || !aliases[arg.slot] { return n; }
+                if b.op==4 { aliases[b.target.slot] = true; }
+                else if b.op==8 { target = b.slot; result = b.target.slot; }
+                else { return n; }
+            }
         } else if b.kind!=3 { return n; }
         pc = b.next;
         left -= 1;
@@ -427,8 +435,8 @@ pub class LocalFold {
     new() { self.entry = 0; self.result = 0; self.op = 0; self.initial = 0; }
 
     pub fn prove(var self, f: Builder, functions: Array<Node>, views: Array<bool>, g: crate.puro_graph.Graph,
-                 root: usize, element: String, length: usize, at: usize, checked: bool): bool {
-        if crate.hir.integer(element)>=12 || length>=g.n { return false; }
+                 root: usize, element: String, length: usize, at: usize, checked: bool, var projection: Fold): bool {
+        if length>=g.n { return false; }
         let prev = g.prev;
         var header = length;
         var fuel: usize = 32;
@@ -501,7 +509,7 @@ pub class LocalFold {
             let index = carried[i];
             let acc = carried[1-i];
             i += 1;
-            if prefix.values[index]!=4 || !f.locals[index].ty.equals(String.new("usize")) || !f.locals[acc].ty.equals(element) { continue; }
+            if prefix.values[index]!=4 || !f.locals[index].ty.equals(String.new("usize")) || crate.hir.integer(f.locals[acc].ty)>=12 { continue; }
             var empty: Array<u8> = [];
             while empty.len()<f.locals.len() { empty.push(0); }
             var step = Trace.new(header,empty);
@@ -513,8 +521,12 @@ pub class LocalFold {
             if step.walk(f,functions,views,g.n)!=21 { continue; }
             step.inside = true;
             step.pc = step.yes;
-            if step.walk(f,functions,views,header)!=1 || step.values[index]!=15 || step.values[acc]!=18 ||
-               step.fault!=0 || step.data_bits[acc]>255 { return false; }
+            if step.walk(f,functions,views,header)!=1 || step.values[index]!=15 || step.values[acc]!=18 { return false; }
+            let part = (step.data_bits[acc]/256) as usize;
+            if part==0 && !f.locals[acc].ty.equals(element) { return false; }
+            if part!=0 && (!starts(element,"(") || part>64) { return false; }
+            if step.fault!=0 && crate.hir.integer(f.locals[acc].ty)<6 { return false; }
+            projection.field = part;
             var j: usize = 0;
             while j<writes.len() {
                 let k = writes[j];
@@ -529,7 +541,7 @@ pub class LocalFold {
                 j += 1;
             }
             self.result = acc;
-            self.op = step.data_bits[acc] as u8;
+            self.op = (step.data_bits[acc]%256) as u8;
             self.initial = prefix.data_bits[acc];
             return true;
         }

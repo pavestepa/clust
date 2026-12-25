@@ -78,6 +78,10 @@ pub class Cycle {
 }
 
 pub fn cycles(f: Builder): Array<Cycle> {
+    return bounded_cycles(f,16);
+}
+
+fn bounded_cycles(f: Builder, budget: usize): Array<Cycle> {
     var result: Array<Cycle> = [];
     let n = f.blocks.len();
     if n>2048 || f.locals.len()>2048 { return result; }
@@ -94,7 +98,7 @@ pub fn cycles(f: Builder): Array<Cycle> {
         }
         i += 1;
     }
-    var left: usize = 16;
+    var left = budget;
     i = 0;
     while i<n && left>0 {
         let head = i+0;
@@ -342,15 +346,13 @@ pub class Trace {
     }
 }
 
-fn incoming(var prev: Array<usize>, pc: usize, target: usize) {
-    if prev[target]==prev.len() { prev[target] = pc; }
-    else { let many = prev.len()+1; prev[target] = many; }
-}
+// Production and consumption each need one header per window. Discover
+// them once for an immutable graph. Rebuild after every MIR rewrite.
+pub fn production(f: Builder): Array<Cycle> { return bounded_cycles(f,32); }
 
 // Exact cardinality additionally needs an unaliased zero seed, a literal
 // upper bound and one increment per successful iteration.
-pub fn cardinality(f: Builder, def: usize, push: usize): usize {
-    let list = cycles(f);
+pub fn cardinality(f: Builder, def: usize, push: usize, prev: crate.calls.Edges, list: Array<Cycle>): usize {
     var i: usize = 0;
     while i<list.len() && !contains(list[i].path,push) { i += 1; }
     if i==list.len() || contains(list[i].path,def) || !list[i].closed(f) { return 0; }
@@ -358,21 +360,11 @@ pub fn cardinality(f: Builder, def: usize, push: usize): usize {
     var trace = Trace.new(f);
     if !trace.run(f,cycle,push,true) || !trace.literal || trace.pushed.len()==0 ||
        trace.limit==0 || trace.limit>18446744073709551615 || trace.values[trace.counter].amount!=1 { return 0; }
-    let n = f.blocks.len();
-    var prev: Array<usize> = [];
-    while prev.len()<n { prev.push(n); }
-    i = 0;
-    while i<n {
-        let b = f.blocks[i];
-        if b.kind>=3 { incoming(prev,i,b.next); }
-        if b.kind==4 || b.kind>=6 { incoming(prev,i,b.other); }
-        i += 1;
-    }
     var pc = cycle.preheader+0;
     var slot = trace.counter+0;
     i = 0;
-    while i<96 && pc!=f.entry && prev[pc]<n && !trace.exposed[slot] {
-        let at = prev[pc];
+    while i<96 && pc!=f.entry && prev.starts[pc]+1==prev.starts[pc+1] && !trace.exposed[slot] {
+        let at = prev.targets[prev.starts[pc]];
         let b = f.blocks[at];
         if b.kind==7 && b.next==pc {
             if b.target.slot==slot {

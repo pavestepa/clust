@@ -77,7 +77,7 @@ The [checkpoint record](../native-compiler-checkpoints.md#research-backlog) owns
 | [Test mutable links across branches and backedges](mutable-links.md) | Check alias visibility and rejection of conflicting loans. |
 | [Verify per-element cleanup with independent allocation counts](element-destruction.md) | Check resource arrays on growth, partial construction and panic. |
 | [Prove buffer lifetimes across task boundaries](cross-task-lifetimes.md) | Determine the first safe reuse point after joins and cancellation. |
-| [Resolve the weak-vector LLVM discrepancy](weak-vector-unwind.md) | Compare destructor fault handling in the two emitters. |
+| [Resolve the weak-vector LLVM discrepancy](weak-vector-unwind.md) | Fixed on the global PURO branch. Preserve the two-emitter regression tests. |
 
 ## Runtime and service experiments
 

@@ -1,0 +1,200 @@
+{
+ "args": {
+  "label": "without2",
+  "run_only": true,
+  "modes": [
+   "without2",
+   "verified"
+  ],
+  "reference": "without2",
+  "rounds": 12,
+  "cases": [
+   "forward"
+  ],
+  "build": []
+ },
+ "system": "macOS-26.6.2-arm64-arm-64bit",
+ "tools": {
+  "without2": [
+   "4179ac328855e93e9501cf3f9924a0b21c0d48ad9f0794914a5fc55dacbb7ac1",
+   "clust 0.1.0 (development)"
+  ],
+  "verified": [
+   "7c4a352512f7522260ab18c85a7b851a05cdafc402d6cec58220b5f300513465",
+   "clust 0.1.0 (development, native Clust, bootstrap P8-rounded+P9+P10+P11)"
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)"
+ },
+ "cases": {
+  "forward": {
+   "source": "425445c87abf03a434f2297b360f1ed982b92df4a5552f27d58b1ad7b6a87786",
+   "input": "4ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc33260",
+   "output": "66d04a0f5465c775a91ffb332a572c6558f76a624db88575782780390ab44944",
+   "checks": "on",
+   "samples": {
+    "without2": {
+     "run": [
+      [
+       3.66138,
+       9814016
+      ],
+      [
+       3.74646,
+       9814016
+      ],
+      [
+       3.82437,
+       9814016
+      ],
+      [
+       4.19029,
+       9814016
+      ],
+      [
+       3.74254,
+       9814016
+      ],
+      [
+       3.91133,
+       9814016
+      ],
+      [
+       3.93771,
+       9814016
+      ],
+      [
+       3.98896,
+       9814016
+      ],
+      [
+       3.72433,
+       9814016
+      ],
+      [
+       3.86329,
+       9814016
+      ],
+      [
+       3.74342,
+       9814016
+      ],
+      [
+       3.82108,
+       9814016
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "8385bd33bc528a87def4482034e4daf2a3f99c530b5bd6eb10f818c417fc8a4f",
+     "plans": [
+      "PURO connected storage: 1 owners, 3 parameters, stride 8 bytes, cost=11 benefit=112",
+      "PURO m0::sum: connected field mask 0x2",
+      "PURO main: connected field mask 0x2"
+     ],
+     "vectors": [
+      1,
+      8388608,
+      8388608,
+      0
+     ],
+     "size": 50440,
+     "binary": "4818fc147091be6823ab64e9eee19b8e5bab0285a4157b80fd771e25b8576285",
+     "run_ms": 3.822725,
+     "run_ms_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "run_rss": 9814016.0,
+     "run_rss_ratio": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "verified": {
+     "run": [
+      [
+       3.58692,
+       1409024
+      ],
+      [
+       3.00808,
+       1409024
+      ],
+      [
+       2.98721,
+       1409024
+      ],
+      [
+       3.42458,
+       1409024
+      ],
+      [
+       3.15133,
+       1409024
+      ],
+      [
+       3.21146,
+       1409024
+      ],
+      [
+       3.09167,
+       1409024
+      ],
+      [
+       4.35158,
+       1409024
+      ],
+      [
+       3.31525,
+       1409024
+      ],
+      [
+       3.01733,
+       1409024
+      ],
+      [
+       2.88167,
+       1409024
+      ],
+      [
+       3.04129,
+       1409024
+      ]
+     ],
+     "emit": [],
+     "build": [],
+     "edit": [],
+     "ir": "dc86d29a47842250b5e71d0c8e30f4818822ac8a1407839da86402b5f67c800a",
+     "plans": [
+      "PURO main local 6: streaming reduction, cost=3 benefit=80",
+      "PURO main: peeled narrowing loop entry, cost=43"
+     ],
+     "vectors": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "size": 50328,
+     "binary": "b290db78097ddb3679c35585bd60f89a8a1733c91caf9c59b772ba0ff8f5ac18",
+     "run_ms": 3.1215,
+     "run_ms_ratio": [
+      0.81009,
+      0.78312,
+      0.86609
+     ],
+     "run_rss": 1409024.0,
+     "run_rss_ratio": [
+      0.14357,
+      0.14357,
+      0.14357
+     ]
+    }
+   }
+  }
+ }
+}
