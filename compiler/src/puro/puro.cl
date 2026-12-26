@@ -42,7 +42,7 @@ fn plan(var m: Module, entry: usize, functions: Array<Node>, graphs: Array<Build
     var demand = Demand.new();
     demand.analyze(graphs,entry,m.checked,effects,indirect,foreign,views,types,items);
     if crate.semantic.stage()>0 {
-        crate.semantic.analyze(m.explanation,m.explain,functions,graphs,effects,foreign,demand);
+        crate.semantic.analyze(m.logical,m.explanation,m.explain,functions,graphs,effects,foreign,demand);
     }
     var budget: usize = 32;
     var choices: Array<Candidate> = [];

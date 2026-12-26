@@ -252,9 +252,19 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
         if !m.checked { crate.ir_loops.analyze(b,m,f,functions,types); }
         else { crate.puro_ranges.hint(m,b,f,index); }
     }
+    // A logical summary may only nominate a region. Reprove the actual
+    // post-ABI graph before redirecting one preheader to a guarded plan.
+    var redirect = f.blocks.len();
+    if m.mode==2 && m.checked && index<m.logical.len() && m.logical[index]!=0 &&
+       !effects[index] && !m.views[index] && m.variant==0 && plan.roots.len()==0 &&
+       f.parameters.len()==1 && f.result.equals(String.new("u64")) && crate.semantic_match.input(f) {
+        let stage = crate.semantic.stage();
+        if stage>=2 && m.logical[index]==1 { redirect = crate.semantic_fold.select(b,m,f,functions); }
+    }
     var emitted = false;
     i = 0;
     while i<f.blocks.len() && m.error.len()==0 {
+        if i==redirect { i += 1; continue; }
         if !emitted && (trials & 5)!=0 && f.blocks[i].kind==3 &&
            crate.puro_trials.reduction(b,m,f,functions,plan,i,trials) {
             emitted = true;

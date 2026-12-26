@@ -161,19 +161,23 @@ fn operand(var out: String, a: Node) {
     }
 }
 
-pub fn analyze(var out: String, explain: bool, functions: Array<Node>, graphs: Array<Builder>,
+pub fn analyze(var logical: Array<u8>, var out: String, explain: bool, functions: Array<Node>, graphs: Array<Builder>,
                effects: Array<bool>, foreign: Array<bool>, demand: Demand) {
     let detailed = explain && trace();
     var i: usize = 0;
     while i<graphs.len() {
         let f = graphs[i];
+        var proposal: u8 = 0;
         if f.blocks.len()<=2048 && f.locals.len()<=2048 {
             let region = Region.new(f,functions,effects,foreign,demand,i);
+            if region.heads.len()==3 && region.controls==3 && region.reads==3 &&
+               region.writes==2 && !effects[i] { proposal = 1; }
             if explain {
                 if detailed { out.append_string(fmt1("SEM function ~\n",number(i))); }
                 region.explain(out,functions[i],f,effects[i],detailed);
             }
         } else if explain { out.append_string(fmt1("SEM S0 ~ skipped=budget\n",functions[i].name)); }
+        logical.push(proposal);
         i += 1;
     }
 }

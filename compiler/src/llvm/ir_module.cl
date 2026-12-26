@@ -106,6 +106,7 @@ pub class Module {
     pub sized: Array<usize>;
     pub inline: Array<bool>;
     pub records: Array<crate.ir_types.Record>;
+    pub logical: Array<u8>;
     pub mode: u8;
     pub explain: bool;
     pub explanation: String;
@@ -187,6 +188,8 @@ pub class Module {
         self.bytes = bytes;
         let records: Array<crate.ir_types.Record> = [];
         self.records = records;
+        let logical: Array<u8> = [];
+        self.logical = logical;
         self.mode = 0;
         self.explain = false;
         self.explanation = String.new("");

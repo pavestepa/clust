@@ -39,3 +39,57 @@ fn planning_cannot_erase_a_source_error() {
     assert_eq!(base.status, attempt.status);
     assert_eq!(base.stderr, attempt.stderr);
 }
+
+fn plan(p: &Project, stage: &str) -> String {
+    let output = emit(p, stage, "optimize");
+    let log = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        output.status.success() && !log.contains("emission fallback"),
+        "{log}"
+    );
+    log
+}
+
+fn kernel(name: &str) -> String {
+    let source = include_str!("../../../performance/universality/kernels.cl");
+    let start = source
+        .find(&format!("pub extern \"C\" fn {name}("))
+        .unwrap();
+    let end = source[start..].find("\n}").unwrap();
+    format!(
+        "use core.bytes.appendRange;\n{}",
+        &source[start..start + end + 2]
+    )
+}
+
+#[test]
+fn recurrence_uses_operands_and_declines_different_programs() {
+    let source = kernel("world").replace("world(", "motion(");
+    let sample = source.replace("tick < 32", "tick < 7");
+    let p = Project::new(&sample);
+    let explanation = plan(&p, "s1");
+    assert!(
+        explanation.contains("independent byte recurrence ticks=7"),
+        "{explanation}"
+    );
+    assert!(!plan(&p, "s0").contains("SEM S1"));
+    assert_eq!(
+        emit(&p, "s1", "analyze").stdout,
+        emit(&p, "off", "analyze").stdout
+    );
+    for changed in [
+        source.replace("& 255", "& 127"),
+        source.replace("tick < 32", "tick < 256"),
+        source.replace("n + i", "i + 1"),
+        source.replace("tick += 1;", "assert(x.at(0) == 1); tick += 1;"),
+        source.replace("j + 1", "j + 2"),
+        source.replace("i += 1;", "i += 2;"),
+    ] {
+        let q = Project::new(&changed);
+        assert!(!plan(&q, "s1").contains("SEM S1"), "{changed}");
+        assert_eq!(
+            emit(&q, "s1", "optimize").stdout,
+            emit(&q, "off", "optimize").stdout
+        );
+    }
+}

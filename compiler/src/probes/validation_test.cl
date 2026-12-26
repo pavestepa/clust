@@ -21,6 +21,8 @@ mod ir_pool;
 mod puro_network;
 mod puro_conditional;
 mod semantic;
+mod semantic_match;
+mod semantic_fold;
 mod puro;
 mod ir_reads;
 mod ir_abi;

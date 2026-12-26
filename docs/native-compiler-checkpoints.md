@@ -152,7 +152,7 @@ The [design](semantic-planning.md) separates recovery of the logical computation
 | Stage | Experiment and exit test | Status |
 | --- | --- | --- |
 | S0 | Extract a bounded operation and obligation index with normal CFG cycles. Verify unchanged IR and source rejection. | Implemented on verified MIR. [Measurements](../performance/results/2026-12-26/semantic/s0.csv). |
-| S1 | Infer independent byte recurrences, prove induction and checked prefixes, test changed coefficients and observable intermediate states. | Planned |
+| S1 | Infer independent byte recurrences, prove induction and checked prefixes, test changed coefficients and observable intermediate states. | Implemented for a closed copied byte column and weighted fold. Portable 16-lane plan. [Measurements](../performance/results/2026-12-26/semantic/s1.csv). |
 | S2 | Recover record predicates across helpers. Preserve delimiters, unmatched tails and all validation effects. | Planned |
 | S3 | Select vector reductions from range facts. Check scalar tails, short and long payloads, and target support. | Planned |
 | S4 | Choose a representation from the proven key domain and lifetime. Preserve read-before-write order and failure behavior. | Planned |
