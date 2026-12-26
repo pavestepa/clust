@@ -174,6 +174,9 @@ pub fn analyze(var logical: Array<u8>, var out: String, explain: bool, functions
                region.writes==2 && !effects[i] { proposal = 1; }
             if region.heads.len()==1 && region.controls==2 && region.reads==0 &&
                region.writes==0 && !effects[i] { proposal = 2; }
+            if proposal==0 && region.reads>0 && region.writes>0 && !effects[i] {
+                proposal = 3;
+            }
             if explain {
                 if detailed { out.append_string(fmt1("SEM function ~\n",number(i))); }
                 region.explain(out,functions[i],f,effects[i],detailed);

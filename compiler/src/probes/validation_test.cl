@@ -21,6 +21,7 @@ mod ir_pool;
 mod puro_network;
 mod puro_conditional;
 mod semantic;
+mod semantic_dense;
 mod semantic_simd;
 mod semantic_records;
 mod semantic_match;

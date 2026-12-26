@@ -63,6 +63,16 @@ pub fn prepare(var b: Body, m: Module, pc: usize) {
 pub fn operation(var b: Body, var m: Module, f: Builder, pc: usize, at: usize, types: Registry, items: Array<ModuleDecl>): String {
     let root = m.accesses[at].root+0;
     let kind = m.accesses[at].kind+0;
+    if kind==6 || kind==7 {
+        let args = f.blocks[pc].args;
+        let index = crate.ir_values.operand(b,m,f,args[1],types,items);
+        let base = b.tmp(fmt1("load ptr, ptr %l~",number(root)));
+        let pointer = b.tmp(fmt2("getelementptr i8, ptr ~, i64 ~",base,index.text));
+        if kind==6 { return pointer; }
+        let value = crate.ir_values.operand(b,m,f,args[2],types,items);
+        b.store(String.new("i8"),value.text,pointer);
+        return String.new("0");
+    }
     if kind==5 { return crate.puro_views.emit(b,m,f,pc,root,types,items); }
     if kind==1 { return id("%puro.view",root); }
     if kind==2 {

@@ -172,3 +172,27 @@ fn vector_suffix_keeps_the_short_input_and_checked_paths() {
         String::from_utf8_lossy(&run.stderr)
     );
 }
+
+fn table_source() -> String {
+    kernel("kv").replace("use core.bytes.appendRange;", "use core.bytes.appendZeros;")
+}
+
+#[test]
+fn dense_table_requires_closed_updates_and_a_proven_domain() {
+    let source = table_source();
+    let p = Project::new(&source);
+    assert!(plan(&p, "s4").contains("dense byte table"));
+    assert!(!plan(&p, "s3").contains("SEM S4"));
+    for changed in [
+        source.replace("& 15", "& 31"),
+        source.replace("4096", "4095"),
+        source.replace("i += 4;", "rows.push(0); i += 4;"),
+        source.replace(
+            "appendZeros(rows, 4096);",
+            "if data.len() > 0 { appendZeros(rows, 4096); }",
+        ),
+    ] {
+        let q = Project::new(&changed);
+        assert!(!plan(&q, "s4").contains("SEM S4"), "{changed}");
+    }
+}

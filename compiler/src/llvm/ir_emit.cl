@@ -254,6 +254,11 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
     }
     // A logical summary may only nominate a region. Reprove the actual
     // post-ABI graph before redirecting one preheader to a guarded plan.
+    if m.mode==2 && m.checked && index<m.logical.len() && m.logical[index]==3 &&
+       !effects[index] && !m.views[index] && m.variant==0 && plan.roots.len()==0 &&
+       crate.semantic.stage()>=5 {
+        crate.semantic_dense.select(m,index,functions,f);
+    }
     var redirect = f.blocks.len();
     if m.mode==2 && m.checked && index<m.logical.len() && m.logical[index]!=0 &&
        !effects[index] && !m.views[index] && m.variant==0 && plan.roots.len()==0 &&
