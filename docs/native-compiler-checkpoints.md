@@ -154,7 +154,7 @@ The [design](semantic-planning.md) separates recovery of the logical computation
 | S0 | Extract a bounded operation and obligation index with normal CFG cycles. Verify unchanged IR and source rejection. | Implemented on verified MIR. [Measurements](../performance/results/2026-12-26/semantic/s0.csv). |
 | S1 | Infer independent byte recurrences, prove induction and checked prefixes, test changed coefficients and observable intermediate states. | Implemented for a closed copied byte column and weighted fold. Portable 16-lane plan. [Measurements](../performance/results/2026-12-26/semantic/s1.csv). |
 | S2 | Recover record predicates across helpers. Preserve delimiters, unmatched tails and all validation effects. | Implemented for a proved first-byte search, literal predicate and borrowed range. Noisy input remains a separate control. [Measurements](../performance/results/2026-12-26/semantic/s2.csv). |
-| S3 | Select vector reductions from range facts. Check scalar tails, short and long payloads, and target support. | Planned |
+| S3 | Select vector reductions from range facts. Check scalar tails, short and long payloads, and target support. | Implemented a checked masked suffix on ARM64. Mixed and long frames benefited, seven-byte frames regressed in this run. [Measurements](../performance/results/2026-12-26/semantic/s3.csv). |
 | S4 | Choose a representation from the proven key domain and lifetime. Preserve read-before-write order and failure behavior. | Planned |
 | S5 | Maintain aggregates across updates in a closed region. Verify initial state, every mutation, aliases and exits. | Planned |
 | S6 | Compare compatible algorithms, layouts and schedules within a deterministic budget. Verify fallback and explain rejected choices. | Planned |

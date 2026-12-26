@@ -134,3 +134,41 @@ fn record_plan_checks_the_literal_delimiter_and_both_helpers() {
         assert!(!plan(&q, "s2").contains("SEM S2"), "{changed}");
     }
 }
+
+#[test]
+#[cfg(target_arch = "aarch64")]
+fn vector_suffix_keeps_the_short_input_and_checked_paths() {
+    let source = r#"
+        fn fold(data:Array<u8>):u64 {
+            var total:u64=0;
+            var i:usize=0;
+            while i<data.len() { total+=data.at(i) as u64; i+=1; }
+            return total;
+        }
+        fn main():i32 {
+            var values:Array<u8>=[];
+            var i:usize=0;
+            while i<=130 {
+                assert(fold(values)==(i as u64)*255);
+                values.push(255);
+                i+=1;
+            }
+            return 0;
+        }"#;
+    let p = Project::new(source);
+    let ir = emit(&p, "s3", "optimize");
+    let text = String::from_utf8_lossy(&ir.stdout);
+    assert!(text.contains("%v.masked") && text.contains("%sum.bound"));
+    assert!(!plan(&p, "s2").contains("SEM S3"));
+    let run = Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&p.0)
+        .env("CLUST_SEMANTIC", "s3")
+        .args(["run", "main.cl", "--release"])
+        .output()
+        .unwrap();
+    assert!(
+        run.status.success(),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+}

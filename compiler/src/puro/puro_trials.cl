@@ -183,6 +183,11 @@ fn vector(var out: String, var m: Module) {
     out.append("  %v.ptr = getelementptr i8, ptr %sum.data, i64 %v.i\n  %v.raw = load <16 x i8>, ptr %v.ptr, align 1\n  %v.wide = zext <16 x i8> %v.raw to <16 x i16>\n");
     out.append("  %v.part = call i16 @llvm.vector.reduce.add.v16i16(<16 x i16> %v.wide)\n  %v.ext = zext i16 %v.part to i64\n  %v.sum = add i64 %v.a, %v.ext\n");
     out.append("  %v.next = add i64 %v.i, 16\n  %v.last = icmp eq i64 %v.next, %v.limit\n  br i1 %v.last, label %v.rest, label %v.body\n");
+    if m.arm64 && crate.semantic.stage()>=4 {
+        if m.explain { m.explanation.append("SEM S3 bounded byte sum with masked suffix\n"); }
+        crate.semantic_simd.remainder(out);
+        return;
+    }
     out.append("v.rest:\n  %v.base = phi i64 [0, %sum.init], [%v.sum, %v.body]\n  %v.full = icmp eq i64 %v.limit, %sum.n\n  br i1 %v.full, label %sum.end, label %v.tail\n");
     out.append("v.tail:\n  %v.j = phi i64 [%v.limit, %v.rest], [%v.inc, %v.tail]\n  %v.c = phi i64 [%v.base, %v.rest], [%v.r, %v.tail]\n");
     out.append("  %v.p = getelementptr i8, ptr %sum.data, i64 %v.j\n  %v.b = load i8, ptr %v.p\n  %v.y = zext i8 %v.b to i64\n  %v.r = add i64 %v.c, %v.y\n");

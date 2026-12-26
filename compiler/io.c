@@ -378,7 +378,7 @@ int32_t frontend_puro_trials(void) {
 int32_t frontend_semantic(void) {
     const char *s = getenv("CLUST_SEMANTIC");
     if (!s || !*s || !strcmp(s, "off")) return 0;
-    if (s[0] == 's' && s[1] >= '0' && s[1] <= '2' && !s[2]) return 1 + s[1] - '0';
+    if (s[0] == 's' && s[1] >= '0' && s[1] <= '3' && !s[2]) return 1 + s[1] - '0';
     return -1;
 }
 
