@@ -115,6 +115,10 @@ fn main(): async i32 {
 
 The historical Rust adapter and Tokio profiles are archived in the [historical Rust integration record](rust-interop.md#archived-cli-profiles).
 
+## Semantic planning
+
+Use `CLUST_SEMANTIC=s0 CLUST_PURO_EXPLAIN=1` with native LLVM emission to print the region summaries on stderr. Add `CLUST_SEMANTIC_TRACE=1` for MIR operations. The default is off. PURO off, COLI-only and the Rust compiler skip semantic planning. See the [stage definitions](native-compiler-checkpoints.md#semantic-planning).
+
 ## PURO
 
 Native `build`, `run` and `emit-llvm` use PURO by default for standalone files and manifest projects. The choice applies to debug and release builds, including supported object and archive outputs. COLI checks ownership before physical planning in every mode.

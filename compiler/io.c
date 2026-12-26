@@ -373,3 +373,16 @@ int32_t frontend_puro_trials(void) {
 #endif
     return mask;
 }
+
+// Semantic planning is opt-in. The normal PURO and COLI-only modes are stable.
+int32_t frontend_semantic(void) {
+    const char *s = getenv("CLUST_SEMANTIC");
+    if (!s || !*s || !strcmp(s, "off")) return 0;
+    if (s[0] == 's' && s[1] == '0' && !s[2]) return 1;
+    return -1;
+}
+
+int32_t frontend_semantic_trace(void) {
+    const char *s = getenv("CLUST_SEMANTIC_TRACE");
+    return s && !strcmp(s, "1");
+}

@@ -67,3 +67,5 @@ mod managed_vectors;
 
 #[path = "commands/puro_trials.rs"]
 mod puro_trials;
+#[path = "commands/semantic.rs"]
+mod semantic;

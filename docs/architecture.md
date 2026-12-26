@@ -2,6 +2,8 @@
 
 Normative sources, in order of precedence: [SPEC.md](../SPEC.md), the [language transition](language-transition.md); current plan and status: [native compiler checkpoints](native-compiler-checkpoints.md). This document refines them for its topic.
 
+See [semantic planning](semantic-planning.md) for experimental recovery of computation before choosing an algorithm.
+
 ## PURO planner design
 
 PURO is the default optimizer for verified native programs. The compiler retains logical operations in typed HIR and semantic MIR, computes demand from uses and keeps the original verified MIR available for fallback. The following model describes the design. The implemented subset is detailed below.

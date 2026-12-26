@@ -20,6 +20,7 @@ mod puro_arena;
 mod ir_pool;
 mod puro_network;
 mod puro_conditional;
+mod semantic;
 mod puro;
 mod ir_reads;
 mod ir_abi;

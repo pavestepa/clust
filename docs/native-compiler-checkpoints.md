@@ -145,6 +145,22 @@ compiler selection rule needs to prove the handler is bounded, synchronous and
 unable to retain its input or output. The current service interface and explicit
 build choices restrict this experiment to that subset.
 
+## Semantic planning
+
+The [design](semantic-planning.md) separates recovery of the logical computation from choosing its algorithm and physical representation. Start on verified MIR and retain the standard checked PURO T1–T4 configuration at `8eb6aeb` as the control. This is opt-in research. The normal compiler and COLI-only modes keep their existing semantics.
+
+| Stage | Experiment and exit test | Status |
+| --- | --- | --- |
+| S0 | Extract a bounded operation and obligation index with normal CFG cycles. Verify unchanged IR and source rejection. | Implemented on verified MIR. [Measurements](../performance/results/2026-12-26/semantic/s0.csv). |
+| S1 | Infer independent byte recurrences, prove induction and checked prefixes, test changed coefficients and observable intermediate states. | Planned |
+| S2 | Recover record predicates across helpers. Preserve delimiters, unmatched tails and all validation effects. | Planned |
+| S3 | Select vector reductions from range facts. Check scalar tails, short and long payloads, and target support. | Planned |
+| S4 | Choose a representation from the proven key domain and lifetime. Preserve read-before-write order and failure behavior. | Planned |
+| S5 | Maintain aggregates across updates in a closed region. Verify initial state, every mutation, aliases and exits. | Planned |
+| S6 | Compare compatible algorithms, layouts and schedules within a deterministic budget. Verify fallback and explain rejected choices. | Planned |
+
+At each stage run [the five-kernel comparison](../performance/universality/README.md#semantic-planning) against the frozen PURO, Rust, C++ and handwritten ARM64. Record paired changes, changed input distributions, output equivalence and regressions. Use the [build budget](#build-time-and-code-size-budget) before promotion. A packed call graph measures traversal only. Measure self-compilation separately. Do not change defaults based on manual IR experiments.
+
 ## PURO across five workloads
 
 The [study](../performance/universality/README.md) separates optimizer effects

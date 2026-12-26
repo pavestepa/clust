@@ -215,3 +215,17 @@ otherwise idle machine.
   comparisons or twice for historical trials, and checks each IR digest. It includes CLI startup, parsing,
   verification, planning and output to a temporary file. It excludes
   hashing, Clang and linking. RSS covers the whole compiler process.
+
+## Semantic planning
+
+Use the [stage plan](../../docs/native-compiler-checkpoints.md#semantic-planning) and [design](../../docs/semantic-planning.md). Preserve a release CLI from `8eb6aeb` as `target/semantic/baseline` before building the branch. Both builds use the locked dependencies. Run from the repository root on an idle Apple Silicon machine.
+
+```sh
+cargo build --offline --release --locked -p clust -p clust-runtime
+python3 -B performance/universality/semantic.py prepare --compiler target/semantic/baseline
+python3 -B performance/universality/semantic.py s0
+```
+
+Repeat the last command with each implemented cumulative stage. The [runner](semantic.py) uses the frozen CSR corpus, verifies all five canonical fixtures, builds the checked T1–T4 PURO, checked Rust, unsigned C++ and ARM64 controls once, and checks their hashes before each run. Each candidate must reproduce baseline IR with the selector unset. S0 must also emit identical IR when selected. The harness checks every timed result and 1,040 independent examples per binary before timing. Use the same input path throughout because fault sites embed paths.
+
+The ten CPU cases include the five original workloads, long and short messages, an odd entity count, a large KV batch and noisy logs. There are 15 rotating rounds for each primary case and ten for each extra case after warm-up. In each CSV row a ratio above one favors the candidate over the named implementation. The interval uses the existing paired bootstrap. JSON files retain samples and build metadata. These are isolated CPU workloads using the common Rust driver. Neither the network stacks nor an entire compiler are compared by this command.

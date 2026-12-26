@@ -11,6 +11,7 @@ The [application entry](driver/driver.cl) exports `clustFrontend`. For a normal 
 | [check](check/README.md) | Type checking, specialization and typed HIR | [bodies.cl](check/bodies.cl) |
 | [mir](mir/README.md) | Control flow, calls, liveness and initialization | [flow.cl](mir/flow.cl) |
 | [coli](coli/README.md) | Inferred contracts, ownership and graph verification | [validation.cl](coli/validation.cl) |
+| [semantic](semantic/semantic.cl) | Experimental logical operations, obligations and cycles over checked MIR | [Design](../../docs/semantic-planning.md) |
 | [puro](puro/README.md) | Demand analysis, candidate selection and proofs | [puro.cl](puro/puro.cl) |
 | [llvm](llvm/README.md) | Physical graphs, ABI, LLVM text and cleanup | [ir_emit.cl](llvm/ir_emit.cl) |
 | [probes](probes/README.md) | Standalone phase and verification tests | [validation_test.cl](probes/validation_test.cl) |

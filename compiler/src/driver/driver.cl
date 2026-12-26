@@ -22,6 +22,7 @@ mod puro_arena;
 mod ir_pool;
 mod puro_network;
 mod puro_conditional;
+mod semantic;
 mod puro;
 mod ir_reads;
 mod ir_abi;
@@ -268,6 +269,7 @@ fn resolve_project(path: String, text: Array<u8>, prepare: bool, bodies: bool, f
                 let mode = crate.native_tools.puro_mode();
                 if mode>2 { line(2,String.new("CLUST_PURO must be off, analyze or optimize")); return 1; }
                 if emitting {
+                    if mode!=0 && crate.semantic.stage()<0 { line(2,String.new("CLUST_SEMANTIC must be off or s0")); return 1; }
                     var output = crate.ir_module.Module.new();
                     output.mode = mode;
                     output.explain = crate.native_tools.explain();
