@@ -214,3 +214,35 @@ fn incremental_plan_requires_the_complete_observer_and_known_writers() {
         assert!(!plan(&q, "s5").contains("SEM S5"), "{changed}");
     }
 }
+
+#[test]
+fn schedule_selection_keeps_a_portable_equivalent_for_changed_ticks() {
+    let source = kernel("world").replace("tick < 32", "tick < 7");
+    let p = Project::new(&source);
+    let result = emit(&p, "s6", "optimize");
+    let explain = String::from_utf8_lossy(&result.stderr);
+    assert!(
+        result.status.success() && explain.contains("SEM S6 weighted fold"),
+        "{explain}"
+    );
+    let portable = Command::new(env!("CARGO_BIN_EXE_clust"))
+        .current_dir(&p.0)
+        .env("CLUST_SEMANTIC", "s6")
+        .env("CLUST_SEMANTIC_PORTABLE", "1")
+        .env("CLUST_PURO", "optimize")
+        .env("CLUST_PURO_EXPLAIN", "1")
+        .env_remove("CLUST_PURO_TRIALS")
+        .args(["emit-llvm", "main.cl", "--release", "--overflow-checks=on"])
+        .output()
+        .unwrap();
+    assert!(portable.status.success());
+    assert!(String::from_utf8_lossy(&portable.stderr).contains("selected=portable16"));
+    assert_eq!(portable.stdout, emit(&p, "s1", "optimize").stdout);
+    if explain.contains("selected=udot256") {
+        assert!(String::from_utf8_lossy(&result.stdout).contains("llvm.aarch64.neon.udot"));
+    } else {
+        assert_eq!(portable.stdout, result.stdout);
+    }
+    let invalid = Project::new(&source.replace("j + 1", "j + 3"));
+    assert!(!plan(&invalid, "s6").contains("SEM S6 weighted fold"));
+}

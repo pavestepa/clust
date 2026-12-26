@@ -378,11 +378,22 @@ int32_t frontend_puro_trials(void) {
 int32_t frontend_semantic(void) {
     const char *s = getenv("CLUST_SEMANTIC");
     if (!s || !*s || !strcmp(s, "off")) return 0;
-    if (s[0] == 's' && s[1] >= '0' && s[1] <= '5' && !s[2]) return 1 + s[1] - '0';
+    if (s[0] == 's' && s[1] >= '0' && s[1] <= '6' && !s[2]) return 1 + s[1] - '0';
     return -1;
 }
 
 int32_t frontend_semantic_trace(void) {
     const char *s = getenv("CLUST_SEMANTIC_TRACE");
     return s && !strcmp(s, "1");
+}
+
+// The native CLI and its native code generator use the same local target.
+// Restrict UDOT to Apple arm64 builds that guarantee the instruction.
+int32_t frontend_semantic_dotprod(void) {
+#if defined(__APPLE__) && defined(__aarch64__) && defined(__ARM_FEATURE_DOTPROD)
+    const char *portable = getenv("CLUST_SEMANTIC_PORTABLE");
+    return !portable || strcmp(portable, "1") != 0;
+#else
+    return 0;
+#endif
 }

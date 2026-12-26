@@ -178,14 +178,18 @@ pub fn grow(var out: String, var m: Module, dst: String, count: String) {
 // only after checking that an entire chunk remains.
 fn vector(var out: String, var m: Module) {
     m.declare(String.new("declare i16 @llvm.vector.reduce.add.v16i16(<16 x i16>)"));
-    out.append("  %v.limit = and i64 %sum.n, -16\n  %v.any = icmp ne i64 %v.limit, 0\n  br i1 %v.any, label %v.body, label %v.rest\n");
+    let separate = m.arm64 && crate.semantic.stage()>=7;
+    out.append("  %v.limit = and i64 %sum.n, -16\n  %v.any = icmp ne i64 %v.limit, 0\n");
+    if separate { out.append("  br i1 %v.any, label %v.body, label %v.tail\n"); }
+    else { out.append("  br i1 %v.any, label %v.body, label %v.rest\n"); }
     out.append("v.body:\n  %v.i = phi i64 [0, %sum.init], [%v.next, %v.body]\n  %v.a = phi i64 [0, %sum.init], [%v.sum, %v.body]\n");
     out.append("  %v.ptr = getelementptr i8, ptr %sum.data, i64 %v.i\n  %v.raw = load <16 x i8>, ptr %v.ptr, align 1\n  %v.wide = zext <16 x i8> %v.raw to <16 x i16>\n");
     out.append("  %v.part = call i16 @llvm.vector.reduce.add.v16i16(<16 x i16> %v.wide)\n  %v.ext = zext i16 %v.part to i64\n  %v.sum = add i64 %v.a, %v.ext\n");
     out.append("  %v.next = add i64 %v.i, 16\n  %v.last = icmp eq i64 %v.next, %v.limit\n  br i1 %v.last, label %v.rest, label %v.body\n");
     if m.arm64 && crate.semantic.stage()>=4 {
         if m.explain { m.explanation.append("SEM S3 bounded byte sum with masked suffix\n"); }
-        crate.semantic_simd.remainder(out);
+        if separate && m.explain { m.explanation.append("SEM S6 byte sum selected=scalar below 16 bytes rejected=masked load outside input\n"); }
+        crate.semantic_simd.remainder(out,separate);
         return;
     }
     out.append("v.rest:\n  %v.base = phi i64 [0, %sum.init], [%v.sum, %v.body]\n  %v.full = icmp eq i64 %v.limit, %sum.n\n  br i1 %v.full, label %sum.end, label %v.tail\n");

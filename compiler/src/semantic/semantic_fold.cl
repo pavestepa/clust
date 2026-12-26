@@ -152,16 +152,20 @@ fn emit(var out: String, var m: Module, steps: usize) {
     m.declare(String.new("declare i16 @llvm.vector.reduce.add.v16i16(<16 x i16>)"));
     out.append_string(fmt1("  %sf.factor = insertelement <16 x i8> poison, i8 ~, i32 0\n",number(steps)));
     out.append("  %sf.splat = shufflevector <16 x i8> %sf.factor, <16 x i8> poison, <16 x i32> zeroinitializer\n");
-    out.append("  %sf.limit = and i64 %sf.n, -16\n  br label %sf.test\nsf.test:\n");
-    out.append("  %sf.i = phi i64 [0, %sf.enter], [%sf.next, %sf.body]\n  %sf.a = phi i64 [0, %sf.enter], [%sf.sum, %sf.body]\n");
-    out.append("  %sf.full = icmp eq i64 %sf.i, %sf.limit\n  br i1 %sf.full, label %sf.tail, label %sf.body\nsf.body:\n");
-    out.append("  %sf.xp = getelementptr i8, ptr %sf.x, i64 %sf.i\n  %sf.vp = getelementptr i8, ptr %sf.v, i64 %sf.i\n");
-    out.append("  %sf.xs = load <16 x i8>, ptr %sf.xp, align 1\n  %sf.vs = load <16 x i8>, ptr %sf.vp, align 1\n");
-    out.append("  %sf.delta = mul <16 x i8> %sf.vs, %sf.splat\n  %sf.y = add <16 x i8> %sf.xs, %sf.delta\n  %sf.wide = zext <16 x i8> %sf.y to <16 x i16>\n");
-    out.append("  %sf.weighted = mul <16 x i16> %sf.wide, <i16 1, i16 2, i16 3, i16 4, i16 5, i16 6, i16 7, i16 8, i16 9, i16 10, i16 11, i16 12, i16 13, i16 14, i16 15, i16 16>\n");
-    out.append("  %sf.u = call i16 @llvm.vector.reduce.add.v16i16(<16 x i16> %sf.wide)\n  %sf.w = call i16 @llvm.vector.reduce.add.v16i16(<16 x i16> %sf.weighted)\n");
-    out.append("  %sf.u64 = zext i16 %sf.u to i64\n  %sf.w64 = zext i16 %sf.w to i64\n  %sf.base = mul i64 %sf.i, %sf.u64\n  %sf.group = add i64 %sf.base, %sf.w64\n");
-    out.append("  %sf.sum = add i64 %sf.a, %sf.group\n  %sf.next = add i64 %sf.i, 16\n  br label %sf.test\nsf.tail:\n");
+    let block = crate.semantic_schedule.select(m);
+    if block!=0 { crate.semantic_schedule.dot(out,m,block); }
+    else {
+        out.append("  %sf.limit = and i64 %sf.n, -16\n  br label %sf.test\nsf.test:\n");
+        out.append("  %sf.i = phi i64 [0, %sf.enter], [%sf.next, %sf.body]\n  %sf.a = phi i64 [0, %sf.enter], [%sf.sum, %sf.body]\n");
+        out.append("  %sf.full = icmp eq i64 %sf.i, %sf.limit\n  br i1 %sf.full, label %sf.tail, label %sf.body\nsf.body:\n");
+        out.append("  %sf.xp = getelementptr i8, ptr %sf.x, i64 %sf.i\n  %sf.vp = getelementptr i8, ptr %sf.v, i64 %sf.i\n");
+        out.append("  %sf.xs = load <16 x i8>, ptr %sf.xp, align 1\n  %sf.vs = load <16 x i8>, ptr %sf.vp, align 1\n");
+        out.append("  %sf.delta = mul <16 x i8> %sf.vs, %sf.splat\n  %sf.y = add <16 x i8> %sf.xs, %sf.delta\n  %sf.wide = zext <16 x i8> %sf.y to <16 x i16>\n");
+        out.append("  %sf.weighted = mul <16 x i16> %sf.wide, <i16 1, i16 2, i16 3, i16 4, i16 5, i16 6, i16 7, i16 8, i16 9, i16 10, i16 11, i16 12, i16 13, i16 14, i16 15, i16 16>\n");
+        out.append("  %sf.u = call i16 @llvm.vector.reduce.add.v16i16(<16 x i16> %sf.wide)\n  %sf.w = call i16 @llvm.vector.reduce.add.v16i16(<16 x i16> %sf.weighted)\n");
+        out.append("  %sf.u64 = zext i16 %sf.u to i64\n  %sf.w64 = zext i16 %sf.w to i64\n  %sf.base = mul i64 %sf.i, %sf.u64\n  %sf.group = add i64 %sf.base, %sf.w64\n");
+        out.append("  %sf.sum = add i64 %sf.a, %sf.group\n  %sf.next = add i64 %sf.i, 16\n  br label %sf.test\nsf.tail:\n");
+    }
     out.append("  %sf.j = phi i64 [%sf.i, %sf.test], [%sf.inc, %sf.one]\n  %sf.result = phi i64 [%sf.a, %sf.test], [%sf.r, %sf.one]\n");
     out.append("  %sf.stop = icmp eq i64 %sf.j, %sf.n\n  br i1 %sf.stop, label %sf.exit, label %sf.one\nsf.one:\n");
     out.append("  %sf.p = getelementptr i8, ptr %sf.x, i64 %sf.j\n  %sf.q = getelementptr i8, ptr %sf.v, i64 %sf.j\n");
