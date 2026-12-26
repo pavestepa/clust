@@ -643,10 +643,11 @@ fn physical_checks(): i32 {
     plan.forward.push(crate.puro_regions.Use.new(1,2,3,1));
     plan.regions.push(crate.puro_regions.Region.new(1,0,2,3,6,0,4));
     plan.bytes.push(3);
+    plan.logical.push(1);
     plan.columns.push(a);
     plan.packed.push(0);
     if !crate.puro_proof.equivalent(baseline,corrupt,8192) { crate.ir_abi.reject(plan); }
-    if plan.frames.shared || plan.mode!=0 || plan.forward.len()!=0 || plan.regions.len()!=0 || plan.bytes.len()!=0 ||
+    if plan.frames.shared || plan.mode!=0 || plan.forward.len()!=0 || plan.regions.len()!=0 || plan.bytes.len()!=0 || plan.logical.len()!=0 ||
        plan.columns.len()!=0 || plan.packed.len()!=0 { return 188; }
     var choices: Array<crate.puro_search.Candidate> = [];
     choices.push(crate.puro_search.Candidate.new(0,4,8));

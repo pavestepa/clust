@@ -13,7 +13,7 @@ use crate.puro_graph.{direct,method};
 // byte offset (4), byte loan (5), byte (6), widened byte (7), lane mask (8).
 pub fn width(f: Builder, functions: Array<Node>, m: Module): usize {
     if f.parameters.len()!=2 || f.blocks.len()>192 || !f.result.equals(String.new("usize")) ||
-       !crate.native_tools.arm64() { return 0; }
+       !m.arm64 { return 0; }
     let input = f.parameters[0];
     let index = f.parameters[1];
     if (f.locals[input].flags & 3)!=1 || !f.locals[input].ty.equals(String.new("$core_vec<u8>")) ||

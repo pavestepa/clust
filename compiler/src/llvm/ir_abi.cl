@@ -403,6 +403,8 @@ pub fn lower(var m: Module, functions: Array<Node>, graphs: Array<Builder>, effe
 pub fn reject(var m: Module) {
     m.mode = 0;
     m.frames = crate.puro_frames.Slots.new();
+    let logical: Array<u8> = [];
+    m.logical = logical;
     let inline: Array<bool> = [];
     let bytes: Array<u8> = [];
     let readers: Array<bool> = [];

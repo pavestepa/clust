@@ -43,7 +43,8 @@ Build: --emit=object | --emit=staticlib -o <output>
 Run: [-- <program arguments>]
 Defaults: native Clust compiler, PURO enabled, current project if input omitted.
 CLUST_PURO=optimize|analyze|off controls target planning.
-CLUST_PURO_EXPLAIN=1 prints planning decisions to stderr.";
+CLUST_PURO_EXPLAIN=1 prints planning decisions to stderr.
+CLUST_SEMANTIC=s0 through s6 enables experimental native planning (default off).";
 
 #[cfg(test)]
 mod tests {
