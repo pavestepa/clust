@@ -126,12 +126,15 @@ fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, e
             crate.ir_regions.prepare(b,m,pc);
             crate.ir_pool.prepare(b,m,pc,unwind);
             let access = crate.ir_regions.lookup(m,b.index,pc);
+            if access<m.accesses.len() && m.accesses[access].kind==10 {
+                b.out.append("  store i64 0, ptr %sem.aggregate\n");
+            }
             let sum = crate.ir_loops.sum_at(b,pc);
             let packed = crate.ir_columns.load(b,m,f,pc,dest.ty);
             let term = crate.puro_conditional.term(b,m,f,pc,dest.ty,types,items);
             let value = if packed.len()!=0 {packed}
             else if term.len()!=0 {term}
-            else if access<m.accesses.len() && m.accesses[access].kind!=4 { crate.ir_regions.operation(b,m,f,pc,access,types,items) }
+            else if access<m.accesses.len() && m.accesses[access].kind!=4 && m.accesses[access].kind!=10 { crate.ir_regions.operation(b,m,f,pc,access,types,items) }
             else if sum<b.sums.len() { crate.ir_loops.emit(b,sum) }
             else if pc<b.reads.len() && b.reads[pc]<f.locals.len() {
                 crate.ir_reads.read(b,m,f,pc,unwind,types,items)
@@ -227,6 +230,11 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
             }
             i += 1;
         }
+        if m.mode==2 && m.checked && index<m.logical.len() && m.logical[index]==3 &&
+           !effects[index] && !m.views[index] && m.variant==0 && plan.roots.len()==0 &&
+           crate.semantic.stage()>=5 {
+            crate.semantic_dense.select(m,index,functions,f,graphs,effects);
+        }
         crate.ir_regions.slots(b,m,f);
         crate.ir_pool.slots(b,m);
         crate.ir_columns.slots(b,m,f,types,items);
@@ -254,11 +262,6 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
     }
     // A logical summary may only nominate a region. Reprove the actual
     // post-ABI graph before redirecting one preheader to a guarded plan.
-    if m.mode==2 && m.checked && index<m.logical.len() && m.logical[index]==3 &&
-       !effects[index] && !m.views[index] && m.variant==0 && plan.roots.len()==0 &&
-       crate.semantic.stage()>=5 {
-        crate.semantic_dense.select(m,index,functions,f);
-    }
     var redirect = f.blocks.len();
     if m.mode==2 && m.checked && index<m.logical.len() && m.logical[index]!=0 &&
        !effects[index] && !m.views[index] && m.variant==0 && plan.roots.len()==0 &&

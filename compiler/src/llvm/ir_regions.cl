@@ -26,6 +26,16 @@ pub fn skip(m: Module, index: usize, pc: usize): bool {
 
 pub fn slots(var b: Body, var m: Module, f: Builder) {
     var i: usize = 0;
+    if m.logical.len()!=0 {
+        while i<m.accesses.len() {
+            if m.accesses[i].id==b.index && m.accesses[i].kind==10 {
+                b.out.append("  %sem.aggregate = alloca i64\n");
+                break;
+            }
+            i += 1;
+        }
+        i = 0;
+    }
     while i<m.regions.len() {
         let p = m.regions[i];
         if p.id==b.index && p.kind==4 {
@@ -63,13 +73,15 @@ pub fn prepare(var b: Body, m: Module, pc: usize) {
 pub fn operation(var b: Body, var m: Module, f: Builder, pc: usize, at: usize, types: Registry, items: Array<ModuleDecl>): String {
     let root = m.accesses[at].root+0;
     let kind = m.accesses[at].kind+0;
-    if kind==6 || kind==7 {
+    if kind==9 { return b.tmp(String.new("load i64, ptr %sem.aggregate")); }
+    if kind==6 || kind==7 || kind==8 {
         let args = f.blocks[pc].args;
         let index = crate.ir_values.operand(b,m,f,args[1],types,items);
         let base = b.tmp(fmt1("load ptr, ptr %l~",number(root)));
         let pointer = b.tmp(fmt2("getelementptr i8, ptr ~, i64 ~",base,index.text));
         if kind==6 { return pointer; }
         let value = crate.ir_values.operand(b,m,f,args[2],types,items);
+        if kind==8 { crate.semantic_incremental.replace(b,pointer,value.text); }
         b.store(String.new("i8"),value.text,pointer);
         return String.new("0");
     }

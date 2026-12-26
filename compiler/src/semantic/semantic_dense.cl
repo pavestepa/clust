@@ -35,7 +35,8 @@ fn high(f: Builder, g: Graph, exposed: Array<bool>, a: Node, depth: usize): usiz
     return 65536;
 }
 
-fn prove(f: Builder, g: Graph, sites: Array<Site>, def: usize, m: Module, exposed: Array<bool>): usize {
+fn prove(f: Builder, g: Graph, sites: Array<Site>, def: usize, m: Module, exposed: Array<bool>,
+         functions: Array<Node>, graphs: Array<Builder>, effects: Array<bool>, var queries: Array<usize>): usize {
     var fill = g.n+0;
     var count: usize = 0;
     var loans: Array<usize> = [];
@@ -52,6 +53,10 @@ fn prove(f: Builder, g: Graph, sites: Array<Site>, def: usize, m: Module, expose
             if s.kind==5 && (!m.views[s.target] || !g.copied(f,s.call,false)) { return 0; }
             if s.kind==4 && (m.views[s.target] || b.args.len()!=3) { return 0; }
             loans.push(s.loan);
+        } else if s.kind==0 && b.args.len()==1 && !m.views[s.target] && !effects[s.target] &&
+                  crate.semantic.stage()>=6 && crate.semantic_incremental.sum(graphs[s.target],functions,m.views) {
+            queries.push(s.call);
+            loans.push(s.loan);
         } else if s.kind!=2 && s.kind!=3 { return 0; }
         i += 1;
     }
@@ -65,7 +70,7 @@ fn prove(f: Builder, g: Graph, sites: Array<Site>, def: usize, m: Module, expose
     return count;
 }
 
-pub fn select(var m: Module, index: usize, functions: Array<Node>, f: Builder) {
+pub fn select(var m: Module, index: usize, functions: Array<Node>, f: Builder, graphs: Array<Builder>, effects: Array<bool>) {
     var i: usize = 0;
     while i<m.accesses.len() {
         if m.accesses[i].id==index { return; }
@@ -88,18 +93,29 @@ pub fn select(var m: Module, index: usize, functions: Array<Node>, f: Builder) {
         let root = f.blocks[def].target.slot;
         var sites: Array<Site> = [];
         if !g.sites(f,functions,root,sites) || sites.len()>32 { continue; }
-        let count = prove(f,g,sites,def,m,exposed);
+        var queries: Array<usize> = [];
+        let count = prove(f,g,sites,def,m,exposed,functions,graphs,effects,queries);
         if count==0 { continue; }
         var j: usize = 0;
         while j<sites.len() {
             let s = sites[j];
+            // One plan per function. Reset the shadow total on each new
+            // fill, even when the lifetime is nested in an outer loop.
             if s.kind==4 || s.kind==5 {
-                m.accesses.push(Use.new(index,s.call,root,if s.kind==5 {6} else {7}));
+                let kind: u8 = if s.kind==5 {6} else if queries.len()==0 {7} else {8};
+                m.accesses.push(Use.new(index,s.call,root,kind));
+            } else if queries.len()!=0 && m.bytes[s.target]==5 {
+                m.accesses.push(Use.new(index,s.call,root,10));
+            } else if crate.provenance.contains(queries,s.call) {
+                m.accesses.push(Use.new(index,s.call,root,9));
             }
             j += 1;
         }
         if m.explain {
             m.explanation.append_string(fmt3("SEM S4 ~ dense byte table owner=~ entries=~\n",functions[index].name,number(root),number(count)));
+            if queries.len()!=0 {
+                m.explanation.append_string(fmt3("SEM S5 ~ incremental sum owner=~ queries=~\n",functions[index].name,number(root),number(queries.len())));
+            }
         }
         return;
     }

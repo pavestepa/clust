@@ -121,6 +121,37 @@ def cases():
     return cases
 
 
+def incremental(compiler, stage):
+    """Isolate S5 without changing the historical workload or any of its controls."""
+    source = HERE/'incremental.cl'
+    driver = HERE/'incremental.rs'
+    fixture = OUT/'updates.bin'
+    fixture.write_bytes(random.Random(5481).randbytes(3*1024+2))
+    builds = {}
+    for mode in ('s4', stage):
+        ir,reason = emit(compiler, mode, True, source)
+        plans = [s for s in reason.splitlines() if s.startswith('SEM S5 ')]
+        if bool(plans) != (mode==stage):
+            raise RuntimeError('Unexpected incremental plan')
+        name = 'updates-'+mode
+        key = obj(name, ir)
+        build.run(*build.RUST, '-Coverflow-checks=yes', driver,
+                  '-Clink-arg='+str(OUT/(name+'.o')), '-o', OUT/name)
+        build.run(OUT/name, fixture, '0', timeout=30)
+        builds[mode] = dict(ir=key, binary=digest(OUT/name), plans=plans,
+                            reps=64 if mode=='s4' else 8192, samples=[])
+    for r in range(13):
+        for mode in (list(builds) if r%2 else reversed(builds)):
+            b = builds[mode]
+            ns = int(sp.check_output([OUT/('updates-'+mode), fixture, str(b['reps'])], timeout=30))
+            if r:
+                b['samples'].append(ns)
+    for mode,b in builds.items():
+        b['median_us'] = round(median(b['samples'])/b['reps']/1000,5)
+        print('updates',mode,b['median_us'],flush=True)
+    return dict(source=digest(source), driver=digest(driver), fixture=digest(fixture), builds=builds)
+
+
 def run(stage, compiler):
     info = json.loads((OUT/'controls.json').read_text())
     links = build.link_flags()
@@ -141,7 +172,9 @@ def run(stage, compiler):
     plans = [s for s in explain.splitlines() if s.startswith('SEM ')]
     if not all(any('SEM S0 m0::'+k+' ' in s for s in plans) for k in NAMES):
         raise RuntimeError('Missing semantic summaries')
-    if not any(s.startswith('SEM '+stage.upper()+' ') for s in plans):
+    if stage in ('s5', 's6'):
+        info['incremental'] = incremental(compiler, stage)
+    if stage!='s5' and not any(s.startswith('SEM '+stage.upper()+' ') for s in plans):
         raise RuntimeError('Requested stage was not exercised')
     (OUT/(stage+'.txt')).write_text(explain)
     info.update(stage=stage,candidate=digest(compiler),candidate_ir=obj('candidate',ir),

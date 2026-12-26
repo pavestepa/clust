@@ -196,3 +196,21 @@ fn dense_table_requires_closed_updates_and_a_proven_domain() {
         assert!(!plan(&q, "s4").contains("SEM S4"), "{changed}");
     }
 }
+
+#[test]
+fn incremental_plan_requires_the_complete_observer_and_known_writers() {
+    let source = include_str!("../../../performance/universality/incremental.cl");
+    let p = Project::new(&source.replace("sumRows", "inspect"));
+    assert!(plan(&p, "s5").contains("incremental sum"));
+    assert!(!plan(&p, "s4").contains("SEM S5"));
+    for changed in [
+        source.replace("0;\n    var i:", "1;\n    var i:"),
+        source.replace("i += 1;", "i += 2;"),
+        source.replace("return total;", "assert(total < 5000); return total;"),
+        source.replace("i += 3;", "rows.push(0); i += 3;"),
+        source.replace("& 15", "& 127"),
+    ] {
+        let q = Project::new(&changed);
+        assert!(!plan(&q, "s5").contains("SEM S5"), "{changed}");
+    }
+}
