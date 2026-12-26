@@ -161,6 +161,15 @@ The [design](semantic-planning.md) separates recovery of the logical computation
 
 At each stage run [the five-kernel comparison](../performance/universality/README.md#semantic-planning) against the frozen PURO, Rust, C++ and handwritten ARM64. Record paired changes, changed input distributions, output equivalence and regressions. Use the [build budget](#build-time-and-code-size-budget) before promotion. A packed call graph measures traversal only. Measure self-compilation separately. Do not change defaults based on manual IR experiments.
 
+### S0–S6 findings and next gate
+
+The [seven comparisons](../performance/results/2026-12-26/semantic/README.md) support retaining the recurrence, record search and sum experiments behind the selector. The primary S6 gains relative to T1–T4 were 30.86× for World, 3.01× for Log and 1.10× for mixed MQ. Keep the negative short-message, KV and graph observations. The repeated-query optimization needs its own case because the canonical table workload has no repeated sum. None of the 64 accepted programs in the separate 68-input replay changed IR.
+
+1. Broaden recognition using equivalent loop forms and new applications held out of rule design. Reject added intermediate observations, changed fault order and unproved alias relationships. Require a second independent implementation of each eligible computation.
+2. Extract provisional computations after structural MIR validation. Track required alias, escape, initialization and lifetime facts explicitly. Discard invalidated summaries after COLI and compare acceptance and diagnostics on both paths. Keep COLI authoritative.
+3. Recheck mixed and very short inputs, cold paths and code placement. Investigate representation changes for private tables and traversal separately. Retain the original dense-table allocation until failure behavior can be preserved.
+4. Review the changed bootstrap module independently. Keep the protected P8 and P9 fallback until layout-dependent transformations are revalidated. Complete clean and incremental build budgets and memory tests before considering a default change.
+
 ## PURO across five workloads
 
 The [study](../performance/universality/README.md) separates optimizer effects
