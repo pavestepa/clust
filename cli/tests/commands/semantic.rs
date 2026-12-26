@@ -93,3 +93,44 @@ fn recurrence_uses_operands_and_declines_different_programs() {
         );
     }
 }
+
+fn record_source() -> String {
+    let kernels = include_str!("../../../performance/universality/kernels.cl");
+    let log = include_str!("../../../performance/logquery/main.cl");
+    let a = log.find("fn locate(").unwrap();
+    let b = log.find("// A value above").unwrap();
+    let c = kernels.find("fn logMatch(").unwrap();
+    let d = kernels.find("// Packed component").unwrap();
+    format!(
+        "use core.bytes.{{appendRange,matchText}};\n{}\n{}",
+        &log[a..b],
+        &kernels[c..d]
+    )
+}
+
+#[test]
+fn record_plan_checks_the_literal_delimiter_and_both_helpers() {
+    let source = record_source()
+        .replace("ERROR", "ECHO")
+        .replace("containsError", "hasWord");
+    let p = Project::new(&source);
+    let explanation = plan(&p, "s2");
+    assert!(
+        explanation.contains("count matching records delimiter=10 token-bytes=4"),
+        "{explanation}"
+    );
+    assert!(!plan(&p, "s1").contains("SEM S2"));
+    for changed in [
+        source.replace("ECHO", "EXIT\\n"),
+        source.replace("ECHO", "INFO"),
+        source.replace("i + 1, 69", "i + 2, 69"),
+        source.replace("count += 1", "count += 2"),
+        source.replace(
+            "return hasWord(row);",
+            "assert(n < 5); return hasWord(row);",
+        ),
+    ] {
+        let q = Project::new(&changed);
+        assert!(!plan(&q, "s2").contains("SEM S2"), "{changed}");
+    }
+}

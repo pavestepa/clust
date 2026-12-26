@@ -259,6 +259,7 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
        !effects[index] && !m.views[index] && m.variant==0 && plan.roots.len()==0 &&
        f.parameters.len()==1 && f.result.equals(String.new("u64")) && crate.semantic_match.input(f) {
         let stage = crate.semantic.stage();
+        if stage>=3 && m.logical[index]==2 { redirect = crate.semantic_records.select(b,m,graphs,functions); }
         if stage>=2 && m.logical[index]==1 { redirect = crate.semantic_fold.select(b,m,f,functions); }
     }
     var emitted = false;
