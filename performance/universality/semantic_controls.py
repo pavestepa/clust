@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import json
 import os
+import re
+import difflib
 from pathlib import Path
 from statistics import median
 import subprocess as sp
@@ -143,9 +145,36 @@ def variants(compiler):
     return dict(observations=count, source=digest(src), plans=plans, ir=digest(OUT/'variants.ll'))
 
 
+def instructions():
+    """Compare the exported bodies after stripping comments and local label IDs."""
+    def body(file, name):
+        asm = (OUT/file).read_text()
+        start = asm.index('\n_'+name+':')
+        text = asm[start:asm.index('; -- End function',start)]
+        labels = {}
+        text = re.sub(r'L(?:loh|BB)\d+',lambda m:labels.setdefault(m[0],f'L{len(labels)}'),text)
+        return [s for row in text.splitlines() if (s:=row.split(';')[0].strip())]
+    result = {}
+    for key in ('graph','kv','world','logs','mq'):
+        a = body('baseline-puro.s',key)
+        b = body('release-s6.s',key)
+        record = dict(baseline_lines=len(a),s6_lines=len(b),same=a==b)
+        if key in ('graph','kv'):
+            record['difference'] = list(difflib.unified_diff(a,b,n=1,lineterm=''))
+        if key=='world':
+            record['dot_products'] = sum(line.startswith('udot') for line in b)
+        result[key] = record
+    return result
+
+
 def compare(compiler):
     links = build.link_flags()
     info = read('controls')
+    if digest(OUT/'cases.bin')!=info['model'] or digest(OUT/'baseline-puro.ll')!=info['ir']:
+        raise RuntimeError('Stale reference program or test corpus')
+    for key in ('world','world-tail'):
+        if digest(OUT/(key+'.bin'))!=info['fixtures'][key]['sha256']:
+            raise RuntimeError('Stale World fixture')
     ir,log = emit(compiler,'s6',True)
     if 'selected=udot256' not in log or obj('release-s6',ir)!=read('s6')['build']['candidate_ir']:
         raise ValueError('Expected the measured S6 dot-product module')
@@ -173,7 +202,8 @@ def compare(compiler):
         probes[kernel] = failure_probe(before,kernel)
         if failure_probe(after,kernel)!=probes[kernel]:
             raise RuntimeError('Allocation or fault trace changed in '+kernel)
-    info.update(probes=probes,variants=variants(compiler),compiler=digest(compiler),script=digest(Path(__file__)),
+    info.update(probes=probes,variants=variants(compiler),instructions=instructions(),
+                compiler=digest(compiler),script=digest(Path(__file__)),
                 assembly=digest(HERE/'semantic_world.s'),harness=digest(HERE/'semantic_probe.c'))
     tests = {k:dict(cases()[k],modes=modes,rounds=20) for k in ('world','world-tail')}
     measure.rotate(info,None,tests,OUT/'same-schedule.json',False)

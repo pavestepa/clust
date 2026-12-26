@@ -229,3 +229,20 @@ python3 -B performance/universality/semantic.py s0
 Repeat the last command with each implemented cumulative stage. The [runner](semantic.py) uses the frozen CSR corpus, verifies all five canonical fixtures, builds the checked T1–T4 PURO, checked Rust, unsigned C++ and ARM64 controls once, and checks their hashes before each run. Each candidate must reproduce baseline IR with the selector unset. S0 must also emit identical IR when selected. The harness checks every timed result and 1,040 independent examples per binary before timing. Use the same input path throughout because fault sites embed paths.
 
 The ten CPU cases include the five original workloads, long and short messages, an odd entity count, a large KV batch and noisy logs. There are 15 rotating rounds for each primary case and ten for each extra case after warm-up. In each CSV row a ratio above one favors the candidate over the named implementation. The interval uses the existing paired bootstrap. JSON files retain samples and build metadata. These are isolated CPU workloads using the common Rust driver. Neither the network stacks nor an entire compiler are compared by this command.
+
+Reproduce all stages in the same working directory after preparation. Keep the two compiler binaries separate. The [results](../results/2026-12-26/semantic/README.md) distinguish the stage-by-stage measurements from follow-up controls.
+
+```sh
+for stage in s0 s1 s2 s3 s4 s5 s6
+do
+    python3 -B performance/universality/semantic.py "$stage" || exit 1
+done
+python3 -B performance/universality/semantic_parity.py
+python3 -B performance/universality/semantic_controls.py
+python3 -B performance/universality/semantic_self.py
+```
+
+- [Incremental updates](incremental.cl) use a separate [driver](incremental.rs) for S5 and S6. Each batch contains 1,024 three-byte updates and two trailing bytes. The oracle recomputes the sum after every write. In each of 12 measured rounds the implementations alternate execution order. Different call counts keep the fast implementation measurable. The observation counts and medians are stored under `build.incremental` in the stage JSON.
+- [Parity](semantic_parity.py) replays the 68 source paths in the archived T1–T5 inventory. It compares current default and S0 output to the frozen release CLI and records changes at S6.
+- [Additional controls](semantic_controls.py) use 18 rotating rounds for LLVM emission and check the recorded IR digest on every run. On a dot-product capable Apple ARM64 machine, a second comparison replaces only the selected World loop with a [handwritten inner routine](semantic_world.s) for 20 paired rounds. A separate lowered threshold exercises the checked fallback. The [fault probe](semantic_probe.c) instruments only the test objects and compares allocator calls, cleanup, status and diagnostics. Additional inputs change trip counts, literal bytes, delimiter and the number of table lifetimes.
+- [Self-emission](semantic_self.py) compiles the entire staged compiler to LLVM once per mode. It is an exploratory time and RSS check. A single observation cannot establish an end-to-end build budget.

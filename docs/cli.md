@@ -117,7 +117,14 @@ The historical Rust adapter and Tokio profiles are archived in the [historical R
 
 ## Semantic planning
 
-Use `CLUST_SEMANTIC=s0 CLUST_PURO_EXPLAIN=1` with native LLVM emission to print the region summaries on stderr. Add `CLUST_SEMANTIC_TRACE=1` for MIR operations. The default is off. PURO off, COLI-only and the Rust compiler skip semantic planning. See the [stage definitions](native-compiler-checkpoints.md#semantic-planning).
+The experimental selector accepts `off` (the default) and cumulative stages `s0` through `s6`. S0 collects summaries. S1–S6 can change checked native output in PURO optimize mode. With `CLUST_PURO=analyze` the planner only reports summaries. PURO off, COLI-only and the Rust compiler skip semantic planning.
+
+```sh
+CLUST_SEMANTIC=s6 CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm \
+  performance/universality/incremental.cl --release --overflow-checks=on > target/updates.ll
+```
+
+Look for `SEM S5` on stderr to confirm that the update loop maintains the sum. Add `CLUST_SEMANTIC_TRACE=1` for MIR operations. Set `CLUST_SEMANTIC_PORTABLE=1` to disable the optional ARM64 dot-product schedule only. The remaining native target assumptions still apply. The [stage definitions](native-compiler-checkpoints.md#semantic-planning) describe the limits.
 
 ## PURO
 
