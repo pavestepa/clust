@@ -69,3 +69,6 @@ mod managed_vectors;
 mod puro_trials;
 #[path = "commands/semantic.rs"]
 mod semantic;
+
+#[path = "commands/system_pointers.rs"]
+mod system_pointers;

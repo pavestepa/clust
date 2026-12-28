@@ -28,7 +28,7 @@ fn word(key: String): bool {
     return key.equals(String.new("isize")) || key.equals(String.new("usize"));
 }
 
-fn element(key: String): String {
+pub fn element(key: String): String {
     var name = String.new("");
     var i: usize = if key.at(1)==116 {5} else {6};
     while i<key.len() {
@@ -37,6 +37,8 @@ fn element(key: String): String {
     }
     return name;
 }
+
+pub fn writable(key: String): bool { return pointer(key) && key.at(1)==116; }
 
 // Limit pointer conversions to the scalar forms supported by the port.
 // In particular a cast never grants write access to a readonly address.
@@ -50,13 +52,13 @@ pub fn cast(value: Node, target: String, span: Span, depth: usize, var errors: A
     var result = Node.new(13,span);
     result.ty = copy_name(target);
     if source && dest {
-        if (target.at(1)==116 && value.ty.at(1)!=116) || !scalar(element(value.ty)) || !scalar(element(target)) {
-            return fail(span,"E0503","pointer cast requires identical pointees or scalar payloads without padding and cannot upgrade readonly access",errors);
+        if (writable(target) && !writable(value.ty)) || !scalar(element(value.ty)) || !scalar(element(target)) {
+            return fail(span,"E0503","pointer casts require scalar pointees and cannot upgrade readonly access",errors);
         }
         result.kind = 22;
     } else {
         let ty = if source {element(value.ty)} else {element(target)};
-        if !scalar(ty) { return fail(span,"E0503","address casts require a non-zero-sized owned pointee",errors); }
+        if !scalar(ty) { return fail(span,"E0503","address casts require a scalar pointee",errors); }
         result.name = if !source {String.new("raw_recover")} else if value.ty.at(1)==116 {String.new("raw_expose_mut")} else {String.new("raw_expose")};
     }
     result.children.push(value);

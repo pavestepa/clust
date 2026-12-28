@@ -4,9 +4,13 @@ use std::fs;
 // These runtime cases previously used the generated Rust backend implicitly.
 // Keep the execution assertions and check both LLVM boundaries independently.
 fn check_llvm_limit(project: &Project, diagnostic: &str) {
+    check_backend_limits(project, diagnostic, diagnostic);
+}
+
+fn check_backend_limits(project: &Project, native: &str, reference: &str) {
     let clust = project.run(&["emit-llvm", "main.cl"]);
     let rust = project.run(&["--by-rust-compile", "emit-llvm", "main.cl"]);
-    for output in [clust, rust] {
+    for (output, diagnostic) in [(clust, native), (rust, reference)] {
         assert_eq!(output.status.code(), Some(1));
         assert_eq!(String::from_utf8_lossy(&output.stderr).trim(), diagnostic);
     }
@@ -156,7 +160,7 @@ fn tasks_return_plain_aggregate_results_without_shared_ownership() {
     .unwrap();
     let checked = project.run(&["check", "main.cl"]);
     assert!(!checked.status.success());
-    assert!(String::from_utf8_lossy(&checked.stderr).contains("raw pointers are unavailable"));
+    assert!(String::from_utf8_lossy(&checked.stderr).contains("without ownership or raw provenance"));
     fs::write(project.0.join("main.cl"), "class Guard {new(){} drop(){print(9);}} fn make():Guard {return Guard.new();} fn main():async {let task=spawn(make());}").unwrap();
     let checked = project.run(&["check", "main.cl"]);
     assert!(!checked.status.success());
@@ -269,7 +273,11 @@ fn async_programs_select_the_platform_driver_and_can_call_synchronous_ffi() {
 fn standard_file_reads_use_owned_driver_requests() {
     let project = Project::new(include_str!("../../../examples/file_read/main.cl"));
     fs::write(project.0.join("sample.txt"), b"Clust\n").unwrap();
-    check_llvm_limit(&project, "unsupported native aggregate element");
+    check_backend_limits(
+        &project,
+        "child suspension requires a nested continuation frame",
+        "unsupported native aggregate element",
+    );
     let run = project.run(&["--by-rust-compile", "run", "main.cl"]);
     assert!(
         run.status.success(),
@@ -290,7 +298,11 @@ fn standard_file_reads_use_owned_driver_requests() {
             };
         }
     "#).unwrap();
-    check_llvm_limit(&project, "unsupported native aggregate element");
+    check_backend_limits(
+        &project,
+        "child suspension requires a nested continuation frame",
+        "unsupported native aggregate element",
+    );
     let run = project.run(&["--by-rust-compile", "run", "main.cl"]);
     assert!(
         run.status.success(),
@@ -533,7 +545,11 @@ fn standard_file_writes_preserve_offsets_counts_and_owned_buffers() {
     "#,
     );
     fs::write(project.0.join("source.txt"), b"Clust\n").unwrap();
-    check_llvm_limit(&project, "unsupported native aggregate element");
+    check_backend_limits(
+        &project,
+        "child suspension requires a nested continuation frame",
+        "unsupported native aggregate element",
+    );
     let run = project.run(&["--by-rust-compile", "run", "main.cl"]);
     assert!(
         run.status.success(),

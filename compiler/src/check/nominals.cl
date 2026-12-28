@@ -340,6 +340,7 @@ pub class Registry {
     }
 
     pub fn canonical(self, key: String, span: Span, var errors: Array<Diagnostic>): ValueType {
+        if crate.io_calls.pointer(key) { return ValueType.new(copy_name(key),8,8,true,false,true); }
         if crate.shared_calls.handle(key) && crate.claims.shared_payload(key) { return ValueType.new(copy_name(key),8,8,true,false,false); }
         let signature = self.callable_index(key);
         if signature<self.callables.len() { return self.callables[signature].ty.duplicate(); }

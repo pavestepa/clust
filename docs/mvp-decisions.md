@@ -86,7 +86,7 @@ This decision record alone is not evidence of execution. The current acceptance 
 
 ## 5. Unsafe Interoperability Decision
 
-> **Superseded.** Clust now has a single `unsafe* { ... }` scope for foreign calls (see [FFI](ffi.md)); application source still has no pointers or other unsafe operations. Imported Rust functions are retired.
+> **Superseded.** Clust now has a single `unsafe* { ... }` scope for foreign calls and raw scalar pointer operations (see [FFI](ffi.md)). Imported Rust functions are retired.
 
 Clust source has no unsafe blocks. Imported Rust unsafe functions may nevertheless be invoked using ordinary call syntax. Unsafe implementation and the required emitted unsafe call region remain on the Rust side. Unverified safety preconditions remain the caller's responsibility; imported documentation and tooling must preserve them. A safe wrapper is optional, not a prerequisite for every such call.
 

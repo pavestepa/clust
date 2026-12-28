@@ -17,6 +17,7 @@ pub fn lookup(name: String, symbols: Array<Symbol>): usize {
 }
 
 fn supported(key: String, imported: bool): bool {
+    if crate.io_calls.pointer(key) { return crate.io_calls.scalar(crate.io_calls.element(key)); }
     if imported && (key.equals(String.new("f32")) || key.equals(String.new("f64"))) { return true; }
     let bits = width(key);
     return crate.hir.integer(key)<12 && (bits==32 || bits==64);
@@ -93,7 +94,8 @@ pub fn export_c(var m: Module, index: usize, f: Builder, symbol: String, args: S
             setup.append_string(fmt2("  %cap~ = getelementptr { ptr, i64, i64 }, ptr %a~, i32 0, i32 2\n",n,n));
             setup.append_string(fmt2("  store i64 %size~, ptr %cap~\n",n,n));
         } else if supported(local.ty,false) && (local.flags & 3)==0 {
-            signature.append_string(fmt2("i~ %a~",number(width(local.ty)),number(p)));
+            if crate.io_calls.pointer(local.ty) { signature.append_string(id("ptr %a",p)); }
+            else { signature.append_string(fmt2("i~ %a~",number(width(local.ty)),number(p))); }
         } else { valid = false; }
         i += 1;
     }

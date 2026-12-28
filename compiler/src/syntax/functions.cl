@@ -63,7 +63,7 @@ fn pattern_inner(var c: Cursor, var errors: Array<Diagnostic>): SyntaxNode {
         if negative { errors.push(c.error("expected numeric literal after '-' in pattern")); return node; }
         let by_ref = c.eat_word("ref");
         if by_ref && !c.trusted {
-            errors.push(Diagnostic.new("E0109", String.new("`ref` and `*` are not part of Clust: use the value directly, a `var` parameter, or shared state"), start));
+            errors.push(Diagnostic.new("E0109", String.new("`ref` is not part of Clust: use the value directly, a `var` parameter, or shared state"), start));
             return node;
         }
         if c.eat_word("var") { node.flags = 1; }
@@ -300,7 +300,7 @@ fn variant_fields(var c: Cursor, var node: SyntaxNode, var errors: Array<Diagnos
             } else {
                 let start = c.span();
                 if c.eat_word("ref") {
-                    errors.push(Diagnostic.new("E0109", String.new("`ref` and `*` are not part of Clust: use the value directly, a `var` parameter, or shared state"), start));
+                    errors.push(Diagnostic.new("E0109", String.new("`ref` is not part of Clust: use the value directly, a `var` parameter, or shared state"), start));
                     return;
                 }
                 let change = c.eat_word("var");

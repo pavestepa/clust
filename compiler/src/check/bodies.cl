@@ -311,7 +311,14 @@ class Checker {
                     }
                 }
             }
-        } else if expr.kind==12 || expr.kind==15 { return self.known(expr.children[0],items,entries,types); }
+        } else if expr.kind==12 || expr.kind==15 {
+            let child = self.known(expr.children[0],items,entries,types);
+            if expr.kind==12 {
+                if expr.names[0].equals(String.new("*")) && crate.io_calls.pointer(child) { return crate.io_calls.element(child); }
+                if expr.names[0].equals(String.new("&")) || expr.names[0].equals(String.new("&var")) { return String.new(""); }
+            }
+            return child;
+        }
         else if expr.kind==18 || expr.kind==24 {
             let base = self.known(expr.children[0],items,entries,types);
             let shape = types.shape(base);
@@ -373,9 +380,34 @@ class Checker {
         let shift = result.name.equals(String.new("<<")) || result.name.equals(String.new(">>"));
         let bitwise = result.name.equals(String.new("&")) || result.name.equals(String.new("|")) || result.name.equals(String.new("^"));
         var expected = if logical { String.new("bool") } else if comparison { String.new("") } else { copy_name(hint) };
-        if !shift && expected.len()==0 { expected = self.known(expr.children[1],items,entries,table.types); }
+        let offset = result.name.equals(String.new("+")) || result.name.equals(String.new("-"));
+        if !shift && expected.len()==0 {
+            expected = self.known(expr.children[1],items,entries,table.types);
+            // An offset describes a count, never the type of the pointer.
+            if offset && self.unsafe_depth!=0 && expected.equals(String.new("usize")) && expr.children[0].kind!=10 {
+                expected = String.new("");
+            }
+        }
         let left = self.expression(expr.children[0],expected,true,items,entries,table,errors);
         if errors.len()!=0 { return result; }
+        if crate.io_calls.pointer(left.ty) {
+            if self.unsafe_depth==0 { return fail(expr.span,"E0500","pointer operations require unsafe* { ... }",errors); }
+            if offset && crate.io_calls.scalar(crate.io_calls.element(left.ty)) {
+                result.ty = copy_name(left.ty);
+                result.name = if result.name.equals(String.new("+")) {String.new("raw_add")} else {String.new("raw_sub")};
+                result.children.push(left);
+                result.children.push(self.expression(expr.children[1],String.new("usize"),true,items,entries,table,errors));
+                return result;
+            }
+            if result.name.equals(String.new("==")) || result.name.equals(String.new("!=")) {
+                result.ty = String.new("bool");
+                let right = self.expression(expr.children[1],left.ty,true,items,entries,table,errors);
+                result.children.push(left);
+                result.children.push(right);
+                return result;
+            }
+            return fail(expr.span,"E0503","expected a scalar pointer offset or pointer equality",errors);
+        }
         let other = if shift { String.new("") } else { copy_name(left.ty) };
         let right = self.expression(expr.children[1],other,true,items,entries,table,errors);
         if errors.len()!=0 { return result; }
@@ -1991,6 +2023,32 @@ class Checker {
         return result;
     }
 
+    // A raw store evaluates the address once. It never rebinds the pointer
+    // or performs the ownership cleanup of an ordinary Clust assignment.
+    fn dereference(var self, expr: SyntaxNode, target: SyntaxNode, write: bool, items: Array<ModuleDecl>, entries: Array<Entry>,
+                   var table: Queue, var errors: Array<Diagnostic>): Node {
+        if self.unsafe_depth==0 { return fail(expr.span,"E0500","dereference requires unsafe* { ... }",errors); }
+        let ptr = self.expression(target.children[0],String.new(""),true,items,entries,table,errors);
+        if errors.len()!=0 { return Node.new(0,expr.span); }
+        if !crate.io_calls.pointer(ptr.ty) || !crate.io_calls.scalar(crate.io_calls.element(ptr.ty)) {
+            return fail(target.span,"E0502","dereference requires a pointer to a scalar",errors);
+        }
+        let element = crate.io_calls.element(ptr.ty);
+        var result = unit(expr.span,if write {14} else {13});
+        if write {
+            if !crate.io_calls.writable(ptr.ty) { return fail(target.span,"E0503","cannot write through a read-only pointer",errors); }
+            if !expr.names[0].equals(String.new("=")) { return fail(expr.span,"E0503","raw stores require simple assignment",errors); }
+            result.name = String.new("raw_write");
+            result.children.push(ptr);
+            result.children.push(self.expression(expr.children[1],element,true,items,entries,table,errors));
+        } else {
+            result.ty = element;
+            result.name = String.new("raw_read");
+            result.children.push(ptr);
+        }
+        return result;
+    }
+
     fn assignment_place(var self, expr: SyntaxNode, items: Array<ModuleDecl>, entries: Array<Entry>,
                         var table: Queue, var errors: Array<Diagnostic>): Node {
         if expr.kind==18 {
@@ -2274,6 +2332,8 @@ class Checker {
                 result.ty = if value.ty==12 {String.new("bool")} else {integer_name(value.ty)};
                 result.bits = value.raw;
             }
+        } else if k==12 && expr.names[0].equals(String.new("*")) {
+            result = self.dereference(expr,expr,false,items,entries,table,errors);
         } else if k==12 && (expr.names[0].equals(String.new("&")) || expr.names[0].equals(String.new("&var"))) {
             if self.unsafe_depth==0 { return fail(expr.span,"E0500","raw operation requires an explicit unsafe block (unsafe* { ... })",errors); }
             let child = self.expression(expr.children[0],String.new(""),true,items,entries,table,errors);
@@ -2291,7 +2351,7 @@ class Checker {
         } else if k==12 {
             let child = self.expression(expr.children[0],hint,true,items,entries,table,errors);
             if errors.len()!=0 { return result; }
-            if child.kind==12 && expr.names[0].equals(String.new("*")) { return child; }
+            if child.kind==12 && expr.names[0].equals(String.new("$capture_view")) { return child; }
             let valid = if expr.names[0].equals(String.new("-")) { integer(child.ty)<6 || child.ty.equals(String.new("f32")) || child.ty.equals(String.new("f64")) }
                 else { expr.names[0].equals(String.new("!")) && (integer(child.ty)<12 || child.ty.equals(String.new("bool"))) };
             if !valid { return fail(expr.span,"E0311","operator is not available for this type",errors); }
@@ -2303,6 +2363,11 @@ class Checker {
         else if k==19 || k==50 { result = self.call(expr,hint,false,items,entries,table,errors); }
         else if k==37 || k==38 { result = self.control(expr,hint,context,items,entries,table,errors); }
         else if k==14 {
+            if expr.children[0].kind==12 && expr.children[0].names[0].equals(String.new("*")) {
+                let store = self.dereference(expr,expr.children[0],true,items,entries,table,errors);
+                same(hint,store.ty,expr.span,errors);
+                return store;
+            }
             if expr.children[0].kind==24 && expr.names[0].equals(String.new("=")) {
                 let base = self.known(expr.children[0].children[0],items,entries,table.types);
                 let owner = table.types.find(base);

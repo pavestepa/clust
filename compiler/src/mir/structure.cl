@@ -117,6 +117,40 @@ fn arity(op: u8, count: usize): bool {
     return op>0 && op<=18 && count==1;
 }
 
+// Raw addresses take a place. Scalar memory operations take values, and
+// the access width must follow the pointer type even after MIR rewrites.
+fn raw_memory(body: Builder, block: Block, types: Registry, items: Array<ModuleDecl>): str {
+    let name = block.name;
+    let addr = name.equals(String.new("raw_addr")) || name.equals(String.new("raw_addr_mut"));
+    let read = name.equals(String.new("raw_read"));
+    let write = name.equals(String.new("raw_write"));
+    let offset = name.equals(String.new("raw_add")) || name.equals(String.new("raw_sub"));
+    if !addr && !read && !write && !offset { return ""; }
+    if block.target.children.len()!=0 || ((addr || read) != (block.op==5)) { return "invalid MIR raw memory operation"; }
+    let dest = body.locals[block.target.slot].ty;
+    let first = block.args[0];
+    if addr {
+        let mutable = name.equals(String.new("raw_addr_mut"));
+        if first.kind!=2 || !crate.io_calls.pointer(dest) || mutable!=crate.io_calls.writable(dest) ||
+           (mutable && !writable(body,first)) { return "invalid MIR address permission"; }
+        let element = crate.io_calls.element(dest);
+        if !crate.io_calls.scalar(element) || !projected(body,first,types,items,element,0,false) { return "invalid MIR address type"; }
+        return "";
+    }
+    if first.kind!=1 { return "invalid MIR raw pointer operand"; }
+    let ptr = body.locals[first.slot].ty;
+    if !crate.io_calls.pointer(ptr) { return "invalid MIR raw pointer operand"; }
+    let element = crate.io_calls.element(ptr);
+    if !crate.io_calls.scalar(element) || (read && !dest.equals(element)) { return "invalid MIR raw load type"; }
+    if read { return ""; }
+    let second = block.args[1];
+    if second.kind==2 { return "invalid MIR raw memory operand"; }
+    let right = if second.kind==3 {crate.expressions.copy_name(second.ty)} else {crate.expressions.copy_name(body.locals[second.slot].ty)};
+    if write && (!crate.io_calls.writable(ptr) || !dest.equals(String.new("()")) || !right.equals(element)) { return "invalid MIR raw store"; }
+    if offset && (!dest.equals(ptr) || !right.equals(String.new("usize"))) { return "invalid MIR pointer offset"; }
+    return "";
+}
+
 fn operation(body: Builder, block: Block, functions: Array<Node>, types: Registry, items: Array<ModuleDecl>): str {
     if block.target.kind!=2 || block.target.slot>=body.locals.len() { return "invalid MIR destination"; }
     if block.target.children.len()!=0 && !projection(body,block.target,types,items) { return "invalid MIR place projection"; }
@@ -129,6 +163,9 @@ fn operation(body: Builder, block: Block, functions: Array<Node>, types: Registr
         if (op==2 || op==3 || op==4 || op==11 || op==12 || op==13 || op==17 || op==18 ||
             (op==16 && i==0)) && block.args[i].kind!=2 { return "invalid MIR place projection"; }
         i += 1;
+    }
+    if (op==5 || op==6) && block.name.len()>=7 && block.name.at(0)==114 {
+        return raw_memory(body,block,types,items);
     }
     if op==8 || op==19 {
         if block.slot>=functions.len() {

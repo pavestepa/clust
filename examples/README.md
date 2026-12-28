@@ -11,7 +11,7 @@ All examples support `clust check`. Four currently require `--by-rust-compile` f
 | Example | LLVM limitation |
 | --- | --- |
 | [clust_weak_identity](clust_weak_identity/main.cl) | The target of a weak identity must be a concrete class. |
-| [file_read](file_read/main.cl) and [file_write](file_write/main.cl) | The file request uses an unsupported aggregate element. |
+| [file_read](file_read/main.cl) and [file_write](file_write/main.cl) | Native emission requires a nested continuation frame. |
 | [tcp_echo](tcp_echo/main.cl) | The child suspension requires a nested continuation frame. |
 
 For example, `clust run examples/clust_weak_identity/main.cl --by-rust-compile` prints 1 and 9 on separate lines and returns 14.

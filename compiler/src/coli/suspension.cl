@@ -108,7 +108,36 @@ fn suspends(block: Block, effects: Array<bool>): bool {
     return false;
 }
 
-pub fn capture(body: Builder, id: usize, index: usize, live: crate.live.Liveness,
+// Inspect source payloads, including recursive class graphs. Owned vector
+// storage and the bundled File's stream are implementation handles. A
+// vector's element type can still expose an unretained application pointer.
+fn contains_raw(key: String, types: Registry, items: Array<ModuleDecl>, var visited: Array<usize>): bool {
+    if crate.io_calls.pointer(key) { return true; }
+    if crate.io_calls.scalar(key) || key.equals(String.new("$core_file")) || key.equals(String.new("$core_string")) { return false; }
+    let shape = types.shape(key);
+    var i: usize = 0;
+    if shape<types.products.len() {
+        while i<types.products[shape].fields.len() {
+            if contains_raw(types.products[shape].fields[i].name,types,items,visited) { return true; }
+            i += 1;
+        }
+        return false;
+    }
+    let id = types.find(key);
+    if id==types.instances.len() || crate.provenance.contains(visited,id) { return false; }
+    visited.push(id);
+    let instance = types.instances[id];
+    if items[instance.declaration].name.equals(String.new("$core_vec")) && instance.arguments.len()==1 {
+        return contains_raw(crate.poly_types.name_of(instance.arguments[0]),types,items,visited);
+    }
+    while i<instance.fields.len() {
+        if contains_raw(instance.fields[i].name,types,items,visited) { return true; }
+        i += 1;
+    }
+    return false;
+}
+
+pub fn capture(body: Builder, id: usize, index: usize, live: crate.live.Liveness, types: Registry, items: Array<ModuleDecl>,
                var evidence: Evidence, var errors: Array<Diagnostic>) {
     let block = body.blocks[index];
     if block.target.children.len()!=0 || (body.locals[block.target.slot].flags & 3)!=0 {
@@ -122,9 +151,12 @@ pub fn capture(body: Builder, id: usize, index: usize, live: crate.live.Liveness
         retained.push(bits);
         var slot = word*64;
         while bits!=0 && slot<body.locals.len() && slot<(word+1)*64 {
-            if ((bits >> (slot%64)) & 1)!=0 && crate.io_calls.pointer(body.locals[slot].ty) {
-                fail(block.span,"a raw pointer cannot remain live across suspension yet",errors);
-                return;
+            if ((bits >> (slot%64)) & 1)!=0 {
+                var visited: Array<usize> = [];
+                if contains_raw(body.locals[slot].ty,types,items,visited) {
+                    fail(block.span,"a raw pointer cannot remain live across suspension yet",errors);
+                    return;
+                }
             }
             slot += 1;
         }
@@ -180,7 +212,7 @@ pub fn check(functions: Array<Node>, graphs: Array<Builder>, summaries: Array<Fa
                         fail(block.span,"a suspending call requires an explicit async result on its caller",errors);
                         return;
                     }
-                    capture(body,i,j,live,evidence,errors);
+                    capture(body,i,j,live,types,items,evidence,errors);
                     if errors.len()!=0 { return; }
                 }
                 j += 1;

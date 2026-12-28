@@ -73,11 +73,6 @@ fn prefix(var c: Cursor, soft: bool, before_body: bool, var errors: Array<Diagno
         c.bump();
         return node;
     }
-    if !c.trusted && c.at("&") { errors.push(c.error("raw pointers are unavailable in Clust applications")); return node; }
-    if !c.trusted && c.at("*") {
-        errors.push(Diagnostic.new("E0109", String.new("`ref` and `*` are not part of Clust: use the value directly, a `var` parameter, or shared state"), start));
-        return node;
-    }
     if c.eat_word("for") { return for_loop(c, start, errors); }
     if c.eat_word("match") {
         match_body(c, node, errors);
@@ -214,7 +209,7 @@ fn expression(var c: Cursor, minimum: u8, soft: bool, before_body: bool, var err
             c.lines();
             if !c.at(".") && !c.at(".*") { c.restore(mark); break; }
         }
-        if c.eat(".*") { errors.push(c.error("raw pointers are unavailable in Clust applications")); break; }
+        if c.eat(".*") { errors.push(c.error("use prefix *p inside unsafe* to dereference a pointer")); break; }
         if c.at("?") || c.at("...") || c.at("..") || c.at("..=") {
             unsupported(c, errors);
             break;

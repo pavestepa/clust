@@ -200,6 +200,10 @@ pub fn operation(var b: Body, var m: Module, f: Builder, block: Block, ty: Strin
         if m.tracked(dest.ty,dest.layout)!=0 { return crate.ir_weak.allocate(b,m,ty,unwind,unwind-f.blocks.len()); }
         return String.new("zeroinitializer");
     }
+    if k==5 && (block.name.equals(String.new("raw_addr")) || block.name.equals(String.new("raw_addr_mut"))) {
+        let path = place(b,m,f,block.args[0],unwind,types,items);
+        return copy_name(path.text);
+    }
     if k==5 && block.name.equals(String.new("weak_identity")) {
         let path = place(b,m,f,block.args[0],unwind,types,items);
         return crate.ir_weak.token(b,path.text);
@@ -233,9 +237,15 @@ pub fn operation(var b: Body, var m: Module, f: Builder, block: Block, ty: Strin
     let key = source(f,block.args[0]);
     if starts(block.name,"shared_") { return crate.ir_shared.operation(b,m,f,block,a,ty,types,items); }
     if k==5 && block.name.equals(String.new("weak_alive")) { return crate.ir_weak.alive(b,a.text); }
+    if k==5 && block.name.equals(String.new("raw_read")) { return b.load(ty,a.text); }
+    if k==5 && block.name.equals(String.new("raw_recover")) { return b.tmp(fmt1("inttoptr i64 ~ to ptr",a.text)); }
+    if k==5 && (block.name.equals(String.new("raw_expose")) || block.name.equals(String.new("raw_expose_mut"))) {
+        return b.tmp(fmt1("ptrtoint ptr ~ to i64",a.text));
+    }
     if k==5 { return unary(b,m,block.name,key,a,unwind); }
     let signed = crate.hir.integer(key)<6;
     if k==7 {
+        if crate.io_calls.pointer(key) && crate.io_calls.pointer(block.name) { return copy_name(a.text); }
         let target = width(block.name);
         if target==0 || width(key)==0 || key.equals(String.new("bool")) {
             m.fail("unsupported LLVM cast source");
@@ -245,6 +255,19 @@ pub fn operation(var b: Body, var m: Module, f: Builder, block: Block, ty: Strin
     }
     if k==6 {
         let c = operand(b,m,f,block.args[1],types,items);
+        if block.name.equals(String.new("raw_write")) {
+            b.store(c.ty,c.text,a.text);
+            return String.new("0");
+        }
+        if block.name.equals(String.new("raw_add")) || block.name.equals(String.new("raw_sub")) {
+            let element = crate.ir_types.physical(crate.io_calls.element(key),0,types,items,m);
+            let delta = if block.name.equals(String.new("raw_sub")) {b.tmp(fmt1("sub i64 0, ~",c.text))} else {copy_name(c.text)};
+            return b.tmp(fmt3("getelementptr ~, ptr ~, i64 ~",element,a.text,delta));
+        }
+        if crate.io_calls.pointer(key) && (block.name.equals(String.new("==")) || block.name.equals(String.new("!="))) {
+            let pred = if block.name.equals(String.new("==")) {"eq"} else {"ne"};
+            return b.tmp(fmt3("icmp ~ ptr ~, ~",String.new(pred),a.text,c.text));
+        }
         if block.name.equals(String.new("weak_access")) { return crate.ir_weak.access(b,m,f,block,a,c,ty,unwind,types,items); }
         if starts(block.name,"str_") { return strings(b,m,block.name,a,c,unwind); }
         if block.name.equals(String.new("assert_disjoint")) {

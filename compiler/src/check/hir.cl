@@ -132,6 +132,11 @@ pub fn debug_name(ty: String): String {
         result.append("\", fields: [RecordField { name: \"$slot\", ty: Integer(Usize), private: true, source: SourceId(18446744073709551615) }] }");
         return result;
     }
+    if crate.io_calls.pointer(ty) {
+        var result = String.new(if crate.io_calls.writable(ty) {"var *"} else {"*"});
+        result.append_string(crate.io_calls.element(ty));
+        return result;
+    }
     if ty.equals(String.new("()")) { return String.new("Unit"); }
     if ty.len()>7 && ty.at(0)==36 && ty.at(1)==97 && ty.at(2)==117 && ty.at(3)==100 && ty.at(4)==105 && ty.at(5)==116 && ty.at(6)==60 {
         var result = String.new("Record { copy: false, name: \"");

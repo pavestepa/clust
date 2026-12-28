@@ -1,6 +1,6 @@
 # Decision: value and class semantics
 
-Historical record. The [behavior revision](../semantics/behavior.md) supersedes assignment and parameter promotion and withdraws the Cell proposal.
+Historical record. [SPEC §12.2](../../SPEC.md#122-system-operations-in-unsafe) supersedes the pointer prohibition for raw operations inside `unsafe*`. Explicit COLI views remain unavailable. The [behavior revision](../semantics/behavior.md) supersedes assignment and parameter promotion and withdraws the Cell proposal.
 
 **Date:** 8 December 2026. **Status:** accepted; the compiler change is pending (see [native compiler checkpoints](../native-compiler-checkpoints.md#tracked-language-surface-changes)).
 

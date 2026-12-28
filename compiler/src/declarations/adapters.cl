@@ -37,7 +37,7 @@ fn byte_buffer(ty: SyntaxNode): bool {
 }
 
 fn placeholder(ty: SyntaxNode, result: bool, var errors: Array<Diagnostic>): SyntaxNode {
-    // Pointer types only enter through trusted bundled declarations.
+    // Validate the pointee before building the synthetic null return.
     if ty.kind == 58 {
         let checked = placeholder(ty.children[0],false,errors);
         var zero = SyntaxNode.new(25,site(ty.span));

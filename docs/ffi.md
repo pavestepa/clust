@@ -17,10 +17,36 @@ fn main(): i32 {
 ```
 
 A scalar import uses the platform C ABI. The foreign call requires an explicit
-`unsafe*` scope. Application code rejects pointer types, raw address formation
-and dereference inside that scope as well. The native adapter owns any
-allocations and checks its inputs before accessing a buffer. Reference
-execution reports a ForeignFunction trap for imported functions.
+`unsafe*` scope. Reference execution reports a ForeignFunction trap for imported functions.
+
+## Raw scalar pointers
+
+The native LLVM compiler passes a scalar pointer as **one** C address, including
+pointer results. `*u8` corresponds to `const uint8_t *` and `var *u8` to
+`uint8_t *`. No length, ownership transfer, validation or release is implied.
+See [SPEC §12.2](../SPEC.md#122-system-operations-in-unsafe) for the caller's obligations.
+
+```clust
+extern "C" fn malloc(size: usize): var *u8;
+extern "C" fn free(data: var *u8);
+
+fn main(): i32 {
+    unsafe* {
+        let data = malloc(8);
+        if (data as usize) == 0 { return 1; }
+        let p = data as var *i32;
+        *p = 31;
+        *(p + 1) = 11;
+        let total = *p + *(p + 1);
+        free(data);
+        return total;
+    }
+}
+```
+
+The two aligned stores initialize all eight bytes before the reads. Only
+the original allocation is released. For a C export with a pointer result,
+see [the worker packet allocator](../runtime/clust/worker_packet.cl).
 
 ## Borrowed byte buffers
 

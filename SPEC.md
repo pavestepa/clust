@@ -728,7 +728,7 @@ in ordinary safe Clust code.
 
 The compiler determines the corresponding ownership operations itself. Explicit low-level application operations use Clust's unsafe and foreign ABI facilities.
 
-Application source also has no view bindings: no `ref` or `ref var` patterns, no prefix `*` dereference and no rebinding of a view to another place. The CLI and the language server reject them with diagnostic `E0109`; only internal compiler tests still parse them. See the [value and class semantics decision](docs/decisions/value-and-class-semantics.md).
+Application source has no view bindings. The CLI and the language server reject `ref` and `ref var` patterns with diagnostic `E0109`. Prefix `*` applies only to a raw pointer under Section 12.2. It cannot access or rebind an internal COLI view. See the [value and class semantics decision](docs/decisions/value-and-class-semantics.md).
 
 ## 9.4. Semantics of T
 
@@ -1090,9 +1090,24 @@ Clust applications MUST communicate with external libraries through FFI. The pla
 
 Use explicit native import and export declarations. ABI signatures MUST define value layout, pointer access, nullability, ownership transfer, resource release, callback lifetime and thread affinity where applicable. Foreign code cannot implicitly change COLI's owner or loan guarantees.
 
-## 12.2. Raw pointer access
+## 12.2. System operations in unsafe*
 
-Clust application source rejects raw pointer types, address formation and dereference. Compiler-selected bundled adapters may use these operations internally. The foreign-call scope authorizes scalar ABI calls and [synchronous byte buffer imports](docs/ffi.md#borrowed-byte-buffers). An imported C function may borrow the initialized bytes of an `Array<u8>` for the duration of a call. It MUST NOT retain the address, free or resize the allocation, or write through a read-only parameter. A `var` buffer permits in-place mutation within its length. The caller is responsible for the C implementation satisfying these conditions.
+A raw pointer is a copyable, non-owning address. `*T` permits reading and `var *T` permits reading and writing. The permission belongs to the pointee. A `let` binding of type `var *T` can write through the pointer but cannot change the binding. Types may occur in declarations and signatures. Safe code may transport a pointer as an opaque value. A safe function MUST uphold its invariants for every input its callers can supply, including null or invalid addresses. It MUST NOT impose hidden pointer-validity requirements on a safe caller.
+
+The following operations require a lexical `unsafe* { ... }` block. The permission does not propagate into called functions, callbacks or nested function bodies. The block grants no access to private compiler intrinsics, and ordinary type, ownership, initialization and cleanup checks still apply.
+
+| Operation | Contract |
+| --- | --- |
+| `&place`, `&var place` | Take the address of an initialized, addressable place. Mutable address formation requires write permission and exclusive access. Ordinary projections retain their bounds checks. |
+| `*p`, `*p = value` | Read a valid initialized scalar or write one scalar through a writable pointer. Evaluate the destination once before the value. No implicit destruction or ownership transfer occurs. |
+| `p + n`, `p - n` | Offset by a `usize` count of pointee elements, retaining permissions. Stay within one allocation or one past its end, without address wrap. Never dereference a one-past pointer. |
+| `p == q`, `p != q` | Compare addresses of the same pointer type. Equality establishes neither validity nor ownership. |
+| `as` | Reinterpret scalar pointers without upgrading read permission, or convert to/from `usize` or `isize`. Zero represents null. Integer conversion cannot create access rights, extend a lifetime or restore a freed allocation. |
+| Foreign calls | Uphold the declared ABI, retention, access, failure and release contracts. A raw pointer passes as one address without an implicit length. |
+
+The initial native profile supports scalar access. Aggregate layout, owned reads and writes, callback ABIs, atomics and thread-local state require separate contracts in the [runtime plan](docs/native-compiler-checkpoints.md#system-subset-and-runtime-port). A raw address does not pin or retain its owner. The programmer MUST maintain a live, stable allocation, correct alignment, bounds, valid typed representations, permission and race freedom for each access. Conflicting loans, use after relocation or release, and duplicate release are invalid. Violating these obligations is undefined behavior. The compiler MUST preserve observable memory effects and MUST NOT infer disjointness from a raw pointer type. A raw address MUST NOT cross suspension or worker transfer without a verified retention and transfer contract.
+
+The same scope authorizes scalar ABI calls and [synchronous byte buffer imports](docs/ffi.md#borrowed-byte-buffers). An imported C function may borrow the initialized bytes of an `Array<u8>` for the duration of a call. It MUST NOT retain the address, free or resize the allocation, or write through a read-only parameter. A `var` buffer permits in-place mutation within its length. The caller is responsible for the C implementation satisfying these conditions.
 
 ```clust
 extern "C" fn abs(value: i32): i32;
@@ -1580,9 +1595,9 @@ The following invariants take priority over the convenience of a particular impl
 
 37. **New is always-public constructor syntax sugar; successful construction yields a fully initialized instance.**
 
-38. **Application source has no raw pointers. Native adapters encapsulate address operations.**
+38. **Raw memory operations require explicit `unsafe*` scopes. Safe APIs must encapsulate their validity obligations.**
 
-39. **Application source has no views or dereference; Clone governs assignment across all aggregate kinds.**
+39. **Application source has no explicit COLI views. Clone governs assignment across all aggregate kinds.**
 
 ---
 

@@ -130,7 +130,7 @@ fn published_programs_agree_on_llvm_and_unsupported_operations() {
                 Some("native weak identity requires a concrete class target")
             }
             "examples/file_read/main.cl" | "examples/file_write/main.cl" => {
-                Some("unsupported native aggregate element")
+                Some("child suspension requires a nested continuation frame")
             }
             "examples/tcp_echo/main.cl" => {
                 Some("child suspension requires a nested continuation frame")
@@ -162,7 +162,19 @@ fn published_programs_agree_on_llvm_and_unsupported_operations() {
             let rust = compile(true, None);
             let case = format!("{path} (coli_only={coli})");
             assert_eq!(native.status, rust.status, "{case}");
-            assert_eq!(native.stderr, rust.stderr, "{case}");
+            // The reference backend still stops at the File pointer field.
+            // Native emission now reaches the asynchronous frame boundary.
+            if matches!(path, "examples/file_read/main.cl" | "examples/file_write/main.cl") {
+                assert_eq!(
+                    String::from_utf8_lossy(&rust.stderr).trim(),
+                    "unsupported native aggregate element",
+                    "{case}"
+                );
+                assert!(rust.stdout.is_empty(), "{case}");
+                assert!(native == compile(false, Some("off")), "{case}");
+            } else {
+                assert_eq!(native.stderr, rust.stderr, "{case}");
+            }
             // Only Clust implements A8.4. Compare the shared PURO pipeline
             // against Rust and the default against its explicit selector.
             if coli {
@@ -171,8 +183,10 @@ fn published_programs_agree_on_llvm_and_unsupported_operations() {
                     "COLI output differs for {case}"
                 );
             } else {
-                let previous = compile(false, Some("off"));
-                assert!(previous == rust, "PURO output differs for {case}");
+                if native.stderr == rust.stderr {
+                    let previous = compile(false, Some("off"));
+                    assert!(previous == rust, "PURO output differs for {case}");
+                }
                 let selected = compile(false, Some("a8.4"));
                 assert!(native == selected, "default differs from A8.4 for {case}");
             }

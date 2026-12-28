@@ -54,7 +54,7 @@ pub fn physical(key: String, layout: usize, types: Registry, items: Array<Module
     if key.equals(String.new("f64")) { return String.new("double"); }
     if key.equals(String.new("str")) || key.equals(String.new("$core_string")) { return String.new("{ ptr, i64 }"); }
     if vector(key) { return String.new("{ ptr, i64, i64 }"); }
-    if starts(key,"fn") || starts(key,"view<") || starts(key,"Task<") { return String.new("ptr"); }
+    if crate.io_calls.pointer(key) || starts(key,"fn") || starts(key,"view<") || starts(key,"Task<") { return String.new("ptr"); }
     if crate.shared_calls.handle(key) { return String.new("{ i64 }"); }
     let shape = types.shape(key);
     var out = String.new("{ ");
@@ -130,7 +130,7 @@ pub fn finish(var m: Module, types: Registry) {
 
 pub fn declare(key: String, layout: usize, types: Registry, items: Array<ModuleDecl>, var m: Module) {
     if vector(key) || key.equals(String.new("$core_string")) { return; }
-    if starts(key,"*") { m.fail("unsupported native aggregate element"); return; }
+    if crate.io_calls.pointer(key) { return; }
     let owner = types.find(key);
     if owner==types.instances.len() {
         let shape = types.shape(key);

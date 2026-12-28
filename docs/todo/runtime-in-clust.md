@@ -1,10 +1,24 @@
 # Rewrite the runtime in Clust and measure performance
 
-[Task index](README.md) · [Plan and status](../native-compiler-checkpoints.md#research-backlog)
+[Task index](README.md) · [Plan and status](../native-compiler-checkpoints.md#system-subset-and-runtime-port)
 
 ## Hypothesis
 
 Clust can specialize task and buffer lifetimes across runtime calls, reducing allocation traffic or scheduling cost. Compare that change with the current [Rust runtime](../../runtime/src/README.md). A language change alone gives no speed guarantee.
+
+## Initial native ABI inventory
+
+On Darwin arm64 the release archive at `60cf0f9` exposes eleven unmangled `clust_` entry points. Recheck with `nm -gU target/release/libclust_runtime.a` and compare against [LLVM frame emission](../../compiler/src/llvm/ir_frames.cl), [shared state](../../compiler/src/llvm/ir_shared.cl) and [text operations](../../compiler/src/llvm/ir_expr.cl). This inventory excludes the separate service host. Internal Rust types are not a foreign layout contract.
+
+| Provider | Symbols | Required behavior |
+| --- | --- | --- |
+| [Frames](../../runtime/src/native_frame.rs) | `clust_runtime_root_v1`, `clust_runtime_root_v2` | Keep root address, fault byte, result and resume callback valid until drain. Set the fault byte on driver failure. Version 2 permits a child slot retained by the parent until pop. |
+| [Task ownership](../../runtime/src/native_frame.rs) | `clust_task_drop_v1` | Consume a live handle through its slot once. Join and cancellation consume the same right. |
+| [Worker allocation](../../runtime/clust/worker_packet.cl) | `clust_worker_packet_v1` | Return null on allocation failure, otherwise zero at least one byte even for a zero-size request. The packet owner calls `free` once after completion or cleanup. |
+| [Text](../../runtime/src/text.rs) | `clust_text_join_v1`, `clust_text_finish_v1` | Borrow two UTF-8 ranges. Retain the joined bytes until executable drain. Return null on failure and finish only after all users have stopped. |
+| [Shared state](../../runtime/src/shared.rs) | `clust_shared_new_v1`, `clust_shared_load_v1`, `clust_shared_commit_v1`, `clust_shared_retain_v1`, `clust_shared_drop_v1` | One strong reference per owning slot. Load n aligned u64 lanes. Commit compares n expected lanes and replaces them with n new lanes atomically, returning a byte. Preserve acquire loads, acquire-release success and acquire failure for a single word, and coherent snapshots for larger records. |
+
+`Resume(frame, fault, result, request) -> u32` uses the C ABI. The request fields in declaration order are a u64 delay or byte count, child pointer, nullable resume pointer and result pointer. Freeze those offsets with target probes before replacing frame dispatch. Status 0 pops, 1 requeues, 2 sleeps, 3 pushes an owned child, 4 spawns, 5 joins, 6 cancels, 7 offloads a packet and 8 pushes a parent-owned child. Check lifetime and cleanup on every edge, including diagnostic replay after worker failure.
 
 ## First control
 

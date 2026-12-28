@@ -52,6 +52,7 @@ fn canonical(unit: Unit, rank: usize, name: String): String {
         result.append_string(name);
         return result;
     }
+    if unit.builtin.equals(String.new("fs")) && name.equals(String.new("File")) { return String.new("$core_file"); }
     if unit.builtin.equals(String.new("weak")) && name.equals(String.new("Weak")) { return String.new("$core_weak"); }
     if unit.builtin.equals(String.new("string")) && name.equals(String.new("String")) { return String.new("$core_string"); }
     if unit.builtin.equals(String.new("vec")) && name.equals(String.new("Vec")) { return String.new("$core_vec"); }

@@ -59,7 +59,7 @@ fn type_inner(var c: Cursor, var errors: Array<Diagnostic>): SyntaxNode {
         }
         return target;
     }
-    if c.trusted && (c.at("*") || c.word("var")) {
+    if c.at("*") || c.word("var") {
         var pointer = SyntaxNode.new(58, Span.new(start.source, start.start, start.end));
         if c.eat_word("var") { pointer.flags = 1; }
         if !c.eat("*") { errors.push(c.error("expected '*'")); return pointer; }
@@ -67,10 +67,6 @@ fn type_inner(var c: Cursor, var errors: Array<Diagnostic>): SyntaxNode {
         pointer.children.push(ty(c, errors));
         pointer.span = start.join(c.last);
         return pointer;
-    }
-    if c.at("*") || c.word("var") {
-        errors.push(c.error("raw pointers are unavailable in Clust applications"));
-        return SyntaxNode.new(0, start);
     }
     if c.eat("{") {
         var array = SyntaxNode.new(9, Span.new(start.source, start.start, start.end));

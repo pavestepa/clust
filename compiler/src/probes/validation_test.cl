@@ -476,7 +476,9 @@ fn suspension_case(index: usize, slot: usize): bool {
     live.analyze(graph,drops);
     var evidence = crate.suspension.Evidence.new();
     var errors: Array<crate.diagnostic.Diagnostic> = [];
-    crate.suspension.capture(graph,7,0,live,evidence,errors);
+    let types = crate.nominals.Registry.new(crate.constants.Values.new());
+    let items: Array<crate.modules.ModuleDecl> = [];
+    crate.suspension.capture(graph,7,0,live,types,items,evidence,errors);
     if index>=2 { return errors.len()==1 && errors[0].code=="E0950" && evidence.frames.len()==0; }
     if errors.len()!=0 || evidence.frames.len()!=1 { return false; }
     let frame = evidence.frames[0];

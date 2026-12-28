@@ -250,7 +250,7 @@ pub class Captures {
             while i < self.order.len() {
                 if self.names[self.order[i]].equals(expr.names[0]) {
                     if scoped {
-                        var deref = named(12,String.new("*"),expr.span);
+                        var deref = named(12,String.new("$capture_view"),expr.span);
                         deref.children.push(copy_node(expr));
                         return deref;
                     }

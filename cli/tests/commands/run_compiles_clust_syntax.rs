@@ -227,11 +227,7 @@ fn application_entry_points_reject_retired_syntax() {
         ),
         (
             "fn main(): i32 { var x = 1; let ref var y = x; return y; }",
-            "`ref` and `*` are not part of Clust",
-        ),
-        (
-            "fn main(): i32 { var x = 1; *x = 2; return x; }",
-            "`ref` and `*` are not part of Clust",
+            "`ref` is not part of Clust",
         ),
     ] {
         fs::write(project.0.join("main.cl"), source).unwrap();
