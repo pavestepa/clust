@@ -98,7 +98,11 @@ pub fn emit(var out: String, var m: Module, f: Builder, plan: u8) {
         out.append_string(fmt3("  %bytes.inside = icmp ule i64 ~, %bytes.len\n  %bytes.space = sub i64 %bytes.len, ~\n  %bytes.enough = icmp ule i64 ~, %bytes.space\n  %bytes.ok = and i1 %bytes.inside, %bytes.enough\n",start,start,count));
         offset = crate.expressions.copy_name(start);
     } else {
-        out.append_string(fmt2("  %bytes.capp = getelementptr { ptr, i64, i64 }, ptr ~, i32 0, i32 2\n  %bytes.cap = load i64, ptr %bytes.capp\n  %bytes.space = sub i64 %bytes.cap, %bytes.len\n  %bytes.ok = icmp ule i64 ~, %bytes.space\n",dst,count));
+        out.append_string(fmt1("  %bytes.capp = getelementptr { ptr, i64, i64 }, ptr ~, i32 0, i32 2\n",dst));
+        if m.bounded_output {
+            out.append("  %bytes.raw = load i64, ptr %bytes.capp\n  %bytes.cap = and i64 %bytes.raw, 9223372036854775807\n");
+        } else { out.append("  %bytes.cap = load i64, ptr %bytes.capp\n"); }
+        out.append_string(fmt1("  %bytes.space = sub i64 %bytes.cap, %bytes.len\n  %bytes.ok = icmp ule i64 ~, %bytes.space\n",count));
     }
     if plan==6 && (crate.puro_trials.flags() & 2)!=0 {
         crate.puro_trials.grow(out,m,dst,count);

@@ -385,10 +385,11 @@ pub class Checked {
     writes: Array<Fact>;
     effects: Array<bool>;
     evidence: crate.suspension.Evidence;
+    model: crate.lira.Model;
     complete: bool;
 
     new(functions: Array<Node>, types: crate.nominals.Registry, items: Array<crate.modules.ModuleDecl>,
-        first: crate.source.Span, remaining: usize, var errors: Array<Diagnostic>) {
+        first: crate.source.Span, remaining: usize, early: bool, var cache: crate.semantic_cache.Cache, var errors: Array<Diagnostic>) {
         var graphs: Array<Builder> = [];
         var summaries: Array<Fact> = [];
         var writes: Array<Fact> = [];
@@ -406,6 +407,9 @@ pub class Checked {
             graphs.push(graph);
             i += 1;
         }
+        // The provisional pass has no access to any inferred contract.
+        // Never publish its output or diagnostics for rejected input.
+        self.model = crate.lira.Model.new(functions,graphs,edges,early && errors.len()==0,cache);
         if errors.len()==0 {
             crate.returns.infer(graphs,edges,types,summaries,issues);
             if issues.len()==0 { crate.returns.check_storage(graphs,summaries,issues); }
@@ -431,6 +435,9 @@ pub class Checked {
     pub fn emit(self, var output: crate.ir_module.Module, functions: Array<Node>, var types: crate.nominals.Registry,
                 items: Array<crate.modules.ModuleDecl>, symbols: Array<crate.adapters.Symbol>, sources: Array<crate.source.Source>) {
         if !self.accepted() { output.fail("cannot emit unverified MIR"); return; }
+        if output.mode!=0 && self.model.logical.len()!=0 { output.logical = self.model.logical.copy(); }
+        if output.mode!=0 && self.model.turns.len()!=0 { output.turns = self.model.turns.copy(); }
+        if output.mode!=0 && self.model.bounds.len()!=0 { output.bounds = self.model.bounds.copy(); }
         crate.ir_emit.emit(output,functions,self.graphs,self.summaries,self.writes,self.effects,self.evidence,types,items,symbols,sources);
     }
 

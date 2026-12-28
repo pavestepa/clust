@@ -378,6 +378,21 @@ int32_t frontend_puro_trials(void) {
 int32_t frontend_semantic(void) {
     const char *s = getenv("CLUST_SEMANTIC");
     if (!s || !*s || !strcmp(s, "off")) return 0;
+    if (!strcmp(s, "f0")) return 20;
+    if (!strcmp(s, "f1")) return 21;
+    if (!strcmp(s, "f2")) return 22;
+    if (!strcmp(s, "f3")) return 23;
+    if (!strcmp(s, "a4")) return 24;
+    if (!strcmp(s, "a5")) return 25;
+    if (!strcmp(s, "a6")) return 26;
+    if (!strcmp(s, "a7")) return 27;
+    if (!strcmp(s, "a8")) return 28;
+    if (!strcmp(s, "a8.2")) return 29;
+    if (!strcmp(s, "a8.3")) return 30;
+    if (!strcmp(s, "a8.4")) return 31;
+    if (s[0] == 'a' && s[1] >= '0' && s[1] <= '3' && !s[2]) return 16 + s[1] - '0';
+    if (s[0] == 'v' && s[1] >= '0' && s[1] <= '3' && !s[2]) return 12 + s[1] - '0';
+    if (s[0] == 'u' && s[1] >= '0' && s[1] <= '3' && !s[2]) return 8 + s[1] - '0';
     if (s[0] == 's' && s[1] >= '0' && s[1] <= '6' && !s[2]) return 1 + s[1] - '0';
     return -1;
 }
@@ -396,4 +411,72 @@ int32_t frontend_semantic_dotprod(void) {
 #else
     return 0;
 #endif
+}
+
+// The cache is optional. Only the Clust frontend interprets its payload.
+// The directory is supplied explicitly and the format has a reserved name.
+static const char cache_file[] = "lira-a84-v1.bin";
+
+int32_t frontend_lira_target(void) {
+    const char *path = getenv("CLUST_SEMANTIC_CACHE");
+    if (!path || !*path) return -1;
+    const uint16_t endian = 1;
+    return frontend_arm64() | (frontend_darwin() << 1) |
+           (frontend_semantic_dotprod() << 2) | (*(const uint8_t *)&endian << 3) |
+           ((int32_t)sizeof(void *) << 4) | (frontend_puro_trials() << 8);
+}
+
+static int cache_directory(void) {
+    const char *path = getenv("CLUST_SEMANTIC_CACHE");
+    return path && *path ? open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW) : -1;
+}
+
+// Detect torn or accidentally damaged snapshots. A checksum never serves as
+// evidence about the source or the legality of a compiler transformation.
+static uint64_t cache_checksum(const uint8_t *bytes, size_t size) {
+    uint64_t value = UINT64_C(0x314152494c);
+    for (size_t i = 0; i < size; i++)
+        value = (value ^ bytes[i]) * UINT64_C(1099511628211);
+    return value;
+}
+
+int32_t frontend_lira_read(uint8_t *bytes, size_t capacity) {
+    int dir = cache_directory();
+    if (dir < 0) return -1;
+    int fd = openat(dir, cache_file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    int absent = fd < 0 && errno == ENOENT;
+    close(dir);
+    if (fd < 0) return absent ? 0 : -1;
+    struct stat s;
+    int32_t result = -1;
+    uint64_t header;
+    if (!fstat(fd, &s) && S_ISREG(s.st_mode)) {
+        result = 0;
+        if (s.st_size > (off_t)sizeof(header) && (uint64_t)s.st_size <= capacity + sizeof(header)) {
+            size_t len = (size_t)s.st_size - sizeof(header);
+            if (read(fd, &header, sizeof(header)) == (ssize_t)sizeof(header) &&
+                read(fd, bytes, len) == (ssize_t)len && header == cache_checksum(bytes, len))
+                result = (int32_t)len;
+        }
+    }
+    close(fd);
+    return result;
+}
+
+int32_t frontend_lira_write(const uint8_t *bytes, size_t len) {
+    int dir = cache_directory();
+    if (dir < 0) return 0;
+    char temp[64];
+    snprintf(temp, sizeof(temp), ".lira-a84-%ld.tmp", (long)getpid());
+    int fd = openat(dir, temp, O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW, 0600);
+    int saved = 0;
+    if (fd >= 0) {
+        uint64_t header = cache_checksum(bytes, len);
+        int ok = write(fd, &header, sizeof(header)) == (ssize_t)sizeof(header) &&
+                 write(fd, bytes, len) == (ssize_t)len;
+        if (!close(fd) && ok && !renameat(dir, temp, dir, cache_file)) saved = 1;
+        else unlinkat(dir, temp, 0);
+    }
+    close(dir);
+    return saved;
 }

@@ -21,6 +21,8 @@ fn call(var b: Body, var m: Module, f: Builder, block: Block, ty: String, unwind
         i = 1;
     }
     let pc = unwind-f.blocks.len();
+    let compact = b.compact.len()!=0 && crate.provenance.contains(b.compact,pc);
+    if compact { target.append(".index32"); }
     let pooled = crate.ir_pool.pooled(m,b.index,pc);
     let column = crate.ir_columns.lookup(m,b.index,pc,false);
     let read = crate.ir_columns.lookup(m,b.index,pc,true);
@@ -80,6 +82,7 @@ fn call(var b: Body, var m: Module, f: Builder, block: Block, ty: String, unwind
         let failed = b.tmp(String.new("load i1, ptr %fault"));
         b.guard(failed,true,"call_ok",unwind);
     }
+    if compact && m.views[block.slot] { return crate.frontier.restore(b,pc,result); }
     if column<m.columns.len() && m.columns[column].snapshots.len()!=0 && m.views[block.slot] {
         let local = f.locals[block.target.slot];
         let logical = crate.ir_types.physical(local.ty,local.layout,types,items,m);

@@ -81,11 +81,12 @@ fn slots(var b: Body, var m: Module, plan: Plan, f: Builder, types: Registry, it
     b.jump(f.entry);
 }
 
-fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, effects: Array<bool>, f: Builder, pc: usize, ret: String, types: Registry, items: Array<ModuleDecl>, scoped: bool) {
+fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, effects: Array<bool>, f: Builder, pc: usize, ret: String, types: Registry, items: Array<ModuleDecl>, scoped: bool, lease_id: usize) {
     let block = f.blocks[pc];
     let kind = block.kind;
     b.out.append_string(id("b",pc));
     b.out.append(":\n");
+    if lease_id!=0 && crate.ir_buffers.redirect(b,f,pc,m.buffers[lease_id-1]) { return; }
     if pc<plan.skip.len() && plan.skip[pc] { b.jump(block.next); return; }
     if kind==1 { crate.ir_pool.retire(b,m); }
     if kind==0 { b.out.append("  unreachable\n"); }
@@ -136,7 +137,9 @@ fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, e
             else if term.len()!=0 {term}
             else if access<m.accesses.len() && m.accesses[access].kind!=4 && m.accesses[access].kind!=10 { crate.ir_regions.operation(b,m,f,pc,access,types,items) }
             else if sum<b.sums.len() { crate.ir_loops.emit(b,sum) }
-            else if pc<b.reads.len() && b.reads[pc]<f.locals.len() {
+            else if b.ranges.len()!=0 && crate.provenance.contains(b.ranges,pc) {
+                crate.semantic_bounds.address(b,m,f,pc,unwind,types,items)
+            } else if pc<b.reads.len() && b.reads[pc]<f.locals.len() {
                 crate.ir_reads.read(b,m,f,pc,unwind,types,items)
             } else { crate.ir_expr.operation(b,m,f,block,dest.ty,unwind,types,items) };
             if block.op==3 { crate.ir_fields.forget(b,m,f,pc,types,items); }
@@ -158,7 +161,7 @@ fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, e
 
 fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, effects: Array<bool>, root: bool, symbols: Array<Symbol>, link: usize,
             functions: Array<Node>, facts: Array<Fact>, writes: Array<Fact>,
-            types: Registry, items: Array<ModuleDecl>, sources: Array<Source>) {
+            types: Registry, items: Array<ModuleDecl>, sources: Array<Source>, lease_id: usize) {
     let f = graphs[index];
     var b = Body.new();
     b.index = index;
@@ -204,13 +207,15 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
     } else {
         if !m.views[index] { crate.ir_reads.analyze(b,m,f,functions,facts,writes,types,items); }
         let args = parameters(m,b,plan,f,types,items);
-        if link<symbols.len() { crate.ir_foreign.export_c(m,index,f,symbols[link].symbol,args,ret); }
+        if link<symbols.len() { crate.ir_foreign.export_c(m,index,f,symbols[link].symbol,args,ret,lease_id!=0); }
         b.out.append_string(fmt2("define internal ~ @clust.f~",ret,number(index)));
         if m.variant!=0 {
             let c = m.columns[m.variant-1];
             b.out.append_string(crate.ir_columns.suffix(c.owner,c.readers[m.reader].pc));
         }
+        if lease_id!=0 { b.out.append(".buffers"); }
         b.out.append("(ptr noalias %fault");
+        if lease_id!=0 { b.out.append(", ptr %frame"); }
         if args.len()!=0 { b.out.append(", "); b.out.append_string(args); }
         b.out.append(")");
         let packed: usize = if (trials & 8)!=0 && !m.views[index] {
@@ -230,10 +235,16 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
             }
             i += 1;
         }
-        if m.mode==2 && m.checked && index<m.logical.len() && m.logical[index]==3 &&
+        if m.mode==2 && m.checked && index<m.logical.len() &&
+           (if crate.semantic.stage()>=8 {(m.logical[index] & 4)!=0} else {m.logical[index]==3}) &&
            !effects[index] && !m.views[index] && m.variant==0 && plan.roots.len()==0 &&
            crate.semantic.stage()>=5 {
             crate.semantic_dense.select(m,index,functions,f,graphs,effects);
+        }
+        if m.mode!=0 && m.checked && index<m.bounds.len() && (m.bounds[index] & 8)!=0 &&
+           !m.views[index] && lease_id==0 && plan.roots.len()==0 &&
+           crate.seal.closed(effects[index],facts[index],writes[index]) {
+            crate.frontier.select(b,m,functions,graphs,types,items);
         }
         crate.ir_regions.slots(b,m,f);
         crate.ir_pool.slots(b,m);
@@ -260,24 +271,42 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
         if !m.checked { crate.ir_loops.analyze(b,m,f,functions,types); }
         else { crate.puro_ranges.hint(m,b,f,index); }
     }
-    // A logical summary may only nominate a region. Reprove the actual
-    // post-ABI graph before redirecting one preheader to a guarded plan.
+    var fragments = crate.arco.Composition.new();
     var redirect = f.blocks.len();
-    if m.mode==2 && m.checked && index<m.logical.len() && m.logical[index]!=0 &&
+    var emitted = false;
+    if m.mode!=0 && m.checked && index<m.bounds.len() && (m.bounds[index] & 7)!=0 &&
+       !m.views[index] && m.variant==0 && plan.roots.len()==0 &&
+       crate.seal.closed(effects[index],facts[index],writes[index]) {
+        crate.semantic_bounds.select(b,m,f,functions);
+        if m.mode==2 && (m.bounds[index] & 2)!=0 && b.ranges.len()!=0 && !b.resources {
+            crate.semantic_typed.select(b,m,f,functions,graphs,types,items,fragments);
+            emitted = fragments.starts.len()!=0;
+        }
+    }
+    // A logical summary may only nominate a region. Reprove the actual
+    // post-ABI graph before redirecting each preheader to a guarded plan.
+    if !emitted && m.mode==2 && m.checked && index<m.logical.len() && m.logical[index]!=0 &&
        !effects[index] && !m.views[index] && m.variant==0 && plan.roots.len()==0 &&
        f.parameters.len()==1 && f.result.equals(String.new("u64")) && crate.semantic_match.input(f) {
         let stage = crate.semantic.stage();
-        if stage>=3 && m.logical[index]==2 { redirect = crate.semantic_records.select(b,m,graphs,functions); }
-        if stage>=2 && m.logical[index]==1 { redirect = crate.semantic_fold.select(b,m,f,functions); }
+        if stage>=3 && (if stage>=8 {(m.logical[index] & 2)!=0} else {m.logical[index]==2}) { crate.semantic_records.select(b,m,graphs,functions,fragments); }
+        if !fragments.closed && stage>=2 && (if stage>=8 {(m.logical[index] & 1)!=0} else {m.logical[index]==1}) { crate.semantic_fold.select(b,m,f,functions,fragments); }
+        if fragments.starts.len()==0 && stage>=9 && (m.logical[index] & 16)!=0 && (trials & 5)!=0 {
+            redirect = crate.semantic_values.select(b,m,f,functions,trials);
+            emitted = redirect!=f.blocks.len();
+        }
     }
-    var emitted = false;
+    if fragments.starts.len()!=0 {
+        fragments.explain(m,functions[index].name);
+        if crate.semantic.stage()>=30 { emitted = true; }
+    }
     i = 0;
     while i<f.blocks.len() && m.error.len()==0 {
-        if i==redirect { i += 1; continue; }
+        if i==redirect || (fragments.starts.len()!=0 && crate.provenance.contains(fragments.starts,i)) { i += 1; continue; }
         if !emitted && (trials & 5)!=0 && f.blocks[i].kind==3 &&
            crate.puro_trials.reduction(b,m,f,functions,plan,i,trials) {
             emitted = true;
-        } else { instruction(b,m,plan,graphs,effects,f,i,ret,types,items,(trials & 16)!=0); }
+        } else { instruction(b,m,plan,graphs,effects,f,i,ret,types,items,(trials & 16)!=0,lease_id); }
         i += 1;
     }
     if b.frame!=0 && m.error.len()==0 { crate.ir_frames.commits(b,m,f,types,items); }
@@ -333,6 +362,7 @@ pub fn emit(var m: Module, functions: Array<Node>, graphs: Array<Builder>, facts
     }
     let physical = crate.ir_abi.lower(m,functions,graphs,effects,foreign,views,facts,writes,evidence,types,items);
     if m.error.len()!=0 { return; }
+    crate.seal_calls.prepare(m,functions,graphs,physical,effects,foreign,views,facts,writes);
     // Export only the intersection of verified and physical facts. The
     // owner must still check transfer completion and its local work budget.
     i = 0;
@@ -340,6 +370,9 @@ pub fn emit(var m: Module, functions: Array<Node>, graphs: Array<Builder>, facts
         let link = links[i];
         if link<symbols.len() && symbols[link].is_export {
             let symbol = symbols[link].symbol;
+            if m.checked && m.turns.len()==count && m.turns[i]!=0 {
+                crate.seal.service(m,i,functions,graphs,physical,effects,facts,writes,links,symbols);
+            }
             var reason = crate.ir_effects.resume_rejection(graphs[i],effects[i],views[i]);
             if reason.len()==0 && physical.len()!=0 {
                 reason = crate.ir_effects.resume_rejection(physical[i],effects[i],views[i]);
@@ -418,7 +451,16 @@ fn generate(var m: Module, entry: usize, functions: Array<Node>, graphs: Array<B
             continue;
         }
         if starts(functions[target].name,"$core_string.") && crate.ir_string.define(m,target,functions[target].name) { continue; }
-        function(m,target,plans[target],graphs,effects,target==entry,symbols,links[target],functions,facts,writes,types,items,sources);
+        function(m,target,plans[target],graphs,effects,target==entry,symbols,links[target],functions,facts,writes,types,items,sources,0);
+        if m.variant==0 && links[target]<symbols.len() {
+            var j: usize = 0;
+            while j<m.buffers.len() {
+                if m.buffers[j].root==target {
+                    function(m,target,plans[target],graphs,effects,false,symbols,links[target],functions,facts,writes,types,items,sources,j+1);
+                }
+                j += 1;
+            }
+        }
     }
     crate.ir_types.finish(m,types);
     m.flush_sites(sources);

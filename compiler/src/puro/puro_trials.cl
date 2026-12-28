@@ -137,7 +137,7 @@ pub fn reduction(var b: Body, var m: Module, f: Builder, functions: Array<Node>,
     return true;
 }
 
-fn emit(var b: Body, var m: Module, head: usize, index: usize, acc: usize,
+pub fn emit(var b: Body, var m: Module, head: usize, index: usize, acc: usize,
         input: String, trials: u8, name: String) {
     if m.explain { m.explanation.append_string(fmt1("PURO ~ T1 bounded byte sum\n",name)); }
     // A nonzero seed or a length above floor(UINT64_MAX/255) keeps every
@@ -148,7 +148,8 @@ fn emit(var b: Body, var m: Module, head: usize, index: usize, acc: usize,
     b.out.append_string(fmt2("  br i1 %sum.fast, label %sum.init, label %b~\nsum.init:\n  %sum.data = load ptr, ptr ~\n",number(head),input));
     if (trials & 4)!=0 {
         if m.explain { m.explanation.append_string(fmt1("PURO ~ T3 vector byte sum with scalar tail\n",name)); }
-        vector(b.out,m);
+        let selected = crate.semantic.stage()<8 || (b.index<m.logical.len() && (m.logical[b.index] & 8)!=0);
+        vector(b.out,m,selected);
     } else {
         b.out.append("  br label %sum.loop\nsum.loop:\n  %sum.i = phi i64 [0, %sum.init], [%sum.next, %sum.loop]\n  %sum.a = phi i64 [0, %sum.init], [%sum.r, %sum.loop]\n  %sum.p = getelementptr i8, ptr %sum.data, i64 %sum.i\n  %sum.x = load i8, ptr %sum.p\n  %sum.y = zext i8 %sum.x to i64\n  %sum.r = add i64 %sum.a, %sum.y\n  %sum.next = add i64 %sum.i, 1\n  %sum.done = icmp eq i64 %sum.next, %sum.n\n  br i1 %sum.done, label %sum.end, label %sum.loop\nsum.end:\n");
     }
@@ -163,7 +164,9 @@ pub fn grow(var out: String, var m: Module, dst: String, count: String) {
     if m.explain { m.explanation.append("PURO appendRange T2 initial geometric capacity\n"); }
     m.declare(String.new("declare ptr @realloc(ptr, i64)"));
     m.declare(String.new("declare i64 @llvm.ctlz.i64(i64, i1 immarg)"));
-    out.append("  br i1 %bytes.ok, label %bytes.fast, label %bulk.check\nbulk.check:\n");
+    if m.bounded_output {
+        out.append("  br i1 %bytes.ok, label %bytes.fast, label %bulk.owner\nbulk.owner:\n  %bulk.fixed = icmp slt i64 %bytes.raw, 0\n  br i1 %bulk.fixed, label %bytes.slow, label %bulk.check\nbulk.check:\n");
+    } else { out.append("  br i1 %bytes.ok, label %bytes.fast, label %bulk.check\nbulk.check:\n"); }
     out.append_string(fmt2("  %bulk.old = load ptr, ptr ~\n  %bulk.size = add i64 ~, 0\n",dst,count));
     out.append("  %bulk.null = icmp eq ptr %bulk.old, null\n  %bulk.cap = icmp eq i64 %bytes.cap, 0\n  %bulk.empty = icmp eq i64 %bytes.len, 0\n  %bulk.small = icmp ule i64 %bulk.size, 67108864\n");
     out.append("  %bulk.fresh = and i1 %bulk.null, %bulk.cap\n  %bulk.valid = and i1 %bulk.empty, %bulk.small\n  %bulk.take = and i1 %bulk.fresh, %bulk.valid\n  br i1 %bulk.take, label %bulk.allocate, label %bytes.slow\nbulk.allocate:\n");
@@ -176,9 +179,9 @@ pub fn grow(var out: String, var m: Module, dst: String, count: String) {
 // T3. Separate accumulators for 16-byte chunks and the scalar remainder.
 // The horizontal sum fits in i16 (16 * 255). Unaligned loads are allowed
 // only after checking that an entire chunk remains.
-fn vector(var out: String, var m: Module) {
+fn vector(var out: String, var m: Module, selected: bool) {
     m.declare(String.new("declare i16 @llvm.vector.reduce.add.v16i16(<16 x i16>)"));
-    let separate = m.arm64 && crate.semantic.stage()>=7;
+    let separate = selected && m.arm64 && crate.semantic.stage()>=7;
     out.append("  %v.limit = and i64 %sum.n, -16\n  %v.any = icmp ne i64 %v.limit, 0\n");
     if separate { out.append("  br i1 %v.any, label %v.body, label %v.tail\n"); }
     else { out.append("  br i1 %v.any, label %v.body, label %v.rest\n"); }
@@ -186,7 +189,7 @@ fn vector(var out: String, var m: Module) {
     out.append("  %v.ptr = getelementptr i8, ptr %sum.data, i64 %v.i\n  %v.raw = load <16 x i8>, ptr %v.ptr, align 1\n  %v.wide = zext <16 x i8> %v.raw to <16 x i16>\n");
     out.append("  %v.part = call i16 @llvm.vector.reduce.add.v16i16(<16 x i16> %v.wide)\n  %v.ext = zext i16 %v.part to i64\n  %v.sum = add i64 %v.a, %v.ext\n");
     out.append("  %v.next = add i64 %v.i, 16\n  %v.last = icmp eq i64 %v.next, %v.limit\n  br i1 %v.last, label %v.rest, label %v.body\n");
-    if m.arm64 && crate.semantic.stage()>=4 {
+    if selected && m.arm64 && crate.semantic.stage()>=4 {
         if m.explain { m.explanation.append("SEM S3 bounded byte sum with masked suffix\n"); }
         if separate && m.explain { m.explanation.append("SEM S6 byte sum selected=scalar below 16 bytes rejected=masked load outside input\n"); }
         crate.semantic_simd.remainder(out,separate);

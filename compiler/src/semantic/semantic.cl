@@ -1,4 +1,4 @@
-// An index over immutable, checked MIR. Each operation retains its source
+// An index over structurally validated MIR. Each operation retains its source
 // PC, so operands, ordered successors, projections and unwind sites remain
 // available without cloning the underlying program. A summary is never a
 // license to delete effects or to skip checking the original function.
@@ -31,8 +31,8 @@ fn classify(b: Block, functions: Array<Node>, effects: Array<bool>, foreign: Arr
     if b.kind==6 { return 6; }
     if b.kind!=7 { return 0; }
     if b.op==8 {
-        if effects[b.slot] { return 11; }
-        if foreign[b.slot] { return 10; }
+        if b.slot<effects.len() && effects[b.slot] { return 11; }
+        if b.slot<foreign.len() && foreign[b.slot] { return 10; }
         let name = functions[b.slot].name;
         let method = crate.puro_graph.method(name);
         if method==3 { return 12; }
@@ -82,7 +82,7 @@ pub class Region {
             if op==8 || op==14 || op==15 || op==16 || (b.kind==7 && b.target.children.len()!=0) { writes += 1; }
             if op==0 || op==9 || op==10 || op==11 { opaque += 1; }
             if b.kind==4 { controls += 1; }
-            if demand.reasons[demand.first[index]+pc]!=0 || op==0 || op==7 { obligations.push(pc); }
+            if (index<demand.first.len() && demand.reasons[demand.first[index]+pc]!=0) || op==0 || op==7 { obligations.push(pc); }
             pc += 1;
         }
         // Iterative DFS over normal edges only. A backward block number is

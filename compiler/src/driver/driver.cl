@@ -23,6 +23,18 @@ mod ir_pool;
 mod puro_network;
 mod puro_conditional;
 mod semantic;
+mod semantic_cache;
+mod semantic_typed;
+mod semantic_bounds;
+mod semantic_helpers;
+mod semantic_values;
+mod lira;
+mod seal;
+mod seal_buffers;
+mod seal_calls;
+mod frontier;
+mod ir_buffers;
+mod arco;
 mod semantic_schedule;
 mod semantic_incremental;
 mod semantic_dense;
@@ -271,12 +283,15 @@ fn resolve_project(path: String, text: Array<u8>, prepare: bool, bodies: bool, f
             if writing { crate.suspension.exports(functions,symbols); }
             if checking {
                 let first = if result.len()>0 {crate.loader.site(result[0].span)} else {crate.source.Span.new(0,0,0)};
-                let checked = crate.validation.Checked.new(functions,queue.types,lowered,first,queue.remaining,errors);
-                if !checked.accepted() { return report(errors,package.sources); }
                 let mode = crate.native_tools.puro_mode();
+                let early = emitting && mode!=0 && crate.semantic.stage()>=8;
+                let reuse = early && crate.semantic.stage()==31 && options.checked && mode==2;
+                var cache = crate.semantic_cache.Cache.new(reuse,crate.native_tools.explain(),queue.types,lowered,symbols);
+                let checked = crate.validation.Checked.new(functions,queue.types,lowered,first,queue.remaining,early,cache,errors);
+                if !checked.accepted() { return report(errors,package.sources); }
                 if mode>2 { line(2,String.new("CLUST_PURO must be off, analyze or optimize")); return 1; }
                 if emitting {
-                    if mode!=0 && crate.semantic.stage()<0 { line(2,String.new("CLUST_SEMANTIC must be off or s0 through s6")); return 1; }
+                    if mode!=0 && crate.semantic.stage()<0 { line(2,String.new("CLUST_SEMANTIC must be off, s0 through s6, u0 through u3, v0 through v3, a0 through a8, a8.2, a8.3, a8.4, f0 through f3")); return 1; }
                     var output = crate.ir_module.Module.new();
                     output.mode = mode;
                     output.explain = crate.native_tools.explain();
@@ -298,6 +313,7 @@ fn resolve_project(path: String, text: Array<u8>, prepare: bool, bodies: bool, f
                         checked.emit(baseline,functions,queue.types,lowered,symbols,package.sources);
                         output = baseline;
                     }
+                    if output.mode==2 && output.error.len()==0 { cache.publish(output.explanation); }
                     if output.explanation.len()!=0 {
                         let plan = bytes(output.explanation);
                         unsafe* { write(2,plan); }

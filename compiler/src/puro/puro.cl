@@ -41,7 +41,9 @@ fn plan(var m: Module, entry: usize, functions: Array<Node>, graphs: Array<Build
     let indirect = crate.ir_aliases.indirect(graphs);
     var demand = Demand.new();
     demand.analyze(graphs,entry,m.checked,effects,indirect,foreign,views,types,items);
-    if crate.semantic.stage()>0 {
+    if crate.semantic.stage()>=8 {
+        crate.seal.confirm(m,functions,graphs,effects,views,facts,writes);
+    } else if crate.semantic.stage()>0 {
         crate.semantic.analyze(m.logical,m.explanation,m.explain,functions,graphs,effects,foreign,demand);
     }
     var budget: usize = 32;

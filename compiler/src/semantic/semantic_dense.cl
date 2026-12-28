@@ -54,7 +54,7 @@ fn prove(f: Builder, g: Graph, sites: Array<Site>, def: usize, m: Module, expose
             if s.kind==4 && (m.views[s.target] || b.args.len()!=3) { return 0; }
             loans.push(s.loan);
         } else if s.kind==0 && b.args.len()==1 && !m.views[s.target] && !effects[s.target] &&
-                  crate.semantic.stage()>=6 && crate.semantic_incremental.sum(graphs[s.target],functions,m.views) {
+                  crate.semantic.stage()>=6 && crate.semantic_helpers.observer(graphs,functions,m,s.target) {
             queries.push(s.call);
             loans.push(s.loan);
         } else if s.kind!=2 && s.kind!=3 { return 0; }

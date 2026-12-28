@@ -187,6 +187,38 @@ pub class Walk {
         return true;
     }
 
+    // Scalar setup remains before the fragment and executes normally.
+    // It may supply values to the consumer, but cannot create a loan.
+    pub fn setup(var self, f: Builder, fold: bool): bool {
+        if crate.semantic.stage()<28 { return true; }
+        var budget: usize = 64;
+        while self.pc<f.blocks.len() && budget!=0 && self.fuel!=0 {
+            let b = f.blocks[self.pc];
+            if b.kind==7 {
+                if fold && b.op==4 { return true; }
+                if !fold && b.op==1 && b.args.len()==1 && b.args[0].kind==3 &&
+                   b.args[0].bits==0 && b.args[0].ty.equals(String.new("usize")) { return true; }
+                if b.target.children.len()!=0 || self.defined[b.target.slot] ||
+                   (b.op!=1 && b.op!=2 && b.op!=6 && b.op!=7) { return false; }
+                let local = f.locals[b.target.slot];
+                if (local.flags & 3)!=0 || (crate.hir.integer(local.ty)>=12 &&
+                   !local.ty.equals(String.new("bool"))) { return false; }
+                var j: usize = 0;
+                while j<b.args.len() {
+                    let a = b.args[j];
+                    if a.kind!=3 && (a.children.len()!=0 || !self.defined[a.slot] ||
+                       (f.locals[a.slot].flags & 3)!=0) { return false; }
+                    j += 1;
+                }
+                self.defined[b.target.slot] = true;
+            } else if b.kind!=5 && (b.kind!=6 || b.target.children.len()!=0) { return false; }
+            self.pc = b.next;
+            self.fuel -= 1;
+            budget -= 1;
+        }
+        return false;
+    }
+
     pub fn finish(var self, f: Builder): bool {
         self.closed = false;
         return self.next(f,2) && value(f.blocks[self.last].target,self.dst);

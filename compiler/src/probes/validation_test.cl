@@ -23,6 +23,18 @@ mod puro_conditional;
 mod puro_trials;
 mod puro_packed;
 mod semantic;
+mod semantic_cache;
+mod semantic_typed;
+mod semantic_bounds;
+mod semantic_helpers;
+mod semantic_values;
+mod lira;
+mod seal;
+mod seal_buffers;
+mod seal_calls;
+mod frontier;
+mod ir_buffers;
+mod arco;
 mod semantic_schedule;
 mod semantic_incremental;
 mod semantic_dense;
@@ -527,7 +539,37 @@ fn index_guard(index: usize): bool {
            guard.left.slot==3 && guard.right.slot==4;
 }
 
+// Physical block numbers deliberately differ from the execution order.
+// A rejected overlap must not reserve the disjoint prefix or the exit.
+fn composition(): bool {
+    let span = Span.new(0,0,1);
+    var f = Builder.new();
+    let next: Array<usize> = [3,4,1,2,5,6];
+    var i: usize = 0;
+    while i<next.len() {
+        var jump = Block.new(span);
+        jump.kind = 3;
+        jump.next = next[i];
+        f.blocks.push(jump);
+        i += 1;
+    }
+    var end = Block.new(span);
+    end.kind = 2;
+    f.blocks.push(end);
+    var covered: Array<bool> = [];
+    if !crate.seal.reserve(f,2,4,covered) || covered.len()!=7 { return false; }
+    if crate.seal.reserve(f,2,4,covered) || crate.seal.reserve(f,0,1,covered) { return false; }
+    if !crate.seal.reserve(f,0,2,covered) || !crate.seal.reserve(f,4,6,covered) { return false; }
+    i = 0;
+    while i<6 {
+        if !covered[i] { return false; }
+        i += 1;
+    }
+    return !covered[6];
+}
+
 fn main(): i32 {
+    if !composition() { return 195; }
     var i: usize = 0;
     while i<28 {
         if test(i)!=expected(i) { return (i+1) as i32; }
@@ -644,10 +686,12 @@ fn physical_checks(): i32 {
     plan.regions.push(crate.puro_regions.Region.new(1,0,2,3,6,0,4));
     plan.bytes.push(3);
     plan.logical.push(1);
+    plan.bounds.push(3);
+    plan.turns.push(1);
     plan.columns.push(a);
     plan.packed.push(0);
     if !crate.puro_proof.equivalent(baseline,corrupt,8192) { crate.ir_abi.reject(plan); }
-    if plan.frames.shared || plan.mode!=0 || plan.forward.len()!=0 || plan.regions.len()!=0 || plan.bytes.len()!=0 || plan.logical.len()!=0 ||
+    if plan.frames.shared || plan.mode!=0 || plan.forward.len()!=0 || plan.regions.len()!=0 || plan.bytes.len()!=0 || plan.logical.len()!=0 || plan.bounds.len()!=0 || plan.turns.len()!=0 ||
        plan.columns.len()!=0 || plan.packed.len()!=0 { return 188; }
     var choices: Array<crate.puro_search.Candidate> = [];
     choices.push(crate.puro_search.Candidate.new(0,4,8));
@@ -680,4 +724,9 @@ fn physical_checks(): i32 {
     right.writes.push(crate.puro_columns.Access.new(9,3,1));
     if crate.puro_columns.same(left,right) { return 194; }
     return 0;
+}
+
+// These target-independent probes do not bind a native stream owner.
+mod native_tools {
+    pub fn darwin(): bool { return false; }
 }

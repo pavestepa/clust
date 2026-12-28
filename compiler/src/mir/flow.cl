@@ -277,6 +277,8 @@ pub class Builder {
         self.current = 18446744073709551615;
     }
 
+    pub fn temporary(self, slot: usize): bool { return slot>=self.first; }
+
     pub fn lower(var self, f: Node, types: Registry) {
         self.result = copy_name(f.ty);
         self.layout = f.layout;

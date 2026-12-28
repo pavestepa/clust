@@ -32,6 +32,8 @@ pub class Body {
     pub index: usize;
     pub frame: usize;
     pub serial: usize;
+    pub ranges: Array<usize>;
+    pub compact: Array<usize>;
     pub reads: Array<usize>;
     pub tags: Array<usize>;
     pub sums: Array<crate.ir_loops.Sum>;
@@ -61,6 +63,10 @@ pub class Body {
         self.drops = drops;
         let reads: Array<usize> = [];
         self.reads = reads;
+        let ranges: Array<usize> = [];
+        self.ranges = ranges;
+        let compact: Array<usize> = [];
+        self.compact = compact;
         let tags: Array<usize> = [];
         self.tags = tags;
         let sums: Array<crate.ir_loops.Sum> = [];

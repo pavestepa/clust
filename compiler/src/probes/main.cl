@@ -23,6 +23,18 @@ mod puro_conditional;
 mod puro_trials;
 mod puro_packed;
 mod semantic;
+mod semantic_cache;
+mod semantic_typed;
+mod semantic_bounds;
+mod semantic_helpers;
+mod semantic_values;
+mod lira;
+mod seal;
+mod seal_buffers;
+mod seal_calls;
+mod frontier;
+mod ir_buffers;
+mod arco;
 mod semantic_schedule;
 mod semantic_incremental;
 mod semantic_dense;
@@ -645,4 +657,9 @@ mod disk {
         let empty: Array<u8> = [];
         return empty;
     }
+}
+
+// These target-independent probes do not bind a native stream owner.
+mod native_tools {
+    pub fn darwin(): bool { return false; }
 }

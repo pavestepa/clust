@@ -44,7 +44,14 @@ Run: [-- <program arguments>]
 Defaults: native Clust compiler, PURO enabled, current project if input omitted.
 CLUST_PURO=optimize|analyze|off controls target planning.
 CLUST_PURO_EXPLAIN=1 prints planning decisions to stderr.
-CLUST_SEMANTIC=s0 through s6 enables experimental native planning (default off).";
+CLUST_SEMANTIC accepts off (default), s0 through s6, u0 through u3, v0 through v3, a0 through a8, a8.2, a8.3, a8.4, f0 through f3.
+CLUST_SEMANTIC_CACHE can name an existing directory for A8.4 conditional summaries.
+The A stages use LIRA, SEAL and ARCO for semantic planning. F0 adds checked service plans. F1 enables private point storage.
+F2 offers direct byte transfers. F3 prices transfers by target, direction and buffered work.
+A4 adds paired lengths and strides to F3. A5 tracks helper effects. A6 prices reductions and private work lists.
+A7 keeps wide work lists and the earlier dynamic reduction guard. Short-only callers can omit dispatch.
+A8 checks loop fragments separately from the computation consuming their results.
+A8.2 checks internal loop entries and reconstructs observed final counters.";
 
 #[cfg(test)]
 mod tests {

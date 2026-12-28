@@ -26,6 +26,10 @@ pub fn explain(): bool {
     unsafe* { return frontend_explain()!=0; }
 }
 
+pub fn darwin(): bool {
+    unsafe* { return frontend_darwin()!=0; }
+}
+
 pub fn arm64(): bool {
     unsafe* { return frontend_arm64()!=0; }
 }

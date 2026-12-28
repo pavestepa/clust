@@ -71,7 +71,7 @@ pub fn wrapper(var m: Module, index: usize, f: Builder, link: Symbol, types: Reg
     else { m.body.append_string(fmt1("  ret ~ %result\n}\n",ret)); }
 }
 
-pub fn export_c(var m: Module, index: usize, f: Builder, symbol: String, args: String, ret: String) {
+pub fn export_c(var m: Module, index: usize, f: Builder, symbol: String, args: String, ret: String, direct: bool) {
     let unit = f.result.equals(String.new("()"));
     var valid = !m.views[index] && !symbol.equals(String.new("abort")) && (unit || supported(f.result,false));
     // A foreign caller owns the bytes. Expose a stack descriptor only for
@@ -99,13 +99,21 @@ pub fn export_c(var m: Module, index: usize, f: Builder, symbol: String, args: S
     }
     if !valid { m.fail("unsupported LLVM C export signature"); return; }
     let c_ret = if unit {String.new("void")} else {copy_name(ret)};
-    m.body.append_string(fmt3("define ~ @~(~) {\n",c_ret,symbol,signature));
+    if direct {
+        m.body.append_string(fmt3("define ~ @~.clust.f2(~, ptr %frame) {\n",c_ret,symbol,signature));
+        m.body.append("  %prior = load ptr, ptr @clust.fault_site\n");
+    } else { m.body.append_string(fmt3("define ~ @~(~) {\n",c_ret,symbol,signature)); }
     m.body.append_string(setup);
     m.body.append("  %fault = alloca i1\n  store i1 false, ptr %fault\n  ");
     if !unit { m.body.append("%r = "); }
-    m.body.append_string(fmt2("call ~ @clust.f~(ptr %fault",ret,number(index)));
+    if direct { m.body.append_string(fmt2("call ~ @clust.f~.buffers(ptr %fault, ptr %frame",ret,number(index))); }
+    else { m.body.append_string(fmt2("call ~ @clust.f~(ptr %fault",ret,number(index))); }
     if args.len()!=0 { m.body.append(", "); m.body.append_string(args); }
-    m.body.append(")\n  %failed = load i1, ptr %fault\n  br i1 %failed, label %panic, label %ok\npanic:\n  call void @abort()\n  unreachable\nok:\n");
+    m.body.append(")\n  %failed = load i1, ptr %fault\n  br i1 %failed, label %panic, label %ok\npanic:\n");
+    if direct {
+        m.body.append("  store ptr %prior, ptr @clust.fault_site\n  %retry = getelementptr i64, ptr %frame, i64 6\n  store i64 -1, ptr %retry\n");
+        m.body.append_string(fmt1("  ret ~ 0\nok:\n",ret));
+    } else { m.body.append("  call void @abort()\n  unreachable\nok:\n"); }
     if unit { m.body.append("  ret void\n}\n"); }
     else { m.body.append_string(fmt1("  ret ~ %r\n}\n",ret)); }
 }

@@ -24,8 +24,8 @@ pub fn element_key(key: String): String {
 
 pub fn vector(var m: Module, index: usize, name: String, f: Builder, types: Registry, items: Array<ModuleDecl>) {
     let n = m.columns.len();
-    method_body(m,index,name,f,types,items,false,n);
-    if crate.provenance.contains(m.sized,index) { method_body(m,index,name,f,types,items,true,n); }
+    method_body(m,index,name,f,types,items,false,n,false);
+    if crate.provenance.contains(m.sized,index) { method_body(m,index,name,f,types,items,true,n,false); }
     var prior: u64 = 0;
     while true {
         var next = m.columns.len();
@@ -44,11 +44,16 @@ pub fn vector(var m: Module, index: usize, name: String, f: Builder, types: Regi
         }
         if next==m.columns.len() { break; }
         prior = m.columns[next].mask;
-        method_body(m,index,name,f,types,items,method(name,String.new("push")),next);
+        method_body(m,index,name,f,types,items,method(name,String.new("push")),next,false);
     }
 }
 
-fn method_body(var m: Module, index: usize, name: String, f: Builder, types: Registry, items: Array<ModuleDecl>, sized: bool, column: usize) {
+pub fn compact_method(var m: Module, index: usize, name: String, f: Builder, types: Registry, items: Array<ModuleDecl>) {
+    let n = m.columns.len();
+    method_body(m,index,name,f,types,items,false,n,true);
+}
+
+fn method_body(var m: Module, index: usize, name: String, f: Builder, types: Registry, items: Array<ModuleDecl>, sized: bool, column: usize, compact_index: bool) {
     if f.parameters.len()==0 { m.fail("invalid vector storage"); return; }
     let key = element_key(f.locals[f.parameters[0]].ty);
     if key.equals(String.new("()")) { m.fail("zero-sized Vec needs capacity-only storage"); return; }
@@ -61,6 +66,7 @@ fn method_body(var m: Module, index: usize, name: String, f: Builder, types: Reg
     var out = fmt2("define internal ~ @clust.f~",result,number(index));
     if column<m.columns.len() { out.append_string(m.columns[column].suffix()); }
     else if sized { out.append(".sized"); }
+    else if compact_index { out.append(".index32"); }
     out.append("(ptr %fault");
     var i: usize = 0;
     while i<f.parameters.len() {
@@ -80,6 +86,18 @@ fn method_body(var m: Module, index: usize, name: String, f: Builder, types: Reg
         let compact = crate.ir_columns.compact(m.columns[column]);
         if sized || method(name,String.new("set")) { input = crate.ir_columns.pack(m.columns[column],loads,element,compact,input); }
         element = compact;
+    }
+    if compact_index {
+        if !key.equals(String.new("usize")) || drop_id!=0 ||
+           (!method(name,String.new("push")) && !(method(name,String.new("at")) && m.views[index])) {
+            m.fail("invalid compact integer call");
+            return;
+        }
+        if method(name,String.new("push")) {
+            loads.append("  %small = trunc i64 %a1 to i32\n");
+            input = String.new("%small");
+        }
+        element = String.new("i32");
     }
     out.append_string(loads);
     out.append("  %lenp = getelementptr { ptr, i64, i64 }, ptr %a0, i32 0, i32 1\n  %capp = getelementptr { ptr, i64, i64 }, ptr %a0, i32 0, i32 2\n");
@@ -120,7 +138,10 @@ fn method_body(var m: Module, index: usize, name: String, f: Builder, types: Reg
     } else if method(name,String.new("push")) || method(name,String.new("reserve")) {
         m.declare(String.new("declare ptr @realloc(ptr, i64)"));
         m.declare(String.new("declare { i64, i1 } @llvm.umul.with.overflow.i64(i64, i64)"));
-        out.append("  %n = load i64, ptr %lenp\n  %cap = load i64, ptr %capp\n");
+        let bounded = m.bounded_output && key.equals(String.new("u8"));
+        if bounded {
+            out.append("  %n = load i64, ptr %lenp\n  %rawcap = load i64, ptr %capp\n  %fixed = icmp slt i64 %rawcap, 0\n  %cap = and i64 %rawcap, 9223372036854775807\n");
+        } else { out.append("  %n = load i64, ptr %lenp\n  %cap = load i64, ptr %capp\n"); }
         let push = method(name,String.new("push"));
         if push && sized {
             out.append("  %exact = icmp ugt i64 %initial, 4\n  %first = icmp eq i64 %n, 0\n  %atcap = icmp eq i64 %n, %cap\n  %full = select i1 %exact, i1 %first, i1 %atcap\n  %pooled = icmp eq i64 %initial, 0\n");
@@ -132,9 +153,15 @@ fn method_body(var m: Module, index: usize, name: String, f: Builder, types: Reg
             out.append("  %twice = shl i64 %cap, 1\n  %empty = icmp eq i64 %cap, 0\n  %newcap = select i1 %empty, i64 4, i64 %twice\n");
         } else { out.append("  %fits = icmp ule i64 %a1, %cap\n  br i1 %fits, label %ready, label %grow\ngrow:\n"); }
         let capacity = String.new(if push {"%newcap"} else {"%a1"});
-        out.append_string(fmt1("  %size = ptrtoint ptr getelementptr (~, ptr null, i64 1) to i64\n",element));
+        // Preserve the original realloc size and failure boundary even
+        // though the private initialized prefix occupies half the bytes.
+        if compact_index { out.append("  %size = ptrtoint ptr getelementptr (i64, ptr null, i64 1) to i64\n"); }
+        else { out.append_string(fmt1("  %size = ptrtoint ptr getelementptr (~, ptr null, i64 1) to i64\n",element)); }
         out.append_string(fmt1("  %pair = call { i64, i1 } @llvm.umul.with.overflow.i64(i64 ~, i64 %size)\n",capacity));
         out.append("  %bytes = extractvalue { i64, i1 } %pair, 0\n  %overflow = extractvalue { i64, i1 } %pair, 1\n  br i1 %overflow, label %fail, label %allocate\nallocate:\n");
+        // A leased pointer must never reach realloc, including on the slow
+        // scalar fallback of a bulk append. The outer export handles retry.
+        if bounded { out.append("  br i1 %fixed, label %fail, label %owned\nowned:\n"); }
         out.append("  %old = load ptr, ptr %a0\n  %new = call ptr @realloc(ptr %old, i64 %bytes)\n  %null = icmp eq ptr %new, null\n  br i1 %null, label %fail, label %commit\ncommit:\n");
         out.append_string(fmt1("  store ptr %new, ptr %a0\n  store i64 ~, ptr %capp\n  br label %ready\nready:\n",capacity));
         if push {
