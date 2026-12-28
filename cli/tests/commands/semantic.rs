@@ -2035,6 +2035,85 @@ fn composed_run(project: &Project, stage: &str) -> Output {
 const COMPOSE: &str = include_str!("../../../performance/universality/composition.cl");
 
 #[test]
+fn native_default_selects_a84_and_preserves_explicit_controls() {
+    let p = Project::new(COMPOSE);
+    let compile = |stage: Option<&str>, mode: Option<&str>, flags: &[&str]| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_clust"));
+        cmd.current_dir(&p.0)
+            .env_remove("CLUST_SEMANTIC")
+            .env_remove("CLUST_SEMANTIC_CACHE")
+            .env_remove("CLUST_PURO")
+            .env_remove("CLUST_PURO_TRIALS")
+            .env("CLUST_PURO_EXPLAIN", "1")
+            .args(["emit-llvm", "main.cl"])
+            .args(flags);
+        if let Some(value) = stage {
+            cmd.env("CLUST_SEMANTIC", value);
+        }
+        if let Some(value) = mode {
+            cmd.env("CLUST_PURO", value);
+        }
+        let out = cmd.output().unwrap();
+        let log = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            out.status.success() && !log.contains("emission fallback"),
+            "{log}"
+        );
+        out
+    };
+    for flags in [&[][..], &["--release"][..]] {
+        let default = compile(None, None, flags);
+        let trace = String::from_utf8_lossy(&default.stderr);
+        assert!(
+            trace.contains("SEAL A8.3 m0::both disjoint regions verified"),
+            "{trace}"
+        );
+        assert!(
+            trace.contains("ARCO A8.4 m0::both estimated-extra-bytes="),
+            "{trace}"
+        );
+        assert!(!trace.contains("cache="));
+        assert!(default == compile(Some("a8.4"), Some("optimize"), flags));
+        assert!(default == compile(Some(""), None, flags));
+        let previous = compile(Some("off"), None, flags);
+        assert!(previous.stdout != default.stdout);
+        assert!(!String::from_utf8_lossy(&previous.stderr).contains("LIRA "));
+        let baseline = compile(None, Some("off"), flags);
+        assert!(baseline.stderr.is_empty());
+        assert!(baseline.stdout == compile(None, Some("analyze"), flags).stdout);
+    }
+    let coli = compile(None, Some("optimize"), &["--coli-only"]);
+    assert!(coli == compile(Some("off"), Some("off"), &[]));
+    assert!(!p.0.join("lira-a84-v1.bin").exists());
+}
+
+#[test]
+fn default_build_and_run_use_a84_without_a_selector() {
+    let reduction = COMPOSE.split_once("pub extern").unwrap().0;
+    let p = Project::new(&format!(
+        "{reduction}\nfn main():i32 {{ let v:Array<u16>=[2,3]; assert(both(v)==19); return 0; }}"
+    ));
+    for action in ["build", "run"] {
+        let out = Command::new(env!("CARGO_BIN_EXE_clust"))
+            .current_dir(&p.0)
+            .env_remove("CLUST_PURO")
+            .env_remove("CLUST_SEMANTIC")
+            .env_remove("CLUST_SEMANTIC_CACHE")
+            .env("CLUST_PURO_EXPLAIN", "1")
+            .args([action, "main.cl", "--release"])
+            .output()
+            .unwrap();
+        let trace = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{action}: {trace}");
+        assert!(
+            trace.contains("ARCO A8.4 m0::both estimated-extra-bytes="),
+            "{trace}"
+        );
+        assert!(!trace.contains("emission fallback"));
+    }
+}
+
+#[test]
 fn composition_scopes_repeated_sums_and_keeps_each_continuation() {
     let source = COMPOSE.split("pub extern").next().unwrap();
     let main = r#"
@@ -2251,8 +2330,9 @@ fn reuse_tracks_transitive_helper_changes_and_rejects_broken_snapshots() {
     // Simulate an over-eager discovery pass with a valid snapshot. Even
     // nominating every family cannot erase the new assertion in the helper.
     let mut proposals = bytes.clone();
-    assert_eq!((proposals.len() - 8) % 10, 0);
-    for entry in proposals[8..].chunks_exact_mut(10) {
+    let (entries, tail) = proposals[8..].as_chunks_mut::<10>();
+    assert!(tail.is_empty());
+    for entry in entries {
         entry[8] = 63;
         entry[9] = 15;
     }

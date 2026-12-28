@@ -374,10 +374,12 @@ int32_t frontend_puro_trials(void) {
     return mask;
 }
 
-// Semantic planning is opt-in. The normal PURO and COLI-only modes are stable.
+// Native PURO uses A8.4 unless a comparison stage is selected. COLI-only
+// bypasses this pipeline in the driver regardless of the selector.
 int32_t frontend_semantic(void) {
     const char *s = getenv("CLUST_SEMANTIC");
-    if (!s || !*s || !strcmp(s, "off")) return 0;
+    if (!s || !*s || !strcmp(s, "a8.4")) return 31;
+    if (!strcmp(s, "off")) return 0;
     if (!strcmp(s, "f0")) return 20;
     if (!strcmp(s, "f1")) return 21;
     if (!strcmp(s, "f2")) return 22;
@@ -389,7 +391,6 @@ int32_t frontend_semantic(void) {
     if (!strcmp(s, "a8")) return 28;
     if (!strcmp(s, "a8.2")) return 29;
     if (!strcmp(s, "a8.3")) return 30;
-    if (!strcmp(s, "a8.4")) return 31;
     if (s[0] == 'a' && s[1] >= '0' && s[1] <= '3' && !s[2]) return 16 + s[1] - '0';
     if (s[0] == 'v' && s[1] >= '0' && s[1] <= '3' && !s[2]) return 12 + s[1] - '0';
     if (s[0] == 'u' && s[1] >= '0' && s[1] <= '3' && !s[2]) return 8 + s[1] - '0';

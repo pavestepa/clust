@@ -2,7 +2,7 @@
 
 [Research plan](../../docs/native-compiler-checkpoints.md#puro-across-five-workloads) · [Measurements and limitations](../results/2026-12-26/puro-universality/README.md)
 
-The [native default](../results/2026-12-26/puro-default/README.md) uses T1–T4.
+The [December 26 baseline](../results/2026-12-26/puro-default/README.md) uses T1–T4. Native Clust now also runs [A8.4](#a84-reuse-and-cost) by default.
 The historical control named `puro` sets `CLUST_PURO_TRIALS=''` to retain
 the original checked PURO for paired comparisons and the manual IR follow-up.
 Use [the default comparison](#native-compiler-trials) to test the current CLI.
@@ -534,6 +534,8 @@ The [record check](compose_records.py) reuses the same ten executables with newl
 The [rotation driver](composition.py) adds the selector to the existing CPU, [Todo](../todo/README.md#a83-composition), emission and native build rotations. The [release checks](compose_release.py) verify the application inventory and independently reproduce the compiler IR and 14 application modules. Repeat the companion checks under A7 above with `d=target/semantic/composition` and `CLUST_SEMANTIC=a8.3`. These include the disjointness probe in the native validation program. Results are staged under `target/semantic/composition` and `target/service/composition`.
 
 ## A8.4 reuse and cost
+
+A8.4 is now the native default. The archived runs used the previous PURO default. To reproduce them with their original scripts, use the pre-promotion revision `c9201ca` and the recorded controls. For a direct comparison with today's compiler, run it once without a selector and once with `CLUST_SEMANTIC=off`. Leave `CLUST_SEMANTIC_CACHE` unset for both runs.
 
 The [A8.4 archive](../results/2026-12-28/reuse/README.md) includes two size policies, cache invalidation checks, seven edit scenarios and the earlier workload, network and build comparisons. Regenerate the summary tables from the archive with `python3 -B performance/results/2026-12-28/reuse/verify.py`. Add `--linked` on the measurement host to check the original executable code.
 

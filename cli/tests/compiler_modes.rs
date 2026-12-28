@@ -138,13 +138,18 @@ fn published_programs_agree_on_llvm_and_unsupported_operations() {
             _ => None,
         };
         for coli in [false, true] {
-            let compile = |rust: bool| {
+            let compile = |rust: bool, stage: Option<&str>| {
                 let mut cmd = Command::new(env!("CARGO_BIN_EXE_clust"));
                 cmd.current_dir(root)
                     .args(["emit-llvm", path, "--release"])
                     .env_remove("CLUST_PURO")
                     .env_remove("CLUST_PURO_EXPLAIN")
+                    .env_remove("CLUST_SEMANTIC")
+                    .env_remove("CLUST_SEMANTIC_CACHE")
                     .env_remove("CLUST_COMPILER_TIMINGS");
+                if let Some(stage) = stage {
+                    cmd.env("CLUST_SEMANTIC", stage);
+                }
                 if coli {
                     cmd.arg("--coli-only");
                 }
@@ -153,15 +158,24 @@ fn published_programs_agree_on_llvm_and_unsupported_operations() {
                 }
                 cmd.output().unwrap()
             };
-            let native = compile(false);
-            let rust = compile(true);
+            let native = compile(false, None);
+            let rust = compile(true, None);
             let case = format!("{path} (coli_only={coli})");
             assert_eq!(native.status, rust.status, "{case}");
             assert_eq!(native.stderr, rust.stderr, "{case}");
-            assert!(
-                native.stdout == rust.stdout,
-                "LLVM output differs for {case}"
-            );
+            // Only Clust implements A8.4. Compare the shared PURO pipeline
+            // against Rust and the default against its explicit selector.
+            if coli {
+                assert!(
+                    native.stdout == rust.stdout,
+                    "COLI output differs for {case}"
+                );
+            } else {
+                let previous = compile(false, Some("off"));
+                assert!(previous == rust, "PURO output differs for {case}");
+                let selected = compile(false, Some("a8.4"));
+                assert!(native == selected, "default differs from A8.4 for {case}");
+            }
             let diagnostic = String::from_utf8_lossy(&native.stderr);
             if let Some(message) = limit {
                 assert_eq!(native.status.code(), Some(1), "{case}");

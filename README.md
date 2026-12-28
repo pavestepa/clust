@@ -12,7 +12,7 @@ Clust is an experimental native language with classes, methods and automatic mem
 
 Imagine parsing a list of users just to sum their IDs. Clust should be able to validate every record and accumulate the IDs without building a list of user objects. If the last record is invalid, the program must still report the same error. If a caller keeps the list, the compiler must provide the data it needs.
 
-**PURO (Pure Utility-Reshaping Optimization)** is the default optimizer for native Clust programs. COLI proves ownership and lifetime constraints. PURO uses those proofs to choose storage and computation based on how the program uses each value. The compiler retains the original verified implementation whenever it cannot validate an optimization.
+Native Clust uses [A8.4 semantic planning](docs/semantic-planning.md#lira-seal-and-arco) with **PURO (Pure Utility-Reshaping Optimization)** by default. LIRA identifies candidate computations on typed MIR before COLI checks ownership and lifetimes. SEAL verifies the candidates against the checked program. ARCO prices the legal schedules, including the cost of extra code. PURO supplies storage and layout decisions for LLVM emission. The compiler retains the original verified implementation whenever it cannot validate an optimization.
 
 ## What runs today
 
@@ -20,14 +20,15 @@ The [compiler written in Clust](compiler/README.md) handles `syntax`, `check`, `
 
 | Command | Compiler | Application optimization |
 | --- | --- | --- |
-| `clust build app.cl` | Clust | PURO without P14 |
+| `clust build app.cl` | Clust | A8.4 and PURO without P14 |
+| `CLUST_SEMANTIC=off clust build app.cl` | Clust | Previous PURO pipeline |
 | `clust build app.cl --coli-only` | Clust | COLI and baseline LLVM |
 | `clust build app.cl --by-rust-compile` | Rust | PURO on the LLVM path |
 | `clust build app.cl --by-rust-compile --coli-only` | Rust | COLI without PURO |
 
-The native path reports unsupported programs directly. Use the [Rust fallback](compiler/rust/) explicitly for the [four examples outside current LLVM coverage](examples/README.md#compiler-coverage). The [checkpoint record](docs/native-compiler-checkpoints.md#compiler-default-18-december-2026) covers the bootstrap, performance limits and [open tasks and research questions](docs/todo/README.md).
+The native path reports unsupported programs directly. Use the [Rust fallback](compiler/rust/) explicitly for the [four examples outside current LLVM coverage](examples/README.md#compiler-coverage). The [checkpoint record](docs/native-compiler-checkpoints.md#native-default-28-december-2026) covers the bootstrap, performance limits and [open tasks and research questions](docs/todo/README.md).
 
-PURO can fuse reductions, borrow byte ranges, pack nested rows across calls, reserve exact capacities, share backing storage between disjoint lifetimes and keep local weak targets on the stack. It can also reuse child continuation slots. See the [database and graph experiments](performance/results/2026-12-16/puro-db/README.md) for measured cases and limits. These choices require no source annotations. Set `CLUST_PURO_EXPLAIN=1` to see the decisions or `CLUST_PURO=off` to compare against the same compiler without planning. See the [CLI guide](docs/cli.md#puro), [compiler design](docs/architecture.md#puro-planner-design), [current checkpoints](docs/native-compiler-checkpoints.md#puro-research-and-implementation) and [examples](examples/README.md).
+PURO can fuse reductions, borrow byte ranges, pack nested rows across calls, reserve exact capacities, share backing storage between disjoint lifetimes and keep local weak targets on the stack. It can also reuse child continuation slots. See the [database and graph experiments](performance/results/2026-12-16/puro-db/README.md) for measured cases and limits. These choices require no source annotations. LIRA reuses conditional summaries only when `CLUST_SEMANTIC_CACHE` names an existing directory. Set `CLUST_PURO_EXPLAIN=1` to see the decisions or `CLUST_PURO=off` to compare against the same compiler without planning. See the [CLI guide](docs/cli.md#puro), [compiler design](docs/architecture.md#puro-planner-design), [current checkpoints](docs/native-compiler-checkpoints.md#puro-research-and-implementation) and [examples](examples/README.md).
 
 ## A counter with the target syntax
 

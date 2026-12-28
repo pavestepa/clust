@@ -610,6 +610,8 @@ python3 -B performance/universality/composition.py builds
 
 ## A8.4 reuse and cost
 
+A8.4 is now the native default. The archived runs used the previous PURO default. To reproduce them with their original scripts, use the pre-promotion revision `c9201ca` and the recorded controls. For a direct comparison with today's compiler, run it once without a selector and once with `CLUST_SEMANTIC=off`. Leave `CLUST_SEMANTIC_CACHE` unset for both runs.
+
 The [A8.4 comparison](../results/2026-12-28/reuse/README.md#todo-backend) uses the [same setup](../universality/README.md#a84-reuse-and-cost) as the CPU and graph measurements. Run the following actions separately and serially on the measurement host. The last command also measures the impact of a Todo edit on checked emission with the optional LIRA cache.
 
 ```sh

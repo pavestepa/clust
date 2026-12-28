@@ -1,6 +1,6 @@
 # Semantic planning in native Clust
 
-LIRA, SEAL and ARCO are the experimental planning components of the native compiler.
+Native Clust uses **A8.4** by default for application emission. LIRA, SEAL and ARCO work with COLI and PURO. Use `CLUST_SEMANTIC=off` for the preceding PURO pipeline or `--coli-only` for baseline LLVM. The [CLI](cli.md#semantic-planning) also exposes earlier stages for comparison.
 
 [Specification](../SPEC.md) · [Language transition](language-transition.md) · [Plan and status](native-compiler-checkpoints.md#semantic-planning) · [Measurement protocol](../performance/universality/README.md#semantic-planning)
 
@@ -38,7 +38,7 @@ flowchart TD
     H --> K
 ```
 
-The opt-in U, V and A stages run discovery immediately before COLI infers returns, writes, storage and loans. LIRA uses typed, structurally valid MIR. Parsing, type checking and reachability pruning still precede discovery. The original source has to pass COLI even when a proposed algorithm would eliminate the offending access. S0–S6 retain the earlier path that starts after COLI. The default PURO configuration runs neither experimental pass.
+A8.4 and earlier U, V, A and F stages run discovery immediately before COLI infers returns, writes, storage and loans. LIRA uses typed, structurally valid MIR. Parsing, type checking and reachability pruning still precede discovery. The original source has to pass COLI even when a proposed algorithm would eliminate the offending access. S0–S6 retain the earlier path that starts after COLI. With `CLUST_SEMANTIC=off` the compiler skips semantic discovery and retains PURO physical planning.
 
 ## What a region means
 
@@ -214,7 +214,7 @@ See the [A4–A6 measurements](../performance/results/2026-12-27/advance/README.
 * **Work-list storage.** A7 keeps the original eight-byte index. The A6 representation slowed all five additional graph shapes despite a shorter instruction listing. It also retained the original allocation size. With explanation disabled, A7 skips the work-list search. With explanation enabled, SEAL can still describe a legal candidate and ARCO reports `rejected=index32 reason=measured-regression`. Both paths must emit identical IR. The A6 selector remains available for comparisons.
 * **Word sums.** A7 emits the two bounds of the original guard. A proven contiguous sum can use the narrow accumulator at 16 through 65,537 words inclusive. A7 omits that alternative only when the bounded caller search finds exclusively shorter inputs. This retains the dynamic choice at 16 through 31 words, which A6 could suppress for known callers. Uncertain lengths keep both paths. The original source checks and the SEAL upper bound still apply.
 
-The [review](../performance/results/2026-12-28/review/README.md) separates whole-application comparisons from isolated changes. Compare A7 to A6 for the representation decision, to A5 for the cost of retaining the wide layout, and to the native PURO default for the whole experimental pipeline. A rule can be safe and still lose throughput. No selector here changes the default or enables an unreviewed bootstrap patch.
+The [review](../performance/results/2026-12-28/review/README.md) separates whole-application comparisons from isolated changes. Compare A7 to A6 for the representation decision, to A5 for the cost of retaining the wide layout, and to the former PURO default for the entire pipeline. A rule can be safe and still lose throughput. The application selector leaves the compiler bootstrap configuration unchanged.
 
 ### A8. Independent computation fragments
 
@@ -264,11 +264,11 @@ The [nested-field test](../cli/tests/commands/semantic.rs) sums a row's `u16` co
 
 **Selection and emission.** [ARCO](../compiler/src/semantic/arco.cl) preserves the existing family priority and keeps the first legal candidate in a conflict. An exclusive whole-function match closes the plan. The [LLVM emitter](../compiler/src/llvm/ir_emit.cl) redirects only accepted preheaders. All original branches, skipped-loop fallbacks, operations between loops and unwind blocks remain in place. The first schedule retains its existing labels. Subsequent schedules use the preheader number to qualify private labels, SSA values and phi edges. The [template formatter](../compiler/src/semantic/semantic_schedule.cl) inserts this prefix at a caret in a trusted template. Original MIR labels, local slots, argument names, types and literals are passed through unchanged.
 
-The preheaders may be sequential or in mutually exclusive arms. An earlier result may control entry to a later region. Composition preserves the original control flow and performs no loop fusion or reordering. The A8.2 input, output and graph limits still apply. The experimental selector leaves the native PURO default unchanged. See the [measurements](../performance/results/2026-12-28/composition/README.md).
+The preheaders may be sequential or in mutually exclusive arms. An earlier result may control entry to a later region. Composition preserves the original control flow and performs no loop fusion or reordering. The A8.2 input, output and graph limits still apply. A8.4 inherits these rules. See the [measurements](../performance/results/2026-12-28/composition/README.md).
 
 ### A8.4. Reusing conditional summaries and pricing code growth
 
-Enable the selector with `CLUST_SEMANTIC=a8.4`. Two independent decisions affect the result. ARCO prices additional schedules on every A8.4 compilation. LIRA can also reuse the candidate families from an earlier checked, optimized emission when [given a cache directory](cli.md). Native PURO remains the default.
+Omit `CLUST_SEMANTIC` or set it to `a8.4`. Two independent decisions affect the result. ARCO prices additional schedules on every A8.4 compilation. LIRA can also reuse the candidate families from an earlier checked, optimized emission when [given a cache directory](cli.md). The cache remains disabled unless explicitly configured.
 
 **What crosses an edit.** Before COLI the [LIRA model](../compiler/src/semantic/lira.cl) can reuse two small masks per function. One lists possible loop families and the other lists candidate bounds checks. No previous block, preheader, local, field address, proof or generated instruction enters the rebuilt graph. A cache hit skips the corresponding discovery scans. The compiler still derives helper forwarding and service proposals, analyzes ownership and actual access modes, and asks SEAL to verify each proposed transformation on the current MIR. ARCO makes a fresh choice. Even a damaged or stale nomination cannot authorize lowering.
 

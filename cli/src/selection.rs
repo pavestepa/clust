@@ -41,17 +41,18 @@ Reference commands (Rust): eval, emit-rust
   --release  --overflow-checks=on|off  --package-name=app
 Build: --emit=object | --emit=staticlib -o <output>
 Run: [-- <program arguments>]
-Defaults: native Clust compiler, PURO enabled, current project if input omitted.
+Defaults: native Clust compiler, PURO with A8.4 semantic planning, current project if input omitted.
 CLUST_PURO=optimize|analyze|off controls target planning.
 CLUST_PURO_EXPLAIN=1 prints planning decisions to stderr.
-CLUST_SEMANTIC accepts off (default), s0 through s6, u0 through u3, v0 through v3, a0 through a8, a8.2, a8.3, a8.4, f0 through f3.
-CLUST_SEMANTIC_CACHE can name an existing directory for A8.4 conditional summaries.
+CLUST_SEMANTIC accepts a8.4 (default), off (previous PURO), s0 through s6, u0 through u3, v0 through v3, a0 through a8, a8.2, a8.3, f0 through f3.
+CLUST_SEMANTIC_CACHE optionally names an existing directory for A8.4 conditional summaries. Caching is disabled by default.
 The A stages use LIRA, SEAL and ARCO for semantic planning. F0 adds checked service plans. F1 enables private point storage.
 F2 offers direct byte transfers. F3 prices transfers by target, direction and buffered work.
 A4 adds paired lengths and strides to F3. A5 tracks helper effects. A6 prices reductions and private work lists.
 A7 keeps wide work lists and the earlier dynamic reduction guard. Short-only callers can omit dispatch.
 A8 checks loop fragments separately from the computation consuming their results.
-A8.2 checks internal loop entries and reconstructs observed final counters.";
+A8.2 checks internal loop entries and reconstructs observed final counters.
+A8.3 composes disjoint regions. A8.4 prices code growth and shares identical reductions.";
 
 #[cfg(test)]
 mod tests {

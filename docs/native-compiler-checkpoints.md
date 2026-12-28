@@ -2,6 +2,17 @@
 
 **This is the single current delivery plan and status record.** SPEC.md and the [language transition](language-transition.md) define the target language; the earlier [native compiler plan](native-compiler-plan.md) and the phase tables in the language transition are historical.
 
+## Native default, 28 December 2026
+
+Native application emission now uses **A8.4 with PURO**. This supersedes the earlier opt-in decisions below. The historical [A8.4 measurements](../performance/results/2026-12-28/reuse/README.md) predate promotion. Their PURO control is the earlier pipeline. Compiler bootstrap policy and P14 are unchanged.
+
+- The native [selector](../compiler/io.c) treats an absent or empty `CLUST_SEMANTIC` as `a8.4`. Debug and release builds both use the same selection. The proof and arithmetic requirements for individual optimizations still apply.
+- [LIRA, SEAL and ARCO](semantic-planning.md#lira-seal-and-arco) share the work with COLI and PURO. LIRA proposes computations. COLI validates the source. SEAL rechecks each proposal on the current graph. ARCO prices legal schedules and can share identical typed reductions.
+- Use `CLUST_SEMANTIC=off` to retain the previous PURO configuration. `--coli-only` skips both planning layers. `--by-rust-compile` continues to use the Rust reference implementation.
+- Cross-build LIRA reuse still requires an explicit `CLUST_SEMANTIC_CACHE` directory. The [edit study](../performance/results/2026-12-28/reuse/README.md#reuse-across-edits) measured a 1.2% median increase in checked emission time. A service offer still requires a compatible host contract.
+
+The [mode tests](../cli/tests/compiler_modes.rs) compare the shared PURO configuration against Rust and implicit A8.4 against explicit A8.4. The [command tests](../cli/tests/commands/semantic.rs) exercise debug and release emission, builds, execution and control overrides. The promotion replay matched all 86 [inventory programs](../performance/results/2026-12-28/reuse/parity.json) against the explicit A8.4 results and reproduced the earlier default under `off`. Two programs changed LLVM IR relative to the old default. The dot product retained its checked fault and wrapping result. The standalone Todo replay matched all 10,496 CRUD and 98,832 steady responses. With the selector unset, both the release CLI and the rebuilt compiler reproduced all 220,991,966 bytes of the [A8.4 compiler IR](../performance/results/2026-12-28/reuse/bootstrap.json) and all 14 additional modules.
+
 ## Compiler default, 18 December 2026
 
 The [Clust compiler](../compiler/README.md) is the default for application syntax, checking, LLVM emission, builds and runs. It verifies ownership and lifetimes with COLI and enables PURO in both debug and release builds. The [Rust implementation](../compiler/rust/) remains the bootstrap compiler, a reference for comparisons, the language server's analysis engine and an explicit fallback. The continuation runtime is still written in Rust. See the [CLI guide](cli.md#commands) for compiler selection and the [architecture](architecture.md#current-implementation) for the phase boundaries.
@@ -147,7 +158,7 @@ build choices restrict this experiment to that subset.
 
 ## Semantic planning
 
-The [design](semantic-planning.md) separates recovery of the logical computation from choosing its algorithm and physical representation. The S series starts on verified MIR. Retain the standard checked PURO T1–T4 configuration at `8eb6aeb` as the control. This is opt-in research. The normal compiler and COLI-only modes keep their existing semantics.
+The [design](semantic-planning.md) separates recovery of the logical computation from choosing its algorithm and physical representation. The S series starts on verified MIR. Retain the standard checked PURO T1–T4 configuration at `8eb6aeb` as the control. These experiments preceded [A8.4 promotion](#native-default-28-december-2026). Use the explicit S selectors to reproduce their compiler choices.
 
 | Stage | Experiment and exit test | Status |
 | --- | --- | --- |
@@ -172,7 +183,7 @@ The [seven comparisons](../performance/results/2026-12-26/semantic/README.md) su
 
 ### Generalizing semantic planning before COLI
 
-Use the existing branch at `15be012` as the S6 reference and retain default PURO at `8eb6aeb`. The native experimental modes below are cumulative. Preserve the verified fallback, the old selectors and the default. Keep the semantic plan independent of source identifiers, instruction numbering and workload tags.
+Use `15be012` as the S6 reference and the preceding PURO configuration at `8eb6aeb` as a control. The earlier native selectors below are cumulative. Preserve the verified fallback and the old selectors. Keep the semantic plan independent of source identifiers, instruction numbering and workload tags.
 
 | Stage | Implementation and exit criteria | Status |
 | --- | --- | --- |
@@ -214,7 +225,7 @@ The [A checkpoints](#lira-seal-and-arco) take up the following questions raised 
 
 ### LIRA, SEAL and ARCO
 
-This track builds on the frozen V3 release. It is opt-in. Preserve all earlier selectors, the default PURO output, COLI diagnostics, arithmetic faults and cleanup. Each stage requires a positive example, counterexamples and paired checked measurements for both source forms of all five workloads against frozen PURO, S6, U3, V3, Rust, C++ and handwritten ARM64. Record coverage separately from timing. Use the [design](semantic-planning.md#lira-seal-and-arco) for phase responsibilities.
+This track builds on the frozen V3 release. A8.4 is the native default. Preserve all earlier selectors, the preceding PURO output under `off`, COLI diagnostics, arithmetic faults and cleanup. Each stage requires a positive example, counterexamples and paired checked measurements for both source forms of all five workloads against frozen PURO, S6, U3, V3, Rust, C++ and handwritten ARM64. Record coverage separately from timing. Use the [design](semantic-planning.md#lira-seal-and-arco) for phase responsibilities.
 
 | Selector | Implementation and exit criteria | Status |
 | --- | --- | --- |
@@ -248,14 +259,14 @@ The [rebuilt compiler](../performance/results/2026-12-28/review/bootstrap.json) 
 
 #### A8 · Independent computation fragments
 
-The [A7 edit test](../performance/results/2026-12-28/review/edits.json) exposed a false negative. Adding checked arithmetic after an otherwise identical loop prevented both the record count and the weighted fold. The goal is to select a schedule for the work between two MIR boundaries independently of the expression that consumes its result. The ordinary PURO release remains the default.
+The [A7 edit test](../performance/results/2026-12-28/review/edits.json) exposed a false negative. Adding checked arithmetic after an otherwise identical loop prevented both the record count and the weighted fold. The goal is to select a schedule for the work between two MIR boundaries independently of the expression that consumes its result. The earlier PURO configuration remains available under `CLUST_SEMANTIC=off`.
 
 | Checkpoint | Scope and exit tests | Status |
 | --- | --- | --- |
 | A8.1 · One fragment and its continuation | LIRA discovers a normal region. SEAL rebinds its entrance and exit, checks definitions that can reach the continuation and rejects observations of discarded state. ARCO keeps the existing guards and schedules. Exercise record scans, weighted folds and typed sums with independent scalar setup, postprocessing, faults and counterexamples. | Implemented and measured on Darwin ARM64 · opt-in `a8` · [contract](semantic-planning.md#a8-independent-computation-fragments) · [results](../performance/results/2026-12-28/fragments/README.md) |
 | A8.2 · More entry paths and outputs | Identify inner preheaders without walking from the function entry. Validate dominating definitions and actual loans at joins. Materialize additional loop-carried values only when the chosen schedule can reconstruct them. Test early returns, conditionally executed loops, aliases and induction variables. | Implemented and measured on Darwin ARM64 · opt-in `a8.2` · [contract](semantic-planning.md#a82-internal-entries-and-additional-outputs) · [results](../performance/results/2026-12-28/entries/README.md) |
 | A8.3 · Composition | Select non-overlapping regions with independent continuation points and LLVM names. Preserve control dependencies, exception order and cleanup between regions. Compare two loops in one function, alternative paths and overlapping candidates. | Implemented and measured on Darwin ARM64 · opt-in `a8.3` · [contract](semantic-planning.md#a83-composing-disjoint-regions) · [results](../performance/results/2026-12-28/composition/README.md) |
-| A8.4 · Reuse and cost | Reuse conditional summaries across edits with explicit invalidation for control flow, types, helper effects, target and ABI changes. Reprove against each rebuilt graph. Price code growth and recheck graph workloads. | Implemented and measured on Darwin ARM64 · opt-in `a8.4` · [contract](semantic-planning.md#a84-reusing-conditional-summaries-and-pricing-code-growth) · [results](../performance/results/2026-12-28/reuse/README.md) |
+| A8.4 · Reuse and cost | Reuse conditional summaries across edits with explicit invalidation for control flow, types, helper effects, target and ABI changes. Reprove against each rebuilt graph. Price code growth and recheck graph workloads. | Implemented and measured on Darwin ARM64 · [native default](#native-default-28-december-2026) · optional cache · [contract](semantic-planning.md#a84-reusing-conditional-summaries-and-pricing-code-growth) · [results](../performance/results/2026-12-28/reuse/README.md) |
 
 After each implemented checkpoint repeat both variants of the five workloads, in-memory Todo HTTP, binary service and standalone replay. Compare against A7, PURO, COLI-only where available, Rust, C++ where available and handwritten ARM64. Record execution time, throughput, latency, runtime RSS, checked emission and native build time and peak RSS for both clean and edited inputs. Include a separate measurement of the actual edited programs. Treat identical control code as evidence of parity.
 
@@ -275,7 +286,7 @@ At 1,024 connections [in-memory Todo](../performance/results/2026-12-28/composit
 
 A8.4 reuses conditional LIRA summaries, rechecks every proposal on the current graph and limits estimated extra code in ARCO. Across the [five edits](../performance/results/2026-12-28/reuse/README.md#reuse-across-edits) the four unaffected kernels hit every time. The median of the five paired emission-time ratios was 1.012× uncached A8.4. Keep `CLUST_SEMANTIC_CACHE` unset by default. The [six-sum program](../performance/results/2026-12-28/reuse/README.md#repeated-reductions) shares one reduction body. The object shrank from 6,968 to 3,664 bytes and throughput reached 1.73× A8.3 on 65,538 bytes. Short inputs saw no comparable benefit.
 
-Both standard CPU source forms and the two-pass objects match A8.3. The [graph controls](../performance/results/2026-12-28/reuse/README.md#graph-layout-check) found no reliable difference in either link order. [In-memory Todo](../performance/results/2026-12-28/reuse/a8.4-http.csv) served 995,192 CRUD requests/s at 1,024 connections with p99 of 1.067 ms and peak RSS of 13.80 MiB. Both service binaries match A8.3. The [native build comparison](../performance/results/2026-12-28/reuse/builds.csv) includes fresh and edited inputs. Keep A8.4 experimental and retain native PURO as the default. Further reuse work should measure the cost of computing dependency keys and writing snapshots separately from discovery.
+Both standard CPU source forms and the two-pass objects match A8.3. The [graph controls](../performance/results/2026-12-28/reuse/README.md#graph-layout-check) found no reliable difference in either link order. [In-memory Todo](../performance/results/2026-12-28/reuse/a8.4-http.csv) served 995,192 CRUD requests/s at 1,024 connections with p99 of 1.067 ms and peak RSS of 13.80 MiB. Both service binaries match A8.3. The [native build comparison](../performance/results/2026-12-28/reuse/builds.csv) includes fresh and edited inputs. A8.4 is now the native default with the cache disabled. Further reuse work should measure the cost of computing dependency keys and writing snapshots separately from discovery.
 
 ### Automatic service plans
 
@@ -286,7 +297,7 @@ Take the measured A3 compiler and R345c runtime as the control. The [R12 experim
 | F0 | LIRA nominates synchronous byte processing. SEAL checks the post-COLI and physical graphs and enumerates foreign effects. ARCO offers a bounded fused frame owner with indexed readiness. Require matching host callbacks and exercise independent binary records, malformed input, partial input and missing contracts. | Measured, opt-in `f0` |
 | F1 | Specialize private integer point lookups. Select a bounded paged prefix with sparse fallback and scope response loans to a single turn. Check the key and result contract, negative keys, sparse input, replacement, deletion and an independent value type. | Measured, opt-in `f1` |
 | F2 | Derive direct input loans and destination writes from explicit buffer contracts. Prove that the source stays live, initialization is total and allocation failure and partial output are unobservable or preserved. Retain the checked handler when any proof is missing. | Measured, opt-in `f2` |
-| F3 | Price the alternatives under changing load, cancellation, backpressure and sparse keys. Recheck TCP, real database waits and a second target before considering any default change. | Measured, opt-in `f3` on Darwin ARM64. Promotion gates open |
+| F3 | Price the alternatives under changing load, cancellation, backpressure and sparse keys. Recheck TCP, real database waits and a second target before changing the default host. | Measured on Darwin ARM64. A8.4 includes pricing. Host promotion gates remain open |
 
 For each implemented checkpoint repeat both representations of the five CPU workloads with all previous controls and frozen A3. Run the checked concurrent Todo CRUD sweep, sustained CRUD, reads and a separate binary service. Keep the handwritten R12 configuration as a separate reference. Report results against A3, PURO, COLI-only, Hyper, ARM64 and the Hyper-hosted codec. Separate application-specific effects from compiler and runtime choices.
 
@@ -296,7 +307,7 @@ On 27 December 2026 F0 and F1 ran on the [concurrent service and five applicatio
 
 [F3 pricing](semantic-planning.md#f3-pricing-direct-access) uses an empirical 384-byte minimum for isolated input-only turns. It retains direct access for buffered turns and handlers with terminal output. The 48-round repeat on the original binary mix measured +1.54% paired against F2 and +0.15% against F1. HTTP reached 991,187 CRUD requests/s at 1.097 ms p99. Its current F2 and F3 binaries matched, as did both CPU objects. The [study](../performance/results/2026-12-27/selection/README.md) includes calibration, separate input sizes, changing load, local TCP, sparse keys, blocked sends and peer cancellation.
 
-The [host boundary](semantic-planning.md#automatic-service-plans) is essential. The compiler nominates byte turns and stable argument ordinals, verifies the post-COLI closure and publishes conditional offers. Only the test adapter currently binds them. The host supplies the store, frame and response semantics. Database waits, other runtimes and opaque asynchronous operations cannot be specialized by inference alone. Keep the default PURO and R345c settings. Before promotion test a second target and real database waits. Validate additional input distributions near the cutoff, partial suffixes and the cost of retrying short destinations.
+The [host boundary](semantic-planning.md#automatic-service-plans) is essential. The compiler nominates byte turns and stable argument ordinals, verifies the post-COLI closure and publishes conditional offers. Only the test adapter currently binds them. The host supplies the store, frame and response semantics. Database waits, other runtimes and opaque asynchronous operations cannot be specialized by inference alone. The A8.4 compiler can publish offers by default. Keep the R345c host control for comparison. Before promoting a service adapter, test a second target and real database waits. Validate additional input distributions near the cutoff, partial suffixes and the cost of retrying short destinations.
 
 ## PURO across five workloads
 

@@ -2,7 +2,7 @@
 
 Normative sources, in order of precedence: [SPEC.md](../SPEC.md), the [language transition](language-transition.md); current plan and status: [native compiler checkpoints](native-compiler-checkpoints.md). This document refines them for its topic.
 
-See [semantic planning](semantic-planning.md) for experimental recovery of computation before choosing an algorithm.
+The default [A8.4 pipeline](semantic-planning.md) recovers computations before choosing algorithms. `CLUST_SEMANTIC=off` keeps the earlier PURO pipeline.
 
 ## PURO planner design
 
@@ -36,8 +36,8 @@ The [native compiler](../compiler/README.md) owns application compilation. The C
 | --- | --- |
 | Load and resolve | `driver.cl`, `manifest.cl`, `loader.cl` and `linker.cl` read the application, load reachable modules, resolve symbols and retain source spans. |
 | Check and specialize | `preparation.cl`, `bodies.cl` and `specialize.cl` build typed functions and converge on parameter and return behavior. |
-| Discover candidates | [LIRA](../compiler/src/semantic/lira.cl) inspects pruned, typed MIR before COLI contract inference in the experimental U, V, A and F modes. |
-| Prove ownership | `flow.cl` lowers control flow. `returns.cl` derives return and write summaries. `validation.cl` constructs `Checked` and validates moves, initialization, borrows, suspension and cleanup on the final graphs. |
+| Discover candidates | `flow.cl` builds the control-flow graph. During native emission [LIRA](../compiler/src/semantic/lira.cl) inspects pruned, typed MIR before COLI contract inference. Only candidate families can cross this boundary. |
+| Prove ownership | `returns.cl` derives return and write summaries. `validation.cl` constructs `Checked` and validates moves, initialization, borrows, suspension and cleanup on the final graphs. |
 | Verify and choose | [SEAL](../compiler/src/semantic/seal.cl) filters LIRA proposals using final contracts. The physical checks rebind operands and prove each rewrite. [ARCO](../compiler/src/semantic/arco.cl) ranks supported schedules under target constraints. See the [phase contracts](semantic-planning.md#lira-seal-and-arco). |
 | Plan | `puro.cl` uses verified graphs and demand information. Analysis mode emits baseline code. Optimization mode proposes transformations under explicit budgets. P14 is absent from application compilation. |
 | Lower and emit | [ABI lowering](../compiler/src/llvm/ir_abi.cl) checks the physical graph and storage plan before [LLVM emission](../compiler/src/llvm/ir_emit.cl). It can discard the plan and retry once from verified input. |
@@ -177,9 +177,9 @@ Rewritten MIR passes verification and must retain the original suspension summar
 
 ### Checked loop planning
 
-In the experimental native pipeline, [related lengths and strides](semantic-planning.md#a4-related-lengths-and-strides) can justify reads from two arrays. [Helper summaries](semantic-planning.md#a5-effects-of-direct-helpers) allow those proofs to survive selected calls. [Reduction and storage costs](semantic-planning.md#a6-reduction-and-storage-costs) guide the choice of accumulator and private work-list representation. The pre-COLI pass nominates candidates. Only facts proved against the current physical graph can affect emission.
+In the default native pipeline, [related lengths and strides](semantic-planning.md#a4-related-lengths-and-strides) can justify reads from two arrays. [Helper summaries](semantic-planning.md#a5-effects-of-direct-helpers) allow those proofs to survive selected calls. [Reduction and storage costs](semantic-planning.md#a6-reduction-and-storage-costs) guide the choice of accumulator and private work-list representation. The pre-COLI pass nominates candidates. Only facts proved against the current physical graph can affect emission.
 
-The [A7 review](semantic-planning.md#a7-release-review) uses the same safety analysis. ARCO retains wide indices and limits the omission of a dynamic word-sum loop to callers below its entry threshold. The experimental selector remains opt-in.
+The [A7 review](semantic-planning.md#a7-release-review) uses the same safety analysis. ARCO retains wide indices and limits the omission of a dynamic word-sum loop to callers below its entry threshold. A8.4 inherits both choices.
 
 [A8.1](semantic-planning.md#a8-independent-computation-fragments) allows a guarded schedule to cover one loop region and resume at the original consumer. SEAL requires a single entrance, checks later uses against the outputs the schedule restores and rejects reentry. Checked arithmetic after the loop stays in the original control flow. [A8.2](semantic-planning.md#a82-internal-entries-and-additional-outputs) discovers internal entry sites, validates the dominating loan chain and restores selected loop counters when they remain observable. [A8.3](semantic-planning.md#a83-composing-disjoint-regions) can select several disjoint fragments in the same function. The emitter retains each original continuation and gives additional schedules private LLVM names. [A8.4](semantic-planning.md#a84-reusing-conditional-summaries-and-pricing-code-growth) optionally reuses LIRA candidate families after an edit. SEAL checks the current graph again. ARCO prices additional code and shares identical typed reduction bodies while keeping the guards and outputs at each call site.
 
