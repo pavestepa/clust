@@ -15,6 +15,8 @@ extern "C" {
 #[derive(Clone, Copy)]
 pub struct HandlerSet {
     pub(super) puro: bool,
+    #[cfg(all(test, service_buffers))]
+    direct: bool,
     http: Handler,
     codec: Handler,
 }
@@ -31,6 +33,18 @@ struct Context<'a> {
     output: &'a mut [u8],
     used: usize,
     head: Head,
+}
+
+#[cfg(all(test, any(service_buffers, record_buffers)))]
+impl Context<'_> {
+    fn scratch() -> Self {
+        Self {
+            input: &[],
+            output: &mut [],
+            used: 0,
+            head: Head::default(),
+        }
+    }
 }
 
 #[no_mangle]
@@ -100,13 +114,31 @@ unsafe extern "C" fn putRange(
     0
 }
 
-#[cfg(all(test, trial_control, not(feature = "profile")))]
-pub(super) fn checksum(input: &[u8]) -> u64 {
+#[cfg(all(test, record_buffers, not(feature = "profile")))]
+const RECORD_LIMITS: (usize, usize) = include!(concat!(env!("OUT_DIR"), "/record_limits.rs"));
+
+#[cfg(all(test, any(trial_control, service_records), not(feature = "profile")))]
+#[cfg_attr(feature = "record-probe", inline(always))]
+pub(super) fn checksum(input: &[u8], _buffered: bool) -> u64 {
     extern "C" {
         #[cfg(not(trial_r7))]
         fn copiedRecord(ctx: i64, size: usize) -> u64;
+        #[cfg(record_buffers)]
+        #[link_name = "copiedRecord.clust.f2"]
+        fn direct_record(ctx: i64, size: usize, buffers: *mut clust_service::BufferFrame) -> u64;
         #[cfg(trial_r7)]
         fn borrowedRecord(data: *const u8, len: usize) -> u64;
+    }
+    #[cfg(record_buffers)]
+    if clust_service::BufferFrame::prefer_direct(RECORD_LIMITS, input.len(), _buffered) {
+        let mut cx = Context::scratch();
+        if let Some((sum, _)) =
+            clust_service::BufferFrame::run(input, &mut [], &mut [], |frame| unsafe {
+                direct_record(&mut cx as *mut _ as i64, input.len(), frame)
+            })
+        {
+            return sum;
+        }
     }
     #[cfg(trial_r7)]
     unsafe {
@@ -124,7 +156,70 @@ pub(super) fn checksum(input: &[u8]) -> u64 {
     }
 }
 
+#[cfg(all(test, service_buffers))]
+extern "C" {
+    #[link_name = "nativePuroHttp.clust.f2"]
+    fn direct_http(
+        ctx: i64,
+        status: i32,
+        id: i32,
+        done: i32,
+        len: i32,
+        buffers: *mut clust_service::BufferFrame,
+    ) -> i32;
+    #[link_name = "nativePuroCodec.clust.f2"]
+    fn direct_codec(
+        ctx: i64,
+        kind: i32,
+        id: i32,
+        done: i32,
+        len: i32,
+        buffers: *mut clust_service::BufferFrame,
+    ) -> i32;
+}
+
 impl HandlerSet {
+    #[cfg(all(
+        test,
+        any(trial_r8, service_frames, service_records),
+        not(feature = "profile")
+    ))]
+    pub(super) fn framed() -> Self {
+        Self {
+            #[cfg(service_buffers)]
+            direct: true,
+            ..Self::new("native-puro")
+        }
+    }
+
+    /// The two output borrows are disjoint. Only the small prefix moves to
+    /// close the gap. A partial socket write keeps the original body in place.
+    #[cfg(all(test, service_buffers))]
+    pub(super) fn frame_response(
+        self,
+        status: i32,
+        row: Option<&Row>,
+        output: &mut [u8],
+    ) -> (usize, usize) {
+        const PREFIX: usize = 128;
+        if self.direct && output.len() >= PREFIX {
+            let (id, done, input) =
+                row.map_or((0, false, &[][..]), |r| (r.id, r.done, r.title.as_bytes()));
+            let (head, body) = output.split_at_mut(PREFIX);
+            let mut cx = Context::scratch();
+            let ctx = &mut cx as *mut _ as i64;
+            let response = clust_service::BufferFrame::run(input, head, body, |frame| unsafe {
+                direct_http(ctx, status, id, done as i32, input.len() as i32, frame)
+            });
+            if let Some((1, [header, payload])) = response {
+                let offset = PREFIX - header;
+                output.copy_within(..header, offset);
+                return (offset, header + payload);
+            }
+        }
+        (0, self.response(status, row, output))
+    }
+
     pub(super) fn resume(self, pending: usize, status: i32) -> bool {
         #[cfg(puro_resume)]
         {
@@ -141,11 +236,15 @@ impl HandlerSet {
     pub fn new(name: &str) -> Self {
         match name {
             "native-coli" => Self {
+                #[cfg(all(test, service_buffers))]
+                direct: false,
                 puro: false,
                 http: nativeColiHttp,
                 codec: nativeColiCodec,
             },
             "native-puro" => Self {
+                #[cfg(all(test, service_buffers))]
+                direct: false,
                 puro: true,
                 http: nativePuroHttp,
                 codec: nativePuroCodec,
@@ -155,6 +254,18 @@ impl HandlerSet {
     }
 
     pub fn head(self, input: &[u8]) -> Option<Head> {
+        #[cfg(all(test, service_buffers))]
+        if self.direct {
+            let mut cx = Context::scratch();
+            if let Some((method, _)) =
+                clust_service::BufferFrame::run(input, &mut [], &mut [], |frame| unsafe {
+                    direct_http(&mut cx as *mut _ as i64, 0, 0, 0, input.len() as i32, frame)
+                })
+            {
+                cx.head.method = method;
+                return (method != 0 && cx.head.size <= super::BODY_LIMIT).then_some(cx.head);
+            }
+        }
         let mut cx = Context {
             input,
             output: &mut [],
@@ -178,6 +289,17 @@ impl HandlerSet {
             _ => {}
         }
         let mut bytes = [0; super::BODY_LIMIT];
+        #[cfg(all(test, service_buffers))]
+        if self.direct {
+            let mut cx = Context::scratch();
+            if let Some((code, [used, _])) =
+                clust_service::BufferFrame::run(input, &mut bytes, &mut [], |frame| unsafe {
+                    direct_codec(&mut cx as *mut _ as i64, 0, 0, 0, input.len() as i32, frame)
+                })
+            {
+                return Self::decoded(method, code, &bytes[..used]);
+            }
+        }
         let mut cx = Context {
             input,
             output: &mut bytes,
@@ -194,9 +316,13 @@ impl HandlerSet {
         };
         #[cfg(not(trial_r7))]
         let code = decode();
+        Self::decoded(method, code, &cx.output[..cx.used])
+    }
+
+    fn decoded(method: i32, code: i32, bytes: &[u8]) -> Option<Query> {
         match code {
-            1 if (1..=256).contains(&cx.used) => {
-                let text = std::str::from_utf8(&cx.output[..cx.used]).ok()?.to_owned();
+            1 if (1..=256).contains(&bytes.len()) => {
+                let text = std::str::from_utf8(bytes).ok()?.to_owned();
                 Some(if method == 2 {
                     Query::Insert(text)
                 } else {
@@ -241,5 +367,141 @@ impl HandlerSet {
             );
         }
         cx.used
+    }
+}
+
+#[cfg(all(test, service_buffers))]
+mod buffer_tests {
+    use super::*;
+    use clust_service::BufferFrame;
+
+    #[test]
+    fn bounded_sinks_keep_the_payload_and_retry_short_buffers() {
+        let handler = HandlerSet::framed();
+        let mut expected = [0; 1024];
+        let mut actual = [0xa5; 1024];
+        for size in [0, 1, 2, 7, 8, 63, 128, 255, 256] {
+            for c in ['a', '"', '\\', '\n'] {
+                let row = Row {
+                    id: 999_999_999,
+                    done: size % 2 == 0,
+                    title: c.to_string().repeat(size),
+                };
+                let n = handler.response(201, Some(&row), &mut expected);
+                let (offset, m) = handler.frame_response(201, Some(&row), &mut actual);
+                assert!(offset > 0);
+                assert_eq!(&expected[..n], &actual[offset..offset + m]);
+                // A destination can fit the exact message while being too
+                // short for the speculative split. Only publish the retry.
+                let (offset, m) = handler.frame_response(201, Some(&row), &mut actual[..n]);
+                assert_eq!((offset, m), (0, n));
+                assert_eq!(&expected[..n], &actual[..n]);
+            }
+        }
+    }
+
+    #[test]
+    fn direct_bounds_and_input_length_are_checked_before_publication() {
+        let mut cx = Context::scratch();
+        let ctx = &mut cx as *mut _ as i64;
+        let input = br#"{"title":"abcdef"}"#;
+        for cap in 0..=7 {
+            let mut out = [0x55; 10];
+            let got = BufferFrame::run(input, &mut out[1..1 + cap], &mut [], |frame| unsafe {
+                direct_codec(ctx, 0, 0, 0, input.len() as i32, frame)
+            });
+            assert_eq!(got, (cap >= 6).then_some((1, [6, 0])));
+            assert_eq!(out[0], 0x55);
+            assert!(out[1 + cap..].iter().all(|v| *v == 0x55));
+        }
+        let mut out = [0xaa; 200];
+        for size in [-1, 0, 1, 999] {
+            assert_eq!(
+                BufferFrame::run(input, &mut out, &mut [], |frame| unsafe {
+                    direct_codec(ctx, 0, 0, 0, size, frame)
+                }),
+                None
+            );
+            assert_eq!(out, [0xaa; 200]);
+        }
+    }
+
+    #[test]
+    fn borrowed_parser_and_decoder_match_the_ordinary_abi() {
+        let plain = HandlerSet::new("native-puro");
+        let direct = HandlerSet::framed();
+        let header = b"PATCH /todos/17 HTTP/1.1\r\nContent-Length: 12\r\n\r\n";
+        for end in 0..=header.len() {
+            let parse = |h: HandlerSet| h.head(&header[..end]).map(|v| (v.method, v.id, v.size));
+            assert_eq!(parse(direct), parse(plain));
+        }
+        for data in [
+            br#"{"title":"hi\"a"}"#.as_slice(),
+            br#"{"title":"\n"}"#,
+            br#"{"done":false}"#,
+            b"",
+            b"{\"title\":\"\xff\"}",
+            br#"{"bad":1}"#,
+        ] {
+            for end in 0..=data.len() {
+                let decode = |h: HandlerSet| match h.query(3, &data[..end]) {
+                    Some(Query::Title(s)) => (1, s),
+                    Some(Query::Done(b)) => (if b { 2 } else { 3 }, String::new()),
+                    None => (0, String::new()),
+                    _ => unreachable!(),
+                };
+                assert_eq!(decode(direct), decode(plain));
+            }
+        }
+    }
+}
+
+// A diagnostic build can exercise the original export in exactly the same
+// module as the direct entry. This helper is absent from measured services.
+#[cfg(all(
+    test,
+    feature = "record-probe",
+    record_buffers,
+    not(feature = "profile")
+))]
+#[inline(always)]
+pub(super) fn ordinary_checksum(input: &[u8]) -> u64 {
+    extern "C" {
+        fn copiedRecord(ctx: i64, size: usize) -> u64;
+    }
+    let mut cx = Context {
+        input,
+        ..Context::scratch()
+    };
+    unsafe { copiedRecord(&mut cx as *mut _ as i64, input.len()) }
+}
+
+#[cfg(all(test, record_buffers, not(feature = "profile")))]
+#[test]
+fn record_selection_preserves_the_value_on_both_sides_of_the_cutoff() {
+    let (single, queued) = RECORD_LIMITS;
+    for n in [
+        0,
+        single.saturating_sub(1),
+        single,
+        single.saturating_add(1),
+        1020,
+    ] {
+        if n > 1020 {
+            continue;
+        }
+        let data: Vec<u8> = (0..n).map(|i| (i % 251) as u8).collect();
+        let sum: u64 = data
+            .iter()
+            .enumerate()
+            .map(|(i, b)| (i as u64 + 1) * u64::from(*b))
+            .sum();
+        for buffered in [false, true] {
+            assert_eq!(
+                clust_service::BufferFrame::prefer_direct(RECORD_LIMITS, n, buffered),
+                n >= if buffered { queued } else { single }
+            );
+            assert_eq!(checksum(&data, buffered), sum);
+        }
     }
 }

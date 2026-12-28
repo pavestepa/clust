@@ -246,3 +246,312 @@ python3 -B performance/universality/semantic_self.py
 - [Parity](semantic_parity.py) replays the 68 source paths in the archived T1–T5 inventory. It compares current default and S0 output to the frozen release CLI and records changes at S6.
 - [Additional controls](semantic_controls.py) use 18 rotating rounds for LLVM emission and check the recorded IR digest on every run. On a dot-product capable Apple ARM64 machine, a second comparison replaces only the selected World loop with a [handwritten inner routine](semantic_world.s) for 20 paired rounds. A separate lowered threshold exercises the checked fallback. The [fault probe](semantic_probe.c) instruments only the test objects and compares allocator calls, cleanup, status and diagnostics. Additional inputs change trip counts, literal bytes, delimiter and the number of table lifetimes.
 - [Self-emission](semantic_self.py) compiles the entire staged compiler to LLVM once per mode. It is an exploratory time and RSS check. A single observation cannot establish an end-to-end build budget.
+
+## Conditional analysis before COLI
+
+Use the [U checkpoints](../../docs/native-compiler-checkpoints.md#generalizing-semantic-planning-before-coli) and [results](../results/2026-12-26/universal/README.md). Preserve the checked release CLI from `8eb6aeb` as `target/semantic/baseline` and the S6 release from `15be012` as `target/semantic/frozen-s6`. The control preparation records hashes for both. The archived T1–T4 binary hash is checked to prevent accidental substitution. Build the current branch in release mode. Keep the same working directory and avoid other loads during measurement.
+
+```sh
+set -e
+cargo build --offline --locked --release -p clust -p clust-runtime
+python3 -B performance/universality/semantic.py prepare --compiler target/semantic/baseline
+python3 -B performance/universality/universal.py prepare
+python3 -B performance/universality/equivalent.py prepare
+for stage in u0 u1 u2 u3; do
+    python3 -B performance/universality/universal.py "$stage"
+    python3 -B performance/universality/equivalent.py "$stage"
+done
+python3 -B performance/universality/semantic_parity.py --early
+python3 -B performance/universality/universal_checks.py
+python3 -B performance/universality/semantic_self.py --early
+```
+
+[The canonical run](universal.py) and [the alternate run](equivalent.py) use identical input bytes, expected results and external controls. The latter builds [different source forms](equivalent.cl) for three Clust kernels and recompiles both frozen Clust controls on that module. The original KV and graph code stay in both modules as controls. The Rust, C++ and ARM64 objects remain fixed. The extra S6 executable makes six participants. Each takes each position three times on the original fixtures and twice on the five variations after warm-up.
+
+Look for `u0` through `u3` and `alt-u0` through `alt-u3` under `target/semantic`. Each JSON file contains raw process observations and build metadata. The corresponding CSV lists medians per call, within-round throughput ratios to the named reference, bootstrap intervals and process RSS. A ratio above one favors the candidate. Keep ratios within their own series. The extreme speedup for an equivalent source can reflect a much slower baseline on that source.
+
+The [release checks](universal_checks.py) require identical IR for each recorded stage and source, then exercise lower diagnostic guard thresholds, the allocator failure harness, renamed variants and a forwarded table sum. A separate World comparison replaces just the inner arithmetic with [the matched ARM64 routine](semantic_world.s). The early parity and self-emission options preserve the previous S measurements under separate filenames. Use the same-branch default as the control for the cost of enabling analysis.
+
+For the supplementary self-emission pairs run the command below four times in the same directory after `semantic_self.py --early`. Select `u3` on runs one and four and leave the selector unset on runs two and three. The recorded pairs use the same clean Clust environment, wall clock through process exit, `wait4` peak RSS in bytes and output digest as the first self-emission. Each output must match the default module.
+
+```sh
+CLUST_RUSTC=/missing CLUST_CARGO=/missing target/release/clust emit-llvm \
+  "$PWD/target/semantic/self-input/driver.cl" --release --overflow-checks=on \
+  > target/semantic/repeated.ll
+```
+
+## Typed symbolic analysis
+
+The [V checkpoints](../../docs/native-compiler-checkpoints.md#typed-symbolic-analysis) extend the U3 compiler. [Results and raw samples](../results/2026-12-26/symbolic/README.md) include all five original and five additional inputs for each source form. The seventh participant is the frozen U3 build. Before rebuilding, keep the two earlier controls described above and preserve that U3 release CLI as `target/semantic/frozen-u3`. Its binary hash must match `compiler` in [the U3 checks](../results/2026-12-26/universal/universal-checks.json). The U3 snapshot came from the working tree after S6. The S6 commit alone cannot reproduce that binary. Archived CSV reduction only needs the JSON and Python.
+
+Run serially on an idle Apple Silicon host from the repository root. The [stage driver](symbolic.py) prepares U3 controls for both Clust modules and checks their hashes against the U archive. It verifies all control modules before each run. Each stage measures both modules. Each participant appears in each position three times on the main fixtures and twice on the variations. The raw samples and CSV files are written to `target/semantic`.
+
+```sh
+set -e
+study=performance/universality
+out=target/semantic
+cargo build --offline --locked --release -p clust -p clust-runtime
+python3 -B "$study/semantic.py" prepare --compiler "$out/baseline"
+python3 -B "$study/universal.py" prepare
+python3 -B "$study/equivalent.py" prepare
+python3 -B "$study/symbolic.py" prepare
+python3 -B "$study/observations.py" u3 --compiler "$out/frozen-u3"
+for stage in v0 v1 v2 v3; do
+    python3 -B "$study/observations.py" "$stage"
+    python3 -B "$study/symbolic.py" "$stage"
+done
+python3 -B "$study/semantic_parity.py" --symbolic
+python3 -B "$study/symbolic_checks.py"
+python3 -B "$study/symbolic_replay.py"
+python3 -B "$study/symbolic_cost.py"
+python3 -B "$study/semantic_self.py" --symbolic
+clang -O0 -Wno-override-module -c "$out/self-v3.ll" -o "$out/self-v3.o"
+clang -O2 compiler/io.c "$out/self-v3.o" -o "$out/self-v3"
+python3 -B "$study/symbolic_checks.py" --bootstrap --compiler "$out/self-v3"
+```
+
+- [Typed inputs](observations.cl) are built from bytes inside Clust. The [independent model](observations.py) checks 792 cases per build. A diagnostic copy lowers both reduction guards to 16 to exercise the checked paths on small arrays.
+- [Release checks](symbolic_checks.py) require exact IR matches, compare allocator traces and normalized assembly, time the six readers together with construction and cleanup, and repeat the graph, MQ and matched World comparisons. The additional [cost study](symbolic_cost.py) forces either or both guards to zero in separate diagnostic copies. Only the original V2 and V3 columns are production compiler outputs for those selectors.
+- [Replay](symbolic_replay.py) checks the changed programs from the 68-source comparison. The Todo server uses ordinary standard input and output. A second version of the dot product bounds the generator and iteration count so the checked loop can be reached.
+- The [self-emission check](semantic_self.py) saves the V3 compiler module for an additional bootstrap round. The resulting executable must reproduce the measured application modules and typed examples. This compares output, independent of the speed of the executable built at `-O0`.
+
+For the eight additional process trials, start a fresh Python process for each call to `symbolic_checks.timed_observations()` after the release checks. Keep every result including slow runs. Use `report.paired(run["samples"]["v2"], run["samples"]["v3"])` for the extra `v3_over_v2` entry in each trial. The in-process medians include Python call overhead. Compare variability across processes separately from the within-process intervals.
+
+To regenerate a CSV without building the historical CLIs, copy the corresponding JSON to a scratch directory. From the repository root run the following command with that copy. Use an empty prefix for the original source or `alt-` for the alternate one.
+
+```sh
+PYTHONPATH=performance/universality python3 -B -c \
+  'from pathlib import Path; from symbolic import summarize; summarize(Path("target/semantic/v3.json"), "")'
+```
+
+## LIRA, SEAL and ARCO
+
+See the [A checkpoints](../../docs/native-compiler-checkpoints.md#lira-seal-and-arco) and [full comparisons](../results/2026-12-27/architecture/README.md). Keep the three original Clust releases required by the V procedure and a fourth executable at `target/semantic/frozen-v3`. Its digest must match the release CLI in [symbolic-checks.json](../results/2026-12-26/symbolic/symbolic-checks.json). U3 and V3 are working tree snapshots. Preserve them before replacing the local release executable. The hashes prevent silently substituting a later build. The current selectors can reproduce old application outputs, but compiler timings require the actual archived executables.
+
+Run these commands from the repository root on an idle Apple Silicon host. The measurement tools use the existing graph, paired validation and checked arithmetic settings. If the V control directory is intact and its hashes pass, the first four prepare commands can be skipped.
+
+```sh
+set -e
+study=performance/universality
+out=target/semantic
+cargo build --offline --locked --release -p clust -p clust-runtime
+python3 -B "$study/semantic.py" prepare --compiler "$out/baseline"
+python3 -B "$study/universal.py" prepare
+python3 -B "$study/equivalent.py" prepare
+python3 -B "$study/symbolic.py" prepare
+python3 -B "$study/architecture.py" prepare
+for stage in a0 a1 a2 a3; do
+    python3 -B "$study/architecture.py" "$stage"
+done
+python3 -B "$study/architecture_checks.py" check
+python3 -B "$study/architecture_checks.py" time
+python3 -B "$study/architecture_checks.py" bootstrap
+```
+
+[The stage runner](architecture.py) measures eight implementations on the original and alternate Clust sources. The other implementations stay fixed. Each participant occupies each position three times on main inputs and twice on variations. Raw JSON and the matching CSV files use the selector name and an optional `alt-` prefix. To regenerate one CSV from archived data alone, copy the JSON to scratch first and call `architecture.summarize(path, prefix)` with a `pathlib.Path` and the matching prefix.
+
+[The checks](architecture_checks.py) replay 68 ordinary sources and execute [the typed fixture](planning.cl) on 804 inputs per selector. They also compare allocator failure traces, recheck all measured modules and compare exported assembly. Additional measurements use the identical A3 and V3 executables in 30 alternating pairs. A [diagnostic C harness](architecture_probe.c) invokes the separately compiled word sum on prepared arrays. Only the name and linkage of that private function change. This harness assumes the checked private signature and vector descriptor verified in the emitted IR. The primary five-workload benchmark uses the original public ABI throughout.
+
+The compile study measures eight compiler modes in 16 rotating rounds. It records wall time through LLVM emission and peak process RSS. The bootstrap check stages the compiler once, emits its IR under each selector and uses the A3 module to construct another compiler. It verifies the measured programs and checks byte-for-byte reproduction of the complete A3 compiler module. Its unoptimized verification executable is excluded from throughput measurements.
+
+## Automatic service selection
+
+[The F0 and F1 runner](service.py) repeats both source forms, all five regular cases and the five variations, adding a frozen A3 control to the preceding comparison. Each of the nine executables occupies each position three times in a main case and twice in a variation. The runner verifies the earlier control hashes and runs the same 1,040 oracle checks for each candidate module. It records offers and compares object bytes with A3. This is a regression check for code without a stream owner.
+
+Use the retained `target/semantic` controls from the [architecture experiment](#lira-seal-and-arco), including its A3 applications. From the repository root run each stage separately with other measurements idle.
+
+```sh
+python3 -B performance/universality/service.py f0
+python3 -B performance/universality/service.py f1
+```
+
+See the [joint report](../results/2026-12-27/services/README.md) and [concurrent service procedure](../todo/README.md#automatic-service-selection). The [archive checker](../results/2026-12-27/services/verify.py) reproduces the CSV tables without the original compilers or executables.
+
+### Direct byte transfers
+
+[The F2 runner](buffers.py) adds the frozen F1 application and verifies both F1 and A3 against retained binaries. Keep the same `target/release/libclust_runtime.rlib` as the F1 study for this CPU-only driver. Build the new networking runtime separately for the [service comparison](../todo/README.md#direct-byte-transfers). Run `python3 -B performance/universality/buffers.py` from the repository root with other measurements idle. The runner records 30 main rounds and 20 variation rounds for ten implementations in each source form. The [archive](../results/2026-12-27/buffers/README.md) includes the object comparison and the raw samples.
+
+### Pricing direct access
+
+Run `python3 -B performance/universality/selection.py` from the repository root with the [F2 controls](#direct-byte-transfers) still in place. The runner adds F2, checks the frozen binaries and runtime library, then compares checked F3 IR and object bytes against F2 in both source forms. There are 33 main rounds and 22 variation rounds for eleven implementations. With 1,040 oracle checks per candidate module the [study](../results/2026-12-27/selection/README.md) also tests that code without an applicable host contract remains unchanged. See [reproduction and verification](../todo/README.md#pricing-direct-access).
+
+## Related lengths, helper effects and representation costs
+
+The [A4–A6 archive](../results/2026-12-27/advance/README.md) extends the F3 series. Keep the F3 compiler, original executables, release runtime library, fixtures, and both generated sources from the preceding series. Each checkpoint rechecks the frozen controls, compiles both source forms, validates 1,040 cases per source and rotates all implementations. The runner stops on changed control hashes. The A5 rotation needs A4 and the A6 rotation needs both earlier stages.
+
+From the repository root, run one selector at a time. Follow each CPU comparison with its [Todo run](../todo/README.md#cumulative-selectors-after-f3) before advancing. Use a compiler that supports the selector. To time application behavior, the stage driver only emits checked LLVM IR. Clang builds all timed Clust objects at the same optimization level.
+
+```sh
+python3 -B performance/universality/advance.py a4 --compiler target/release/clust
+```
+
+Repeat for `a5` and `a6`. The raw samples and tables are under `target/semantic` with `alt-` marking the equivalent sources. Variants cover short and long messages, a world tail, a larger table and noisy logs. The graph operation follows the compiler's ordered traversal. The CPU numbers exclude surrounding service and compiler work.
+
+After all rotations, run the focused checks against one release compiler.
+
+```sh
+python3 -B performance/universality/advance_checks.py
+python3 -B performance/results/2026-12-27/advance/verify.py --compiler target/release/clust
+python3 -B performance/results/2026-12-27/advance/verify.py
+```
+
+The [probe](advance_probe.c) checks allocation order and cleanup in separately instrumented modules. The graph probe observes each dequeued node. Repeated static-size calls pass a literal-size descriptor to an inlined copy of the validated reduction. Dynamic and mixed calls retain the actual length. All timing samples use uninstrumented allocation paths. The optional release verifier uses the generated inputs retained by the Todo runs. With no arguments the verifier recomputes the archived tables from the raw observations.
+
+## A7 release review
+
+Use the [archive verifier](../results/2026-12-28/review/verify.py) to regenerate all six tables in a temporary directory, compare them byte for byte and check the recorded identities and compiler reproduction evidence. Run it from the root with assertions enabled.
+
+```sh
+python3 -B performance/results/2026-12-28/review/verify.py
+```
+
+To recheck the [decisions before and after the edit](../results/2026-12-28/review/edits.json) with the exact compiler used for the archive, append `--compiler target/release/clust` to the verification command. This requires the original generated kernel source. The verifier also compares IR with explanations enabled and disabled.
+
+For fresh timings use an idle Darwin ARM64 host, the measured A7 release CLI at `target/release/clust`, the [A4–A6 controls](#related-lengths-helper-effects-and-representation-costs), their raw runs, and the [Todo controls](../todo/README.md#cumulative-selectors-after-f3) from that checkout. Preserve the generated sources, fixtures, application executables and dependency artifacts under `target`. The stage runner checks frozen hashes, so a clean checkout alone can verify the archive but cannot recreate historical compilers. Run the following in sequence.
+
+```sh
+python3 -B performance/universality/review.py
+python3 -B performance/todo/review_bench.py network
+python3 -B performance/todo/review_bench.py application
+python3 -B performance/todo/review_bench.py cost
+python3 -B performance/universality/review_builds.py
+python3 -B performance/universality/review_checks.py variants
+python3 -B performance/universality/review_checks.py validate
+python3 -B performance/universality/review_checks.py bootstrap
+```
+
+The [CPU driver](review.py) extends the previous rotation with A7. The [build driver](review_builds.py) extracts each kernel in isolation and checks a full build and a changed result in the same temporary workspace. The Todo case also links the executable and checks the edited store limit. Rust incremental compilation uses a fresh directory per pair. Clust re-emits the module. All separate compilation steps are timed with the same clock. Peak RSS is the largest child peak in each build. Use `--case graph` or `--case todo` for a single build experiment. Only a complete run produces the comparison table.
+
+The [release checks](review_checks.py) compare the affected rules against both an earlier policy and an identical-IR control, run programs with independent output models, then check the exact bootstrap package. The final step builds the compiler again and compares the entire re-emitted module and nine smaller modules. It requires the matching release build directory under `target/release/build/clust-native`. A changed bootstrap module must undergo a new review. Outputs are under `target/semantic/review` and `target/service/review`. See [results and release decisions](../results/2026-12-28/review/README.md).
+
+For the companion regression checks, run the following separately from the timed rotations. The compiler source directory below is the one staged by the bootstrap step.
+
+```sh
+cargo test --release --offline --locked -p clust --test commands
+cargo test --release --offline --locked -p clust --test compiler_modes --bin clust
+CARGO_TARGET_DIR="$PWD/target/service/test-runtime" cargo test --release --offline --locked -p clust-runtime --test framed
+d=target/semantic/review
+CLUST_SEMANTIC=a7 target/release/clust emit-llvm "$d/src/validation_test.cl" --release --overflow-checks=on > "$d/verify-a7.ll"
+clang -Wno-override-module -O0 "$d/verify-a7.ll" -o "$d/verify"
+"$d/verify"
+CLUST_SEMANTIC=a7 target/release/clust check "$d/src/main.cl" --release --overflow-checks=on
+```
+
+## A8.1 independent fragments
+
+To verify the [archived results](../results/2026-12-28/fragments/README.md), use Python with assertions enabled. The [verifier](../results/2026-12-28/fragments/verify.py) reconstructs the seven summary tables in temporary storage and checks the controls against A7.
+
+```sh
+python3 -B performance/results/2026-12-28/fragments/verify.py
+```
+
+For a new timing run, retain the [A7 artifacts](#a7-release-review) as well as the earlier controls. Use the same Darwin ARM64 host, prebuilt Rust dependencies and release compiler with the A8 selector. The scripts validate the controls before accepting the comparisons. A fresh checkout without these historical binaries supports archive verification. Run the measurements serially from the repository root on an idle machine.
+
+```sh
+set -e
+cargo build --release --offline --locked -p clust --bin clust
+cargo test --release --offline --locked -p clust --test commands -- semantic::fragments
+python3 -B performance/universality/fragment_checks.py
+for stage in edits cpu network application cost builds
+do
+  python3 -B performance/universality/fragments.py "$stage"
+done
+python3 -B performance/universality/fragment_layout.py
+python3 -B performance/universality/fragment_objects.py
+python3 -B performance/universality/fragment_release.py parity
+python3 -B performance/universality/fragment_release.py bootstrap
+```
+
+The [continuation tests](fragment_checks.py) compare both selectors with an independent model of the byte update and record scan. Only the diagnostic fault executables redirect the abort call to a known exit status. The [rotation driver](fragments.py) uses the A7 source edits throughout the separate edited suite, including Rust, C++ and ARM64. It adds one to the observable answer in all five programs. It also measures the two original source forms, [Todo](../todo/README.md#a81-independent-fragments), checked IR emission and per-project native builds. Use the CPU and build files together to distinguish a faster application from a more expensive rebuild.
+
+The [layout check](fragment_layout.py) reorders the edited objects so the graph is first and records the graph symbol address, IR and object hashes. Temporary paths appear in the panic diagnostic. The [object check](fragment_objects.py) recreates the exact isolated graph objects using the paths in the two graph-first binaries and then compares both selectors at the same path. The [release checks](fragment_release.py) exercise the [typed sum and its live index](fragments.cl), the application inventory and four independent models. They also compare the instruction sections of the standalone A8, A7 and F3 services and repeat short CRUD with all six possible launch orders. The bootstrap check measures the complete compiler, audits the bootstrap package, rebuilds from A8 IR and compares the resulting emissions. Repeat the companion regression commands under A7 above with `d=target/semantic/fragments` and `CLUST_SEMANTIC=a8`. The output directories are `target/semantic/fragments` and `target/service/fragments`.
+
+## A8.2 internal entries
+
+The [A8.2 archive](../results/2026-12-28/entries/README.md) contains the raw measurements. To check the control hashes, coverage and eight tables without running the compiler, use the following command.
+
+```sh
+python3 -B performance/results/2026-12-28/entries/verify.py
+```
+
+For fresh timings use an idle Darwin ARM64 host and retain the [A8.1 setup](#a81-independent-fragments), including its edited executables, answer corpus, earlier CPU modules, prebuilt Rust dependencies and Todo controls. The historical hashes are part of the comparison. Run the following commands serially from the repository root with Python assertions enabled.
+
+```sh
+set -e
+cargo build --release --offline --locked -p clust --bin clust
+cargo test --release --offline --locked -p clust --test commands -- semantic::inner_entries semantic::fragments
+python3 -B performance/universality/entry_checks.py
+for stage in edits cpu network application cost builds
+do
+  python3 -B performance/universality/entries.py "$stage"
+done
+python3 -B performance/universality/entry_focus.py
+python3 -B performance/universality/entry_release.py parity
+python3 -B performance/universality/entry_release.py bootstrap
+python3 -B performance/universality/entry_layout.py
+```
+
+The [differential checks](entry_checks.py) cover an early return, a merge, an optional loop, an earlier independent loop, a zero update count and a different separator. The singleton returns 61 before executing the guarded region. A second check forces an overflow in the consumer and intercepts the abort only in its diagnostic executable. For the [typed sum](entries.cl) the terminal index is part of the answer.
+
+The [rotation driver](entries.py) preserves the previous source edits and adds the `a8.2` selector to the existing CPU, [Todo](../todo/README.md#a82-internal-entries), emission and native build rotations. The [live-output comparison](entry_focus.py) makes the same guard and terminal counters observable in Clust, Rust, C++ and handwritten ARM64. Each implementation must pass all 1,040 answers. The graph links first in this rotation to control its placement. The timed builds of the two changed kernels exclude the host link.
+
+The [release checks](entry_release.py) replay the program inventory and standalone service, then reproduce the compiler IR and eleven application modules. The [layout check](entry_layout.py) uses the same five guarded objects twice for each selector and links the graph first and last. It checks the graph object at a common source path and measures 48 rotations of the four executables.
+
+For the companion checks use the A7 regression commands above with `d=target/semantic/entries` and `CLUST_SEMANTIC=a8.2`. Results are staged under `target/semantic/entries` and `target/service/entries`. The unmodified A8.1 selector is `a8`.
+
+## A8.3 composition
+
+The [A8.3 measurements](../results/2026-12-28/composition/README.md) include source changes that need multiple independent schedules. Recreate the summary tables from the archive without a compiler build.
+
+```sh
+python3 -B performance/results/2026-12-28/composition/verify.py
+```
+
+With the original measured executables available, add `--linked` to check the linked instruction sections and the edited graph with `otool` and `nm`. The console output from the historical CPU driver compares each run against F3. Use the `a8.2-app` rows of the two CPU tables to compare with the preceding selector.
+
+For a fresh comparison retain the [A8.2 setup](#a82-internal-entries), including all pinned controls, Rust dependencies, answer corpora and the earlier compile packages. Use an idle Darwin ARM64 host, run the actions in separate processes with Python assertions enabled, and keep timing runs serial.
+
+```sh
+set -e
+cargo build --release --offline --locked -p clust --bin clust
+cargo test --release --offline --locked -p clust --test commands -- semantic::composition_ semantic::phase_boundaries semantic::inner_entries semantic::fragments
+python3 -B performance/universality/compose_checks.py
+python3 -B performance/universality/composition.py edits
+python3 -B performance/universality/compose_focus.py
+python3 -B performance/universality/compose_records.py
+for stage in cpu network application cost builds
+do
+  python3 -B performance/universality/composition.py "$stage"
+done
+python3 -B performance/universality/compose_release.py parity
+python3 -B performance/universality/compose_release.py bootstrap
+```
+
+The [differential checks](compose_checks.py) include the [two-sum example](composition.cl), three reductions, alternative arms, a failed proof before a valid sum, record searches with different separators, two weighted folds and both orders of the mixed cases. They also force portable vector lowering. The [native comparison](compose_focus.py) runs two passes in one function in Clust, with equivalent observable results in Rust, C++ and handwritten ARM64. The three other workloads keep the checked result edit. Both link orders share the same five objects per selector.
+
+The [record check](compose_records.py) reuses the same ten executables with newlines, alternating delimiters and semicolons on the same 4 MiB block. The second pass looks for semicolons, which are absent from the original fixture.
+
+The [rotation driver](composition.py) adds the selector to the existing CPU, [Todo](../todo/README.md#a83-composition), emission and native build rotations. The [release checks](compose_release.py) verify the application inventory and independently reproduce the compiler IR and 14 application modules. Repeat the companion checks under A7 above with `d=target/semantic/composition` and `CLUST_SEMANTIC=a8.3`. These include the disjointness probe in the native validation program. Results are staged under `target/semantic/composition` and `target/service/composition`.
+
+## A8.4 reuse and cost
+
+The [A8.4 archive](../results/2026-12-28/reuse/README.md) includes two size policies, cache invalidation checks, seven edit scenarios and the earlier workload, network and build comparisons. Regenerate the summary tables from the archive with `python3 -B performance/results/2026-12-28/reuse/verify.py`. Add `--linked` on the measurement host to check the original executable code.
+
+To measure again, keep the [A8.3 setup](#a83-composition) and its frozen binaries, including both link orders. Use an idle Darwin ARM64 host, Python assertions, a writable temporary directory and separate processes for the serial actions. Leave `CLUST_SEMANTIC_CACHE` unset for all ordinary rotations. The [edit study](reuse_edits.py) supplies its own isolated directories.
+
+```sh
+set -e
+unset CLUST_SEMANTIC_CACHE
+cargo build --release --offline --locked -p clust --bin clust
+cargo test --release --offline --locked -p clust --test commands -- semantic::reuse_ semantic::growth_ semantic::composition_ semantic::phase_boundaries semantic::inner_entries semantic::fragments
+python3 -B performance/universality/reuse_checks.py
+for stage in cpu network edits paired separators application cost builds
+do
+  python3 -B performance/universality/reuse.py "$stage"
+done
+python3 -B performance/universality/reuse_edits.py
+python3 -B performance/universality/reuse.py parity
+python3 -B performance/universality/reuse.py bootstrap
+```
+
+[Reduction tests](reuse_checks.py) cover two through six sums, with short and long inputs and twelve fresh builds per implementation. The [rotation driver](reuse.py) reuses the A8.3 fixtures and reference binaries. The graph comparison changes link order without changing the source. Repeat the companion checks under A7 with `d=target/semantic/reuse` and `CLUST_SEMANTIC=a8.4`. Measurements go to `target/semantic/reuse` and `target/service/reuse`. The archived pilot documents an earlier rejected size policy and is excluded from current runs.

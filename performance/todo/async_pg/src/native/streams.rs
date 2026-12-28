@@ -4,9 +4,10 @@ use super::*;
 #[path = "../../../../specializations/index.rs"]
 mod index;
 
+#[cfg(any(trial_control, service_records))]
 const MARKER: [u8; 4] = [255, 254, 253, 252];
 
-#[cfg(not(trial_r8))]
+#[cfg(not(any(trial_r8, service_frames, service_records)))]
 fn record(mut socket: BufferedSocket, bulk: Rc<std::cell::Cell<bool>>) -> Step {
     let Some(end) = delimiter(socket.input(), MARKER) else {
         return socket.receive(move |socket, result| match result {
@@ -15,7 +16,10 @@ fn record(mut socket: BufferedSocket, bulk: Rc<std::cell::Cell<bool>>) -> Step {
             Err(error) => panic!("record read: {error}"),
         });
     };
-    let value = http::checksum(&socket.input()[..end]);
+    let value = http::checksum(
+        &socket.input()[..end],
+        socket.input().len() > end + MARKER.len(),
+    );
     socket.consume(end + 4);
     socket.output()[..8].copy_from_slice(&value.to_le_bytes());
     let local = bulk.get() && socket.input().is_empty();
@@ -30,7 +34,7 @@ fn record(mut socket: BufferedSocket, bulk: Rc<std::cell::Cell<bool>>) -> Step {
     }
 }
 
-#[cfg(not(trial_r8))]
+#[cfg(not(any(trial_r8, service_frames, service_records)))]
 pub(super) fn serve() -> bool {
     if env::var_os("TODO_PAIR_RECORDS").is_none() {
         return false;
@@ -52,12 +56,13 @@ pub(super) fn serve() -> bool {
     true
 }
 
+#[cfg(any(trial_control, service_records))]
 #[test]
 fn weighted_record_matches_the_reference() {
     for n in [0, 1, 16, 31, 127, 511] {
         let bytes: Vec<_> = (0..n).map(|i| (i * 13 + 42) as u8).collect();
         assert_eq!(
-            http::checksum(&bytes),
+            http::checksum(&bytes, false),
             bytes
                 .iter()
                 .enumerate()
@@ -67,7 +72,7 @@ fn weighted_record_matches_the_reference() {
     }
 }
 
-#[cfg(trial_r8)]
+#[cfg(any(trial_r8, service_frames, service_records))]
 mod typed {
     use super::*;
     use clust_runtime::io::{
@@ -75,15 +80,19 @@ mod typed {
         Backend,
     };
 
+    #[cfg(any(trial_control, service_records))]
     struct Records;
 
+    #[cfg(any(trial_control, service_records))]
     impl Service for Records {
         type State = ();
         fn handle(&mut self, _: &mut (), input: &[u8], output: &mut [u8]) -> Action {
             let Some(end) = delimiter(input, MARKER) else {
                 return Action::More;
             };
-            output[..8].copy_from_slice(&http::checksum(&input[..end]).to_le_bytes());
+            output[..8].copy_from_slice(
+                &http::checksum(&input[..end], input.len() > end + MARKER.len()).to_le_bytes(),
+            );
             Action::Reply {
                 consumed: end + 4,
                 written: 8,
@@ -94,14 +103,28 @@ mod typed {
 
     struct Todo {
         handler: HandlerSet,
-        #[cfg(not(trial_r12))]
+        offset: usize,
+        #[cfg(not(any(trial_r12, service_points)))]
         rows: std::collections::HashMap<i32, Row>,
         #[cfg(trial_r12)]
         rows: index::Index<Row>,
+        #[cfg(service_points)]
+        rows: clust_service::PointTable<Row>,
     }
 
     impl Todo {
-        #[cfg(not(trial_r12))]
+        fn respond(&mut self, status: i32, output: &mut [u8]) -> usize {
+            #[cfg(service_buffers)]
+            {
+                let (offset, written) = self.handler.frame_response(status, None, output);
+                self.offset = offset;
+                written
+            }
+            #[cfg(not(service_buffers))]
+            self.handler.response(status, None, output)
+        }
+
+        #[cfg(not(any(trial_r12, service_points)))]
         fn process(&mut self, head: Head, query: Query, output: &mut [u8]) -> usize {
             let row = apply(&mut self.rows, head.id, &query);
             let status = if row.is_none() {
@@ -117,15 +140,13 @@ mod typed {
 
         // The response is fully encoded before the next request can mutate
         // the store. A suspended write retains only the encoded bytes.
-        #[cfg(trial_r12)]
+        #[cfg(any(trial_r12, service_points))]
         fn process(&mut self, head: Head, query: Query, output: &mut [u8]) -> usize {
             let id = head.id;
             let row = match query {
                 Query::Delete => {
                     let found = self.rows.remove(id).is_some();
-                    return self
-                        .handler
-                        .response(if found { 200 } else { 404 }, None, output);
+                    return self.respond(if found { 200 } else { 404 }, output);
                 }
                 Query::Insert(title) => {
                     assert!(self
@@ -143,6 +164,9 @@ mod typed {
                 }
                 Query::Title(title) => {
                     let mut row = self.rows.get_mut(id);
+                    // Preserve the ordinary adapter's absent-update fault.
+                    #[cfg(service_points)]
+                    assert!(row.is_some());
                     if let Some(found) = &mut row {
                         found.title = title;
                     }
@@ -150,6 +174,9 @@ mod typed {
                 }
                 Query::Done(done) => {
                     let mut row = self.rows.get_mut(id);
+                    // Preserve the ordinary adapter's absent-update fault.
+                    #[cfg(service_points)]
+                    assert!(row.is_some());
                     if let Some(found) = &mut row {
                         found.done = done;
                     }
@@ -164,16 +191,24 @@ mod typed {
             } else {
                 200
             };
+            #[cfg(service_buffers)]
+            {
+                let (offset, written) = self.handler.frame_response(status, row.as_deref(), output);
+                self.offset = offset;
+                written
+            }
+            #[cfg(not(service_buffers))]
             self.handler.response(status, row.as_deref(), output)
         }
     }
 
-    #[cfg(trial_r12)]
+    #[cfg(any(trial_r12, service_points))]
     #[test]
     fn sparse_and_dense_replies_match_the_original_store() {
-        let handler = HandlerSet::new("native-puro");
+        let handler = HandlerSet::framed();
         let mut todo = Todo {
             handler,
+            offset: 0,
             rows: Default::default(),
         };
         let mut reference = Default::default();
@@ -211,7 +246,7 @@ mod typed {
                     query,
                     &mut actual,
                 );
-                assert_eq!(&expected[..n], &actual[..m]);
+                assert_eq!(&expected[..n], &actual[todo.offset..todo.offset + m]);
             }
         }
         assert!(todo.rows.is_empty());
@@ -220,6 +255,10 @@ mod typed {
     impl Service for Todo {
         type State = Decoder;
 
+        fn reply_offset(&self) -> usize {
+            self.offset
+        }
+
         fn handle(&mut self, state: &mut Decoder, input: &[u8], output: &mut [u8]) -> Action {
             let (consumed, head, query) = match state.parse(self.handler, input) {
                 Ok(Some(request)) => request,
@@ -227,7 +266,7 @@ mod typed {
                 Err(()) => {
                     return Action::Reply {
                         consumed: 0,
-                        written: self.handler.response(400, None, output),
+                        written: self.respond(400, output),
                         close: true,
                     }
                 }
@@ -248,24 +287,49 @@ mod typed {
     ) {
         let config = Config {
             backend,
-            indexed: cfg!(any(trial_r11, trial_r11index)),
-            prepare_send: cfg!(any(trial_r11, trial_r11send)),
+            indexed: cfg!(any(
+                trial_r11,
+                trial_r11index,
+                service_frames,
+                service_records
+            )),
+            prepare_send: cfg!(any(
+                trial_r11,
+                trial_r11send,
+                service_frames,
+                service_records
+            )),
         };
         #[cfg(trial_r10)]
         let owner = Owner::<_, [u8; IN], [u8; OUT]>::packed(config, fds);
         #[cfg(not(trial_r10))]
         let owner = Owner::new(config, fds, IN, OUT);
-        owner.unwrap().fuse(cfg!(trial_r9)).run(service).unwrap();
+        owner
+            .unwrap()
+            .fuse(cfg!(any(trial_r9, service_frames, service_records)))
+            .run(service)
+            .unwrap();
+    }
+
+    #[cfg(all(feature = "record-probe", record_buffers))]
+    mod probe {
+        include!("record_probe.rs");
     }
 
     pub(super) fn run(fds: Vec<OwnedFd>, binary: bool) {
         let backend = IoDriver::from_environment(2048).unwrap().backend();
         assert_ne!(backend, Backend::Auto);
         if binary {
+            #[cfg(all(feature = "record-probe", record_buffers))]
+            if let Ok(mode) = env::var("TODO_RECORD_PROBE") {
+                return probe::run(backend, fds, &mode);
+            }
+            #[cfg(any(trial_control, service_records))]
             drive::<1024, 8>(backend, fds, &mut Records);
         } else {
             let mut store = Todo {
-                handler: HandlerSet::new("native-puro"),
+                handler: HandlerSet::framed(),
+                offset: 0,
                 rows: Default::default(),
             };
             drive::<{ HEAD_LIMIT + BODY_LIMIT }, 1024>(backend, fds, &mut store);
@@ -295,11 +359,15 @@ mod typed {
     }
 }
 
-#[cfg(trial_r8)]
+#[cfg(any(trial_r8, service_frames, service_records))]
 pub(super) fn serve() -> bool {
-    typed::run(
-        crate::pairs::streams(),
-        env::var_os("TODO_PAIR_RECORDS").is_some(),
-    );
+    let records = env::var_os("TODO_PAIR_RECORDS").is_some();
+    if records && !cfg!(any(trial_r8, service_records)) {
+        panic!("binary record service is unavailable");
+    }
+    if !records && !cfg!(any(trial_r8, service_frames)) {
+        return false;
+    }
+    typed::run(crate::pairs::streams(), records);
     true
 }

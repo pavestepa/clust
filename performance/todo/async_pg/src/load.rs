@@ -64,7 +64,17 @@ fn workload(id: usize) -> Vec<Step> {
 // compute the expected little-endian reply without invoking Clust.
 #[cfg(test)]
 fn records(id: usize) -> Vec<Step> {
-    [0, 7, 16, 29, 63, 128, 511]
+    let sizes = [0, 7, 16, 29, 63, 128, 511];
+    #[cfg(feature = "record-client")]
+    let sizes = match std::env::var("TODO_RECORD_BYTES") {
+        Ok(value) => {
+            let n = value.parse::<usize>().unwrap();
+            assert!(n <= 1020);
+            [n; 7]
+        }
+        Err(_) => sizes,
+    };
+    sizes
         .into_iter()
         .map(|n| {
             let mut request: Vec<_> = (0..n).map(|i| ((i * 13 + id) % 251) as u8).collect();
@@ -104,6 +114,15 @@ impl<T: AsyncRead + AsyncWrite + Unpin> Client<T> {
         for step in &self.steps {
             let start = Instant::now();
             self.stream.get_mut().write_all(&step.request).await?;
+            #[cfg(all(test, feature = "record-client"))]
+            if step.status == u16::MAX {
+                let mut replies = [0; 56];
+                self.stream.read_exact(&mut replies).await?;
+                assert_eq!(replies.as_slice(), step.expected);
+                // Each of the seven requests completes by this batch latency.
+                times.extend([start.elapsed().as_nanos() as u64; 7]);
+                continue;
+            }
             #[cfg(test)]
             if step.status == 0 {
                 let mut reply = [0; 8];
@@ -317,6 +336,22 @@ mod tests {
                 let mut client = Client::new(stream, i + 1);
                 if binary {
                     client.steps = records(i + 1);
+                    #[cfg(feature = "record-client")]
+                    if std::env::var_os("TODO_RECORD_BATCH").is_some() {
+                        client.steps = vec![Step {
+                            request: client
+                                .steps
+                                .iter()
+                                .flat_map(|s| s.request.iter().copied())
+                                .collect(),
+                            expected: client
+                                .steps
+                                .iter()
+                                .flat_map(|s| s.expected.iter().copied())
+                                .collect(),
+                            status: u16::MAX,
+                        }];
+                    }
                 }
                 if reads {
                     // Seed one row and verify a successful GET before timing.

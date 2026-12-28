@@ -18,14 +18,25 @@ def read(name):
     return json.loads((OUT/(name+'.json')).read_text())
 
 
-def compilation(baseline, compiler):
+def compilation(baseline, compiler, frozen_s6=None, frozen_u3=None):
     # Compare the optimized CLI and the frozen application controls.
     base = read('controls')
     if digest(baseline)!=base['compiler'] or digest(OUT/'kernels.cl')!=base['source']:
         raise ValueError('Stale baseline or module')
     hashes = {'baseline':base['ir'], 'default':base['ir']}
-    for i in range(7):
-        name = f's{i}'
+    if frozen_s6:
+        frozen = read('universal-controls')
+        if digest(frozen_s6)!=frozen['s6_compiler']:
+            raise ValueError('Stale S6 control')
+        hashes['s6'] = frozen['s6_ir']
+    stages = [f'u{i}' for i in range(4)] if frozen_s6 else [f's{i}' for i in range(7)]
+    if frozen_u3:
+        frozen = read('symbolic-controls')
+        if digest(frozen_u3)!=frozen['u3_compiler']:
+            raise ValueError('Stale U3 control')
+        hashes['u3'] = frozen['u3_ir']
+        stages = [f'v{i}' for i in range(4)]
+    for name in stages:
         archived = read(name)
         if not archived['complete'] or archived['build']['source']!=base['source']:
             raise ValueError(name)
@@ -35,9 +46,13 @@ def compilation(baseline, compiler):
     for r in range(2*len(modes)+1):
         for pos,mode in enumerate(modes[r%len(modes):]+modes[:r%len(modes)]):
             binary = baseline if mode=='baseline' else compiler
+            if frozen_s6 and mode=='s6':
+                binary = frozen_s6
+            if frozen_u3 and mode=='u3':
+                binary = frozen_u3
             env = {k:v for k,v in os.environ.items() if not k.startswith('CLUST_')}
             env.update(CLUST_RUSTC='/missing',CLUST_CARGO='/missing')
-            if mode.startswith('s'):
+            if mode.startswith(('s','u','v')):
                 env['CLUST_SEMANTIC'] = mode
             cmd = [binary,'emit-llvm',OUT/'kernels.cl','--release','--overflow-checks=on']
             with tempfile.TemporaryFile(dir=OUT) as out:
@@ -61,7 +76,13 @@ def compilation(baseline, compiler):
         print(mode,summary[mode],flush=True)
     data = dict(baseline=digest(baseline), compiler=digest(compiler), source=base['source'],
                 script=digest(Path(__file__)), hashes=hashes, summary=summary, observations=observations)
-    (OUT/'semantic-compile.json').write_text(json.dumps(data,indent=2)+'\n')
+    if frozen_s6:
+        data['s6_compiler'] = digest(frozen_s6)
+    name = 'universal-compile.json' if frozen_s6 else 'semantic-compile.json'
+    if frozen_u3:
+        data['u3_compiler'] = digest(frozen_u3)
+        name = 'symbolic-compile.json'
+    (OUT/name).write_text(json.dumps(data,indent=2)+'\n')
 
 
 def failure_probe(ir, kernel):
@@ -80,26 +101,30 @@ def failure_probe(ir, kernel):
     return traces
 
 
-def variants(compiler):
+def variants(compiler, stage='s6', source=None, observers=None):
     """Compile fresh inputs with different names, constants, and table lifetimes."""
     import ctypes
     import random
 
-    kernels = (OUT/'kernels.cl').read_text()
+    kernels = (source or OUT/'kernels.cl').read_text()
     recurrence = kernels[kernels.index('pub extern "C" fn world('):kernels.index('fn word(')]
     records = kernels[kernels.index('fn locate('):kernels.index('// Packed component')]
     records = records.replace('ERROR', 'EEL').replace('start, 10)', 'start, 124)').replace('logs(', 'search(')
     program = 'use core.bytes.{appendRange,appendZeros,matchText};\n'+records
+    if source:
+        program += kernels[kernels.index('fn classify('):kernels.index('pub extern "C" fn mq(')]
     ticks = [0,1,7,128,255]
     for tick in ticks:
         program += recurrence.replace('world(',f'step{tick}(').replace('tick < 32',f'tick < {tick}')
-    updates = (HERE/'incremental.cl').read_text().split('\n',1)[1]
+    updates = (observers or HERE/'incremental.cl').read_text().split('\n',1)[1]
     updates = updates.replace('    var rows:', '    var pass: usize = 0;\n    var result: u64 = 0;\n    while pass < 3 {\n    var rows:')
     updates = updates.replace('    var result: u64 = 0;\n    var i:', '    var i:')
-    updates = updates.replace('    return result;', '    pass += 1;\n    }\n    return result;')
+    updates = '    pass += 1;\n    }\n    return result;'.join(updates.rsplit('    return result;',1))
     src = OUT/'variants.cl'
     src.write_text(program+updates)
-    ir,log = emit(compiler,'s6',True,src)
+    ir,log = emit(compiler,stage,True,src)
+    if stage=='u3':
+        assert log.count('SEM U2 ')==len(ticks) and 'SEM U3 ' in log and 'SEM U0 m0::measure provisional=24 confirmed=24' in log
     plans = [s for s in log.splitlines() if s.startswith(('SEM S1 ','SEM S2 ','SEM S5 '))]
     assert len(plans)==len(ticks)+2, plans
     obj('variants',ir)
@@ -145,7 +170,7 @@ def variants(compiler):
     return dict(observations=count, source=digest(src), plans=plans, ir=digest(OUT/'variants.ll'))
 
 
-def instructions():
+def instructions(reference='baseline-puro.s', candidate='release-s6.s', label='s6'):
     """Compare the exported bodies after stripping comments and local label IDs."""
     def body(file, name):
         asm = (OUT/file).read_text()
@@ -156,15 +181,40 @@ def instructions():
         return [s for row in text.splitlines() if (s:=row.split(';')[0].strip())]
     result = {}
     for key in ('graph','kv','world','logs','mq'):
-        a = body('baseline-puro.s',key)
-        b = body('release-s6.s',key)
-        record = dict(baseline_lines=len(a),s6_lines=len(b),same=a==b)
+        a = body(reference,key)
+        b = body(candidate,key)
+        record = {'baseline_lines':len(a),label+'_lines':len(b),'same':a==b}
         if key in ('graph','kv'):
             record['difference'] = list(difflib.unified_diff(a,b,n=1,lineterm=''))
         if key=='world':
             record['dot_products'] = sum(line.startswith('udot') for line in b)
         result[key] = record
     return result
+
+
+def matched_object(ir):
+    # Preserve the Clust guard, allocation, copy, cleanup and cold paths.
+    text = ir.decode()
+    assert text.count('sf.enter:')==text.count('sf.exit:')==1
+    assert text.count('%sf.d = mul i8 %sf.qv, 32')==1
+    first = text.index('  %sf.factor =')
+    end = text.index('sf.exit:',first)
+    host = text[:first]+'  %sf.result = call i64 @clust_advance(ptr %sf.x, ptr %sf.v, i64 %sf.n)\n  br label %sf.exit\n'+text[end:]
+    obj('schedule-host',(host+'\ndeclare i64 @clust_advance(ptr, ptr, i64)\n').encode())
+    build.run('clang','-c','-arch','arm64',HERE/'semantic_world.s','-o',OUT/'schedule.o')
+    build.run('ld','-r','-arch','arm64',OUT/'schedule-host.o',OUT/'schedule.o','-o',OUT/'same-arm64.o')
+
+
+def measure_schedule(info, modes, name):
+    tests = {k:dict(cases()[k],modes=modes,rounds=20) for k in ('world','world-tail')}
+    measure.rotate(info,None,tests,OUT/(name+'.json'),False)
+    data = read(name)
+    if not data['complete'] or len(data['samples'])!=80:
+        raise ValueError('Incomplete matched comparison')
+    for test,case in tests.items():
+        groups = [[x for x in data['samples'] if x['test']==test and x['mode']==m] for m in modes]
+        print(test,*[round(median(x['ns'] for x in g)/case['reps']/1000,5) for g in groups],
+              paired(groups[1],groups[0]),flush=True)
 
 
 def compare(compiler):
@@ -178,16 +228,7 @@ def compare(compiler):
     ir,log = emit(compiler,'s6',True)
     if 'selected=udot256' not in log or obj('release-s6',ir)!=read('s6')['build']['candidate_ir']:
         raise ValueError('Expected the measured S6 dot-product module')
-    # Preserve the Clust guard, allocation, copy, cleanup and cold paths.
-    text = ir.decode()
-    assert text.count('sf.enter:')==text.count('sf.exit:')==1
-    assert text.count('%sf.d = mul i8 %sf.qv, 32')==1
-    first = text.index('  %sf.factor =')
-    end = text.index('sf.exit:',first)
-    host = text[:first]+'  %sf.result = call i64 @clust_advance(ptr %sf.x, ptr %sf.v, i64 %sf.n)\n  br label %sf.exit\n'+text[end:]
-    obj('schedule-host',(host+'\ndeclare i64 @clust_advance(ptr, ptr, i64)\n').encode())
-    build.run('clang','-c','-arch','arm64',HERE/'semantic_world.s','-o',OUT/'schedule.o')
-    build.run('ld','-r','-arch','arm64',OUT/'schedule-host.o',OUT/'schedule.o','-o',OUT/'same-arm64.o')
+    matched_object(ir)
     # Diagnostic build exercises the original checked loop for lengths > 256.
     guard = b'icmp ule i64 %sf.n, 268435456'
     assert ir.count(guard)==1
@@ -205,13 +246,7 @@ def compare(compiler):
     info.update(probes=probes,variants=variants(compiler),instructions=instructions(),
                 compiler=digest(compiler),script=digest(Path(__file__)),
                 assembly=digest(HERE/'semantic_world.s'),harness=digest(HERE/'semantic_probe.c'))
-    tests = {k:dict(cases()[k],modes=modes,rounds=20) for k in ('world','world-tail')}
-    measure.rotate(info,None,tests,OUT/'same-schedule.json',False)
-    data = read('same-schedule')
-    for test,case in tests.items():
-        groups = [[x for x in data['samples'] if x['test']==test and x['mode']==m] for m in modes]
-        print(test,*[round(median(x['ns'] for x in g)/case['reps']/1000,5) for g in groups],
-              paired(groups[1],groups[0]),flush=True)
+    measure_schedule(info,modes,'same-schedule')
 
 
 if __name__=='__main__':

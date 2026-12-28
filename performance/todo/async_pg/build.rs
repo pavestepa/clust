@@ -1,3 +1,6 @@
+#[path = "../../../compiler/service_plan.rs"]
+mod service_plan;
+
 use std::{env, fs, path::PathBuf, process::Command};
 
 fn check(command: &mut Command) {
@@ -5,6 +8,15 @@ fn check(command: &mut Command) {
 }
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=CLUST_SEMANTIC");
+    println!("cargo:rerun-if-env-changed=TODO_PAIR_RECORDS");
+    println!("cargo:rerun-if-changed=../../../compiler/service_plan.rs");
+    println!("cargo:rustc-check-cfg=cfg(service_frames)");
+    println!("cargo:rustc-check-cfg=cfg(service_records)");
+    println!("cargo:rustc-check-cfg=cfg(service_points)");
+    println!("cargo:rustc-check-cfg=cfg(service_buffers)");
+    println!("cargo:rustc-check-cfg=cfg(record_buffers)");
+    let include_records = env::var_os("TODO_PAIR_RECORDS").is_some();
     let darwin = env::var("TARGET").unwrap() == "aarch64-apple-darwin";
     assert!(darwin || env::var("CARGO_CFG_TARGET_OS").unwrap() == "linux");
     // Freeze cumulative runtime controls independently of handler codegen.
@@ -146,7 +158,7 @@ fn main() {
                         .replace("todoHttp", &format!("{name}Http")),
                 );
             }
-            if name == "nativePuro" && enabled("control") {
+            if name == "nativePuro" && (enabled("control") || include_records) {
                 program.push_str(&fs::read_to_string("../../specializations/records.cl").unwrap());
                 if enabled("r7") {
                     program.push_str(&fs::read_to_string("../../specializations/view.cl").unwrap());
@@ -193,6 +205,72 @@ fn main() {
                         .any(|line| line.starts_with("define i32 @nativePuroHttpResume(i32 "))
                 {
                     println!("cargo:rustc-cfg=puro_resume");
+                }
+            }
+            // The test owner supplies all callbacks. Production database waits
+            // and explicit historical runtime experiments retain their paths.
+            if name == "nativePuro" && trial.is_empty() && stage == "r345c" && probe.is_none() {
+                let owner = service_plan::Owner {
+                    input_limit: 4096 + 1024,
+                    output_limit: 1024,
+                    independent_turns: true,
+                    exclusive_streams: true,
+                    callbacks: &[
+                        "readInput(i64,write)->i32",
+                        "writeOutput(i64,read)->i32",
+                        "setRequest(i64,i32,i32)->i32",
+                    ],
+                };
+                let exports = [
+                    "nativePuroHttp(i64,i32,i32,i32,i32)->i32",
+                    "nativePuroCodec(i64,i32,i32,i32,i32)->i32",
+                ];
+                if owner.bind(&text, &exports) {
+                    println!("cargo:rustc-cfg=service_frames");
+                }
+                // The in-memory adapter observes an individual row only
+                // while encoding its response. The third argument is its key.
+                let store = service_plan::Points {
+                    observer: exports[0],
+                    key_argument: 2,
+                    private_points: true,
+                    synchronous_reply: true,
+                };
+                // Only the private in-memory owner can retry before publication.
+                // The scalar parser callback updates a disposable context. The
+                // input and output callbacks are total and return zero.
+                let buffers = |outputs| service_plan::Buffers {
+                    fill: "readInput",
+                    append: (outputs > 0).then_some("writeOutput"),
+                    outputs,
+                    total_input: true,
+                    private_commit: true,
+                    replay_safe: true,
+                    scratch_unobservable: true,
+                };
+                if owner.bind_points(&text, &exports, store) {
+                    if owner.bind_buffers(&text, exports[0], buffers(2))
+                        && owner.bind_buffers(&text, exports[1], buffers(1))
+                    {
+                        println!("cargo:rustc-cfg=service_buffers");
+                    }
+                    println!("cargo:rustc-cfg=service_points");
+                }
+                let records = service_plan::Owner {
+                    input_limit: 1024,
+                    output_limit: 8,
+                    callbacks: &["readInput(i64,write)->i32"],
+                    ..owner
+                };
+                if include_records && records.bind(&text, &["copiedRecord(i64,usize)->u64"]) {
+                    println!("cargo:rustc-cfg=service_records");
+                    if let Some(limits) =
+                        records.buffer_limits(&text, "copiedRecord(i64,usize)->u64", buffers(0))
+                    {
+                        // Only two parsed machine integers cross into Rust source.
+                        fs::write(out.join("record_limits.rs"), format!("{limits:?}")).unwrap();
+                        println!("cargo:rustc-cfg=record_buffers");
+                    }
                 }
             }
             if probe.is_some() {

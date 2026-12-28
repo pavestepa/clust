@@ -7,7 +7,11 @@ mod pg;
 #[cfg(feature = "profile")]
 #[path = "native/profile.rs"]
 mod profile;
-#[cfg(all(test, trial_control, not(feature = "profile")))]
+#[cfg(all(
+    test,
+    any(trial_control, service_frames, service_records),
+    not(feature = "profile")
+))]
 #[path = "native/streams.rs"]
 mod streams;
 use clust_runtime::{
@@ -639,7 +643,7 @@ mod tests {
     #[ignore = "requires inherited sockets from socket_bench.py"]
     fn socket_server() {
         let handler = HandlerSet::new(&env::var("TODO_PAIR_VARIANT").unwrap());
-        #[cfg(trial_control)]
+        #[cfg(any(trial_control, service_frames, service_records))]
         if handler.puro && crate::pairs::database().is_none() && streams::serve() {
             return;
         }

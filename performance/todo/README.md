@@ -2,6 +2,27 @@
 
 The [Clust service](clust/main.cl) uses the bundled [HTTP](../../stdlib/http.cl) and [JSON](../../stdlib/json.cl) helpers. PURO runs by default after COLI verification. The comparison builds the same source with planning enabled and disabled. Compare the [byte buffer results](../results/2026-12-16/todo-bytes/README.md) with the [first local run](../results/2026-12-16/todo/README.md).
 
+## LIRA, SEAL and ARCO on Todo
+
+The [December 27 comparison](../results/2026-12-27/todo/README.md) keeps the default R345c runtime fixed between checked PURO and A3. It includes COLI-only, Rust Hyper with Serde, the Hyper-hosted assembly codec and the standalone handwritten ARM64 server. The separate R12 test changes the service implementation. The sequential test puts parsing, routing and storage in the Clust application and replays requests through standard streams.
+
+Use a Darwin ARM64 host, the cached Cargo dependencies, Clang, Python 3.9 or later and `pg_config` on PATH. The adapter links libpq, but the measured servers store rows in memory. Run these commands from the repository root with other benchmarks idle.
+
+```sh
+set -e
+cargo build --offline --locked --release -p clust -p clust-runtime
+study=performance/todo
+python3 -B "$study/semantic_bench.py" build
+python3 -B "$study/semantic_bench.py" measure
+python3 -B "$study/semantic_replay.py"
+python3 -B "$study/semantic_streams.py"
+PYTHONPATH="$study" python3 -B performance/results/2026-12-27/todo/recheck.py
+```
+
+[The concurrent runner](semantic_bench.py) reuses the [private socket-pair harness](socket_bench.py). It saves frozen executables, hashes, measured samples and CSV summaries under `target/todo-architecture`. The archived run used the same `target/semantic/baseline` PURO executable as the [five-kernel study](../results/2026-12-27/architecture/README.md). If present, this executable must match the archived hash. If absent, the runner uses the default mode of the current CLI and records `frozen=false`. That replay cannot establish the historical compiler's time or RSS. The runner verifies that the current default reproduces the PURO handler IR. To regenerate the HTTP CSV without binaries, copy the [raw file](../results/2026-12-27/todo/http.json) into a temporary directory and run `python3 -B performance/todo/semantic_bench.py report --input PATH` on that copy.
+
+[The sequential replay](semantic_replay.py) includes the complete Clust application with the C transport, the separate Rust Hyper executable and the handwritten batch implementation. [The R12 study](semantic_streams.py) builds both compiler configurations with the same stream flags. When the executables match, it times one copy against the default server and the two external controls. No production flags are changed.
+
 ## Async runtime and standalone ARM64
 
 See the [stage report](../results/2026-12-25/async-runtime/README.md) and
@@ -423,4 +444,178 @@ Use `--pipes` to replace TCP with standard streams, `--clust-only` to omit the R
 ```sh
 python3 -B performance/todo/compare.py --postgres --clust-only --build-only
 python3 -B performance/todo/check_router.py
+```
+
+## Automatic service selection
+
+The [F0 and F1 study](../results/2026-12-27/services/README.md) uses the same normal HTTP and codec sources as the earlier A3 comparison. F0 binds the checked exports to the existing framed owner. F1 additionally binds a private point store and its scoped reply. The binary control adds only the [copied checksum](../specializations/records.cl). Neither candidate sets a manual stream trial. The in-memory socket test is the only integration point for these plans. A production listener, a database connection, profiling or an explicit historical trial keeps its own path.
+
+The binder reads fresh LLVM output from the [build adapter](async_pg/build.rs). Run the following from the repository root to test the adapter independently of the archived control binaries. Use a release compiler, a clean environment without `TODO_STREAM_TRIAL` or `TODO_RUNTIME_STAGE`, and the local toolchain described [above](#lira-seal-and-arco-on-todo).
+
+```sh
+cargo build --offline --locked --release -p clust
+CARGO_TARGET_DIR="$PWD/target/service/lib" cargo test --offline --locked --manifest-path runtime/service/Cargo.toml
+CLUST_SEMANTIC=f1 TODO_CLUST="$PWD/target/release/clust" TODO_PAIR_RECORDS=1 \
+  cargo test --offline --locked --release --no-default-features --features native \
+  --manifest-path performance/todo/async_pg/Cargo.toml --target-dir target/service/smoke
+```
+
+For matched timing retain the original `target/todo-architecture` tree from the A3 study, including the sequential and R12 controls. Rebuilding the older study in that directory can replace the pinned executables. The runner refuses mismatched hashes. Use the same Darwin ARM64 host and cached dependencies. Keep the [five-workload controls](../universality/README.md#automatic-service-selection) available. All runs are serial.
+
+```sh
+set -e
+mkdir -p target/service
+cp target/todo-architecture/a3-compiler target/service/frozen-a3
+for stage in f0 f1; do
+  python3 -B performance/universality/service.py "$stage"
+  python3 -B performance/todo/service_bench.py "$stage"
+done
+python3 -B performance/todo/service_compare.py
+python3 -B performance/todo/service_replay.py
+python3 -B performance/todo/service_cost.py
+python3 -B performance/todo/service_repeat.py
+```
+
+[Concurrent samples](service_bench.py), the [direct comparison](service_compare.py), [sequential replay](service_replay.py), [emission costs](service_cost.py) and the [short batch repeat](service_repeat.py) are written to `target/service`. The two stages in the archive used separately staged development drivers for the first two measurements. The final CLI was checked against their emitted modules. A fresh run using the final compiler records new compiler and host hashes. To recompute the archived summaries from raw samples alone, run the following command.
+
+```sh
+python3 -B performance/results/2026-12-27/services/verify.py
+```
+
+With the original working paths and generated inputs still present, add `--compiler target/release/clust` to check the 68 source files, diagnostics, both kernel modules and both service modules per stage. The verification writes `target/service/verification.json`. Embedded panic paths make byte-exact compiler comparisons sensitive to the checkout and staging locations.
+
+### Direct byte transfers
+
+The [F2 study](../results/2026-12-27/buffers/README.md) binds the same handlers to an optional [direct ABI](../../docs/semantic-planning.md#f2-direct-byte-transfers). To exercise the adapter and the [instrumented probe](buffer_probe.c) without any historical executables, use the Darwin ARM64 toolchain and a release compiler. Run from the repository root with the experimental environment variables unset.
+
+```sh
+cargo build --offline --locked --release -p clust
+CLUST_SEMANTIC=f2 TODO_CLUST="$PWD/target/release/clust" TODO_PAIR_RECORDS=1 \
+  cargo test --offline --locked --release --no-default-features --features native \
+  --manifest-path performance/todo/async_pg/Cargo.toml --target-dir target/service/smoke-f2
+python3 -B performance/todo/buffer_check.py
+```
+
+For matched measurements retain the A3, R12 and F1 controls described above, including the [CPU host](../universality/README.md#direct-byte-transfers), `target/service/f1-service` and `target/service/sequential`. Run serially. [Socket measurements](buffer_bench.py) include a separate comparison against F1 rebuilt with the same compiler, runtime and adapter. [Replay and compiler timings](buffer_replay.py) cover the standalone program and four compiler inputs. Measurements are saved under `target/service` and `target/semantic`.
+
+```sh
+python3 -B performance/universality/buffers.py
+python3 -B performance/todo/buffer_bench.py
+python3 -B performance/todo/buffer_replay.py
+python3 -B performance/todo/buffer_records.py
+python3 -B performance/results/2026-12-27/buffers/verify.py
+```
+
+The last command checks the archived samples without the original executables. With the original checkout paths and generated modules, add `--compiler target/release/clust` to recheck the 68 source programs, measured IR, callback counters and sanitizer probe. Byte-exact checks depend on the paths embedded in the emitted fault sites.
+
+For the [isolated binary run](buffer_kernel.c), link the measured object without recompiling its IR. The driver reports raw nanoseconds and verified call counts for both entry points. Run after the socket measurement with other timing processes idle.
+
+```sh
+obj=$(find target/service/f2-service/pairs/release/build -name nativePuro.o -print)
+clang -O3 -Wall -Wextra -Werror performance/todo/buffer_kernel.c "$obj" -o target/service/f2-kernel
+target/service/f2-kernel > target/service/kernel.csv
+```
+
+### Pricing direct access
+
+The [F3 study](../results/2026-12-27/selection/README.md) separates diagnosis, calibration and evaluation of the emitted prices. For verification without any historical executables, run the following command at the repository root with Python assertions enabled.
+
+```sh
+python3 -B performance/results/2026-12-27/selection/verify.py
+```
+
+New runs require Darwin ARM64 and the previous [F2 study](#direct-byte-transfers) including its compiler saved at `target/service/f3/frozen-f2` before rebuilding, the original Hyper client, service and sequential controls and the [pinned CPU driver](../universality/README.md#pricing-direct-access). The runners check hashes against the archived evidence. They write new samples to `target/service/f3` and `target/semantic`. Run serially with an idle host.
+
+```sh
+python3 -B performance/todo/selection_probe.py
+python3 -B performance/todo/selection_pressure.py
+cargo build --offline --locked --release -p clust --bin clust
+python3 -B performance/universality/selection.py
+python3 -B performance/todo/selection_bench.py
+python3 -B performance/todo/selection_validate.py
+python3 -B performance/todo/selection_blocked.py
+python3 -B performance/todo/selection_replay.py
+python3 -B performance/todo/selection_order.py
+python3 -B performance/results/2026-12-27/selection/verify.py --compiler target/release/clust
+```
+
+The first two runs use the diagnostic `record-probe` feature and the F2 selector. The second uses a separate `record-client` for fixed sizes and batching. In the batched case the client checks all 56 response bytes and charges the group completion time to all seven requests. Only throughput is comparable across batching strategies. Counts of nonempty owner turns are external to the uninstrumented timing builds. Server CPU time covers process startup, warm-up, service and shutdown. Client CPU in the pressure experiment is the difference between combined child CPU and server CPU.
+
+The main run uses uninstrumented adapters and the frozen client. The matched repeat builds F1, F2 and F3 from one checkout. Validation uses those same servers on new input sizes, equal-sized boundary cases, mixed and grouped frames, a changing active set and local TCP. Its additional 48-round repeat uses the original client. The [backpressure test](selection_blocked.py) fills eight additional server send queues before the owner reads the requests. Four clients close during the 256-stream run. The others verify their delayed response after the active clients finish. The standalone replay checks the complete application. Its [short repeat](selection_order.py) checks Mach-O instruction bytes and balances both executable positions in 128 paired runs. Compiler costs stop at LLVM emission. The final compiler check requires the measured checkout paths, original hashes and generated modules. It checks release parity, instruments a separate copy of the exact F3 service IR with sanitizers and verifies the F2 callback and allocation counts.
+
+## Cumulative selectors after F3
+
+Keep the checked F3 network and sequential controls, the F1 and F2 service executables and the original PURO, COLI-only, Hyper, ARM64 and manual R12 binaries. The [stage driver](advance_bench.py) checks their digests before each run. Its two new executables per checkpoint use the same Rust host, the same handler source and the same feature flags across stages. The server tests, offers and record thresholds are checked against F3. Run this immediately after the [CPU measurements](../universality/README.md#related-lengths-helper-effects-and-representation-costs) for the corresponding selector.
+
+```sh
+python3 -B performance/todo/advance_bench.py a4 --compiler target/release/clust
+```
+
+Repeat with `a5` and `a6`. Each checkpoint rotates ten HTTP implementations for twenty measured rounds and six binary implementations for twenty-four rounds. A3 and PURO share one verified HTTP timing slot. Each process runs alone during measurement. This is the concurrent in-memory service using the original local transport. There is no PostgreSQL connection.
+
+Once the three series are complete, run the independent application replay and compiler cost comparison with the final release compiler.
+
+```sh
+python3 -B performance/todo/advance_replay.py
+```
+
+The replay uses all three selectors and the eight historical application controls. It validates each response and retains application routing, storage, transport and cleanup. The compiler comparison measures checked emission in fresh processes. Results are under `target/service/advance`. See the [archived measurements](../results/2026-12-27/advance/README.md).
+
+## A7 release review
+
+Keep the [previously measured controls](#cumulative-selectors-after-f3) including the A6 server and record binaries. Follow the [full sequence](../universality/README.md#a7-release-review) to include the CPU, compiler and independent application checks. The [service runner](review_bench.py) has three commands.
+
+```sh
+python3 -B performance/todo/review_bench.py network
+python3 -B performance/todo/review_bench.py application
+python3 -B performance/todo/review_bench.py cost
+```
+
+The first command rotates eleven HTTP implementations twice through each position and seven binary implementations four times. It uses private socket pairs with in-memory storage and checks the concurrent responses. A3 shares the PURO binary. The second runs the standalone application in 48 CRUD and 24 steady rounds. The third times checked LLVM emission in fresh processes for eight selectors. The subsequent [validation step](../universality/review_checks.py) compares the instruction sections of the A7, A6 and F3 standalone executables and balances their launch order over 120 additional CRUD rounds. See [measurements](../results/2026-12-28/review/README.md) for server peaks, application peaks and build peaks. The standalone build comparison also includes optimization and linking, with the original Rust dependencies and C transport already built. The suite does not measure PostgreSQL.
+
+## A8.1 independent fragments
+
+The [A8.1 procedure](../universality/README.md#a81-independent-fragments) reuses the A7 controls. Run the following stages in order for the Todo portion.
+
+```sh
+python3 -B performance/universality/fragments.py network
+python3 -B performance/universality/fragments.py application
+python3 -B performance/universality/fragments.py cost
+python3 -B performance/universality/fragments.py builds
+```
+
+The HTTP rotation has 12 implementations and 24 rounds per case. The framed rotation has eight implementations and 32 rounds. Standalone replay uses 13 implementations and 52 CRUD or 26 steady rounds. The cost run measures checked LLVM emission. The last command builds the five isolated kernels and the standalone application, including an edited build of each. The [results](../results/2026-12-28/fragments/README.md) keep server RSS, standalone RSS and compiler RSS separate. No database or external transport is required.
+
+## A8.2 internal entries
+
+The [A8.2 rotation](../universality/README.md#a82-internal-entries) keeps A8.1 and the earlier frozen controls. The [results](../results/2026-12-28/entries/README.md) include 26 HTTP rounds for each of seven cases, 36 framed rounds, 56 standalone CRUD rounds, 28 steady rounds and 30 checked IR emissions per mode and module. Fresh and edited standalone builds include linking with the prebuilt dependencies. Network timings use private socket pairs and in-memory storage.
+
+```sh
+python3 -B performance/universality/entries.py network
+python3 -B performance/universality/entries.py application
+python3 -B performance/universality/entries.py cost
+python3 -B performance/universality/entries.py builds
+```
+
+## A8.3 composition
+
+The [A8.3 rotation](../universality/README.md#a83-composition) includes A8.2 and the same earlier controls. The [archive](../results/2026-12-28/composition/README.md) covers 28 HTTP rounds per case, 40 framed rounds, 60 standalone CRUD rounds, 30 steady rounds and 33 checked IR emissions per mode and module. The network driver uses private socket pairs and in-memory storage. Standalone builds include linking with the prebuilt transport or Rust dependencies.
+
+```sh
+python3 -B performance/universality/composition.py network
+python3 -B performance/universality/composition.py application
+python3 -B performance/universality/composition.py cost
+python3 -B performance/universality/composition.py builds
+```
+
+## A8.4 reuse and cost
+
+The [A8.4 comparison](../results/2026-12-28/reuse/README.md#todo-backend) uses the [same setup](../universality/README.md#a84-reuse-and-cost) as the CPU and graph measurements. Run the following actions separately and serially on the measurement host. The last command also measures the impact of a Todo edit on checked emission with the optional LIRA cache.
+
+```sh
+python3 -B performance/universality/reuse.py network
+python3 -B performance/universality/reuse.py application
+python3 -B performance/universality/reuse.py cost
+python3 -B performance/universality/reuse.py builds
+python3 -B performance/universality/reuse_edits.py
 ```

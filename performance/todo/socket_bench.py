@@ -95,7 +95,7 @@ def percentiles(times):
 
 
 def sample(host, exe, variant, count, cycles, stderr=None, *, per_step=False,
-           owners=1, tcp=False, timeout=45, ramp=None):
+           owners=1, tcp=False, timeout=45, ramp=None, split_cpu=False):
     if owners < 1 or count % owners:
         raise ValueError("Distribute whole streams evenly across owners")
     clients, servers = endpoints(count, tcp)
@@ -163,6 +163,9 @@ def sample(host, exe, variant, count, cycles, stderr=None, *, per_step=False,
             assert len(ordered) == cycles
             by_step[key] = [ordered[math.ceil(q * cycles / 100) - 1] / 1000 for q in (50, 99)]
         quantiles["step_p50_p99_us"] = by_step
+    if split_cpu:
+        quantiles.update(server_user_ms=round(sum(u.ru_utime for u in usages)*1000, 3),
+                         server_kernel_ms=round(sum(u.ru_stime for u in usages)*1000, 3))
     return dict(elapsed_ns=elapsed, rps=round(len(times)*1e9/elapsed),
                 server_cpu_ms=round(sum(u.ru_utime + u.ru_stime for u in usages)*1000, 3),
                 peak_rss_bytes=sum(u.ru_maxrss for u in usages) * (1024 if sys.platform == "linux" else 1),
