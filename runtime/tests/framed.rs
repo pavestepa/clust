@@ -71,17 +71,39 @@ fn split_prefix_pipeline_fairness_and_close() {
     }
 }
 
+const LARGE_REPLY: usize = 256 * 1024;
+
 #[test]
 fn blocked_writer_keeps_its_cursor_and_other_streams_progress() {
+    check_blocked_writer(Lines(LARGE_REPLY), 0);
+}
+
+#[test]
+fn a_blocked_send_keeps_its_range_when_another_reply_changes_the_offset() {
+    struct Padded(usize);
+    impl Service for Padded {
+        type State = usize;
+        fn reply_offset(&self) -> usize {
+            self.0
+        }
+        fn handle(&mut self, seen: &mut usize, input: &[u8], output: &mut [u8]) -> Action {
+            self.0 = input.first().map_or(0, |byte| usize::from(*byte % 31));
+            output.fill(0xcc);
+            Lines(LARGE_REPLY).handle(seen, input, &mut output[self.0..])
+        }
+    }
+    check_blocked_writer(Padded(0), 32);
+}
+
+fn check_blocked_writer(mut lines: impl Service<State = usize>, padding: usize) {
     for (backend, fuse) in backends().flat_map(|b| [(b, false), (b, true)]) {
         let (mut a, x) = UnixStream::pair().unwrap();
         let (mut b, y) = UnixStream::pair().unwrap();
         rustix::net::sockopt::set_socket_send_buffer_size(&x, 4096).unwrap();
-        let n = 256 * 1024;
-        let mut owner = Owner::new(backend, vec![x.into(), y.into()], 64, n)
+        let n = LARGE_REPLY;
+        let mut owner = Owner::new(backend, vec![x.into(), y.into()], 64, n + padding)
             .unwrap()
             .fuse(fuse);
-        let mut lines = Lines(n);
         a.write_all(b"A\nB\n").unwrap();
         b.write_all(b"Z\n").unwrap();
         a.shutdown(Shutdown::Write).unwrap();
@@ -211,6 +233,45 @@ fn reject_invalid_handler_lengths_before_sending() {
             let error = owner.run(&mut Bad(consumed, written)).unwrap_err();
             assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
             assert_eq!(a.read(&mut [0]).unwrap(), 0);
+        }
+    }
+}
+
+#[test]
+fn ready_reply_uses_only_the_committed_range() {
+    struct Offset(usize);
+    impl Service for Offset {
+        type State = ();
+        fn reply_offset(&self) -> usize {
+            self.0
+        }
+        fn handle(&mut self, _: &mut (), _: &[u8], output: &mut [u8]) -> Action {
+            output.copy_from_slice(b"xxabc!!");
+            Action::Reply {
+                consumed: 1,
+                written: 3,
+                close: true,
+            }
+        }
+    }
+
+    for config in backends() {
+        for offset in [2, 5, usize::MAX] {
+            let (mut client, socket) = UnixStream::pair().unwrap();
+            let owner = Owner::new(config, vec![socket.into()], 8, 7)
+                .unwrap()
+                .fuse(true);
+            client.write_all(b"x").unwrap();
+            let result = owner.run(&mut Offset(offset));
+            let mut answer = Vec::new();
+            client.read_to_end(&mut answer).unwrap();
+            if offset == 2 {
+                result.unwrap();
+                assert_eq!(answer, b"abc");
+            } else {
+                assert_eq!(result.unwrap_err().kind(), std::io::ErrorKind::InvalidData);
+                assert!(answer.is_empty());
+            }
         }
     }
 }

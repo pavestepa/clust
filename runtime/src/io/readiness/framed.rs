@@ -34,6 +34,11 @@ pub enum Action {
 
 pub trait Service {
     type State: Default;
+    /// Start of the most recently committed reply. Sampled exactly once
+    /// after handle returns Reply. The send phase owns the remaining range.
+    fn reply_offset(&self) -> usize {
+        0
+    }
     fn handle(&mut self, state: &mut Self::State, input: &[u8], output: &mut [u8]) -> Action;
 }
 
@@ -100,10 +105,11 @@ impl<T, I: AsMut<[u8]>, O: AsMut<[u8]>> Stream<T, I, O> {
                     written,
                     close,
                 } => {
+                    let offset = service.reply_offset();
                     if consumed > self.used
                         || (consumed == 0 && !close)
                         || written == 0
-                        || written > output.len()
+                        || written > output.len().saturating_sub(offset)
                     {
                         return Err(io::Error::new(
                             io::ErrorKind::InvalidData,
@@ -113,8 +119,8 @@ impl<T, I: AsMut<[u8]>, O: AsMut<[u8]>> Stream<T, I, O> {
                     input.copy_within(consumed..self.used, 0);
                     self.used -= consumed;
                     self.phase = Phase::Send {
-                        offset: 0,
-                        end: written,
+                        offset,
+                        end: offset + written,
                         close,
                     };
                     Ok(Next::Advance)
