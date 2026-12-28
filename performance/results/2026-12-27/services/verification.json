@@ -1,0 +1,36 @@
+{
+ "compiler": "b41311c97f0079171bc0fc900ad25267c3c366958c8fa2991414b2068986c79f",
+ "programs": 68,
+ "rejected": 4,
+ "offers": {},
+ "modules": {
+  "f0": {
+   "kernels": "90b4d073c3871ae36471462b24d3e0b534093c92d740765d75908f880c1e1bd5",
+   "alt-kernels": "b7523d5d0e3766a703630a398155fb2a5bae69cb9d9bc1eb7ac232717a848e3a",
+   "records": "7036efbcf40022c73e53289de393f84730ecf0b2343c96f21d7531af4b56b961",
+   "candidate": "409b9b09cda7397eb73189361cfacc5e068573f927fb819aadfe3b32eba358df",
+   "directives": [
+    "; clust.service.v1 indexed-fused @nativePuroCodec(i64,i32,i32,i32,i32)->i32 @readInput(i64,write)->i32 @writeOutput(i64,read)->i32",
+    "; clust.service.v1 indexed-fused @nativePuroHttp(i64,i32,i32,i32,i32)->i32 @readInput(i64,write)->i32 @writeOutput(i64,read)->i32 @setRequest(i64,i32,i32)->i32"
+   ]
+  },
+  "f1": {
+   "kernels": "90b4d073c3871ae36471462b24d3e0b534093c92d740765d75908f880c1e1bd5",
+   "alt-kernels": "b7523d5d0e3766a703630a398155fb2a5bae69cb9d9bc1eb7ac232717a848e3a",
+   "records": "3774fa6748437fccd07cbbac244efc5ff4898c3b3cebf359312cbb9c23701ff7",
+   "candidate": "5d476b85f0c7ef0e81778aaa261f09e6ca6c69210965a512e5974cb871a4236f",
+   "directives": [
+    "; clust.points.v1 adaptive-pages @nativePuroCodec(i64,i32,i32,i32,i32)->i32 12",
+    "; clust.points.v1 adaptive-pages @nativePuroHttp(i64,i32,i32,i32,i32)->i32 12",
+    "; clust.service.v1 indexed-fused @nativePuroCodec(i64,i32,i32,i32,i32)->i32 @readInput(i64,write)->i32 @writeOutput(i64,read)->i32",
+    "; clust.service.v1 indexed-fused @nativePuroHttp(i64,i32,i32,i32,i32)->i32 @readInput(i64,write)->i32 @writeOutput(i64,read)->i32 @setRequest(i64,i32,i32)->i32"
+   ]
+  }
+ },
+ "support": {
+  "runtime/service/src/lib.rs": "9e4a5ba0a326e575d77818e6623d60e99e658c93fb7e29e31912cafb6cb64561",
+  "runtime/service/Cargo.toml": "9895a0356180d23fa458abe97796ced34ddccc5bce9073e11fb9649ef9f47585",
+  "compiler/service_plan.rs": "f519e9605751f3f23d8fd4cefddb3ef778580f5f81118efa8a42c376de6673b0",
+  "performance/todo/async_pg/build.rs": "52b3f735b014a5ca6b607f9980b2929b5afd166fe6102cc0cf35dd250d99be52"
+ }
+}

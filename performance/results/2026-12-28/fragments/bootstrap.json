@@ -1,0 +1,149 @@
+{
+ "compiler": "5a52f138daece7687a97732232ce4f30c99c139e4908ef1b904ebde32c84dbb9",
+ "script": "7b252cf3b02da6e4789ca0bae25b311049745799a0f5eee0401a777412b90f3a",
+ "files": 160,
+ "source": "a13eac5c8a01f472601a76c014315f4a2de587b82d88c9a530db28893bf30921",
+ "support": "d6ec5fba3d816587d3d9b6ba7ee4049eec763a96101d44ed31b9a58ff21e8788",
+ "audit": {
+  "observed": "61a55a50638c6f073f883183a689766ea329adddb8b9ca766ba42fd27027f8d0",
+  "reviewed": "fccca0c9e70634afe1742dfa52e9a7467b29b53e84506266383ea2cb994f4926",
+  "occurrences": {
+   "rounded_p8": 1,
+   "p10": 1,
+   "p11": 0
+  },
+  "hooks": {
+   "@p10_equal(": 0,
+   "@p11_reuse(": 0
+  },
+  "signatures": {
+   "1088": "define internal %class.6d34353a3a4e6f6465 @clust.f1088(ptr noalias %fault, ptr %a0, ptr %a2, ptr %a4, ptr %a6, ptr %a8, ptr %a10) {"
+  },
+  "mask_constants": 0,
+  "decision": "keep P8+P9",
+  "sources": {
+   "layout.h": "7b2ac4647e9c25408871d115c7352f12d0578f58169d3d890f66f59533cb79dc",
+   "specialize.py": "57168545de06ce68d31490e7d19bbc49544c27aa503003fb7244740c2e417e5f",
+   "share.c": "c7c43fa19df6c15666be7831ba03d68405db593ad7603314dfb358f7e837d82d",
+   "reuse.c": "47c33384e5f3e2b56ae28bf6297de3a0d118cc4f1581aaaccc029ef881fe67f5",
+   "build.rs": "b6fab21bc4c0dd1c8c8031749c16c1f32e48d31a0dd42cac3f6acd875011aceb"
+  }
+ },
+ "samples": [
+  {
+   "mode": "default",
+   "round": 1,
+   "position": 0,
+   "ns": 21406218958,
+   "rss_bytes": 2492891136,
+   "ir_bytes": 219226651,
+   "ir": "2f0a23efbf8878ffab190f7639edbbf2dcd1131a4f42fa2d05db8f43d3a99670"
+  },
+  {
+   "mode": "a7",
+   "round": 1,
+   "position": 1,
+   "ns": 21285829875,
+   "rss_bytes": 2784608256,
+   "ir_bytes": 219214439,
+   "ir": "d6f43caa5898191d5583d423b5829b5223dc140ed35487688a9c5556c3bafbb3"
+  },
+  {
+   "mode": "a8",
+   "round": 1,
+   "position": 2,
+   "ns": 21330485042,
+   "rss_bytes": 2775384064,
+   "ir_bytes": 219214439,
+   "ir": "d6f43caa5898191d5583d423b5829b5223dc140ed35487688a9c5556c3bafbb3"
+  },
+  {
+   "mode": "a7",
+   "round": 2,
+   "position": 0,
+   "ns": 21343743750,
+   "rss_bytes": 2795831296,
+   "ir_bytes": 219214439,
+   "ir": "d6f43caa5898191d5583d423b5829b5223dc140ed35487688a9c5556c3bafbb3"
+  },
+  {
+   "mode": "a8",
+   "round": 2,
+   "position": 1,
+   "ns": 21530809459,
+   "rss_bytes": 2785804288,
+   "ir_bytes": 219214439,
+   "ir": "d6f43caa5898191d5583d423b5829b5223dc140ed35487688a9c5556c3bafbb3"
+  },
+  {
+   "mode": "default",
+   "round": 2,
+   "position": 2,
+   "ns": 21222608750,
+   "rss_bytes": 2778759168,
+   "ir_bytes": 219226651,
+   "ir": "2f0a23efbf8878ffab190f7639edbbf2dcd1131a4f42fa2d05db8f43d3a99670"
+  },
+  {
+   "mode": "a8",
+   "round": 3,
+   "position": 0,
+   "ns": 21175874542,
+   "rss_bytes": 2786181120,
+   "ir_bytes": 219214439,
+   "ir": "d6f43caa5898191d5583d423b5829b5223dc140ed35487688a9c5556c3bafbb3"
+  },
+  {
+   "mode": "default",
+   "round": 3,
+   "position": 1,
+   "ns": 21787118583,
+   "rss_bytes": 2803924992,
+   "ir_bytes": 219226651,
+   "ir": "2f0a23efbf8878ffab190f7639edbbf2dcd1131a4f42fa2d05db8f43d3a99670"
+  },
+  {
+   "mode": "a7",
+   "round": 3,
+   "position": 2,
+   "ns": 21632794958,
+   "rss_bytes": 2783084544,
+   "ir_bytes": 219214439,
+   "ir": "d6f43caa5898191d5583d423b5829b5223dc140ed35487688a9c5556c3bafbb3"
+  }
+ ],
+ "summary": {
+  "default": {
+   "seconds": 21.4062,
+   "peak_mib": 2650.031,
+   "ir": "2f0a23efbf8878ffab190f7639edbbf2dcd1131a4f42fa2d05db8f43d3a99670"
+  },
+  "a7": {
+   "seconds": 21.3437,
+   "peak_mib": 2655.609,
+   "ir": "d6f43caa5898191d5583d423b5829b5223dc140ed35487688a9c5556c3bafbb3"
+  },
+  "a8": {
+   "seconds": 21.3305,
+   "peak_mib": 2656.75,
+   "ir": "d6f43caa5898191d5583d423b5829b5223dc140ed35487688a9c5556c3bafbb3"
+  }
+ },
+ "rebuilt": "612a4dca2aea9eb4b1b353c6fcb2bfed43fd0d6858e843f89b02f85c76c77af7",
+ "modules": {
+  "kernels.cl": "90b4d073c3871ae36471462b24d3e0b534093c92d740765d75908f880c1e1bd5",
+  "equivalent.cl": "b7523d5d0e3766a703630a398155fb2a5bae69cb9d9bc1eb7ac232717a848e3a",
+  "world-plus.cl": "0dbf60ad20be2f48d56a64d41a3df8d6993e391ceead5388b40218c02b5093f3",
+  "logs-branch.cl": "da21b06e158c6681182eff80daf91237beee88d779ba905d96ce4db872646c2c",
+  "observations.cl": "26c7136fab1f177914fdc2b7f4b5a71cece8dc91345ca116a9fae659e8f55449",
+  "effects.cl": "4afa6349ee77545a9d331fda3ee3f9ca00091209c947d5f561e34f55cb2005ab",
+  "relations.cl": "0643a8d8e654f4ec33dd4779e79586ea18c348a2ac9b4d5ef4d37c6f9d048f1c",
+  "http": "6a489070db337263c3a4dc7e3649117750862fcc3c7b4226979fe218a98f4864",
+  "application": "eafae489af7e9663db61b1fef836b2069803bea554cf3d049a33dae7093800db",
+  "records": "d0d32073a41d491a644001921d7d3ff5d6006e5520b1013f00c818a73908a896"
+ },
+ "fixed_point": {
+  "ir": "d6f43caa5898191d5583d423b5829b5223dc140ed35487688a9c5556c3bafbb3",
+  "ir_bytes": 219214439
+ }
+}

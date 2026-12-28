@@ -1,0 +1,149 @@
+{
+ "compiler": "9b2d9e56f32c5d34d12c028ce9466b52c5f2f88f85f2d823134b46d66bc2c3e0",
+ "script": "ac66d6b83e062b604b6decfefe367025e96e6914349833877503f97ccf0d6286",
+ "version": "clust 0.1.0 (development, native Clust, bootstrap P8+P9)",
+ "files": 160,
+ "source": "26f5f34178693a5fb7e60adae39622b094d48e59debb43463e6375ae18991150",
+ "support": "148680761f09d767a14829c3f59ea7717df27f5d1a2a49dbad6268ba990fdb3c",
+ "audit": {
+  "observed": "aab75f8d9b6c38a69182ce1015e4b4ba4da913460e4f8a720118e0fc1ae0daa2",
+  "reviewed": "fccca0c9e70634afe1742dfa52e9a7467b29b53e84506266383ea2cb994f4926",
+  "occurrences": {
+   "rounded_p8": 1,
+   "p10": 1,
+   "p11": 0
+  },
+  "hooks": {
+   "@p10_equal(": 0,
+   "@p11_reuse(": 0
+  },
+  "signatures": {
+   "1088": "define internal i64 @clust.f1088(ptr noalias %fault, ptr %a0, ptr %a2) {"
+  },
+  "mask_constants": 0,
+  "decision": "keep P8+P9",
+  "sources": {
+   "layout.h": "7b2ac4647e9c25408871d115c7352f12d0578f58169d3d890f66f59533cb79dc",
+   "specialize.py": "57168545de06ce68d31490e7d19bbc49544c27aa503003fb7244740c2e417e5f",
+   "share.c": "c7c43fa19df6c15666be7831ba03d68405db593ad7603314dfb358f7e837d82d",
+   "reuse.c": "47c33384e5f3e2b56ae28bf6297de3a0d118cc4f1581aaaccc029ef881fe67f5",
+   "build.rs": "b6fab21bc4c0dd1c8c8031749c16c1f32e48d31a0dd42cac3f6acd875011aceb"
+  }
+ },
+ "samples": [
+  {
+   "mode": "default",
+   "round": 1,
+   "position": 0,
+   "ns": 21254747875,
+   "rss_bytes": 2805907456,
+   "ir_bytes": 218517385,
+   "ir": "bc08cebd4fac88cd1e6d19b2ab1b57b5548c942122a3913d1c0320167c6b2db0"
+  },
+  {
+   "mode": "a6",
+   "round": 1,
+   "position": 1,
+   "ns": 21360064209,
+   "rss_bytes": 2804940800,
+   "ir_bytes": 218505173,
+   "ir": "c6f1f77e19aeab235bb4b4cf284ca0971f06665a5b56d3b7792c7d5e897c444b"
+  },
+  {
+   "mode": "a7",
+   "round": 1,
+   "position": 2,
+   "ns": 21066685250,
+   "rss_bytes": 2801516544,
+   "ir_bytes": 218505173,
+   "ir": "c6f1f77e19aeab235bb4b4cf284ca0971f06665a5b56d3b7792c7d5e897c444b"
+  },
+  {
+   "mode": "a6",
+   "round": 2,
+   "position": 0,
+   "ns": 21037809083,
+   "rss_bytes": 2792013824,
+   "ir_bytes": 218505173,
+   "ir": "c6f1f77e19aeab235bb4b4cf284ca0971f06665a5b56d3b7792c7d5e897c444b"
+  },
+  {
+   "mode": "a7",
+   "round": 2,
+   "position": 1,
+   "ns": 20987667083,
+   "rss_bytes": 2790506496,
+   "ir_bytes": 218505173,
+   "ir": "c6f1f77e19aeab235bb4b4cf284ca0971f06665a5b56d3b7792c7d5e897c444b"
+  },
+  {
+   "mode": "default",
+   "round": 2,
+   "position": 2,
+   "ns": 21216803542,
+   "rss_bytes": 2806398976,
+   "ir_bytes": 218517385,
+   "ir": "bc08cebd4fac88cd1e6d19b2ab1b57b5548c942122a3913d1c0320167c6b2db0"
+  },
+  {
+   "mode": "a7",
+   "round": 3,
+   "position": 0,
+   "ns": 21100458458,
+   "rss_bytes": 2791571456,
+   "ir_bytes": 218505173,
+   "ir": "c6f1f77e19aeab235bb4b4cf284ca0971f06665a5b56d3b7792c7d5e897c444b"
+  },
+  {
+   "mode": "default",
+   "round": 3,
+   "position": 1,
+   "ns": 20886645959,
+   "rss_bytes": 2802515968,
+   "ir_bytes": 218517385,
+   "ir": "bc08cebd4fac88cd1e6d19b2ab1b57b5548c942122a3913d1c0320167c6b2db0"
+  },
+  {
+   "mode": "a6",
+   "round": 3,
+   "position": 2,
+   "ns": 20909736209,
+   "rss_bytes": 2804432896,
+   "ir_bytes": 218505173,
+   "ir": "c6f1f77e19aeab235bb4b4cf284ca0971f06665a5b56d3b7792c7d5e897c444b"
+  }
+ ],
+ "rebuilt": "33624472a59ca7df1f409467f4addd5ff9226dd1333fcb7436302cf7a7049f22",
+ "modules": {
+  "kernels": "90b4d073c3871ae36471462b24d3e0b534093c92d740765d75908f880c1e1bd5",
+  "alt-kernels": "b7523d5d0e3766a703630a398155fb2a5bae69cb9d9bc1eb7ac232717a848e3a",
+  "http": "6a489070db337263c3a4dc7e3649117750862fcc3c7b4226979fe218a98f4864",
+  "application": "eafae489af7e9663db61b1fef836b2069803bea554cf3d049a33dae7093800db",
+  "records": "d0d32073a41d491a644001921d7d3ff5d6006e5520b1013f00c818a73908a896",
+  "relations": "0643a8d8e654f4ec33dd4779e79586ea18c348a2ac9b4d5ef4d37c6f9d048f1c",
+  "effects": "4afa6349ee77545a9d331fda3ee3f9ca00091209c947d5f561e34f55cb2005ab",
+  "observations": "26c7136fab1f177914fdc2b7f4b5a71cece8dc91345ca116a9fae659e8f55449",
+  "planning": "a87d011c4592566154b64f456e9be5051678ac699abdb9cb1d70c28b5ae76b01"
+ },
+ "fixed_point": {
+  "ir": "c6f1f77e19aeab235bb4b4cf284ca0971f06665a5b56d3b7792c7d5e897c444b",
+  "ir_bytes": 218505173
+ },
+ "summary": {
+  "default": {
+   "seconds": 21.2168,
+   "peak_mib": 2675.922,
+   "ir": "bc08cebd4fac88cd1e6d19b2ab1b57b5548c942122a3913d1c0320167c6b2db0"
+  },
+  "a6": {
+   "seconds": 21.0378,
+   "peak_mib": 2674.516,
+   "ir": "c6f1f77e19aeab235bb4b4cf284ca0971f06665a5b56d3b7792c7d5e897c444b"
+  },
+  "a7": {
+   "seconds": 21.0667,
+   "peak_mib": 2662.25,
+   "ir": "c6f1f77e19aeab235bb4b4cf284ca0971f06665a5b56d3b7792c7d5e897c444b"
+  }
+ }
+}

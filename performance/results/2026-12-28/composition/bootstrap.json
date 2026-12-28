@@ -1,0 +1,154 @@
+{
+ "compiler": "22536c28c8e7375819a25d37d0b76b26f6a75f1d4191261449497087da086d97",
+ "script": "f9bf856a16a23cb64ca682097bd97ce89441a76393bebd470bb5b3fca6a429cd",
+ "files": 160,
+ "source": "81450ebfea8a629cdccc15cbb8849c226e204123d2b4a6f7e2a37fb74b4611ac",
+ "support": "23284102079e3d8718bc965734eee5baef2e56ab543ede6a53a32bd09f5f9eac",
+ "audit": {
+  "observed": "298346bc43ae60689524cce35b0fc626f4f4ec931f0b12c22496ab46522e9746",
+  "reviewed": "fccca0c9e70634afe1742dfa52e9a7467b29b53e84506266383ea2cb994f4926",
+  "occurrences": {
+   "rounded_p8": 1,
+   "p10": 1,
+   "p11": 0
+  },
+  "hooks": {
+   "@p10_equal(": 0,
+   "@p11_reuse(": 0
+  },
+  "signatures": {
+   "1088": "define internal %class.6d34353a3a4e6f6465 @clust.f1088(ptr noalias %fault, ptr %a0, ptr %a2, ptr %a4, ptr %a6, ptr %a8, ptr %a10, ptr %a12) {"
+  },
+  "mask_constants": 0,
+  "decision": "keep P8+P9",
+  "sources": {
+   "layout.h": "7b2ac4647e9c25408871d115c7352f12d0578f58169d3d890f66f59533cb79dc",
+   "specialize.py": "57168545de06ce68d31490e7d19bbc49544c27aa503003fb7244740c2e417e5f",
+   "share.c": "c7c43fa19df6c15666be7831ba03d68405db593ad7603314dfb358f7e837d82d",
+   "reuse.c": "47c33384e5f3e2b56ae28bf6297de3a0d118cc4f1581aaaccc029ef881fe67f5",
+   "build.rs": "b6fab21bc4c0dd1c8c8031749c16c1f32e48d31a0dd42cac3f6acd875011aceb"
+  }
+ },
+ "samples": [
+  {
+   "mode": "default",
+   "round": 1,
+   "position": 0,
+   "ns": 22152881917,
+   "rss_bytes": 2647867392,
+   "ir_bytes": 220098971,
+   "ir": "5c60a45db2a832fad9a3b07fa9b35bdf03421c3d34f9549f4a5ba79e1939b429"
+  },
+  {
+   "mode": "a8.2",
+   "round": 1,
+   "position": 1,
+   "ns": 22180851333,
+   "rss_bytes": 2825764864,
+   "ir_bytes": 220086759,
+   "ir": "e0d9aced304d2042fb9ca076a45961ea8d2dbd85c877315a0891eaedc2bdf2fb"
+  },
+  {
+   "mode": "a8.3",
+   "round": 1,
+   "position": 2,
+   "ns": 22147700209,
+   "rss_bytes": 2826059776,
+   "ir_bytes": 220086759,
+   "ir": "e0d9aced304d2042fb9ca076a45961ea8d2dbd85c877315a0891eaedc2bdf2fb"
+  },
+  {
+   "mode": "a8.2",
+   "round": 2,
+   "position": 0,
+   "ns": 22301996709,
+   "rss_bytes": 2820734976,
+   "ir_bytes": 220086759,
+   "ir": "e0d9aced304d2042fb9ca076a45961ea8d2dbd85c877315a0891eaedc2bdf2fb"
+  },
+  {
+   "mode": "a8.3",
+   "round": 2,
+   "position": 1,
+   "ns": 22373316000,
+   "rss_bytes": 2834251776,
+   "ir_bytes": 220086759,
+   "ir": "e0d9aced304d2042fb9ca076a45961ea8d2dbd85c877315a0891eaedc2bdf2fb"
+  },
+  {
+   "mode": "default",
+   "round": 2,
+   "position": 2,
+   "ns": 22091747792,
+   "rss_bytes": 2824060928,
+   "ir_bytes": 220098971,
+   "ir": "5c60a45db2a832fad9a3b07fa9b35bdf03421c3d34f9549f4a5ba79e1939b429"
+  },
+  {
+   "mode": "a8.3",
+   "round": 3,
+   "position": 0,
+   "ns": 22118531625,
+   "rss_bytes": 2823405568,
+   "ir_bytes": 220086759,
+   "ir": "e0d9aced304d2042fb9ca076a45961ea8d2dbd85c877315a0891eaedc2bdf2fb"
+  },
+  {
+   "mode": "default",
+   "round": 3,
+   "position": 1,
+   "ns": 22041989959,
+   "rss_bytes": 2820177920,
+   "ir_bytes": 220098971,
+   "ir": "5c60a45db2a832fad9a3b07fa9b35bdf03421c3d34f9549f4a5ba79e1939b429"
+  },
+  {
+   "mode": "a8.2",
+   "round": 3,
+   "position": 2,
+   "ns": 22081910750,
+   "rss_bytes": 2828304384,
+   "ir_bytes": 220086759,
+   "ir": "e0d9aced304d2042fb9ca076a45961ea8d2dbd85c877315a0891eaedc2bdf2fb"
+  }
+ ],
+ "summary": {
+  "default": {
+   "seconds": 22.0917,
+   "peak_mib": 2689.531,
+   "ir": "5c60a45db2a832fad9a3b07fa9b35bdf03421c3d34f9549f4a5ba79e1939b429"
+  },
+  "a8.2": {
+   "seconds": 22.1809,
+   "peak_mib": 2694.859,
+   "ir": "e0d9aced304d2042fb9ca076a45961ea8d2dbd85c877315a0891eaedc2bdf2fb"
+  },
+  "a8.3": {
+   "seconds": 22.1477,
+   "peak_mib": 2695.141,
+   "ir": "e0d9aced304d2042fb9ca076a45961ea8d2dbd85c877315a0891eaedc2bdf2fb"
+  }
+ },
+ "same_ir": true,
+ "rebuilt": "6bfb1210da4f6f05c4dcb662578fe18dc0992d06be9bec7a84ad43647cf630d3",
+ "modules": {
+  "kernels.cl": "90b4d073c3871ae36471462b24d3e0b534093c92d740765d75908f880c1e1bd5",
+  "equivalent.cl": "b7523d5d0e3766a703630a398155fb2a5bae69cb9d9bc1eb7ac232717a848e3a",
+  "world-world.cl": "fe147753a453f27882c3aae023c8843f5708934757329a1306a771b62012e836",
+  "logs-logs.cl": "20cf698e5284c5d9a3e168e980bbdb3461cbd05d3b370233d7cb64b03a759af3",
+  "words-three.cl": "7f46200ff10dae794e495f0dd2497a752ba9706a07e06833f7677bee634aeb87",
+  "alternatives.cl": "166cc702a90cfdbae9928868822efd6d35abb7f830fcc6a045c93d5d9e30b8ab",
+  "words-partial.cl": "198a7754798972a59e5ac27b8c38b907f57231da38b6d8a2b382f88ae857b8d7",
+  "world-logs.cl": "baf2e276a20413fa2b651a7fbc77e7999663393965285376058025c11becc737",
+  "observations.cl": "26c7136fab1f177914fdc2b7f4b5a71cece8dc91345ca116a9fae659e8f55449",
+  "effects.cl": "4afa6349ee77545a9d331fda3ee3f9ca00091209c947d5f561e34f55cb2005ab",
+  "relations.cl": "0643a8d8e654f4ec33dd4779e79586ea18c348a2ac9b4d5ef4d37c6f9d048f1c",
+  "http": "6a489070db337263c3a4dc7e3649117750862fcc3c7b4226979fe218a98f4864",
+  "application": "eafae489af7e9663db61b1fef836b2069803bea554cf3d049a33dae7093800db",
+  "records": "d0d32073a41d491a644001921d7d3ff5d6006e5520b1013f00c818a73908a896"
+ },
+ "fixed_point": {
+  "ir": "e0d9aced304d2042fb9ca076a45961ea8d2dbd85c877315a0891eaedc2bdf2fb",
+  "ir_bytes": 220086759
+ }
+}

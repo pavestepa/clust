@@ -1,0 +1,136 @@
+{
+  "compiler": "fe023ba683a2cfecd24631e2e16fc1ea6518adf1b9d88af691e12a7a1aa0a25a",
+  "script": "f959a28fadbeefc45bb5106d2fddcb5cb9faeb3e993ee8ad1b39fd0d4613f776",
+  "controls": "a8ed5ca0e7a0196ba2ca2308fc5e04dab134d64b99df139a68f4b5ed44e12ae0",
+  "canonical": {
+    "default": "f3ffc0a03e16511c1c991fea96507360bda872ad6edcce910e1649a709a23424",
+    "s6": "63f0663e69017dcc01ee087435f26e8b5ebc33d6a16c97bff3040e30d2de6712",
+    "u0": "63f0663e69017dcc01ee087435f26e8b5ebc33d6a16c97bff3040e30d2de6712",
+    "u1": "63f0663e69017dcc01ee087435f26e8b5ebc33d6a16c97bff3040e30d2de6712",
+    "u2": "63f0663e69017dcc01ee087435f26e8b5ebc33d6a16c97bff3040e30d2de6712",
+    "u3": "63f0663e69017dcc01ee087435f26e8b5ebc33d6a16c97bff3040e30d2de6712"
+  },
+  "alternate": {
+    "default": "b313403e859b63092d8c38e6dcf8e497f13359275cb236034394a0292acce99d",
+    "s6": "879ff2af225e7cca2d1e18e95a2b23fa881e979fb53025532e12b85ad31e1bcf",
+    "u0": "879ff2af225e7cca2d1e18e95a2b23fa881e979fb53025532e12b85ad31e1bcf",
+    "u1": "beabc4853f545a4b655783b1879719aba03c12e80101233e3e7811d64fed4bef",
+    "u2": "5213bb284d9d00a57100bffeeddcc96f18124f18a273f2d781838eda0988b7df",
+    "u3": "51069b08c033aeb1077795969f8db64199fdb5e9d87298485d20e3a73bac5778"
+  },
+  "sum": {
+    "examples": 528,
+    "ir": "9344e6fa0a841af7375ad5c9058113f9926974feaadea182e9bd801f645e5fcc"
+  },
+  "guard": {
+    "ir": "7e54d9610abff8d23eac5946a1739019ddaf5a9fdc12e8197473c67d94f469ae",
+    "examples": 1040
+  },
+  "variants": {
+    "observations": 700,
+    "source": "358f0536db44856d7d1a8287a11dc4419af17761cba8e76e2f09002764434f9b",
+    "plans": [
+      "SEM S5 m0::updates incremental sum owner=10 queries=1",
+      "SEM S1 m0::step255 independent byte recurrence ticks=255 weighted fold",
+      "SEM S1 m0::step128 independent byte recurrence ticks=128 weighted fold",
+      "SEM S1 m0::step7 independent byte recurrence ticks=7 weighted fold",
+      "SEM S1 m0::step1 independent byte recurrence ticks=1 weighted fold",
+      "SEM S1 m0::step0 independent byte recurrence ticks=0 weighted fold",
+      "SEM S2 m0::search count matching records delimiter=124 token-bytes=3"
+    ],
+    "ir": "57800b256b41645ff7764af4bc13ee1dcb408b6dc5f06f73fb33e86e3cb5c741"
+  },
+  "failures": {
+    "world": [
+      {
+        "status": 0,
+        "stdout": "alloc 8192 0\nfree\nok 1070110905 1 1\n",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "status": 0,
+        "stdout": "alloc 8192 1\nalloc 4 0\nalloc 8 0\nalloc 16 0\nalloc 32 0\nalloc 64 0\nalloc 128 0\nalloc 256 0\nalloc 512 0\nalloc 1024 0\nalloc 2048 0\nalloc 4096 0\nalloc 8192 0\nfree\nok 1070110905 13 1\n",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "status": 97,
+        "stdout": "alloc 8192 1\nalloc 4 1\nabort 2 0\n",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "status": 97,
+        "stdout": "alloc 8192 1\nalloc 4 0\nalloc 8 0\nalloc 16 1\nfree\nabort 4 1\n",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "updates": [
+      {
+        "status": 0,
+        "stdout": "alloc 4096 0\nfree\nok 84976768 1 1\n",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "status": 97,
+        "stdout": "alloc 4096 1\nabort 1 0\n",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "status": 97,
+        "stdout": "alloc 4096 1\nabort 1 0\n",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "status": 97,
+        "stdout": "alloc 4096 1\nabort 1 0\n",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  },
+  "updates": {
+    "builds": {
+      "u2": {
+        "ir": "dd7205ab78d8fe5c59badfcefa93bae5e1f8d143a65cc4cdec7a355716ca1c9e",
+        "binary": "4e048bcb4b67435917022595803e167082870af9a82ca380c0cc60efd1dbab30",
+        "reps": 128,
+        "samples": [
+          11583500,
+          10773083,
+          10965500,
+          10246667,
+          10244750,
+          10356500,
+          10917958,
+          10191000,
+          10158041,
+          11016250,
+          10862334,
+          10868792
+        ],
+        "median_us": 84.51335
+      },
+      "u3": {
+        "ir": "1040e437a8c6ea4b468fc42bfd7a38962e57faa348ac4af5ad85b21f6c10cb35",
+        "binary": "8a3c9744b03f4fe7f6504ed4d0feae88f571fd70f15c486fa3ec03b12d118e63",
+        "reps": 8192,
+        "samples": [
+          7657750,
+          7421458,
+          7305542,
+          7380708,
+          7423875,
+          7423917,
+          7349500,
+          7462916,
+          7585667,
+          7437875,
+          7345375,
+          7391667
+        ],
+        "median_us": 0.90609
+      }
+    },
+    "driver": "102e953dd3571b77a2220a3881a79e0bb9b2a78466990a5f2b9fc749ad0112b4",
+    "source": "bc09933e809c918c49fa563a6f4a45afdf03a815dba1c5409589303d60f21176",
+    "fixture": "af30b3bf9712c4439071f10b7884f3d374c0752f8b91f8983a14f488c1734755"
+  }
+}

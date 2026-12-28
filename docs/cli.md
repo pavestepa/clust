@@ -117,14 +117,58 @@ The historical Rust adapter and Tokio profiles are archived in the [historical R
 
 ## Semantic planning
 
-The experimental selector accepts `off` (the default) and cumulative stages `s0` through `s6`. S0 collects summaries. S1–S6 can change checked native output in PURO optimize mode. With `CLUST_PURO=analyze` the planner only reports summaries. PURO off, COLI-only and the Rust compiler skip semantic planning.
+The experimental `CLUST_SEMANTIC` selector defaults to `off`. Stages `s0` through `s6` start on verified MIR. S0 collects summaries. S1–S6 can change checked native output in PURO optimize mode. Stages `u0` through `u3` keep the S6 schedules and move conditional discovery before COLI. U1 adds symbolic byte sums, U2 extends independent updates and U3 composes read-only helper calls. Stages `v0` through `v3` extend U3 with typed read bounds, nested fields, guards across control-flow paths and bounded unsigned sums. COLI validates the original program in all modes. With `CLUST_PURO=analyze` the planner only reports summaries. PURO off, COLI-only and the Rust compiler skip semantic planning.
 
 ```sh
 CLUST_SEMANTIC=s6 CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm \
   performance/universality/incremental.cl --release --overflow-checks=on > target/updates.ll
 ```
 
-Look for `SEM S5` on stderr to confirm that the update loop maintains the sum. Add `CLUST_SEMANTIC_TRACE=1` for MIR operations. Set `CLUST_SEMANTIC_PORTABLE=1` to disable the optional ARM64 dot-product schedule only. The remaining native target assumptions still apply. The [stage definitions](native-compiler-checkpoints.md#semantic-planning) describe the limits.
+Look for `SEM S5` on stderr to confirm that the update loop maintains the sum. With `CLUST_SEMANTIC=u3`, compare `provisional` and `confirmed` in the `SEM U0` lines using the [summary bits](semantic-planning.md#conditional-analysis-before-coli). For S0–S6 add `CLUST_SEMANTIC_TRACE=1` for MIR operations. Set `CLUST_SEMANTIC_PORTABLE=1` to disable the optional ARM64 dot-product schedule only. The remaining native target assumptions still apply. The [stage definitions](native-compiler-checkpoints.md#semantic-planning) describe the limits.
+
+Use the [typed example](../performance/universality/observations.cl) to inspect read proofs and guarded sums.
+
+```sh
+CLUST_SEMANTIC=v3 CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm \
+  performance/universality/observations.cl --release --overflow-checks=on > target/observations.ll
+```
+
+`SEM V0` identifies each proved read. `SEM V1` adds a field path depth. `SEM V2` indicates that the proof needed the reverse control-flow search. `SEM V3` reports a selected reduction and the leaf type. Read proofs may also appear with `CLUST_PURO=analyze`. A V3 reduction requires optimize mode and checked arithmetic. See the [proof conditions](semantic-planning.md#typed-symbolic-analysis).
+
+### LIRA, SEAL and ARCO
+
+Use `CLUST_SEMANTIC=a0` for the V3-equivalent split into named phases. The next stages are cumulative. A1 handles two-index expressions, A2 checks unrelated writes to private arrays and A3 compares accumulator widths for unsigned words on ARM64. These are experimental native compiler settings. Leaving the variable unset preserves the default. No source annotation is required.
+
+```sh
+CLUST_SEMANTIC=a3 CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm \
+  performance/universality/planning.cl --release --overflow-checks=on > target/planning.ll
+```
+
+Look for `LIRA` proposal counts, `SEAL` contract counts and individual `SEAL A1` or `SEAL A2` read proofs on stderr. `ARCO A3` identifies the guarded schedule, lower and upper lengths and fallback. A missing proof leaves checked execution in place. See the [phase contracts](semantic-planning.md#lira-seal-and-arco) and [checkpoint record](native-compiler-checkpoints.md#lira-seal-and-arco).
+
+### Experimental service selection
+
+Use `CLUST_SEMANTIC=f0` on top of A3 for synchronous byte handlers or `CLUST_SEMANTIC=f1` to include private integer point storage. Both require checked arithmetic and optimization for publication. The default stays unchanged. Analysis mode only explains candidates.
+
+```sh
+CLUST_SEMANTIC=f1 CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm \
+  performance/universality/planning.cl --release --overflow-checks=on > target/handlers.ll
+grep '^; clust.service' target/handlers.ll
+```
+
+A `clust.service.v1` comment is a possible binding for a compatible host. A `clust.points.v1` comment supplies a mask of eligible key arguments. An ordinary linker ignores these comments. The example above exports `study` with a read-only byte input. Its machine code stays unchanged. See [host contracts](semantic-planning.md#host-obligations) and the [benchmark adapter](../performance/todo/README.md#automatic-service-selection).
+
+Use `CLUST_SEMANTIC=f2` to include direct byte transfers. This selector inherits F0 and F1. The [packet example](../performance/specializations/buffers.cl) uses no application-specific handler.
+
+```sh
+CLUST_SEMANTIC=f2 CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm \
+  performance/specializations/buffers.cl --release --overflow-checks=on > target/relay.ll
+grep '^; clust.buffers' target/relay.ll
+```
+
+Look for `SEAL F2` and `ARCO F2` in the explanation and a `clust.buffers.v1` offer in the IR. The usual `relay` export still uses the original callbacks. Only a host that satisfies the [buffer contract](semantic-planning.md#f2-direct-byte-transfers) can use the second entry point.
+
+Use `CLUST_SEMANTIC=f3` in the same command to enable [buffer pricing](semantic-planning.md#f3-pricing-direct-access). On Darwin ARM64, `ARCO F3` reports `direct-min-input` and `buffered-min-input` in bytes. The two trailing numbers in `clust.buffers.v2` carry those minimums to the host. For the packet relay both are zero. An input-only handler has minimums of 384 and zero. Other targets report `reason=unpriced-target` for eligible transfers and keep the ordinary export. Leaving the selector unset keeps the existing default.
 
 ## PURO
 
@@ -173,3 +217,76 @@ cmp target/analysis.ll target/baseline.ll
 With `--by-rust-compile`, `CLUST_COMPILER_TIMINGS=1` prints per-pass times to stderr. Contract passes include body checks and generic audits. COLI separates loan conflicts from definite initialization. MIR verification separates structure, contracts and ownership. LLVM reports whether verification evidence was reused. PURO timing includes physical MIR validation. See the [timing measurements](../performance/results/2026-12-16/puro-backend/README.md#where-compilation-time-went).
 
 `syntax`, `check`, reference `eval` and `emit-rust` do not run the physical optimizer. The explicit Rust fallback also bypasses PURO if native emission is unavailable during `build` or `run`. Use `emit-llvm` to require LLVM coverage.
+
+### Related arrays, helper effects and storage selection
+
+The cumulative order continues from `f3` through `a4`, `a5` and `a6`. The [release review](semantic-planning.md#a7-release-review) selector `a7` keeps the proofs and revises two A6 choices. These settings leave the default unchanged. Use the same checked release flags to compare selectors.
+
+```sh
+CLUST_SEMANTIC=a4 CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm \
+  performance/universality/relations.cl --release --overflow-checks=on >/dev/null
+CLUST_SEMANTIC=a5 CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm \
+  performance/universality/effects.cl --release --overflow-checks=on >/dev/null
+CLUST_SEMANTIC=a6 CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm \
+  performance/universality/kernels.cl --release --overflow-checks=on >/dev/null
+CLUST_SEMANTIC=a7 CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm \
+  performance/universality/kernels.cl --release --overflow-checks=on >/dev/null
+```
+
+Look for `SEM V0` on each proven read, `SEAL A5` for direct helper classifications and `ARCO A6` for selected representations on ARM64. Use `observations.cl` in the same directory to inspect the word-sum guard. See the [proof conditions](semantic-planning.md#a4-related-lengths-and-strides) and [measurements](../performance/results/2026-12-27/advance/README.md).
+
+On the eligible graph, `ARCO A7` reports `stride=8` and the reason it rejected compact indices. On dynamic word sums it reports `guard=paired`. The release review keeps the wide work list and omits the second sum loop only for known callers below 16 words. Turn off explanations during performance runs.
+
+### Independent computation fragments
+
+The experimental [A8.1 selector](semantic-planning.md#a8-independent-computation-fragments) extends A7. To see the decision on a word sum whose consumer also reads the final loop index, run the following from the repository root.
+
+```sh
+CLUST_SEMANTIC=a8 CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm \
+  performance/universality/fragments.cl --release --overflow-checks=on >/dev/null
+```
+
+Look for `LIRA A8` with preheader and continuation block numbers, `SEAL A8` for the live outputs, `ARCO A8` for the guarded schedule and `SEM V3` for the typed reduction. Set `CLUST_SEMANTIC=a7` on the same input to compare. Unset the variable to use the native PURO default.
+
+### Internal entries and observed loop counters
+
+To compare [A8.2](semantic-planning.md#a82-internal-entries-and-additional-outputs) to A8.1 on the same reduction after a branch, run both selectors.
+
+```sh
+for stage in a8 a8.2
+do
+  CLUST_SEMANTIC="$stage" CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm \
+    performance/universality/entries.cl --release --overflow-checks=on >/dev/null
+done
+```
+
+The new decision names the initialization block under `LIRA A8.2`. `SEAL A8.2` confirms the input loan and seeds. `ARCO A8.2` lists the restored outputs. In this example the loop must preserve both `total` and `index`. Earlier matches can still use the existing `A8` diagnostics. Both selectors are experimental.
+
+### Several loop regions in one function
+
+Compare [A8.3](semantic-planning.md#a83-composing-disjoint-regions) with A8.2 on two sums separated by an early return.
+
+```sh
+for stage in a8.2 a8.3
+do
+  CLUST_SEMANTIC="$stage" CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm \
+    performance/universality/composition.cl --release --overflow-checks=on >/dev/null
+done
+```
+
+Look for two different preheaders and continuations in the `LIRA A8` messages, then `SEAL A8.3` and `ARCO A8.3` with `composed fragments=2`. A single successful match retains the earlier diagnostics. Omit the environment variable to use the ordinary native PURO release.
+
+For [A8.4](semantic-planning.md#a84-reusing-conditional-summaries-and-pricing-code-growth), use an existing writable directory to retain conditional LIRA summaries between checked optimized emissions.
+
+```sh
+cache=$(mktemp -d)
+for run in 1 2
+do
+  CLUST_SEMANTIC=a8.4 CLUST_SEMANTIC_CACHE="$cache" CLUST_PURO_EXPLAIN=1 \
+    target/release/clust emit-llvm performance/universality/composition.cl \
+    --release --overflow-checks=on > "$cache/run-$run.ll"
+done
+cmp "$cache/run-1.ll" "$cache/run-2.ll"
+```
+
+The first invocation reports `cache=miss` and the second reports `cache=hit`. Both report fresh SEAL verification. Look for `ARCO A8.4` to see the estimated extra bytes, budget and number of deferred loops. Omit `CLUST_SEMANTIC_CACHE` to measure A8.4 with fresh analysis. Removing the generated `lira-a84-v1.bin` clears the summaries.

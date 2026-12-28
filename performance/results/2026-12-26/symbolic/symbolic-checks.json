@@ -1,0 +1,774 @@
+{
+  "compiler": "a18910ed50eba6add7eb08ff957269a39f399ccaad7e4fac25d28e1a56f50068",
+  "script": "278fa4be76c59bcec02d836da71ef178174c420d72631b5f662ac77269209a74",
+  "applications": {
+    "default": "f3ffc0a03e16511c1c991fea96507360bda872ad6edcce910e1649a709a23424",
+    "s6": "63f0663e69017dcc01ee087435f26e8b5ebc33d6a16c97bff3040e30d2de6712",
+    "u3": "63f0663e69017dcc01ee087435f26e8b5ebc33d6a16c97bff3040e30d2de6712",
+    "v0": "63f0663e69017dcc01ee087435f26e8b5ebc33d6a16c97bff3040e30d2de6712",
+    "v1": "63f0663e69017dcc01ee087435f26e8b5ebc33d6a16c97bff3040e30d2de6712",
+    "v2": "efc79d17c8de1a7213051b6a2f1fa546989f81a91b98f204036873f2d8abbc11",
+    "v3": "efc79d17c8de1a7213051b6a2f1fa546989f81a91b98f204036873f2d8abbc11",
+    "alt-default": "b313403e859b63092d8c38e6dcf8e497f13359275cb236034394a0292acce99d",
+    "alt-s6": "879ff2af225e7cca2d1e18e95a2b23fa881e979fb53025532e12b85ad31e1bcf",
+    "alt-u3": "51069b08c033aeb1077795969f8db64199fdb5e9d87298485d20e3a73bac5778",
+    "alt-v0": "181af8bfba42dfa96cbd43a28da28c5bd27859e3004498b8e5c6e6856a5460f5",
+    "alt-v1": "181af8bfba42dfa96cbd43a28da28c5bd27859e3004498b8e5c6e6856a5460f5",
+    "alt-v2": "0a261e1104cefdf85dd496bc77c6cd53003a7ec97eb9decd080b2b8dd0a785a3",
+    "alt-v3": "0a261e1104cefdf85dd496bc77c6cd53003a7ec97eb9decd080b2b8dd0a785a3"
+  },
+  "typed": {
+    "u3": {
+      "observations": 792,
+      "ir": "d39a08bac33396d30a8c4b49375b926ea865b9399434db50989fda56bb72e118",
+      "plans": [],
+      "source": "9e77642c85780d48d47838e9947556ef750ddeb74aacd289bfbf7d479fd1ec07",
+      "compiler": "a18910ed50eba6add7eb08ff957269a39f399ccaad7e4fac25d28e1a56f50068",
+      "script": "5228176d93094b8490a900971b32a4c0a49605599c50d733f58d6d10608e0bf7"
+    },
+    "v0": {
+      "observations": 792,
+      "ir": "33a31bb1f0626ae7df06972baa0871bf1f49c37a006e1db3b46b9d961fd76008",
+      "plans": [
+        "SEM V0 m0::positives proved read b26 element=i32",
+        "SEM V0 m0::amounts proved read b26 element=m0::Row",
+        "SEM V0 m0::words proved read b35 element=u16"
+      ],
+      "source": "9e77642c85780d48d47838e9947556ef750ddeb74aacd289bfbf7d479fd1ec07",
+      "compiler": "a18910ed50eba6add7eb08ff957269a39f399ccaad7e4fac25d28e1a56f50068",
+      "script": "5228176d93094b8490a900971b32a4c0a49605599c50d733f58d6d10608e0bf7"
+    },
+    "v1": {
+      "observations": 792,
+      "ir": "976463b848f707d6363b251c0710545632dcf38f5103b4fd1671237c25f2a74a",
+      "plans": [
+        "SEM V0 m0::positives proved read b26 element=i32",
+        "SEM V1 m0::keys matched field path depth=2 at b28",
+        "SEM V0 m0::keys proved read b28 element=m0::Row",
+        "SEM V0 m0::amounts proved read b26 element=m0::Row",
+        "SEM V0 m0::words proved read b35 element=u16"
+      ],
+      "source": "9e77642c85780d48d47838e9947556ef750ddeb74aacd289bfbf7d479fd1ec07",
+      "compiler": "a18910ed50eba6add7eb08ff957269a39f399ccaad7e4fac25d28e1a56f50068",
+      "script": "5228176d93094b8490a900971b32a4c0a49605599c50d733f58d6d10608e0bf7"
+    },
+    "v2": {
+      "observations": 792,
+      "ir": "a57fe837c15044139316b4c2c3048515d9942f3e78e6fcbe0d4da855d84a25a8",
+      "plans": [
+        "SEM V2 m0::windows proved all incoming paths at b57 element=u16",
+        "SEM V0 m0::windows proved read b57 element=u16",
+        "SEM V2 m0::pairs proved all incoming paths at b28 element=u16",
+        "SEM V0 m0::pairs proved read b28 element=u16",
+        "SEM V2 m0::pairs proved all incoming paths at b41 element=u16",
+        "SEM V0 m0::pairs proved read b41 element=u16",
+        "SEM V2 m0::pairs proved all incoming paths at b58 element=u16",
+        "SEM V0 m0::pairs proved read b58 element=u16",
+        "SEM V0 m0::positives proved read b26 element=i32",
+        "SEM V1 m0::keys matched field path depth=2 at b28",
+        "SEM V0 m0::keys proved read b28 element=m0::Row",
+        "SEM V0 m0::amounts proved read b26 element=m0::Row",
+        "SEM V0 m0::words proved read b35 element=u16"
+      ],
+      "source": "9e77642c85780d48d47838e9947556ef750ddeb74aacd289bfbf7d479fd1ec07",
+      "compiler": "a18910ed50eba6add7eb08ff957269a39f399ccaad7e4fac25d28e1a56f50068",
+      "script": "5228176d93094b8490a900971b32a4c0a49605599c50d733f58d6d10608e0bf7"
+    },
+    "v3": {
+      "observations": 792,
+      "ir": "6282d127337370720abbc735b12132d0b5034571b689d55f9efc6eb81c2d0e7b",
+      "plans": [
+        "SEM V2 m0::windows proved all incoming paths at b57 element=u16",
+        "SEM V0 m0::windows proved read b57 element=u16",
+        "SEM V2 m0::pairs proved all incoming paths at b28 element=u16",
+        "SEM V0 m0::pairs proved read b28 element=u16",
+        "SEM V2 m0::pairs proved all incoming paths at b41 element=u16",
+        "SEM V0 m0::pairs proved read b41 element=u16",
+        "SEM V2 m0::pairs proved all incoming paths at b58 element=u16",
+        "SEM V0 m0::pairs proved read b58 element=u16",
+        "SEM V0 m0::positives proved read b26 element=i32",
+        "SEM V1 m0::keys matched field path depth=2 at b28",
+        "SEM V0 m0::keys proved read b28 element=m0::Row",
+        "SEM V0 m0::amounts proved read b26 element=m0::Row",
+        "SEM V3 m0::amounts bounded sum element=m0::Row leaf=u32",
+        "SEM V0 m0::words proved read b35 element=u16",
+        "SEM V3 m0::words bounded sum element=u16 leaf=u16"
+      ],
+      "source": "9e77642c85780d48d47838e9947556ef750ddeb74aacd289bfbf7d479fd1ec07",
+      "compiler": "a18910ed50eba6add7eb08ff957269a39f399ccaad7e4fac25d28e1a56f50068",
+      "script": "5228176d93094b8490a900971b32a4c0a49605599c50d733f58d6d10608e0bf7"
+    },
+    "guard": {
+      "observations": 792,
+      "ir": "3be7b9ff8e9d3cbee568ae2041bdb0eef03e5354305cd82d8df0976cf3e74f62",
+      "plans": [
+        "SEM V2 m0::windows proved all incoming paths at b57 element=u16",
+        "SEM V0 m0::windows proved read b57 element=u16",
+        "SEM V2 m0::pairs proved all incoming paths at b28 element=u16",
+        "SEM V0 m0::pairs proved read b28 element=u16",
+        "SEM V2 m0::pairs proved all incoming paths at b41 element=u16",
+        "SEM V0 m0::pairs proved read b41 element=u16",
+        "SEM V2 m0::pairs proved all incoming paths at b58 element=u16",
+        "SEM V0 m0::pairs proved read b58 element=u16",
+        "SEM V0 m0::positives proved read b26 element=i32",
+        "SEM V1 m0::keys matched field path depth=2 at b28",
+        "SEM V0 m0::keys proved read b28 element=m0::Row",
+        "SEM V0 m0::amounts proved read b26 element=m0::Row",
+        "SEM V3 m0::amounts bounded sum element=m0::Row leaf=u32",
+        "SEM V0 m0::words proved read b35 element=u16",
+        "SEM V3 m0::words bounded sum element=u16 leaf=u16"
+      ],
+      "source": "9e77642c85780d48d47838e9947556ef750ddeb74aacd289bfbf7d479fd1ec07",
+      "compiler": "a18910ed50eba6add7eb08ff957269a39f399ccaad7e4fac25d28e1a56f50068",
+      "script": "5228176d93094b8490a900971b32a4c0a49605599c50d733f58d6d10608e0bf7"
+    }
+  },
+  "faults": {
+    "traces": [
+      {
+        "status": 0,
+        "stdout": "alloc 8 0\nalloc 16 0\nalloc 64 0\nalloc 16 0\nalloc 32 0\nalloc 128 0\nalloc 32 0\nalloc 64 0\nalloc 256 0\nalloc 64 0\nalloc 128 0\nalloc 512 0\nalloc 128 0\nalloc 256 0\nalloc 1024 0\nalloc 256 0\nalloc 512 0\nalloc 2048 0\nalloc 512 0\nalloc 1024 0\nalloc 4096 0\nalloc 1024 0\nalloc 2048 0\nalloc 8192 0\nalloc 2048 0\nalloc 4096 0\nalloc 16384 0\nalloc 4096 0\nalloc 8192 0\nalloc 32768 0\nalloc 8192 0\nalloc 16384 0\nalloc 65536 0\nalloc 16384 0\nalloc 32768 0\nalloc 131072 0\nalloc 32768 0\nalloc 65536 0\nalloc 262144 0\nfree\nfree\nfree\nok 52791995410669 39 3\n",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "status": 97,
+        "stdout": "alloc 8 1\nabort 1 0\n",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "status": 97,
+        "stdout": "alloc 8 1\nabort 1 0\n",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "status": 97,
+        "stdout": "alloc 8 1\nabort 1 0\n",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "source": "7a3ac3c666d389e42a11d3d9531a3e5516f4cc8cf23af45980776b507fe69b4a",
+    "harness": "f3756918638046584d70b21e4b322953b7642dd795924f64e9e418f2b8db461a"
+  },
+  "assembly": {
+    "v3": {
+      "graph": {
+        "baseline_lines": 650,
+        "v3_lines": 650,
+        "same": true,
+        "difference": []
+      },
+      "kv": {
+        "baseline_lines": 124,
+        "v3_lines": 124,
+        "same": true,
+        "difference": []
+      },
+      "world": {
+        "baseline_lines": 389,
+        "v3_lines": 389,
+        "same": true,
+        "dot_products": 2
+      },
+      "logs": {
+        "baseline_lines": 171,
+        "v3_lines": 171,
+        "same": true
+      },
+      "mq": {
+        "baseline_lines": 206,
+        "v3_lines": 196,
+        "same": false
+      }
+    },
+    "alt-v3": {
+      "graph": {
+        "baseline_lines": 650,
+        "v3_lines": 650,
+        "same": true,
+        "difference": []
+      },
+      "kv": {
+        "baseline_lines": 124,
+        "v3_lines": 124,
+        "same": true,
+        "difference": []
+      },
+      "world": {
+        "baseline_lines": 378,
+        "v3_lines": 378,
+        "same": true,
+        "dot_products": 2
+      },
+      "logs": {
+        "baseline_lines": 171,
+        "v3_lines": 171,
+        "same": true
+      },
+      "mq": {
+        "baseline_lines": 210,
+        "v3_lines": 200,
+        "same": false
+      }
+    }
+  },
+  "observations": {
+    "reps": 256,
+    "bytes": 4097,
+    "sha256": "4b35a5883f6ea99a41c9f88826e5400e0f4bdceeda5d4ea2e185b8ae726941c6",
+    "expected": 26387466966213,
+    "samples": {
+      "u3": [
+        {
+          "round": 1,
+          "position": 4,
+          "ns": 5175500
+        },
+        {
+          "round": 2,
+          "position": 3,
+          "ns": 5173583
+        },
+        {
+          "round": 3,
+          "position": 2,
+          "ns": 5184458
+        },
+        {
+          "round": 4,
+          "position": 1,
+          "ns": 5177750
+        },
+        {
+          "round": 5,
+          "position": 0,
+          "ns": 5167542
+        },
+        {
+          "round": 6,
+          "position": 4,
+          "ns": 5173000
+        },
+        {
+          "round": 7,
+          "position": 3,
+          "ns": 5161583
+        },
+        {
+          "round": 8,
+          "position": 2,
+          "ns": 5179542
+        },
+        {
+          "round": 9,
+          "position": 1,
+          "ns": 5156042
+        },
+        {
+          "round": 10,
+          "position": 0,
+          "ns": 5218167
+        },
+        {
+          "round": 11,
+          "position": 4,
+          "ns": 5183709
+        },
+        {
+          "round": 12,
+          "position": 3,
+          "ns": 5164083
+        },
+        {
+          "round": 13,
+          "position": 2,
+          "ns": 5191833
+        },
+        {
+          "round": 14,
+          "position": 1,
+          "ns": 5157250
+        },
+        {
+          "round": 15,
+          "position": 0,
+          "ns": 5163292
+        },
+        {
+          "round": 16,
+          "position": 4,
+          "ns": 5221333
+        },
+        {
+          "round": 17,
+          "position": 3,
+          "ns": 5169166
+        },
+        {
+          "round": 18,
+          "position": 2,
+          "ns": 5220083
+        },
+        {
+          "round": 19,
+          "position": 1,
+          "ns": 5165458
+        },
+        {
+          "round": 20,
+          "position": 0,
+          "ns": 5174750
+        }
+      ],
+      "v0": [
+        {
+          "round": 1,
+          "position": 0,
+          "ns": 5159625
+        },
+        {
+          "round": 2,
+          "position": 4,
+          "ns": 5142166
+        },
+        {
+          "round": 3,
+          "position": 3,
+          "ns": 5157291
+        },
+        {
+          "round": 4,
+          "position": 2,
+          "ns": 5162417
+        },
+        {
+          "round": 5,
+          "position": 1,
+          "ns": 5146125
+        },
+        {
+          "round": 6,
+          "position": 0,
+          "ns": 5164834
+        },
+        {
+          "round": 7,
+          "position": 4,
+          "ns": 5157333
+        },
+        {
+          "round": 8,
+          "position": 3,
+          "ns": 5168250
+        },
+        {
+          "round": 9,
+          "position": 2,
+          "ns": 5134250
+        },
+        {
+          "round": 10,
+          "position": 1,
+          "ns": 5155667
+        },
+        {
+          "round": 11,
+          "position": 0,
+          "ns": 5159834
+        },
+        {
+          "round": 12,
+          "position": 4,
+          "ns": 5168917
+        },
+        {
+          "round": 13,
+          "position": 3,
+          "ns": 5180334
+        },
+        {
+          "round": 14,
+          "position": 2,
+          "ns": 5145792
+        },
+        {
+          "round": 15,
+          "position": 1,
+          "ns": 5153500
+        },
+        {
+          "round": 16,
+          "position": 0,
+          "ns": 5188375
+        },
+        {
+          "round": 17,
+          "position": 4,
+          "ns": 5155333
+        },
+        {
+          "round": 18,
+          "position": 3,
+          "ns": 5228167
+        },
+        {
+          "round": 19,
+          "position": 2,
+          "ns": 5147000
+        },
+        {
+          "round": 20,
+          "position": 1,
+          "ns": 5159209
+        }
+      ],
+      "v1": [
+        {
+          "round": 1,
+          "position": 1,
+          "ns": 5162667
+        },
+        {
+          "round": 2,
+          "position": 0,
+          "ns": 5160750
+        },
+        {
+          "round": 3,
+          "position": 4,
+          "ns": 5213292
+        },
+        {
+          "round": 4,
+          "position": 3,
+          "ns": 5158292
+        },
+        {
+          "round": 5,
+          "position": 2,
+          "ns": 5172041
+        },
+        {
+          "round": 6,
+          "position": 1,
+          "ns": 5154042
+        },
+        {
+          "round": 7,
+          "position": 0,
+          "ns": 5156417
+        },
+        {
+          "round": 8,
+          "position": 4,
+          "ns": 5169250
+        },
+        {
+          "round": 9,
+          "position": 3,
+          "ns": 5412375
+        },
+        {
+          "round": 10,
+          "position": 2,
+          "ns": 5155041
+        },
+        {
+          "round": 11,
+          "position": 1,
+          "ns": 5176667
+        },
+        {
+          "round": 12,
+          "position": 0,
+          "ns": 5159875
+        },
+        {
+          "round": 13,
+          "position": 4,
+          "ns": 5165625
+        },
+        {
+          "round": 14,
+          "position": 3,
+          "ns": 5140959
+        },
+        {
+          "round": 15,
+          "position": 2,
+          "ns": 5192709
+        },
+        {
+          "round": 16,
+          "position": 1,
+          "ns": 5155792
+        },
+        {
+          "round": 17,
+          "position": 0,
+          "ns": 5158250
+        },
+        {
+          "round": 18,
+          "position": 4,
+          "ns": 5162375
+        },
+        {
+          "round": 19,
+          "position": 3,
+          "ns": 5156000
+        },
+        {
+          "round": 20,
+          "position": 2,
+          "ns": 5168042
+        }
+      ],
+      "v2": [
+        {
+          "round": 1,
+          "position": 2,
+          "ns": 4707167
+        },
+        {
+          "round": 2,
+          "position": 1,
+          "ns": 4707333
+        },
+        {
+          "round": 3,
+          "position": 0,
+          "ns": 4719500
+        },
+        {
+          "round": 4,
+          "position": 4,
+          "ns": 4712208
+        },
+        {
+          "round": 5,
+          "position": 3,
+          "ns": 4702250
+        },
+        {
+          "round": 6,
+          "position": 2,
+          "ns": 4716709
+        },
+        {
+          "round": 7,
+          "position": 1,
+          "ns": 4719750
+        },
+        {
+          "round": 8,
+          "position": 0,
+          "ns": 4708500
+        },
+        {
+          "round": 9,
+          "position": 4,
+          "ns": 4762167
+        },
+        {
+          "round": 10,
+          "position": 3,
+          "ns": 4695208
+        },
+        {
+          "round": 11,
+          "position": 2,
+          "ns": 4713000
+        },
+        {
+          "round": 12,
+          "position": 1,
+          "ns": 4701916
+        },
+        {
+          "round": 13,
+          "position": 0,
+          "ns": 4731500
+        },
+        {
+          "round": 14,
+          "position": 4,
+          "ns": 4723459
+        },
+        {
+          "round": 15,
+          "position": 3,
+          "ns": 4734125
+        },
+        {
+          "round": 16,
+          "position": 2,
+          "ns": 4725917
+        },
+        {
+          "round": 17,
+          "position": 1,
+          "ns": 4717750
+        },
+        {
+          "round": 18,
+          "position": 0,
+          "ns": 4717708
+        },
+        {
+          "round": 19,
+          "position": 4,
+          "ns": 4733792
+        },
+        {
+          "round": 20,
+          "position": 3,
+          "ns": 4709667
+        }
+      ],
+      "v3": [
+        {
+          "round": 1,
+          "position": 3,
+          "ns": 5044833
+        },
+        {
+          "round": 2,
+          "position": 2,
+          "ns": 5047333
+        },
+        {
+          "round": 3,
+          "position": 1,
+          "ns": 5050750
+        },
+        {
+          "round": 4,
+          "position": 0,
+          "ns": 5049167
+        },
+        {
+          "round": 5,
+          "position": 4,
+          "ns": 5063083
+        },
+        {
+          "round": 6,
+          "position": 3,
+          "ns": 5052167
+        },
+        {
+          "round": 7,
+          "position": 2,
+          "ns": 5047208
+        },
+        {
+          "round": 8,
+          "position": 1,
+          "ns": 5084875
+        },
+        {
+          "round": 9,
+          "position": 0,
+          "ns": 5078292
+        },
+        {
+          "round": 10,
+          "position": 4,
+          "ns": 5080916
+        },
+        {
+          "round": 11,
+          "position": 3,
+          "ns": 5064292
+        },
+        {
+          "round": 12,
+          "position": 2,
+          "ns": 5052458
+        },
+        {
+          "round": 13,
+          "position": 1,
+          "ns": 5047167
+        },
+        {
+          "round": 14,
+          "position": 0,
+          "ns": 5058333
+        },
+        {
+          "round": 15,
+          "position": 4,
+          "ns": 5091875
+        },
+        {
+          "round": 16,
+          "position": 3,
+          "ns": 5035542
+        },
+        {
+          "round": 17,
+          "position": 2,
+          "ns": 5045625
+        },
+        {
+          "round": 18,
+          "position": 1,
+          "ns": 5074166
+        },
+        {
+          "round": 19,
+          "position": 0,
+          "ns": 5039292
+        },
+        {
+          "round": 20,
+          "position": 4,
+          "ns": 5047459
+        }
+      ]
+    },
+    "summary": {
+      "u3": {
+        "us": 20.21159,
+        "ratio": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "v0": {
+        "us": 20.1495,
+        "ratio": [
+          1.00299,
+          1.0022,
+          1.0042
+        ]
+      },
+      "v1": {
+        "us": 20.16235,
+        "ratio": [
+          1.00205,
+          1.00115,
+          1.00342
+        ]
+      },
+      "v2": {
+        "us": 18.4266,
+        "ratio": [
+          1.09863,
+          1.09621,
+          1.09927
+        ]
+      },
+      "v3": {
+        "us": 19.73226,
+        "ratio": [
+          1.02475,
+          1.02238,
+          1.02568
+        ]
+      }
+    }
+  }
+}

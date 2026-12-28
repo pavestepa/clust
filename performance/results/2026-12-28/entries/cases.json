@@ -1,0 +1,1002 @@
+{
+ "compiler": "6fc7951c9a6b96bd1bdf4ab459a84dce654371016b92123fe87a8d2da7d90fa7",
+ "script": "dfeb1383af5a131840e0cd4ea3129231b4edb7b1ca720e04b5e04083e4c8d5b4",
+ "inputs": 134,
+ "checks": "8599ec7042d689a7832bd3682ea8d8a6950c857c33b30d5404f329fa182e5230",
+ "cases": {
+  "world-guard": {
+   "source": "e11f44ad2fa04c35b07acdaeec671072a18f833a72024f5bbe4d66eee025ba29",
+   "checked": 268,
+   "ir": {
+    "a8": "1dfeeb899512155ad25a3b30e7e9b88037be99870341334c4b472c856241dfb9",
+    "a8.2": "8d3da50ed48d3b571ba07090fd62ad00320da904c185636e43011bef1300c6b3"
+   },
+   "plans": {
+    "a8": [],
+    "a8.2": [
+     "LIRA A8.2 m0::world initialization=b14",
+     "SEAL A8.2 m0::world dominating seeds immutable input loan",
+     "ARCO A8.2 m0::world outputs=total,tick,index"
+    ]
+   },
+   "input": "b0cf959c9c219a5cbd9e19dba0a8d36d91e9ee39a76441cae5dee389f454ed4e",
+   "timing": {
+    "calls": 128,
+    "result": 140128214736128,
+    "samples": {
+     "a8": [
+      {
+       "round": 1,
+       "position": 1,
+       "ns": 26251458
+      },
+      {
+       "round": 2,
+       "position": 0,
+       "ns": 21922875
+      },
+      {
+       "round": 3,
+       "position": 1,
+       "ns": 20209250
+      },
+      {
+       "round": 4,
+       "position": 0,
+       "ns": 20114708
+      },
+      {
+       "round": 5,
+       "position": 1,
+       "ns": 20405667
+      },
+      {
+       "round": 6,
+       "position": 0,
+       "ns": 20387833
+      },
+      {
+       "round": 7,
+       "position": 1,
+       "ns": 20519959
+      },
+      {
+       "round": 8,
+       "position": 0,
+       "ns": 20724875
+      },
+      {
+       "round": 9,
+       "position": 1,
+       "ns": 21076833
+      },
+      {
+       "round": 10,
+       "position": 0,
+       "ns": 21825250
+      },
+      {
+       "round": 11,
+       "position": 1,
+       "ns": 21975250
+      },
+      {
+       "round": 12,
+       "position": 0,
+       "ns": 21968458
+      },
+      {
+       "round": 13,
+       "position": 1,
+       "ns": 22127167
+      },
+      {
+       "round": 14,
+       "position": 0,
+       "ns": 21969709
+      },
+      {
+       "round": 15,
+       "position": 1,
+       "ns": 22065167
+      },
+      {
+       "round": 16,
+       "position": 0,
+       "ns": 22071834
+      },
+      {
+       "round": 17,
+       "position": 1,
+       "ns": 22099833
+      },
+      {
+       "round": 18,
+       "position": 0,
+       "ns": 22040666
+      },
+      {
+       "round": 19,
+       "position": 1,
+       "ns": 22044542
+      },
+      {
+       "round": 20,
+       "position": 0,
+       "ns": 21996916
+      },
+      {
+       "round": 21,
+       "position": 1,
+       "ns": 22091083
+      },
+      {
+       "round": 22,
+       "position": 0,
+       "ns": 21955500
+      },
+      {
+       "round": 23,
+       "position": 1,
+       "ns": 21971042
+      },
+      {
+       "round": 24,
+       "position": 0,
+       "ns": 22131375
+      }
+     ],
+     "a8.2": [
+      {
+       "round": 1,
+       "position": 0,
+       "ns": 950250
+      },
+      {
+       "round": 2,
+       "position": 1,
+       "ns": 680834
+      },
+      {
+       "round": 3,
+       "position": 0,
+       "ns": 643417
+      },
+      {
+       "round": 4,
+       "position": 1,
+       "ns": 715292
+      },
+      {
+       "round": 5,
+       "position": 0,
+       "ns": 713792
+      },
+      {
+       "round": 6,
+       "position": 1,
+       "ns": 726667
+      },
+      {
+       "round": 7,
+       "position": 0,
+       "ns": 725166
+      },
+      {
+       "round": 8,
+       "position": 1,
+       "ns": 669750
+      },
+      {
+       "round": 9,
+       "position": 0,
+       "ns": 663292
+      },
+      {
+       "round": 10,
+       "position": 1,
+       "ns": 726750
+      },
+      {
+       "round": 11,
+       "position": 0,
+       "ns": 693458
+      },
+      {
+       "round": 12,
+       "position": 1,
+       "ns": 767083
+      },
+      {
+       "round": 13,
+       "position": 0,
+       "ns": 706917
+      },
+      {
+       "round": 14,
+       "position": 1,
+       "ns": 768042
+      },
+      {
+       "round": 15,
+       "position": 0,
+       "ns": 752167
+      },
+      {
+       "round": 16,
+       "position": 1,
+       "ns": 805042
+      },
+      {
+       "round": 17,
+       "position": 0,
+       "ns": 782083
+      },
+      {
+       "round": 18,
+       "position": 1,
+       "ns": 752166
+      },
+      {
+       "round": 19,
+       "position": 0,
+       "ns": 730750
+      },
+      {
+       "round": 20,
+       "position": 1,
+       "ns": 715459
+      },
+      {
+       "round": 21,
+       "position": 0,
+       "ns": 744708
+      },
+      {
+       "round": 22,
+       "position": 1,
+       "ns": 748208
+      },
+      {
+       "round": 23,
+       "position": 0,
+       "ns": 722042
+      },
+      {
+       "round": 24,
+       "position": 1,
+       "ns": 770000
+      }
+     ]
+    },
+    "ns": {
+     "a8": 171643.5586,
+     "a8.2": 5677.4102
+    },
+    "ratio": [
+     29.33979,
+     28.60483,
+     30.42904
+    ]
+   }
+  },
+  "world-join": {
+   "source": "4d191c60266343ae7161dcc00adad0e0142f7f6152e60d7e472e45e54a8d5eb7",
+   "checked": 268,
+   "ir": {
+    "a8": "c7cf2038198d5ddc1483c94c17e0f5d97d0d7b57095bf8f473c25fae1314f1b9",
+    "a8.2": "0e98f23f6888d53ba1a0ef877884475f80124ccff315c29851b03d4b39f97797"
+   },
+   "plans": {
+    "a8": [],
+    "a8.2": [
+     "LIRA A8.2 m0::world initialization=b23",
+     "SEAL A8.2 m0::world dominating seeds immutable input loan",
+     "ARCO A8.2 m0::world outputs=total,tick,index"
+    ]
+   }
+  },
+  "world-conditional": {
+   "source": "e0e4ce71c939b7fcb8dbb72099e0ac0abfd7d54a8a34b7f3959eac4a0d40b6c0",
+   "checked": 268,
+   "ir": {
+    "a8": "527dd04ce02215e9de21fea445dc714fe3e5fdeddc62bb47b9b1331a82a00644",
+    "a8.2": "082ec06847248b98ed3378bbaa5240b41a8ed084423be280302c5e88178b699b"
+   },
+   "plans": {
+    "a8": [],
+    "a8.2": [
+     "LIRA A8.2 m0::world initialization=b7",
+     "SEAL A8.2 m0::world dominating seeds immutable input loan",
+     "ARCO A8.2 m0::world outputs=total,tick,index"
+    ]
+   }
+  },
+  "world-prior": {
+   "source": "52744186d40b5a536d6eb798e898ac5414d8c4296a8f12861e295bc7f8a8cf2f",
+   "checked": 268,
+   "ir": {
+    "a8": "90fe739d6317d1a58ba4db1030f646c1541d53647a7c5458f90e8c1d16f21c03",
+    "a8.2": "0caa009b3dc9d32948b3470f6fe7a065321882c2f75fe743919fa87568415524"
+   },
+   "plans": {
+    "a8": [],
+    "a8.2": [
+     "LIRA A8.2 m0::world initialization=b23",
+     "SEAL A8.2 m0::world dominating seeds immutable input loan",
+     "ARCO A8.2 m0::world outputs=total,tick,index"
+    ]
+   }
+  },
+  "world-zero": {
+   "source": "de7f676ea93c788bb3ca7f53d47f37b2e244c9838f1583a28aac9bd655371ffb",
+   "checked": 268,
+   "ir": {
+    "a8": "1756e8e1599f1a8f78f06ca0dd734d0fb6981126a100a00b1da9503d65812147",
+    "a8.2": "71070c43acd2943b34cc5b44c134055c206480b58a160f4bd4fd1f1fac5f7675"
+   },
+   "plans": {
+    "a8": [],
+    "a8.2": [
+     "LIRA A8.2 m0::world initialization=b2",
+     "SEAL A8.2 m0::world dominating seeds immutable input loan",
+     "ARCO A8.2 m0::world outputs=total,tick,index"
+    ]
+   }
+  },
+  "logs-guard": {
+   "source": "61e18b6abbdfaa4e02898a41cf510291a8d8097554322adbbd092211d49d68d1",
+   "checked": 268,
+   "ir": {
+    "a8": "49903e8381885dc516e6dd9a8e62c09da479f05d51f9c8155b013ac0e85669b6",
+    "a8.2": "f412f243c4a0a4c02f45be6ae3408fb064b3711d08ba00706b9ba71db872f6c3"
+   },
+   "plans": {
+    "a8": [],
+    "a8.2": [
+     "LIRA A8.2 m0::logs initialization=b14",
+     "SEAL A8.2 m0::logs dominating seeds immutable input loan",
+     "ARCO A8.2 m0::logs outputs=count,offset"
+    ]
+   },
+   "input": "9a38a61b586ed7362304ca2d10c6bc13a7427a2f3350a9eeaa31c55c6f118a94",
+   "timing": {
+    "calls": 32,
+    "result": 134407584,
+    "samples": {
+     "a8": [
+      {
+       "round": 1,
+       "position": 1,
+       "ns": 20651333
+      },
+      {
+       "round": 2,
+       "position": 0,
+       "ns": 18300167
+      },
+      {
+       "round": 3,
+       "position": 1,
+       "ns": 16739625
+      },
+      {
+       "round": 4,
+       "position": 0,
+       "ns": 16731292
+      },
+      {
+       "round": 5,
+       "position": 1,
+       "ns": 16760875
+      },
+      {
+       "round": 6,
+       "position": 0,
+       "ns": 16715042
+      },
+      {
+       "round": 7,
+       "position": 1,
+       "ns": 16699709
+      },
+      {
+       "round": 8,
+       "position": 0,
+       "ns": 16679250
+      },
+      {
+       "round": 9,
+       "position": 1,
+       "ns": 16686208
+      },
+      {
+       "round": 10,
+       "position": 0,
+       "ns": 16661333
+      },
+      {
+       "round": 11,
+       "position": 1,
+       "ns": 16665833
+      },
+      {
+       "round": 12,
+       "position": 0,
+       "ns": 16652042
+      },
+      {
+       "round": 13,
+       "position": 1,
+       "ns": 16663875
+      },
+      {
+       "round": 14,
+       "position": 0,
+       "ns": 16670667
+      },
+      {
+       "round": 15,
+       "position": 1,
+       "ns": 16680208
+      },
+      {
+       "round": 16,
+       "position": 0,
+       "ns": 16682416
+      },
+      {
+       "round": 17,
+       "position": 1,
+       "ns": 16662416
+      },
+      {
+       "round": 18,
+       "position": 0,
+       "ns": 16651625
+      },
+      {
+       "round": 19,
+       "position": 1,
+       "ns": 16692500
+      },
+      {
+       "round": 20,
+       "position": 0,
+       "ns": 16653792
+      },
+      {
+       "round": 21,
+       "position": 1,
+       "ns": 16654167
+      },
+      {
+       "round": 22,
+       "position": 0,
+       "ns": 16646667
+      },
+      {
+       "round": 23,
+       "position": 1,
+       "ns": 16649125
+      },
+      {
+       "round": 24,
+       "position": 0,
+       "ns": 16673625
+      }
+     ],
+     "a8.2": [
+      {
+       "round": 1,
+       "position": 0,
+       "ns": 7822792
+      },
+      {
+       "round": 2,
+       "position": 1,
+       "ns": 5803042
+      },
+      {
+       "round": 3,
+       "position": 0,
+       "ns": 5712083
+      },
+      {
+       "round": 4,
+       "position": 1,
+       "ns": 5628416
+      },
+      {
+       "round": 5,
+       "position": 0,
+       "ns": 5625042
+      },
+      {
+       "round": 6,
+       "position": 1,
+       "ns": 5620625
+      },
+      {
+       "round": 7,
+       "position": 0,
+       "ns": 5622875
+      },
+      {
+       "round": 8,
+       "position": 1,
+       "ns": 5623625
+      },
+      {
+       "round": 9,
+       "position": 0,
+       "ns": 5615084
+      },
+      {
+       "round": 10,
+       "position": 1,
+       "ns": 5620416
+      },
+      {
+       "round": 11,
+       "position": 0,
+       "ns": 5625000
+      },
+      {
+       "round": 12,
+       "position": 1,
+       "ns": 5620334
+      },
+      {
+       "round": 13,
+       "position": 0,
+       "ns": 5625417
+      },
+      {
+       "round": 14,
+       "position": 1,
+       "ns": 5620958
+      },
+      {
+       "round": 15,
+       "position": 0,
+       "ns": 5625750
+      },
+      {
+       "round": 16,
+       "position": 1,
+       "ns": 5636917
+      },
+      {
+       "round": 17,
+       "position": 0,
+       "ns": 5616917
+      },
+      {
+       "round": 18,
+       "position": 1,
+       "ns": 5637459
+      },
+      {
+       "round": 19,
+       "position": 0,
+       "ns": 5624667
+      },
+      {
+       "round": 20,
+       "position": 1,
+       "ns": 5626333
+      },
+      {
+       "round": 21,
+       "position": 0,
+       "ns": 5621000
+      },
+      {
+       "round": 22,
+       "position": 1,
+       "ns": 5626375
+      },
+      {
+       "round": 23,
+       "position": 0,
+       "ns": 5624542
+      },
+      {
+       "round": 24,
+       "position": 1,
+       "ns": 5619083
+      }
+     ]
+    },
+    "ns": {
+     "a8": 521138.6719,
+     "a8.2": 175776.0469
+    },
+    "ratio": [
+     2.9647,
+     2.96145,
+     2.96732
+    ]
+   }
+  },
+  "logs-join": {
+   "source": "51b4de36ffaccf130f40dea2059b5d3198f841a505bb45e6ae910115c7719de7",
+   "checked": 268,
+   "ir": {
+    "a8": "ce4c15acb163921b2f366c6b5d1d5174ef5cc3b41abefbb5961a1c34f33622a6",
+    "a8.2": "785cb43bff53ce33c77d297280183678170eb0d8e471e002211adbd098d3ca6d"
+   },
+   "plans": {
+    "a8": [],
+    "a8.2": [
+     "LIRA A8.2 m0::logs initialization=b23",
+     "SEAL A8.2 m0::logs dominating seeds immutable input loan",
+     "ARCO A8.2 m0::logs outputs=count,offset"
+    ]
+   }
+  },
+  "logs-conditional": {
+   "source": "1798e2338ae29003a2f66799b25e9442792282f417772a205eec3f383e195ea0",
+   "checked": 268,
+   "ir": {
+    "a8": "a3f4703e995737bcc3ab6a55a4181ba7a1175a5ebdc8b2ad898422ec4454d427",
+    "a8.2": "c7aa78ffe643e0f5df762ebd6d34409749c8fd287f3e2498d22ba3b122df76ee"
+   },
+   "plans": {
+    "a8": [],
+    "a8.2": [
+     "LIRA A8.2 m0::logs initialization=b7",
+     "SEAL A8.2 m0::logs dominating seeds immutable input loan",
+     "ARCO A8.2 m0::logs outputs=count,offset"
+    ]
+   }
+  },
+  "logs-prior": {
+   "source": "016479da6aba8196cd4f4cd449c805ff04e99bba1acb699bc49f2068567ba51e",
+   "checked": 268,
+   "ir": {
+    "a8": "1ecb8191936542c66fe121ed5da8c2e2bc9e8eca5736d6bfd286f8c6fc625c13",
+    "a8.2": "f21b3573e836dbd0185ee590bd1627f02b1f84cf8b4214763a0367b1a4f5b332"
+   },
+   "plans": {
+    "a8": [],
+    "a8.2": [
+     "LIRA A8.2 m0::logs initialization=b23",
+     "SEAL A8.2 m0::logs dominating seeds immutable input loan",
+     "ARCO A8.2 m0::logs outputs=count,offset"
+    ]
+   }
+  },
+  "logs-separator": {
+   "source": "9bb36af1f8e9db0aecbf899c117d88807b9e60c2405ca0c74730817f5544ff72",
+   "checked": 268,
+   "ir": {
+    "a8": "f9fd3bf95ca61a5ce04227db6cd685fbec06ca5b4720c5862a28fa3f0446e09d",
+    "a8.2": "5e9d83b5f559d7d69580c4c19f4f3458d4d1b5907e400f9a6ebc59d4ff6067a9"
+   },
+   "plans": {
+    "a8": [],
+    "a8.2": [
+     "LIRA A8.2 m0::logs initialization=b2",
+     "SEAL A8.2 m0::logs dominating seeds immutable input loan",
+     "ARCO A8.2 m0::logs outputs=count,offset"
+    ]
+   }
+  },
+  "words-guard": {
+   "source": "dd68b2b0aad96f1233e4d37709b44a40cfee757eaadf36a4eda1886d87f5ea1e",
+   "checked": 34,
+   "ir": {
+    "a8": "ff6b1e590f63ad00d36229c7f501c832177999d0423f6f46e2bc2105908f2d6f",
+    "a8.2": "8b3929fd532116eb346cd35f9f04b85155dbddc4b27dc5d3f8f34b17501e12a3"
+   },
+   "plans": {
+    "a8": [],
+    "a8.2": [
+     "LIRA A8.2 m0::words initialization=b14",
+     "SEAL A8.2 m0::words dominating seeds immutable input loan",
+     "ARCO A8.2 m0::words outputs=total,index"
+    ]
+   },
+   "input": "4afcaba0f3eaddda95e3ee1589dcca36f05d1300b5259bcd57b534d82e36daf9",
+   "timing": {
+    "calls": 32,
+    "result": 137443148000,
+    "samples": {
+     "a8": [
+      {
+       "round": 1,
+       "position": 1,
+       "ns": 1357042
+      },
+      {
+       "round": 2,
+       "position": 0,
+       "ns": 1421625
+      },
+      {
+       "round": 3,
+       "position": 1,
+       "ns": 1450458
+      },
+      {
+       "round": 4,
+       "position": 0,
+       "ns": 1293208
+      },
+      {
+       "round": 5,
+       "position": 1,
+       "ns": 1456125
+      },
+      {
+       "round": 6,
+       "position": 0,
+       "ns": 1430750
+      },
+      {
+       "round": 7,
+       "position": 1,
+       "ns": 1351750
+      },
+      {
+       "round": 8,
+       "position": 0,
+       "ns": 1428167
+      },
+      {
+       "round": 9,
+       "position": 1,
+       "ns": 1410583
+      },
+      {
+       "round": 10,
+       "position": 0,
+       "ns": 1290792
+      },
+      {
+       "round": 11,
+       "position": 1,
+       "ns": 1446625
+      },
+      {
+       "round": 12,
+       "position": 0,
+       "ns": 1441500
+      },
+      {
+       "round": 13,
+       "position": 1,
+       "ns": 1359292
+      },
+      {
+       "round": 14,
+       "position": 0,
+       "ns": 1448833
+      },
+      {
+       "round": 15,
+       "position": 1,
+       "ns": 1422750
+      },
+      {
+       "round": 16,
+       "position": 0,
+       "ns": 1421125
+      },
+      {
+       "round": 17,
+       "position": 1,
+       "ns": 1374167
+      },
+      {
+       "round": 18,
+       "position": 0,
+       "ns": 1377833
+      },
+      {
+       "round": 19,
+       "position": 1,
+       "ns": 1390958
+      },
+      {
+       "round": 20,
+       "position": 0,
+       "ns": 1393084
+      },
+      {
+       "round": 21,
+       "position": 1,
+       "ns": 1437500
+      },
+      {
+       "round": 22,
+       "position": 0,
+       "ns": 1440666
+      },
+      {
+       "round": 23,
+       "position": 1,
+       "ns": 1388666
+      },
+      {
+       "round": 24,
+       "position": 0,
+       "ns": 1295250
+      }
+     ],
+     "a8.2": [
+      {
+       "round": 1,
+       "position": 0,
+       "ns": 801250
+      },
+      {
+       "round": 2,
+       "position": 1,
+       "ns": 911500
+      },
+      {
+       "round": 3,
+       "position": 0,
+       "ns": 878833
+      },
+      {
+       "round": 4,
+       "position": 1,
+       "ns": 857125
+      },
+      {
+       "round": 5,
+       "position": 0,
+       "ns": 896291
+      },
+      {
+       "round": 6,
+       "position": 1,
+       "ns": 871459
+      },
+      {
+       "round": 7,
+       "position": 0,
+       "ns": 798042
+      },
+      {
+       "round": 8,
+       "position": 1,
+       "ns": 868000
+      },
+      {
+       "round": 9,
+       "position": 0,
+       "ns": 912458
+      },
+      {
+       "round": 10,
+       "position": 1,
+       "ns": 853958
+      },
+      {
+       "round": 11,
+       "position": 0,
+       "ns": 874875
+      },
+      {
+       "round": 12,
+       "position": 1,
+       "ns": 875750
+      },
+      {
+       "round": 13,
+       "position": 0,
+       "ns": 800708
+      },
+      {
+       "round": 14,
+       "position": 1,
+       "ns": 896500
+      },
+      {
+       "round": 15,
+       "position": 0,
+       "ns": 882000
+      },
+      {
+       "round": 16,
+       "position": 1,
+       "ns": 855209
+      },
+      {
+       "round": 17,
+       "position": 0,
+       "ns": 851375
+      },
+      {
+       "round": 18,
+       "position": 1,
+       "ns": 853292
+      },
+      {
+       "round": 19,
+       "position": 0,
+       "ns": 852584
+      },
+      {
+       "round": 20,
+       "position": 1,
+       "ns": 860666
+      },
+      {
+       "round": 21,
+       "position": 0,
+       "ns": 871000
+      },
+      {
+       "round": 22,
+       "position": 1,
+       "ns": 873375
+      },
+      {
+       "round": 23,
+       "position": 0,
+       "ns": 861375
+      },
+      {
+       "round": 24,
+       "position": 1,
+       "ns": 855792
+      }
+     ]
+    },
+    "ns": {
+     "a8": 44245.4375,
+     "a8.2": 27021.4844
+    },
+    "ratio": [
+     1.62804,
+     1.61406,
+     1.64954
+    ]
+   }
+  },
+  "words-join": {
+   "source": "e3a6a6d5cbea5754947dc537a2a5d38c34bb6a31ab0d6c16a5e4e8982109a07c",
+   "checked": 34,
+   "ir": {
+    "a8": "140d679660576b82b909f4ec515b744de3a7b456e78e54a22d171abc2b533d9c",
+    "a8.2": "5a43cc71308c06f5f35e3508cbb56236fc66f44399c0053ab72a5f491dc5370c"
+   },
+   "plans": {
+    "a8": [],
+    "a8.2": [
+     "LIRA A8.2 m0::words initialization=b23",
+     "SEAL A8.2 m0::words dominating seeds immutable input loan",
+     "ARCO A8.2 m0::words outputs=total,index"
+    ]
+   }
+  }
+ },
+ "faults": {
+  "world": {
+   "a8": [
+    0,
+    91
+   ],
+   "a8.2": [
+    0,
+    91
+   ]
+  },
+  "logs": {
+   "a8": [
+    0,
+    91
+   ],
+   "a8.2": [
+    0,
+    91
+   ]
+  }
+ }
+}
