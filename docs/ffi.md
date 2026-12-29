@@ -45,7 +45,8 @@ fn main(): i32 {
 ```
 
 The two aligned stores initialize all eight bytes before the reads. Only
-the original allocation is released. The [pointer export test](../cli/tests/commands/system_pointers.rs) verifies that an address returned to C still identifies the caller's storage.
+the original allocation is released. For a C export with a pointer result,
+see [the worker packet allocator](../runtime/clust/worker_packet.cl).
 
 ## Native record pointers and storage
 
@@ -102,13 +103,22 @@ The C prototype is `int32_t apply(int32_t (*handler)(int32_t), int32_t value)`. 
 
 ### Borrowed callback lifetime
 
-A callback and its context form a single borrow. Keep both live and at stable addresses until the foreign caller has finished all invocations. If registration can outlive the registering call, the API needs an explicit completion or unregister operation that also waits for in-flight calls. An error result alone need not end that borrow. The callback must obey the thread and synchronization contract of its host.
+The [C header](../runtime/clust/resume.h) and [Clust adapter](../runtime/clust/resume.cl) share the public Request and ResumeBinding layouts. The two entries have different ownership contracts.
 
-The [Clust fixture](../cli/tests/fixtures/system/callback_abi.cl) passes an opaque context and a nullable function pointer in a C record. The [C host](../cli/tests/fixtures/system/callback_abi.c) owns all storage and finishes each invocation before changing that record. It checks a missing handler, a C import and a Clust export. Returning a binding that points to a local variable fails with `E0506`.
+| Entry | Caller obligation | Completion |
+| --- | --- | --- |
+| `clust_resume_once_v1` | Provide a writable Request containing a child invocation, plus a disjoint writable fault byte. | Saves the input, clears the record, then invokes the callback once on the current thread. The caller owns the next request. |
+| `clust_resume_entry_v1` | Pass a stable ResumeBinding as the frame and a fresh output Request. Keep the binding, callback code, context and result storage live through the last invocation. | Implements the Resume ABI for a root or a borrowed status-8 child. A yield or timer return keeps the loan active. The parent can reclaim child storage after the child pops. Root storage remains borrowed until `clust_runtime_root_v2` returns. |
+
+Both entries preserve an incoming fault for cleanup. A missing entry clears the output, sets the fault byte and returns completion status zero. The scheduler owns dispatch and must keep the callback on its owner thread. A borrowed binding cannot be supplied as a heap-owned status-3 frame. The [scheduler test](../cli/tests/fixtures/system/scheduler.c) links the Clust archive to the current Rust runtime and checks success, child failure and a missing entry.
+
+The [POSIX bindings](../runtime/clust/posix.cl) use a small [platform adapter](../runtime/clust/posix.c). Read `last_error()` immediately after a failed POSIX call. The monotonic clock reports nanoseconds. Clock and thread functions return zero on success or a positive error code. Failed clock reads and failed starts leave the result untouched.
+
+`scoped_thread` starts a joinable worker and waits for its result. `with_worker` additionally invokes an optional owner callback once after a successful start and before joining. The worker may finish before the owner callback runs. The caller keeps both contexts and both code addresses live through return. No callback may unwind or detach the worker. Use exclusive storage or synchronize shared accesses. Neither thread may be cancelled during the borrow. A failed join aborts because the worker may still hold its context.
 
 ## Atomic words
 
-[Atomic operations](../SPEC.md#atomic-memory-operations) accept compile-time order literals. The following example uses acquire-release on success and acquire on failure. An unsuccessful commit leaves the word untouched.
+[Atomic operations](../SPEC.md#atomic-memory-operations) accept compile-time order literals. The [single-word runtime implementation](../runtime/clust/shared_word.cl) follows the acquisition and commit orders of the existing Rust provider. An unsuccessful commit leaves the word untouched.
 
 ```clust
 pub unsafe fn commit_word(address: var *u64, before: u64, after: u64): bool {
@@ -119,6 +129,40 @@ pub unsafe fn commit_word(address: var *u64, before: u64, after: u64): bool {
 ```
 
 The [publication test](../cli/tests/fixtures/system/atomic_threads.cl) uses release and acquire in both directions. The writer publishes a completed payload. The reader acknowledges after consuming it, so the writer can safely reuse the same storage. A relaxed counter alone cannot establish this handoff.
+
+## Thread-local storage
+
+The [scoped key API](../runtime/clust/thread_local.cl) calls `with_thread_key(cleanup, body, context)` inside an unsafe block. Both callbacks are required. The body receives a key and the supplied context. It may share the stable key with workers that it joins before returning, including on failure. The key must never escape that interval.
+
+- `thread_bind(key, value)` transfers a non-null value to the current thread on success. A null value returns `EINVAL`. An occupied slot returns `EBUSY` and preserves both values.
+- `thread_value(key)` borrows the current thread's value, or returns null. A borrow ends by removal or teardown.
+- `thread_take(key)` clears the slot and returns its value or null. The caller assumes cleanup responsibility for a removed value.
+
+The platform clears a worker's slot before calling the destructor at thread exit. The Clust wrapper drains the calling thread's slot before deleting the key, even when the body returns an error. The destructor must return normally, must not rebind the slot and must release its value exactly once. Stored values must outlive the thread's last access, including the destructor. A worker's expired stack frame cannot supply such storage. The API aborts on an unrecoverable failure to clear a live slot or delete a drained key.
+
+## Scoped monitors and wake queues
+
+The [Clust synchronization API](../runtime/clust/sync.cl) provides two unsafe scopes. Both take a non-null C callback and an opaque context. The callback receives the handle and context. It must join every participant and release any locks before returning, including on error. No handle or borrowed token may escape the scope. POSIX thread cancellation and unwinding across a callback are unsupported.
+
+Both scopes return a positive platform error if setup fails. The callback is skipped and each initialized resource is released. Once setup succeeds the scope returns the callback's status after teardown. Invalid synchronization or teardown that prevents safe continuation aborts the process.
+
+### Monitor
+
+Use `with_monitor(body, context)` for a nonrecursive mutex and one condition variable. Call `monitor_lock` before reading or changing the protected state. Test the predicate in a loop. Each `monitor_wait` releases the mutex as it starts waiting and reacquires it before returning. A wakeup alone does not establish that the predicate holds. Change the predicate under the lock, call `monitor_signal` for one waiter or `monitor_broadcast` for all waiters, then call `monitor_unlock`. A bare condition does not store notifications.
+
+### Wake queue
+
+Use `with_wake_queue(body, context)` to retain permits published before a wait. The queue starts open with zero permits and serializes all operations with its own monitor.
+
+| Operation | Contract |
+| --- | --- |
+| `wake_post(queue, count)` | Add the full batch and return `WAKE_READY` (0). Zero is a no-op on an open queue. Reject overflow with `WAKE_FULL` (3) and posts after close with `WAKE_CLOSED` (2). Both rejections preserve the count. |
+| `wake_wait(queue, token)` | Block until cancelled, a permit is available or the queue is closed. Check in that order. Cancellation returns `WAKE_CANCELLED` (1) without consuming a permit. A successful wait consumes one and returns `WAKE_READY`. A closed, empty queue returns `WAKE_CLOSED`. |
+| `wake_cancel(queue, token)` | Mark the non-null token cancelled and wake all waiters to recheck their own tokens. Cancellation is sticky and idempotent. |
+| `wake_close(queue)` | Stop admission and wake all waiters. Previously accepted permits remain available until drained or scope exit. Repeated close is harmless. |
+| `wake_waiters(queue)` | Return a snapshot of the blocked waiter count. This is diagnostic information and cannot establish that teardown is safe. |
+
+Pass a null token to wait without cancellation. Otherwise provide a stable, zero-initialized `u32` belonging to one queue. Only `wake_cancel` may mutate it while concurrent users remain. Waiters sharing a token observe the same cancellation. The queue makes no fairness guarantee. These blocking primitives are intended for runtime threads and do not suspend Clust tasks cooperatively.
 
 ## Borrowed byte buffers
 
