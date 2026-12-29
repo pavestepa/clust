@@ -1358,3 +1358,37 @@ fn thread_keys_isolate_workers_and_drain_once_on_return_or_error() {
         );
     }
 }
+
+const MONITOR_SOURCE: &str = concat!(
+    include_str!("../../../runtime/clust/posix.cl"),
+    include_str!("../../../runtime/clust/thread_local.cl"),
+    include_str!("../../../runtime/clust/sync.cl"),
+    "\n",
+    include_str!("../fixtures/system/sync.cl"),
+);
+
+#[test]
+fn scoped_monitors_and_wake_queues_survive_cancellation_and_shutdown() {
+    for (semantic, flags) in PIPELINES {
+        run_host_mode(
+            MONITOR_SOURCE,
+            include_str!("../fixtures/system/sync.c"),
+            Host::Posix,
+            semantic,
+            flags,
+        );
+    }
+}
+
+#[test]
+fn monitor_scopes_release_only_initialized_resources_on_error() {
+    for (semantic, flags) in PIPELINES {
+        run_host_mode(
+            MONITOR_SOURCE,
+            include_str!("../fixtures/system/sync_faults.c"),
+            Host::Threads,
+            semantic,
+            flags,
+        );
+    }
+}

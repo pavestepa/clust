@@ -31,11 +31,13 @@ def check(directory, compiler, mode, fixture, sources, sanitizer):
     subprocess.run([*flags, "-Wno-override-module", f"-fsanitize={sanitizer}",
                     "-c", ir, "-o", obj], check=True)
     symbols = subprocess.check_output(["nm", "-u", obj], text=True)
-    marker = "asan_report" if sanitizer == "address" else "tsan_atomic"
+    marker = "asan_report"
+    if sanitizer == "thread":
+        marker = "tsan_read" if fixture == "sync" else "tsan_atomic"
     if marker not in symbols:
         raise RuntimeError(f"no {marker} instrumentation in {fixture}")
     libs = []
-    if fixture in ("callbacks", "thread_local"):
+    if fixture in ("callbacks", "thread_local", "sync"):
         libs.append(HERE / "posix.c")
     if fixture == "scheduler":
         libs += [env.get("CLUST_RUNTIME_LIB", compiler.with_name("libclust_runtime.a")), "-ldl", "-lm"]
@@ -53,12 +55,15 @@ def main():
     parser.add_argument("--compiler", type=Path, default=ROOT / "target/release/clust")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="clust-sanitizers-") as work:
+        sync_sources = ["posix.cl", "thread_local.cl", "sync.cl"]
         for mode in ("optimize", "off"):
             for fixture, files, sanitizer in [
                 ("callbacks", ["resume.cl", "posix.cl"], "address"),
                 ("scheduler", ["resume.cl"], "address"),
                 ("atomic_threads", ["shared_word.cl"], "thread"),
                 ("thread_local", ["thread_local.cl"], "thread"),
+                ("sync", sync_sources, "thread"),
+                ("sync", sync_sources, "address"),
             ]:
                 check(Path(work), args.compiler.resolve(), mode, fixture,
                       [HERE / name for name in files], sanitizer)

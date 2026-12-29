@@ -79,3 +79,60 @@ void clust_posix_key_delete_v1(void *key) {
     if (clust_posix_key_get_v1(key) || pthread_key_delete(*(pthread_key_t *)key)) abort();
     free(key);
 }
+
+// A condition always waits on its own mutex. Keep both opaque pthread
+// objects at stable addresses until all users have joined.
+typedef struct {
+    pthread_mutex_t lock;
+    pthread_cond_t changed;
+} ClustMonitor;
+
+int32_t clust_posix_monitor_create_v1(int32_t (*body)(void *, void *), void **out) {
+    if (!body || !out) return EINVAL;
+    ClustMonitor *m = malloc(sizeof(*m));
+    if (!m) return ENOMEM;
+    int status = pthread_mutex_init(&m->lock, NULL);
+    if (!status) {
+        status = pthread_cond_init(&m->changed, NULL);
+        if (status && pthread_mutex_destroy(&m->lock)) abort();
+    }
+    if (status) {
+        free(m);
+        return status;
+    }
+    *out = m;
+    return 0;
+}
+
+// A synchronization failure invalidates the ownership contract. Never
+// continue past a failed lock, a lost notification or an incomplete drain.
+void clust_posix_monitor_destroy_v1(void *monitor) {
+    ClustMonitor *m = monitor;
+    if (pthread_cond_destroy(&m->changed) || pthread_mutex_destroy(&m->lock)) abort();
+    free(m);
+}
+
+void clust_posix_lock_v1(void *monitor) {
+    ClustMonitor *m = monitor;
+    if (pthread_mutex_lock(&m->lock)) abort();
+}
+
+void clust_posix_unlock_v1(void *monitor) {
+    ClustMonitor *m = monitor;
+    if (pthread_mutex_unlock(&m->lock)) abort();
+}
+
+void clust_posix_wait_v1(void *monitor) {
+    ClustMonitor *m = monitor;
+    if (pthread_cond_wait(&m->changed, &m->lock)) abort();
+}
+
+void clust_posix_signal_v1(void *monitor) {
+    ClustMonitor *m = monitor;
+    if (pthread_cond_signal(&m->changed)) abort();
+}
+
+void clust_posix_broadcast_v1(void *monitor) {
+    ClustMonitor *m = monitor;
+    if (pthread_cond_broadcast(&m->changed)) abort();
+}

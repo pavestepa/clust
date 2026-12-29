@@ -140,6 +140,30 @@ The [scoped key API](../runtime/clust/thread_local.cl) calls `with_thread_key(cl
 
 The platform clears a worker's slot before calling the destructor at thread exit. The Clust wrapper drains the calling thread's slot before deleting the key, even when the body returns an error. The destructor must return normally, must not rebind the slot and must release its value exactly once. Stored values must outlive the thread's last access, including the destructor. A worker's expired stack frame cannot supply such storage. The API aborts on an unrecoverable failure to clear a live slot or delete a drained key.
 
+## Scoped monitors and wake queues
+
+The [Clust synchronization API](../runtime/clust/sync.cl) provides two unsafe scopes. Both take a non-null C callback and an opaque context. The callback receives the handle and context. It must join every participant and release any locks before returning, including on error. No handle or borrowed token may escape the scope. POSIX thread cancellation and unwinding across a callback are unsupported.
+
+Both scopes return a positive platform error if setup fails. The callback is skipped and each initialized resource is released. Once setup succeeds the scope returns the callback's status after teardown. Invalid synchronization or teardown that prevents safe continuation aborts the process.
+
+### Monitor
+
+Use `with_monitor(body, context)` for a nonrecursive mutex and one condition variable. Call `monitor_lock` before reading or changing the protected state. Test the predicate in a loop. Each `monitor_wait` releases the mutex as it starts waiting and reacquires it before returning. A wakeup alone does not establish that the predicate holds. Change the predicate under the lock, call `monitor_signal` for one waiter or `monitor_broadcast` for all waiters, then call `monitor_unlock`. A bare condition does not store notifications.
+
+### Wake queue
+
+Use `with_wake_queue(body, context)` to retain permits published before a wait. The queue starts open with zero permits and serializes all operations with its own monitor.
+
+| Operation | Contract |
+| --- | --- |
+| `wake_post(queue, count)` | Add the full batch and return `WAKE_READY` (0). Zero is a no-op on an open queue. Reject overflow with `WAKE_FULL` (3) and posts after close with `WAKE_CLOSED` (2). Both rejections preserve the count. |
+| `wake_wait(queue, token)` | Block until cancelled, a permit is available or the queue is closed. Check in that order. Cancellation returns `WAKE_CANCELLED` (1) without consuming a permit. A successful wait consumes one and returns `WAKE_READY`. A closed, empty queue returns `WAKE_CLOSED`. |
+| `wake_cancel(queue, token)` | Mark the non-null token cancelled and wake all waiters to recheck their own tokens. Cancellation is sticky and idempotent. |
+| `wake_close(queue)` | Stop admission and wake all waiters. Previously accepted permits remain available until drained or scope exit. Repeated close is harmless. |
+| `wake_waiters(queue)` | Return a snapshot of the blocked waiter count. This is diagnostic information and cannot establish that teardown is safe. |
+
+Pass a null token to wait without cancellation. Otherwise provide a stable, zero-initialized `u32` belonging to one queue. Only `wake_cancel` may mutate it while concurrent users remain. Waiters sharing a token observe the same cancellation. The queue makes no fairness guarantee. These blocking primitives are intended for runtime threads and do not suspend Clust tasks cooperatively.
+
 ## Borrowed byte buffers
 
 The LLVM backend supports synchronous C imports with `Array<u8>` parameters. Each such parameter expands in place to two C arguments. Read-only data uses `const uint8_t *` and `size_t`. A `var` buffer uses `uint8_t *` and `size_t`. Length counts initialized bytes. It excludes spare capacity and does not imply a terminator. An empty buffer may pass a null pointer and must never be dereferenced.
