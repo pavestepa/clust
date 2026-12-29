@@ -164,7 +164,10 @@ fn published_programs_agree_on_llvm_and_unsupported_operations() {
             assert_eq!(native.status, rust.status, "{case}");
             // The reference backend still stops at the File pointer field.
             // Native emission now reaches the asynchronous frame boundary.
-            if matches!(path, "examples/file_read/main.cl" | "examples/file_write/main.cl") {
+            if matches!(
+                path,
+                "examples/file_read/main.cl" | "examples/file_write/main.cl"
+            ) {
                 assert_eq!(
                     String::from_utf8_lossy(&rust.stderr).trim(),
                     "unsupported native aggregate element",
@@ -264,6 +267,51 @@ fn only_verified_scalar_leaves_can_resume_locally() {
                     "{log}"
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn scalar_c_imports_and_exports_match_the_reference_without_unwinding() {
+    for coli in [false, true] {
+        let compile = |rust: bool| {
+            let mut command = Command::new(env!("CARGO_BIN_EXE_clust"));
+            command
+                .current_dir(env!("CARGO_MANIFEST_DIR"))
+                .env("CLUST_SEMANTIC", "off")
+                .env_remove("CLUST_PURO")
+                .args([
+                    "emit-llvm",
+                    "tests/fixtures/system/scalar_abi.cl",
+                    "--release",
+                ]);
+            if rust {
+                command.arg("--by-rust-compile");
+            }
+            if coli {
+                command.arg("--coli-only");
+            }
+            let output = command.output().unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            String::from_utf8(output.stdout).unwrap()
+        };
+        let native = compile(false);
+        let reference = compile(true);
+        assert!(
+            native == reference,
+            "different scalar C ABI for coli={coli}"
+        );
+        for signature in [
+            "define void @record(i32 %a0) nounwind {",
+            "define i64 @adapter(i64 %a0) nounwind {",
+            "call void @sink(i32 %a0) nounwind",
+            "call i64 @transform(i64 %a0) nounwind",
+        ] {
+            assert!(native.contains(signature), "{signature}");
         }
     }
 }

@@ -526,10 +526,12 @@ pub class Queue {
                 marker.append(">");
                 var implicit = false;
                 var explicit = false;
+                var plain = false;
                 var j: usize = 0;
                 let count = template.children[i].children.len() - (template.children[i].flags as usize);
                 while j < count {
                     let bound = key_of(template.children[i].children[j]);
+                    if bound.equals(String.new("Plain")) { plain = true; explicit = true; implicit = true; }
                     if bound.equals(String.new("Copy")) { explicit = true; }
                     if bound.equals(String.new("Clone")) { implicit = true; }
                     j += 1;
@@ -542,7 +544,9 @@ pub class Queue {
                 }
                 self.constraints.push(bindings.apply(bounds,false));
                 bindings.add(parameter,named(1,marker,template.children[i].span));
-                self.types.markers.push(ValueType.new(marker,0,1,implicit,false,explicit));
+                var audit = ValueType.new(marker,0,1,implicit,false,explicit);
+                audit.plain_marker = plain;
+                self.types.markers.push(audit);
             }
             i += 1;
         }

@@ -139,7 +139,7 @@ class Stamp {
             let block = f.blocks[j];
             // Suspensions and dynamic calls can carry dependencies outside
             // the direct edge list. Always rediscover those closures.
-            if block.kind==7 && (block.op==19 || block.op==20) { return false; }
+            if block.kind==7 && (block.op==19 || block.op==20 || block.op==21) { return false; }
             self.word(block.kind as u64);
             self.word(block.op as u64);
             self.word(block.slot as u64);

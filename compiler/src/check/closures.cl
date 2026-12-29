@@ -26,7 +26,20 @@ fn infer(value: SyntaxNode, locals: Array<Local>, items: Array<ModuleDecl>): Syn
            op.equals(String.new(">")) || op.equals(String.new("<=")) || op.equals(String.new(">=")) ||
            op.equals(String.new("&&")) || op.equals(String.new("||")) { return named(1,String.new("bool"),value.span); }
     }
-    if k == 13 || k == 15 || k == 12 { return infer(value.children[0],locals,items); }
+    if k == 12 {
+        let child = infer(value.children[0],locals,items);
+        if child.kind==0 { return child; }
+        let op = value.names[0];
+        if op.equals(String.new("&")) || op.equals(String.new("&var")) {
+            var pointer = SyntaxNode.new(58,site(value.span));
+            if op.equals(String.new("&var")) { pointer.flags = 1; }
+            pointer.children.push(child);
+            return pointer;
+        }
+        if op.equals(String.new("*")) && child.kind==58 { return copy_node(child.children[0]); }
+        return child;
+    }
+    if k == 13 || k == 15 { return infer(value.children[0],locals,items); }
     if k == 19 && value.children[0].kind == 11 {
         let f = signature(items,locals,value.children[0]);
         if f.kind == 26 {

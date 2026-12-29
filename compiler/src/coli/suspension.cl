@@ -99,7 +99,7 @@ fn fail(span: Span, message: str, var errors: Array<Diagnostic>) {
     errors.push(Diagnostic.new("E0950",String.new(message),site(span)));
 }
 
-fn suspends(block: Block, effects: Array<bool>): bool {
+pub fn suspends(block: Block, effects: Array<bool>): bool {
     if crate.flow.waits(block) { return true; }
     var targets = Callees.new(block);
     while targets.more {
@@ -111,30 +111,53 @@ fn suspends(block: Block, effects: Array<bool>): bool {
 // Inspect source payloads, including recursive class graphs. Owned vector
 // storage and the bundled File's stream are implementation handles. A
 // vector's element type can still expose an unretained application pointer.
-fn contains_raw(key: String, types: Registry, items: Array<ModuleDecl>, var visited: Array<usize>): bool {
-    if crate.io_calls.pointer(key) { return true; }
+pub fn contains_raw(key: String, types: Registry, items: Array<ModuleDecl>, var visited: Array<usize>): bool {
+    return raw_path(key,types,items,false,visited);
+}
+
+// A destructor can observe its fields after their last explicit read.
+// Include the search mode in the cycle key so recursive owners reached
+// from a destructor can be inspected again under the stronger obligation.
+fn raw_path(key: String, types: Registry, items: Array<ModuleDecl>, need_drop: bool, var visited: Array<usize>): bool {
+    if crate.io_calls.pointer(key) || crate.io_calls.callback(key) { return !need_drop; }
     if crate.io_calls.scalar(key) || key.equals(String.new("$core_file")) || key.equals(String.new("$core_string")) { return false; }
     let shape = types.shape(key);
     var i: usize = 0;
     if shape<types.products.len() {
         while i<types.products[shape].fields.len() {
-            if contains_raw(types.products[shape].fields[i].name,types,items,visited) { return true; }
+            if raw_path(types.products[shape].fields[i].name,types,items,need_drop,visited) { return true; }
             i += 1;
         }
         return false;
     }
     let id = types.find(key);
-    if id==types.instances.len() || crate.provenance.contains(visited,id) { return false; }
-    visited.push(id);
+    let state = id*2 + (if need_drop {1} else {0});
+    if id==types.instances.len() || crate.provenance.contains(visited,state) { return false; }
+    visited.push(state);
     let instance = types.instances[id];
+    let child_drop = need_drop && !crate.cleanup_loans.has_cleanup(instance.declaration,items);
     if items[instance.declaration].name.equals(String.new("$core_vec")) && instance.arguments.len()==1 {
-        return contains_raw(crate.poly_types.name_of(instance.arguments[0]),types,items,visited);
+        return raw_path(crate.poly_types.name_of(instance.arguments[0]),types,items,child_drop,visited);
     }
     while i<instance.fields.len() {
-        if contains_raw(instance.fields[i].name,types,items,visited) { return true; }
+        if raw_path(instance.fields[i].name,types,items,child_drop,visited) { return true; }
         i += 1;
     }
     return false;
+}
+
+pub fn drop_slots(body: Builder, types: Registry, items: Array<ModuleDecl>): Array<usize> {
+    var result: Array<usize> = [];
+    var i: usize = 0;
+    while i<body.locals.len() {
+        let local = body.locals[i];
+        if (local.flags & 3)==0 {
+            var visited: Array<usize> = [];
+            if raw_path(local.ty,types,items,true,visited) { result.push(i); }
+        }
+        i += 1;
+    }
+    return result;
 }
 
 pub fn capture(body: Builder, id: usize, index: usize, live: crate.live.Liveness, types: Registry, items: Array<ModuleDecl>,
@@ -179,7 +202,8 @@ pub fn check(functions: Array<Node>, graphs: Array<Builder>, summaries: Array<Fa
         var j: usize = 0;
         while j<body.blocks.len() {
             let block = body.blocks[j];
-            if block.kind==7 && block.op==20 && ((block.name.len()==0 && called[i]) || (block.slot==0 && suspends(block,effects))) {
+            if block.kind==7 && block.op==20 && ((block.name.len()==0 && called[i] &&
+               (block.args[0].kind!=1 || !crate.io_calls.callback(body.locals[block.args[0].slot].ty))) || (block.slot==0 && suspends(block,effects))) {
                 fail(block.span,"indirect native calls require known targets and an async callable effect for suspending targets",errors);
                 return;
             }

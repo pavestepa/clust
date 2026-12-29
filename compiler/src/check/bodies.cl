@@ -74,6 +74,12 @@ fn ordered(sources: Sources, items: Array<ModuleDecl>, entries: Array<Entry>, ta
     return ids;
 }
 
+// A field rooted in (*p) denotes storage, even through parentheses.
+fn raw_projection(expr: SyntaxNode): bool {
+    if expr.kind==15 || expr.kind==18 { return raw_projection(expr.children[0]); }
+    return expr.kind==12 && expr.names[0].equals(String.new("*"));
+}
+
 class Checker {
     pub locals: Array<Node>;
     targets: Array<Sources>;
@@ -390,9 +396,9 @@ class Checker {
         }
         let left = self.expression(expr.children[0],expected,true,items,entries,table,errors);
         if errors.len()!=0 { return result; }
-        if crate.io_calls.pointer(left.ty) {
+        if crate.io_calls.pointer(left.ty) || crate.io_calls.callback(left.ty) {
             if self.unsafe_depth==0 { return fail(expr.span,"E0500","pointer operations require unsafe* { ... }",errors); }
-            if offset && crate.io_calls.scalar(crate.io_calls.element(left.ty)) {
+            if offset && crate.io_calls.pointer(left.ty) && table.types.memory_type(crate.io_calls.element(left.ty),items) {
                 result.ty = copy_name(left.ty);
                 result.name = if result.name.equals(String.new("+")) {String.new("raw_add")} else {String.new("raw_sub")};
                 result.children.push(left);
@@ -713,11 +719,48 @@ class Checker {
         return result;
     }
 
+    fn atomic_call(var self, expr: SyntaxNode, name: String, count: usize, items: Array<ModuleDecl>,
+                   entries: Array<Entry>, var table: Queue, var errors: Array<Diagnostic>): Node {
+        if self.unsafe_depth==0 { return fail(expr.span,"E0500","atomic operations require unsafe* { ... }",errors); }
+        let orders: usize = if count==3 {2} else {1};
+        if expr.kind!=19 || expr.children.len()!=1+count+orders {
+            return fail(expr.span,"E0313","wrong number of atomic arguments",errors);
+        }
+        let first = crate.atomics.order(expr.children[count+1]);
+        let second = if count==3 {crate.atomics.order(expr.children[count+2])} else {0};
+        if !crate.atomics.valid(name,first+8*second) {
+            return fail(expr.children[count+1].span,"E0508","invalid atomic memory order or order pair, expected permitted string literals",errors);
+        }
+        var result = unit(expr.span,39);
+        result.name = copy_name(name);
+        result.slot = first+8*second;
+        if count==0 { return result; }
+        let ptr = self.expression(expr.children[1],String.new(""),true,items,entries,table,errors);
+        if errors.len()!=0 { return result; }
+        if !crate.io_calls.pointer(ptr.ty) || !crate.atomics.word(crate.io_calls.element(ptr.ty)) {
+            return fail(ptr.span,"E0509","atomic access requires a pointer to a 32-bit or 64-bit integer",errors);
+        }
+        if count>1 && !crate.io_calls.writable(ptr.ty) {
+            return fail(ptr.span,"E0503","atomic update requires a writable pointer",errors);
+        }
+        let word = crate.io_calls.element(ptr.ty);
+        if !name.equals(String.new("atomic_store")) { result.ty = copy_name(word); }
+        result.children.push(ptr);
+        var i: usize = 2;
+        while i<=count && errors.len()==0 {
+            result.children.push(self.expression(expr.children[i],word,true,items,entries,table,errors));
+            i += 1;
+        }
+        return result;
+    }
+
     fn builtin(var self, expr: SyntaxNode, callee: SyntaxNode, items: Array<ModuleDecl>, entries: Array<Entry>,
                var table: Queue, var errors: Array<Diagnostic>): Node {
         let name = copy_name(callee.names[0]);
         if (name.equals(String.new("spawn")) || name.equals(String.new("yieldNow")) || name.equals(String.new("sleepMillis"))) &&
            self.find(name)==self.locals.len() { return self.suspend(expr,name,items,entries,table,errors); }
+        let operand_count = crate.atomics.operands(name);
+        if operand_count<=3 { return self.atomic_call(expr,name,operand_count,items,entries,table,errors); }
         let op = crate.io_calls.operation(name);
         if op.len()!=0 { return self.request(expr,op,items,entries,table,errors); }
         if name.equals(String.new("same_identity")) && self.find(name)==self.locals.len() {
@@ -1287,7 +1330,7 @@ class Checker {
 
     fn sources(self, value: Node): Sources {
         var result = Sources.new();
-        if value.kind==10 { result.add(value.parameter); }
+        if value.kind==10 && !crate.io_calls.callback(value.ty) { result.add(value.parameter); }
         if (value.kind==15 || value.kind==38) && value.parameter!=0 {
             result.include(self.call_results[value.parameter-1]);
         }
@@ -1498,6 +1541,28 @@ class Checker {
         if errors.len()!=0 { return Node.new(0,span); }
         let template = source.nodes[0];
         let count = crate.signatures.generic_count(template.children);
+        if crate.io_calls.callback(hint) {
+            let entry = entries[index];
+            if (template.flags & 17)!=16 || entry.template || supplied.len()!=0 {
+                return fail(span,"E0507","a C callback requires a synchronous extern C declaration",errors);
+            }
+            let expected = table.types.callables[table.types.callable_index(hint)];
+            if expected.fields.len()!=entry.types.len() {
+                return fail(span,"E0507","C callback signature mismatch",errors);
+            }
+            var part: usize = 0;
+            while part<entry.types.len() {
+                if !entry.types[part].name.equals(expected.fields[part].name) {
+                    return fail(span,"E0507","C callback signature mismatch",errors);
+                }
+                part += 1;
+            }
+            var address = Node.new(10,span);
+            address.ty = copy_name(hint);
+            address.name = crate.adapters.symbol_name(source.name);
+            address.bits = entry.id as u128;
+            return address;
+        }
         var declaration = duplicate(entries[index]);
         if declaration.template {
             var inferred = Arguments.new();
@@ -1547,6 +1612,9 @@ class Checker {
         // Parameter modes, result type and the unsafe bit still match exactly.
         let expected = table.types.callable_index(hint);
         if expected<table.types.callables.len() {
+            if (signature.flags & 1)!=(table.types.callables[expected].syntax.flags & 1) {
+                return fail(span,"E0500","callable safety must match the declared signature",errors);
+            }
             let effects = table.types.callables[expected].syntax.flags & 6;
             if (signature.flags & 6 & effects)!=(signature.flags & 6) {
                 return fail(span,"E0390","callable effects exceed the expected signature",errors);
@@ -1567,11 +1635,13 @@ class Checker {
         let n = table.types.callables[signature].fields.len()-1;
         if expr.children.len()!=n+1 { return fail(expr.span,"E0313","wrong number of arguments",errors); }
         let flags = table.types.callables[signature].syntax.flags;
-        if (flags & 1)!=0 && self.unsafe_depth==0 { return fail(expr.span,"E0500","unsafe function pointer call requires an explicit unsafe block",errors); }
+        if (flags & 1)!=0 && self.unsafe_depth==0 { return fail(expr.span,"E0500","unsafe function pointer call requires an explicit unsafe block (unsafe* { ... })",errors); }
         var result = Node.new(38,expr.span);
         result.ty = copy_name(table.types.callables[signature].fields[n].name);
         result.slot = if (flags & 2)!=0 {1} else {0};
-        let targets = ordered(self.sources(callee),items,entries,table);
+        // Foreign calls have no Clust target set or hidden fault parameter.
+        var targets: Array<usize> = [];
+        if (flags & 16)==0 { targets = ordered(self.sources(callee),items,entries,table); }
         var outputs = Sources.new();
         var index: usize = 0;
         while index<targets.len() {
@@ -1675,6 +1745,14 @@ class Checker {
             return fail(expr.span,"E0390","called value is not a function pointer",errors);
         }
         let id = lookup(entries,callee.names[0]);
+        if id==entries.len() && explicit && (callee.names[0].equals(String.new("size_of")) ||
+           callee.names[0].equals(String.new("align_of")) || callee.names[0].equals(String.new("offset_of"))) {
+            if supplied.len()!=1 { return fail(expr.span,"E0313","layout query requires one type",errors); }
+            let ty = table.types.resolve(items,supplied[0],0,errors);
+            if errors.len()!=0 { return Node.new(0,expr.span); }
+            same(hint,String.new("usize"),expr.span,errors);
+            return crate.io_calls.layout_query(expr,callee.names[0],ty,table.types,items,errors);
+        }
         if id==entries.len() && explicit && (callee.names[0].equals(String.new("$intrinsic.weak_identity")) ||
            callee.names[0].equals(String.new("$intrinsic.weak_access")) || callee.names[0].equals(String.new("$intrinsic.weak_alive"))) {
             return self.weak_call(expr,callee.names[0],supplied,hint,items,entries,table,errors);
@@ -1759,10 +1837,12 @@ class Checker {
             }
         }
         if errors.len()!=0 { return result; }
-        if (items[target.declaration].nodes[0].flags & 32)!=0 && self.unsafe_depth==0 {
-            return fail(expr.span,"E0500","calling an unsafe function requires an explicit unsafe block",errors);
+        let deferred = self.deferred.source==expr.span.source && self.deferred.start==expr.span.start && self.deferred.end==expr.span.end;
+        if (items[target.declaration].nodes[0].flags & 32)!=0 {
+            if self.unsafe_depth==0 { return fail(expr.span,"E0500","calling an unsafe function requires an explicit unsafe block (unsafe* { ... })",errors); }
+            if deferred { return fail(expr.span,"E0950","spawn cannot defer an unsafe call",errors); }
         }
-        if self.deferred.source==expr.span.source && self.deferred.start==expr.span.start && self.deferred.end==expr.span.end {
+        if deferred {
             let owned = table.owned_entry(target,items,expr.span,errors);
             target = owned;
         }
@@ -2025,13 +2105,35 @@ class Checker {
 
     // A raw store evaluates the address once. It never rebinds the pointer
     // or performs the ownership cleanup of an ordinary Clust assignment.
+    fn raw_place(var self, expr: SyntaxNode, mutable: bool, items: Array<ModuleDecl>, entries: Array<Entry>,
+                 var table: Queue, var errors: Array<Diagnostic>): Node {
+        if expr.kind==15 { return self.raw_place(expr.children[0],mutable,items,entries,table,errors); }
+        if expr.kind==12 { return self.expression(expr.children[0],String.new(""),true,items,entries,table,errors); }
+        let ptr = self.raw_place(expr.children[0],mutable,items,entries,table,errors);
+        if errors.len()!=0 { return Node.new(0,expr.span); }
+        if !crate.io_calls.pointer(ptr.ty) || !table.types.c_record(crate.io_calls.element(ptr.ty),items) {
+            return fail(expr.span,"E0502","raw field projection requires a pointer to a repr(C) struct",errors);
+        }
+        if mutable && !crate.io_calls.writable(ptr.ty) { return fail(expr.span,"E0503","cannot write through a read-only pointer",errors); }
+        var base = Node.new(11,expr.span);
+        base.ty = crate.io_calls.element(ptr.ty);
+        let field = crate.members.field(expr,base,self.lexical,items,table.types,errors);
+        if errors.len()!=0 { return Node.new(0,expr.span); }
+        var result = Node.new(13,expr.span);
+        result.name = String.new("raw_field");
+        result.slot = field.slot;
+        result.ty = crate.poly_types.prefixed(if mutable {"*true"} else {"*false"},field.ty);
+        result.children.push(ptr);
+        return result;
+    }
+
     fn dereference(var self, expr: SyntaxNode, target: SyntaxNode, write: bool, items: Array<ModuleDecl>, entries: Array<Entry>,
                    var table: Queue, var errors: Array<Diagnostic>): Node {
         if self.unsafe_depth==0 { return fail(expr.span,"E0500","dereference requires unsafe* { ... }",errors); }
-        let ptr = self.expression(target.children[0],String.new(""),true,items,entries,table,errors);
+        let ptr = self.raw_place(target,write,items,entries,table,errors);
         if errors.len()!=0 { return Node.new(0,expr.span); }
-        if !crate.io_calls.pointer(ptr.ty) || !crate.io_calls.scalar(crate.io_calls.element(ptr.ty)) {
-            return fail(target.span,"E0502","dereference requires a pointer to a scalar",errors);
+        if !crate.io_calls.pointer(ptr.ty) || !table.types.memory_type(crate.io_calls.element(ptr.ty),items) {
+            return fail(target.span,"E0502","dereference requires a pointer to plain data",errors);
         }
         let element = crate.io_calls.element(ptr.ty);
         var result = unit(expr.span,if write {14} else {13});
@@ -2287,7 +2389,14 @@ class Checker {
         if k==11 {
             let id = self.find(expr.names[0]);
             if id < self.locals.len() { result = use_local(self.locals,id,expr.span); }
-            else {
+            else if crate.io_calls.callback(hint) && expr.names[0].equals(String.new("null")) {
+                result.kind = 13;
+                result.ty = copy_name(hint);
+                result.name = String.new("raw_callback_null");
+                var zero = Node.new(10,expr.span);
+                zero.ty = String.new("usize");
+                result.children.push(zero);
+            } else {
                 let value = table.types.constants.find(expr.names[0]);
                 if value.error!=0 {
                     let receiver = self.find(String.new("this"));
@@ -2332,17 +2441,28 @@ class Checker {
                 result.ty = if value.ty==12 {String.new("bool")} else {integer_name(value.ty)};
                 result.bits = value.raw;
             }
-        } else if k==12 && expr.names[0].equals(String.new("*")) {
+        } else if (k==12 || k==18) && raw_projection(expr) {
             result = self.dereference(expr,expr,false,items,entries,table,errors);
         } else if k==12 && (expr.names[0].equals(String.new("&")) || expr.names[0].equals(String.new("&var"))) {
             if self.unsafe_depth==0 { return fail(expr.span,"E0500","raw operation requires an explicit unsafe block (unsafe* { ... })",errors); }
+            let mutable = expr.names[0].equals(String.new("&var"));
+            if raw_projection(expr.children[0]) {
+                let ptr = self.raw_place(expr.children[0],mutable,items,entries,table,errors);
+                if errors.len()!=0 { return result; }
+                if !crate.io_calls.pointer(ptr.ty) || (mutable && !crate.io_calls.writable(ptr.ty)) {
+                    return fail(expr.span,"E0503","invalid raw address permission",errors);
+                }
+                let key = crate.poly_types.prefixed(if mutable {"*true"} else {"*false"},crate.io_calls.element(ptr.ty));
+                same(hint,key,expr.span,errors);
+                if ptr.ty.equals(key) { return ptr; }
+                return crate.io_calls.cast(ptr,key,expr.span,self.unsafe_depth,table.types,items,errors);
+            }
             let child = self.expression(expr.children[0],String.new(""),true,items,entries,table,errors);
             if errors.len()!=0 { return result; }
             let id = crate.hir.root(child);
-            if id>=self.locals.len() || !crate.io_calls.scalar(child.ty) {
+            if id>=self.locals.len() || !table.types.memory_type(child.ty,items) {
                 return fail(expr.span,"E0502","raw address requires an existing addressable plain-data place",errors);
             }
-            let mutable = expr.names[0].equals(String.new("&var"));
             if mutable && (self.locals[id].flags & 4)==0 { return crate.hir.immutable(self.locals,child,errors); }
             result.kind = 13;
             result.ty = crate.poly_types.prefixed(if mutable {"*true"} else {"*false"},child.ty);
@@ -2363,7 +2483,7 @@ class Checker {
         else if k==19 || k==50 { result = self.call(expr,hint,false,items,entries,table,errors); }
         else if k==37 || k==38 { result = self.control(expr,hint,context,items,entries,table,errors); }
         else if k==14 {
-            if expr.children[0].kind==12 && expr.children[0].names[0].equals(String.new("*")) {
+            if raw_projection(expr.children[0]) {
                 let store = self.dereference(expr,expr.children[0],true,items,entries,table,errors);
                 same(hint,store.ty,expr.span,errors);
                 return store;
@@ -2531,7 +2651,7 @@ class Checker {
             let value = self.expression(expr.children[0],String.new(""),true,items,entries,table,errors);
             if errors.len()!=0 { return result; }
             if crate.io_calls.pointer(value.ty) || crate.io_calls.pointer(target.name) {
-                let converted = crate.io_calls.cast(value,target.name,expr.span,self.unsafe_depth,errors);
+                let converted = crate.io_calls.cast(value,target.name,expr.span,self.unsafe_depth,table.types,items,errors);
                 same(hint,converted.ty,expr.span,errors);
                 return converted;
             }

@@ -183,7 +183,16 @@ fn rewrite_item(table: Table, id: usize, builtin: String, params: Array<Paramete
         truncate(locals,base);
         i += 1;
     }
-    let tag: u8 = if trusted && aggregate { 19 } else { item.node_tag };
+    // A C record is an inline product. Ordinary structs keep their constructor
+    // and class semantics. Resolve both with the same module visibility.
+    var tag: u8 = if trusted && aggregate { 19 } else { item.node_tag };
+    if item.node_tag==15 {
+        var attr: usize = 0;
+        while attr<attrs.len() {
+            if attrs[attr].flags==6 { tag = 19; }
+            attr += 1;
+        }
+    }
     return ModuleDecl.new(attrs,nodes,tag,copy_path(item.scope),bindings,declaration(table,id,item.name),item.hidden && item.node_tag != 12,false,children,site(item.span));
 }
 

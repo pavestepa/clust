@@ -46,7 +46,7 @@ impl Parser {
             }
             if minimum <= 13 && self.eat(".*") {
                 if !self.internal {
-                    return Err(self.error("raw pointers are unavailable in Clust applications"));
+                    return Err(self.error("raw pointers require the native Clust compiler and are unsupported by the Rust frontend"));
                 }
                 left = Expr {
                     span: left.span.join(self.last),

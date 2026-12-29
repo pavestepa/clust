@@ -694,7 +694,7 @@ pub class Builder {
             args.push(self.place(source.children[0].children[0],types));
             args.push(self.expr(source.children[0].children[1],types));
         } else {
-            assert(k==13 || k==14 || k==15 || k==22 || k==27 || k==38);
+            assert(k==13 || k==14 || k==15 || k==22 || k==27 || k==38 || k==39);
             var i: usize = 0;
             while i<source.children.len() {
                 args.push(self.expr(source.children[i],types));
@@ -703,9 +703,14 @@ pub class Builder {
             if k==13 || k==14 {
                 op = if k==13 {5} else {6};
                 name = copy_name(source.name);
+                if name.equals(String.new("raw_field")) { slot = source.slot; }
             } else if k==22 {
                 op = 7;
                 name = copy_name(source.ty);
+            } else if k==39 {
+                op = 21;
+                name = copy_name(source.name);
+                slot = source.slot;
             } else if k==38 {
                 op = 20;
                 mode = source.flags;

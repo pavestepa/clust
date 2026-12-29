@@ -183,6 +183,15 @@ pub fn parse_modules(var c: Cursor, var items: Array<ModuleDecl>, var errors: Ar
         var bindings: Array<Binding> = [];
         var children: Array<ModuleDecl> = [];
         var nodes: Array<SyntaxNode> = [];
+        var record = false;
+        var a: usize = 0;
+        while a<attrs.len() {
+            if attrs[a].flags==6 {
+                if record || !c.word("struct") { errors.push(c.error("repr(C) requires one struct declaration")); return; }
+                record = true;
+            }
+            a += 1;
+        }
         if c.eat_word("extern") {
             let foreign_tag = foreign(c, hidden, attrs, nodes, errors);
             if errors.len() > 0 { return; }
@@ -197,19 +206,25 @@ pub fn parse_modules(var c: Cursor, var items: Array<ModuleDecl>, var errors: Ar
             if !valid_name(c, errors) { return; }
             let aggregate_name = spelling(c.tokens[c.pos]);
             c.bump();
-            aggregate(c, signature, nodes, errors);
+            aggregate(c, signature, record, nodes, errors);
             if errors.len() > 0 { return; }
             items.push(ModuleDecl.new(attrs, nodes, tag, scope, bindings, aggregate_name, hidden, false, children, start.join(c.last)));
             c.separators();
             continue;
         }
         let function_start = c.span();
-        if c.eat_word("unsafe") { errors.push(c.error("unsafe functions must be implemented in Rust and imported")); return; }
+        let unsafe_fn = c.eat_word("unsafe");
+        if unsafe_fn && !c.word("fn") { errors.push(c.error("expected fn after unsafe")); return; }
         if c.eat_word("fn") {
             if !valid_name(c, errors) { return; }
             let function_name = spelling(c.tokens[c.pos]);
             c.bump();
-            nodes.push(function(c, function_start, 0, errors));
+            var declaration = function(c, function_start, 0, errors);
+            if unsafe_fn {
+                if (declaration.flags & 1)!=0 { errors.push(c.error("unsafe functions must be synchronous")); return; }
+                declaration.flags = declaration.flags | 32;
+            }
+            nodes.push(declaration);
             if errors.len() > 0 { return; }
             if derived { errors.push(c.error("copy derivation requires an aggregate or enum")); return; }
             items.push(ModuleDecl.new(attrs, nodes, 12, scope, bindings, function_name, hidden, false, children, start.join(c.last)));

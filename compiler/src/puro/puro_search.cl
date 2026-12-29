@@ -74,7 +74,7 @@ pub fn predicate(functions: Array<Node>, f: Builder, d: Demand, index: usize): b
         if b.kind!=7 { continue; }
         if b.op==6 && b.name.equals(String.new("str_byte_at")) { read = true; }
         if b.op==8 && !starts(functions[b.slot].name,"$core_vec.at$") && !starts(functions[b.slot].name,"$core_vec.len$") { return false; }
-        if b.op==19 || b.op==20 { return false; }
+        if b.op==19 || b.op==20 || b.op==21 { return false; }
     }
     return read;
 }
@@ -138,7 +138,7 @@ pub fn leaf(functions: Array<Node>, f: Builder, mask: u64): bool {
         let b = f.blocks[i];
         i += 1;
         if b.kind!=7 { continue; }
-        if b.op==19 || b.op==20 || (b.op==8 && !starts(functions[b.slot].name,"$core_vec.")) { return false; }
+        if b.op==19 || b.op==20 || b.op==21 || (b.op==8 && !starts(functions[b.slot].name,"$core_vec.")) { return false; }
         if b.op==6 && b.args[1].kind==1 {
             let op = b.name;
             if op.equals(String.new("/")) || op.equals(String.new("%")) || op.equals(String.new(">")) ||

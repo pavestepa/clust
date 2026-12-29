@@ -17,7 +17,7 @@ fn string_value(token: Token): String {
     return text;
 }
 
-fn string(var c: Cursor, var errors: Array<Diagnostic>): String {
+pub fn string(var c: Cursor, var errors: Array<Diagnostic>): String {
     let found: bool = match c.tokens[c.pos].kind { TokenKind.StringLiteral(_) => true, _ => false, };
     if !found { errors.push(c.error("expected string literal")); return String.new(""); }
     let text = string_value(c.tokens[c.pos]);

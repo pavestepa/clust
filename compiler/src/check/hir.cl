@@ -16,7 +16,7 @@ use crate.types.SyntaxNode;
 // 23 tuple, 24 array, 25 field, 26 index, 27 construction, 28 enum,
 // 29 take, 30 store view, 31 stored view,
 // 32 payload, 33 tag, 34 identity, 35 match, 36 arm, 37 construction order,
-// 38 indirect call.
+// 38 indirect call, 39 ordered atomic operation.
 pub class Node {
     pub kind: u8;
     pub flags: u8;

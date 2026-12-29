@@ -1150,9 +1150,9 @@ done:\n\
             let begin = "%fault = alloca i1\n  store i1 false, ptr %fault";
             let check = "%failed = load i1, ptr %fault\n  br i1 %failed, label %panic, label %ok\npanic:\n  call void @abort()\n  unreachable\nok:";
             if f.result == Type::Unit {
-                writeln!(module,"define void @{symbol}({args}) {{\n  {begin}\n  call {ret} @clust.f{id}({call_args})\n  {check}\n  ret void\n}}").unwrap();
+                writeln!(module,"define void @{symbol}({args}) nounwind {{\n  {begin}\n  call {ret} @clust.f{id}({call_args})\n  {check}\n  ret void\n}}").unwrap();
             } else {
-                writeln!(module,"define {ret} @{symbol}({args}) {{\n  {begin}\n  %r = call {ret} @clust.f{id}({call_args})\n  {check}\n  ret {ret} %r\n}}").unwrap();
+                writeln!(module,"define {ret} @{symbol}({args}) nounwind {{\n  {begin}\n  %r = call {ret} @clust.f{id}({call_args})\n  {check}\n  ret {ret} %r\n}}").unwrap();
             }
         }
         args.insert(0, "ptr noalias %fault".into());

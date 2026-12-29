@@ -129,6 +129,14 @@ fn method_body(var m: Module, index: usize, name: String, f: Builder, types: Reg
         out.append("fail:\n  store i1 true, ptr %fault\n");
         if drop_id!=0 && method(name,String.new("set")) { crate.ir_glue.discard(out,element,"%a2",drop_id-1); }
         out.append_string(fmt1("  ret ~ zeroinitializer\n",result));
+    } else if method(name,String.new("drop_last")) {
+        out.append("  %n = load i64, ptr %lenp\n  %empty = icmp eq i64 %n, 0\n  br i1 %empty, label %none, label %some\nnone:\n  ret i1 false\nsome:\n");
+        out.append("  %last = sub i64 %n, 1\n  store i64 %last, ptr %lenp\n");
+        if drop_id!=0 {
+            out.append("  %data = load ptr, ptr %a0\n");
+            out.append_string(fmt2("  %slot = getelementptr ~, ptr %data, i64 %last\n  call i8 @clust.f~(ptr %fault, ptr %slot)\n",element,number(drop_id-1)));
+        }
+        out.append("  ret i1 true\n");
     } else if method(name,String.new("pop")) {
         out.append("  %n = load i64, ptr %lenp\n  %empty = icmp eq i64 %n, 0\n  br i1 %empty, label %none, label %some\nnone:\n");
         out.append_string(fmt1("  ret ~ zeroinitializer\nsome:\n  %last = sub i64 %n, 1\n  store i64 %last, ptr %lenp\n  %data = load ptr, ptr %a0\n",result));

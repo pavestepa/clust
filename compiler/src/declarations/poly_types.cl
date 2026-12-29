@@ -54,6 +54,7 @@ fn describe(var result: String, ty: SyntaxNode) {
         return;
     } else if k==3 {
         result.append("fn");
+        if (ty.flags & 16)!=0 { result.append("C"); }
         boolean(result,(ty.flags & 1)!=0);
         result.append(":");
         boolean(result,(ty.flags & 2)!=0);

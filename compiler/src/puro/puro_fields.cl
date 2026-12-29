@@ -132,7 +132,7 @@ fn tracked(local: Node, types: Registry, items: Array<ModuleDecl>): bool {
 fn action(op: u8): u8 {
     if op==2 || op==11 { return 1; }
     if op==13 { return 5; }
-    if op==3 || op==17 || op==18 || op==19 || op==20 || op==16 || op==9 || op==10 { return 4; }
+    if op==3 || op==17 || op==18 || op==19 || op==20 || op==21 || op==16 || op==9 || op==10 { return 4; }
     if op==8 || op==1 || op==5 || op==7 { return 6; }
     return 0;
 }

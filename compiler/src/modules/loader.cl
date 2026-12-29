@@ -85,7 +85,7 @@ fn requests(tokens: Array<Token>, var names: Array<String>) {
             }
             if token_word(tokens[i+1], "push") || token_word(tokens[i+1], "pop") ||
                token_word(tokens[i+1], "reserve") || token_word(tokens[i+1], "capacity") ||
-               token_word(tokens[i+1], "clear") || token_word(tokens[i+1], "at") ||
+               token_word(tokens[i+1], "clear") || token_word(tokens[i+1], "drop_last") || token_word(tokens[i+1], "at") ||
                token_word(tokens[i+1], "set") || token_word(tokens[i+1], "at_mut") ||
                token_word(tokens[i+1], "len") { method = true; }
         }

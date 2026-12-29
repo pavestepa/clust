@@ -309,6 +309,16 @@ fn indices(state: State, paths: Array<Node>, id: usize, place: Node, var errors:
 }
 
 pub fn check(body: Builder, types: Registry, items: Array<ModuleDecl>, var errors: Array<Node>) {
+    let watched: Array<usize> = [];
+    let waits: Array<bool> = [];
+    let result = check_cleanup(body,types,items,watched,waits,errors);
+}
+
+// Only initialized owners (including uncertain joins) can run cleanup.
+// Use the same move and storage-end facts as definite initialization, so
+// a later construction or a completed scope cannot retain a dead pointer.
+pub fn check_cleanup(body: Builder, types: Registry, items: Array<ModuleDecl>, watched: Array<usize>,
+                     waits: Array<bool>, var errors: Array<Node>): usize {
     var paths: Array<Node> = [];
     var flags: Array<u8> = [];
     var i: usize = 0;
@@ -348,7 +358,17 @@ pub fn check(body: Builder, types: Registry, items: Array<ModuleDecl>, var error
             a = 0;
             while a<block.args.len() { indices(states[i],paths,i,block.args[a],errors); a += 1; }
             indices(states[i],paths,i,block.target,errors);
+            if watched.len()!=0 && waits[i] {
+                var j: usize = 0;
+                while j<watched.len() {
+                    var owner = Node.new(2,block.span);
+                    owner.slot = watched[j];
+                    if states[i].status(paths,owner)!=0 { return i; }
+                    j += 1;
+                }
+            }
         }
         i += 1;
     }
+    return body.blocks.len();
 }

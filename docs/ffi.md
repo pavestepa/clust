@@ -19,9 +19,9 @@ fn main(): i32 {
 A scalar import uses the platform C ABI. The foreign call requires an explicit
 `unsafe*` scope. Reference execution reports a ForeignFunction trap for imported functions.
 
-## Raw scalar pointers
+## Raw pointers
 
-The native LLVM compiler passes a scalar pointer as **one** C address, including
+The native LLVM compiler passes a raw pointer as **one** C address, including
 pointer results. `*u8` corresponds to `const uint8_t *` and `var *u8` to
 `uint8_t *`. No length, ownership transfer, validation or release is implied.
 See [SPEC §12.2](../SPEC.md#122-system-operations-in-unsafe) for the caller's obligations.
@@ -47,6 +47,98 @@ fn main(): i32 {
 The two aligned stores initialize all eight bytes before the reads. Only
 the original allocation is released. For a C export with a pointer result,
 see [the worker packet allocator](../runtime/clust/worker_packet.cl).
+
+## Native record pointers and storage
+
+Use a field-only C record when the host and Clust share storage. The following function requires a live, aligned, writable packet and exclusive access for the call.
+
+```clust
+#[repr(C)]
+struct Packet {
+    pub tag: u8
+    pub count: u32
+}
+
+unsafe fn reset(p: var *Packet) {
+    unsafe* { (*p).count = 0; }
+}
+```
+
+Compare `size_of<Packet>()`, `align_of<Packet>()` and `offset_of<Packet>(count)` with the host's `sizeof`, `_Alignof` and `offsetof`. Pass records by pointer. Opaque handles use `*()` or `var *()`. An output slot such as `var *var *u8` holds a writable pointer.
+
+On 64-bit POSIX targets, `core.memory.allocate(count, stride, alignment)` returns a `var *u8`. Zero length, invalid alignment, a byte count beyond the signed address range or allocation failure returns null. A positive power-of-two alignment is increased to at least the pointer width. The caller must initialize successful allocations before reading them and call `release` exactly once on the base. Null release is permitted.
+
+`copy_bytes(dst, src, bytes)` requires disjoint ranges. `move_bytes` supports overlap. `zero_bytes(dst, bytes)` writes zeroes. A length of zero skips the underlying call. All three operations and `release` require an unsafe block. Use byte copies through aligned locals for unaligned input. These routines neither validate bit patterns nor run destructors.
+
+For fixed-capacity owned storage, `core.memory.PlainBuffer<T>` accepts `T: Plain`. Construction reserves space for the given element count. A capacity of zero signals an empty or failed allocation. `push` returns false when full and commits one initialized value on success. `pop` removes the last initialized value or returns `Option.None`. A buffer never reads the uninitialized suffix. `close` discards the remaining plain values and frees the allocation. Repeated close and automatic destruction after close are harmless. An element containing a pointer does not own its pointee.
+
+### Owned storage
+
+`core.memory.OwnedSlots<T>` accepts native vector elements including classes with destructors. Construction reserves a fixed capacity. A zero capacity accepts no values. A failed reservation follows the normal array fault path. The buffer keeps all live elements in its initialized prefix.
+
+| Operation | Ownership and failure behavior |
+| --- | --- |
+| `initialize(value)` | Append one owner and return `Option.None`. A full buffer returns `Option.Some(value)` to the caller. |
+| `take()` | Remove the last initialized value and transfer it to the caller, or return `Option.None`. |
+| `move_last_from(source)` | Move one owner between distinct buffers. An empty source or full destination returns false and leaves both unchanged. |
+| `drop_last()` | Retire the last slot and destroy its value in place. Return false on an empty buffer. |
+| `drop_all()` | Retire the prefix, run destructors in index order and keep the allocation for reuse. |
+
+The native vector lowers `drop_last` directly to a length update followed by element drop glue. If a destructor fails, unwinding visits only the still-owned elements. Bulk cleanup continues after one failure. Repeated cleanup of an empty prefix is harmless. No operation lets a raw write forge a managed owner.
+
+## C callbacks
+
+Declare the platform ABI in the callback type. The following adapter reports a missing handler through a status code chosen by the host protocol.
+
+```clust
+pub extern "C" fn apply(handler: extern "C" (i32) => i32, value: i32): i32 {
+    unsafe* {
+        if handler == null { return -1; }
+        return handler(value);
+    }
+}
+```
+
+The C prototype is `int32_t apply(int32_t (*handler)(int32_t), int32_t value)`. A matching C import or export in a callback-typed position selects the C symbol. The address of a Clust closure or an ordinary Clust function has a different calling convention. A null invocation raises a Clust fault. Check for null before dispatch when the C caller needs an ordinary error status. No language exception may unwind through this boundary.
+
+### Borrowed callback lifetime
+
+The [C header](../runtime/clust/resume.h) and [Clust adapter](../runtime/clust/resume.cl) share the public Request and ResumeBinding layouts. The two entries have different ownership contracts.
+
+| Entry | Caller obligation | Completion |
+| --- | --- | --- |
+| `clust_resume_once_v1` | Provide a writable Request containing a child invocation, plus a disjoint writable fault byte. | Saves the input, clears the record, then invokes the callback once on the current thread. The caller owns the next request. |
+| `clust_resume_entry_v1` | Pass a stable ResumeBinding as the frame and a fresh output Request. Keep the binding, callback code, context and result storage live through the last invocation. | Implements the Resume ABI for a root or a borrowed status-8 child. A yield or timer return keeps the loan active. The parent can reclaim child storage after the child pops. Root storage remains borrowed until `clust_runtime_root_v2` returns. |
+
+Both entries preserve an incoming fault for cleanup. A missing entry clears the output, sets the fault byte and returns completion status zero. The scheduler owns dispatch and must keep the callback on its owner thread. A borrowed binding cannot be supplied as a heap-owned status-3 frame. The [scheduler test](../cli/tests/fixtures/system/scheduler.c) links the Clust archive to the current Rust runtime and checks success, child failure and a missing entry.
+
+The [POSIX bindings](../runtime/clust/posix.cl) use a small [platform adapter](../runtime/clust/posix.c). Read `last_error()` immediately after a failed POSIX call. The monotonic clock reports nanoseconds. Clock and thread functions return zero on success or a positive error code. Failed clock reads and failed starts leave the result untouched.
+
+`scoped_thread` starts a joinable worker and waits for its result. `with_worker` additionally invokes an optional owner callback once after a successful start and before joining. The worker may finish before the owner callback runs. The caller keeps both contexts and both code addresses live through return. No callback may unwind or detach the worker. Use exclusive storage or synchronize shared accesses. Neither thread may be cancelled during the borrow. A failed join aborts because the worker may still hold its context.
+
+## Atomic words
+
+[Atomic operations](../SPEC.md#atomic-memory-operations) accept compile-time order literals. The [single-word runtime implementation](../runtime/clust/shared_word.cl) follows the acquisition and commit orders of the existing Rust provider. An unsuccessful commit leaves the word untouched.
+
+```clust
+pub unsafe fn commit_word(address: var *u64, before: u64, after: u64): bool {
+    unsafe* {
+        return atomic_compare_exchange(address, before, after, "acq_rel", "acquire") == before;
+    }
+}
+```
+
+The [publication test](../cli/tests/fixtures/system/atomic_threads.cl) uses release and acquire in both directions. The writer publishes a completed payload. The reader acknowledges after consuming it, so the writer can safely reuse the same storage. A relaxed counter alone cannot establish this handoff.
+
+## Thread-local storage
+
+The [scoped key API](../runtime/clust/thread_local.cl) calls `with_thread_key(cleanup, body, context)` inside an unsafe block. Both callbacks are required. The body receives a key and the supplied context. It may share the stable key with workers that it joins before returning, including on failure. The key must never escape that interval.
+
+- `thread_bind(key, value)` transfers a non-null value to the current thread on success. A null value returns `EINVAL`. An occupied slot returns `EBUSY` and preserves both values.
+- `thread_value(key)` borrows the current thread's value, or returns null. A borrow ends by removal or teardown.
+- `thread_take(key)` clears the slot and returns its value or null. The caller assumes cleanup responsibility for a removed value.
+
+The platform clears a worker's slot before calling the destructor at thread exit. The Clust wrapper drains the calling thread's slot before deleting the key, even when the body returns an error. The destructor must return normally, must not rebind the slot and must release its value exactly once. Stored values must outlive the thread's last access, including the destructor. A worker's expired stack frame cannot supply such storage. The API aborts on an unrecoverable failure to clear a live slot or delete a drained key.
 
 ## Borrowed byte buffers
 
@@ -100,5 +192,5 @@ The generated archive exports the declared C symbol. Link it with a C host
 using the host platform linker. A Clust
 panic cleans up its own frame and aborts at the foreign boundary; no unwind
 crosses C. Ordinary error statuses can be returned explicitly by the function.
-Aggregate layout contracts, callback signatures, and structured runtime
-failure translation are remaining delivery gates.
+Passing aggregates by value, unbounded callback retention and translating
+arbitrary runtime faults into recoverable statuses remain open.

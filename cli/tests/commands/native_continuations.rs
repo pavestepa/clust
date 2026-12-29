@@ -160,7 +160,9 @@ fn tasks_return_plain_aggregate_results_without_shared_ownership() {
     .unwrap();
     let checked = project.run(&["check", "main.cl"]);
     assert!(!checked.status.success());
-    assert!(String::from_utf8_lossy(&checked.stderr).contains("without ownership or raw provenance"));
+    assert!(
+        String::from_utf8_lossy(&checked.stderr).contains("without ownership or raw provenance")
+    );
     fs::write(project.0.join("main.cl"), "class Guard {new(){} drop(){print(9);}} fn make():Guard {return Guard.new();} fn main():async {let task=spawn(make());}").unwrap();
     let checked = project.run(&["check", "main.cl"]);
     assert!(!checked.status.success());

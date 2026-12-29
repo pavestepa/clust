@@ -31,6 +31,9 @@ pub fn operand(var b: Body, var m: Module, f: Builder, arg: Node, types: Registr
     if starts(arg.ty,"fn") {
         let target = arg.bits as usize;
         m.pending.push(target);
+        if crate.io_calls.callback(arg.ty) {
+            return Value.new(ty,fmt1("@~",arg.name));
+        }
         return Value.new(ty,id(if m.resumable[target] {"@clust.resume"} else {"@clust.f"},target));
     }
     if arg.ty.equals(String.new("str")) { return Value.new(ty,m.literal(arg.name)); }

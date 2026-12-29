@@ -25,7 +25,7 @@ fn bare_method(var c: Cursor): bool {
 
 fn method(var c: Cursor, signature: bool, hidden: bool, var nodes: Array<SyntaxNode>, var errors: Array<Diagnostic>) {
     let start = c.span();
-    if c.eat_word("unsafe") { errors.push(c.error("unsafe functions must be implemented in Rust and imported")); return; }
+    if c.eat_word("unsafe") { errors.push(c.error("unsafe declarations require a free function")); return; }
     if c.eat_word("fn") && (c.word("new") || c.word("drop")) {
         errors.push(c.error("new and drop must omit fn"));
         return;
@@ -49,7 +49,7 @@ fn method(var c: Cursor, signature: bool, hidden: bool, var nodes: Array<SyntaxN
     if signature { end_item(c, errors); }
 }
 
-pub fn aggregate(var c: Cursor, signature: bool, var nodes: Array<SyntaxNode>, var errors: Array<Diagnostic>) {
+pub fn aggregate(var c: Cursor, signature: bool, record: bool, var nodes: Array<SyntaxNode>, var errors: Array<Diagnostic>) {
     generics(c, nodes, errors);
     if errors.len() > 0 { return; }
     if !signature && c.eat(":") {
@@ -111,5 +111,14 @@ pub fn aggregate(var c: Cursor, signature: bool, var nodes: Array<SyntaxNode>, v
         c.separators();
     }
     c.bump();
+    if record {
+        if nodes.len()==0 { errors.push(c.error("repr(C) requires at least one field")); return; }
+        var i: usize = 0;
+        while i<nodes.len() {
+            if nodes[i].kind!=54 || (nodes[i].flags & 2)!=0 { errors.push(c.error("repr(C) structs contain only plain data fields")); return; }
+            i += 1;
+        }
+        return;
+    }
     if !signature && constructors != 1 { errors.push(c.error("a class requires exactly one explicit new constructor")); }
 }

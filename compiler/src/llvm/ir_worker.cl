@@ -82,7 +82,7 @@ pub fn select(graphs: Array<Builder>, types: Registry, effects: Array<bool>, for
             let block = f.blocks[j];
             if block.kind==7 {
                 let op = block.op;
-                if op==20 || op==16 || (op==5 && (block.name.equals(String.new("io_print")) ||
+                if op==21 || op==20 || op==16 || (op==5 && (block.name.equals(String.new("io_print")) ||
                     block.name.equals(String.new("io_println")) || block.name.equals(String.new("write_byte")))) { safe = false; }
                 if op==8 {
                     if (f.locals[block.target.slot].flags & 3)!=0 { safe = false; }

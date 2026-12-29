@@ -55,7 +55,7 @@ fn inferred(span: Span, ty: SyntaxNode): SyntaxNode {
 fn method(name: String): bool {
     return name.equals(String.new("push")) || name.equals(String.new("pop")) ||
         name.equals(String.new("reserve")) || name.equals(String.new("capacity")) ||
-        name.equals(String.new("clear")) || name.equals(String.new("at")) ||
+        name.equals(String.new("clear")) || name.equals(String.new("drop_last")) || name.equals(String.new("at")) ||
         name.equals(String.new("set")) || name.equals(String.new("at_mut")) || name.equals(String.new("len"));
 }
 

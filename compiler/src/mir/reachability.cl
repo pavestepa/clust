@@ -108,7 +108,7 @@ class State {
             }
         }
         let op = block.op;
-        let invalidate = block.kind==7 && (op==8 || (op==6 && block.name.equals(String.new("raw_write"))) ||
+        let invalidate = block.kind==7 && (op==8 || op==20 || op==21 || (op==6 && block.name.equals(String.new("raw_write"))) ||
             (op==5 && (block.name.equals(String.new("raw_initialize")) || block.name.equals(String.new("raw_take")) ||
             block.name.equals(String.new("raw_drop")) || block.name.equals(String.new("storage_drop")) ||
             block.name.equals(String.new("storage_drop_range")))));

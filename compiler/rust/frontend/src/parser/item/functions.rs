@@ -10,7 +10,7 @@ impl Parser {
         let start = self.current().span;
         let unsafe_ = self.eat_word("unsafe");
         if unsafe_ && !c_abi {
-            return Err(self.error("unsafe functions must be implemented in Rust and imported"));
+            return Err(self.error("unsafe fn requires the native Clust compiler and is unsupported by the Rust frontend"));
         }
         if method {
             if self.eat_word("fn") && (self.word("new") || self.word("drop")) {

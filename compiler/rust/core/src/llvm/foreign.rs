@@ -54,7 +54,9 @@ pub(super) fn wrapper(
     }
     declarations.insert(format!("declare {c_ret} @{symbol}({})", types.join(", ")));
     let params = params.join(", ");
-    let call = format!("call {c_ret} @{symbol}({})", args.join(", "));
+    // Match the native C boundary. A foreign exception must never unwind
+    // through the Clust fault and cleanup protocol.
+    let call = format!("call {c_ret} @{symbol}({}) nounwind", args.join(", "));
     let body = if f.result == Type::Unit {
         format!("{call}\n  ret i8 0")
     } else {

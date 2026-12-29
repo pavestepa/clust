@@ -112,6 +112,7 @@ fn operand(body: Builder, value: Node, types: Registry, items: Array<ModuleDecl>
 fn arity(op: u8, count: usize): bool {
     if op==8 || op==9 || op==10 || op==19 { return true; }
     if op==20 { return count>0; }
+    if op==21 { return count<=3; }
     if op==14 { return count==0; }
     if op==6 || op==13 || op==16 { return count==2; }
     return op>0 && op<=18 && count==1;
@@ -125,8 +126,15 @@ fn raw_memory(body: Builder, block: Block, types: Registry, items: Array<ModuleD
     let read = name.equals(String.new("raw_read"));
     let write = name.equals(String.new("raw_write"));
     let offset = name.equals(String.new("raw_add")) || name.equals(String.new("raw_sub"));
-    if !addr && !read && !write && !offset { return ""; }
-    if block.target.children.len()!=0 || ((addr || read) != (block.op==5)) { return "invalid MIR raw memory operation"; }
+    let field = name.equals(String.new("raw_field"));
+    if name.equals(String.new("raw_callback_null")) {
+        if block.op!=5 || block.target.children.len()!=0 || !crate.io_calls.callback(body.locals[block.target.slot].ty) {
+            return "invalid MIR null callback";
+        }
+        return "";
+    }
+    if !addr && !read && !write && !offset && !field { return ""; }
+    if block.target.children.len()!=0 || ((addr || read || field) != (block.op==5)) { return "invalid MIR raw memory operation"; }
     let dest = body.locals[block.target.slot].ty;
     let first = block.args[0];
     if addr {
@@ -134,20 +142,60 @@ fn raw_memory(body: Builder, block: Block, types: Registry, items: Array<ModuleD
         if first.kind!=2 || !crate.io_calls.pointer(dest) || mutable!=crate.io_calls.writable(dest) ||
            (mutable && !writable(body,first)) { return "invalid MIR address permission"; }
         let element = crate.io_calls.element(dest);
-        if !crate.io_calls.scalar(element) || !projected(body,first,types,items,element,0,false) { return "invalid MIR address type"; }
+        if !types.memory_type(element,items) || !projected(body,first,types,items,element,0,false) { return "invalid MIR address type"; }
         return "";
     }
     if first.kind!=1 { return "invalid MIR raw pointer operand"; }
     let ptr = body.locals[first.slot].ty;
     if !crate.io_calls.pointer(ptr) { return "invalid MIR raw pointer operand"; }
     let element = crate.io_calls.element(ptr);
-    if !crate.io_calls.scalar(element) || (read && !dest.equals(element)) { return "invalid MIR raw load type"; }
+    if !types.memory_type(element,items) || (read && !dest.equals(element)) { return "invalid MIR raw load type"; }
+    if field {
+        if !types.c_record(element,items) || !crate.io_calls.pointer(dest) ||
+           (crate.io_calls.writable(dest) && !crate.io_calls.writable(ptr)) { return "invalid MIR raw field permission"; }
+        let record = types.instances[types.find(element)];
+        if block.slot>=record.fields.len() || !record.fields[block.slot].name.equals(crate.io_calls.element(dest)) {
+            return "invalid MIR raw field index or type";
+        }
+        return "";
+    }
     if read { return ""; }
     let second = block.args[1];
     if second.kind==2 { return "invalid MIR raw memory operand"; }
     let right = if second.kind==3 {crate.expressions.copy_name(second.ty)} else {crate.expressions.copy_name(body.locals[second.slot].ty)};
     if write && (!crate.io_calls.writable(ptr) || !dest.equals(String.new("()")) || !right.equals(element)) { return "invalid MIR raw store"; }
     if offset && (!dest.equals(ptr) || !right.equals(String.new("usize"))) { return "invalid MIR pointer offset"; }
+    return "";
+}
+
+// Recheck the full operation after rewriting. Invalid combinations must
+// never reach LLVM, including on an unreachable branch.
+fn atomic_memory(body: Builder, block: Block): str {
+    let count = crate.atomics.operands(block.name);
+    if count!=block.args.len() || !crate.atomics.valid(block.name,block.slot) {
+        return "invalid MIR atomic operation or ordering";
+    }
+    let target = body.locals[block.target.slot];
+    let unit = count==0 || block.name.equals(String.new("atomic_store"));
+    if block.target.children.len()!=0 || (target.flags & 3)!=0 || unit!=target.ty.equals(String.new("()")) {
+        return "invalid MIR atomic result";
+    }
+    if count==0 { return ""; }
+    let base = block.args[0];
+    if base.kind!=1 { return "invalid MIR atomic address"; }
+    let address = body.locals[base.slot];
+    if (address.flags & 3)!=0 || !crate.io_calls.pointer(address.ty) ||
+       (count>1 && !crate.io_calls.writable(address.ty)) { return "invalid MIR atomic address"; }
+    let word = crate.io_calls.element(address.ty);
+    if !crate.atomics.word(word) || (!unit && !target.ty.equals(word)) { return "invalid MIR atomic width"; }
+    var i: usize = 1;
+    while i<count {
+        let value = block.args[i];
+        if (value.kind!=1 && value.kind!=3) ||
+           (value.kind==1 && ((body.locals[value.slot].flags & 3)!=0 || !body.locals[value.slot].ty.equals(word))) ||
+           (value.kind==3 && !value.ty.equals(word)) { return "invalid MIR atomic input"; }
+        i += 1;
+    }
     return "";
 }
 
@@ -164,6 +212,7 @@ fn operation(body: Builder, block: Block, functions: Array<Node>, types: Registr
             (op==16 && i==0)) && block.args[i].kind!=2 { return "invalid MIR place projection"; }
         i += 1;
     }
+    if op==21 { return atomic_memory(body,block); }
     if (op==5 || op==6) && block.name.len()>=7 && block.name.at(0)==114 {
         return raw_memory(body,block,types,items);
     }
@@ -310,6 +359,18 @@ pub fn indirect(body: Builder, block: Block, types: Registry): str {
         return "MIR indirect call effect differs from callable type";
     }
     if signature.fields.len()!=block.args.len() { return "invalid MIR call arity"; }
+    if crate.io_calls.callback(key) {
+        if block.name.len()!=0 || block.slot!=0 || arg.kind!=1 { return "invalid MIR C callback target"; }
+        var i: usize = 1;
+        while i<block.args.len() {
+            let input = block.args[i];
+            let ty = signature.fields[i-1].name;
+            if !crate.io_calls.callback_value(ty) || (input.kind!=1 && input.kind!=3) ||
+               (input.kind==1 && !body.locals[input.slot].ty.equals(ty)) ||
+               (input.kind==3 && !input.ty.equals(ty)) { return "invalid MIR C callback argument"; }
+            i += 1;
+        }
+    }
     if !body.locals[block.target.slot].ty.equals(signature.fields[signature.fields.len()-1].name) {
         return "MIR call result type mismatch";
     }

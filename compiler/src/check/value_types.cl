@@ -18,6 +18,8 @@ pub class ValueType {
     pub copyable: bool;
     pub payload: bool;
     pub explicit: bool;
+    // Only opaque audit parameters can assert Plain without a concrete layout.
+    pub plain_marker: bool;
     new(name: String, size: u64, align: u64, copyable: bool, payload: bool, explicit: bool) {
         self.name = name;
         self.size = size;
@@ -25,9 +27,12 @@ pub class ValueType {
         self.copyable = copyable;
         self.payload = payload;
         self.explicit = explicit;
+        self.plain_marker = false;
     }
     pub fn duplicate(self): ValueType {
-        return ValueType.new(copy_name(self.name),self.size,self.align,self.copyable,self.payload,self.explicit);
+        var result = ValueType.new(copy_name(self.name),self.size,self.align,self.copyable,self.payload,self.explicit);
+        result.plain_marker = self.plain_marker;
+        return result;
     }
     pub fn properties(self): u8 {
         var flags: u8 = 0;
@@ -109,6 +114,7 @@ fn flag(var name: String, value: bool) {
 
 pub fn callable(ty: SyntaxNode, parts: Array<ValueType>): ValueType {
     var name = String.new("fn");
+    if (ty.flags & 16)!=0 { name.append("C"); }
     flag(name,(ty.flags & 1)!=0);
     name.append(":");
     flag(name,(ty.flags & 2)!=0);

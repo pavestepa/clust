@@ -1094,18 +1094,29 @@ Use explicit native import and export declarations. ABI signatures MUST define v
 
 A raw pointer is a copyable, non-owning address. `*T` permits reading and `var *T` permits reading and writing. The permission belongs to the pointee. A `let` binding of type `var *T` can write through the pointer but cannot change the binding. Types may occur in declarations and signatures. Safe code may transport a pointer as an opaque value. A safe function MUST uphold its invariants for every input its callers can supply, including null or invalid addresses. It MUST NOT impose hidden pointer-validity requirements on a safe caller.
 
+A synchronous free function with caller obligations uses `unsafe fn` or `pub unsafe fn`. An unsafe callable type such as `unsafe (var *i32) => ()` preserves this requirement. Its safety bit MUST match on assignment, parameter passing and return. A direct or indirect call requires an explicit unsafe block. An unsafe declaration does not authorize operations inside its body. A deferred task MUST NOT inherit a caller's permission.
+
 The following operations require a lexical `unsafe* { ... }` block. The permission does not propagate into called functions, callbacks or nested function bodies. The block grants no access to private compiler intrinsics, and ordinary type, ownership, initialization and cleanup checks still apply.
 
 | Operation | Contract |
 | --- | --- |
 | `&place`, `&var place` | Take the address of an initialized, addressable place. Mutable address formation requires write permission and exclusive access. Ordinary projections retain their bounds checks. |
-| `*p`, `*p = value` | Read a valid initialized scalar or write one scalar through a writable pointer. Evaluate the destination once before the value. No implicit destruction or ownership transfer occurs. |
+| `*p`, `*p = value` | Read an initialized plain value or write a plain value through a writable pointer. Evaluate the destination once before the value. No implicit destruction or ownership transfer occurs. |
+| `(*p).field`, `&var (*p).field` | Project a field of a C record in place. Field visibility and pointer permissions apply at every step. A store evaluates its address exactly once. |
 | `p + n`, `p - n` | Offset by a `usize` count of pointee elements, retaining permissions. Stay within one allocation or one past its end, without address wrap. Never dereference a one-past pointer. |
 | `p == q`, `p != q` | Compare addresses of the same pointer type. Equality establishes neither validity nor ownership. |
-| `as` | Reinterpret scalar pointers without upgrading read permission, or convert to/from `usize` or `isize`. Zero represents null. Integer conversion cannot create access rights, extend a lifetime or restore a freed allocation. |
+| `as` | Reinterpret plain or opaque pointers without upgrading read permission, or convert to/from `usize` or `isize`. Zero represents null. Integer conversion cannot create access rights, extend a lifetime or restore a freed allocation. |
 | Foreign calls | Uphold the declared ABI, retention, access, failure and release contracts. A raw pointer passes as one address without an implicit length. |
 
-The initial native profile supports scalar access. Aggregate layout, owned reads and writes, callback ABIs, atomics and thread-local state require separate contracts in the [runtime plan](docs/native-compiler-checkpoints.md#system-subset-and-runtime-port). A raw address does not pin or retain its owner. The programmer MUST maintain a live, stable allocation, correct alignment, bounds, valid typed representations, permission and race freedom for each access. Conflicting loans, use after relocation or release, and duplicate release are invalid. Violating these obligations is undefined behavior. The compiler MUST preserve observable memory effects and MUST NOT infer disjointness from a raw pointer type. A raw address MUST NOT cross suspension or worker transfer without a verified retention and transfer contract.
+Plain values include numeric scalars, `bool`, `char`, pointer values, nonempty fixed arrays of plain values and C records. A pointer may itself be a pointee, as in `var *var *u8`. A writable pointer slot preserves its stored pointer type when cast to another writable pointer slot. A read-only slot cannot grant additional write permissions through a cast. An opaque `*()` or `var *()` is a transport address. Dereference and element offsets require a concrete pointee.
+
+The native generic bound `T: Plain` authorizes typed loads, stores, offsets and layout queries on `T`. It grants both copy capabilities. The compiler checks the bound during generic body analysis and again on concrete arguments. An ordinary `Copy` or `Clone` constraint alone does not establish a raw storage layout. Classes, application arrays, strings and values with destructors cannot satisfy `Plain`. A copy of a pointer preserves all lifetime and access obligations.
+
+A `#[repr(C)] struct` is a nonempty, field-only, copyable record. Fields may be fixed-width signed or unsigned integers through 64 bits, `isize`, `usize`, `f32`, `f64`, pointers, nullable C callbacks, nonempty fixed arrays of admissible elements or other C records. Recursion requires indirection. Each field starts at the next offset aligned for its type in declaration order. Record alignment is the maximum field alignment. Round the final size up to that alignment, including padding in the array stride. Padding has no specified value. A record copy does not acquire ownership of pointees.
+
+`size_of<T>()` and `align_of<T>()` yield the target size and alignment in bytes as `usize` for plain data. `offset_of<T>(field)` yields the byte offset of a visible named C record field. These queries require no unsafe permission. Use pointers to pass records to C. By-value aggregate ABI classification, unrestricted owned reads and writes through raw addresses and thread-local state require separate contracts in the [runtime plan](docs/native-compiler-checkpoints.md#system-subset-and-runtime-port). A raw address does not pin or retain its owner. The programmer MUST maintain a live, stable allocation, correct alignment, bounds, valid typed representations, permission and race freedom for each access. Conflicting loans, use after relocation or release, and duplicate release are invalid. Violating these obligations is undefined behavior. The compiler MUST preserve observable memory effects and MUST NOT infer disjointness from a raw pointer type. A raw address MUST NOT cross suspension or worker transfer without a verified retention and transfer contract.
+
+Storage for owned values MUST track initialization separately from raw byte contents. The native `core.memory.OwnedSlots<T>` abstraction maintains a contiguous initialized prefix. Initialization consumes one value or returns it intact if the prefix is full. Taking or transferring the last element removes its previous owner. Destruction MUST retire a slot before invoking its destructor. After a first destructor fault the remaining live elements still require cleanup. A second fault during cleanup aborts. These rules do not make a managed `T` eligible for ordinary raw loads, stores or bytewise duplication.
 
 The same scope authorizes scalar ABI calls and [synchronous byte buffer imports](docs/ffi.md#borrowed-byte-buffers). An imported C function may borrow the initialized bytes of an `Array<u8>` for the duration of a call. It MUST NOT retain the address, free or resize the allocation, or write through a read-only parameter. A `var` buffer permits in-place mutation within its length. The caller is responsible for the C implementation satisfying these conditions.
 
@@ -1117,9 +1128,34 @@ fn main(): i32 {
 }
 ```
 
+### Atomic memory operations
+
+An atomic operation requires a lexical `unsafe* { ... }` block. On the supported 64-bit targets its word type is `i32`, `u32`, `i64`, `u64`, `isize` or `usize`. The pointer determines the width and signedness of all value operands and the result. Loads accept either pointer permission. Updates require `var *T`. An order is a string literal checked at compile time. The allowed orders are listed below.
+
+| Expression | Result | Allowed order |
+| --- | --- | --- |
+| `atomic_load(p, order)` | Observed word | `"relaxed"`, `"acquire"`, `"seq_cst"` |
+| `atomic_store(p, value, order)` | Unit | `"relaxed"`, `"release"`, `"seq_cst"` |
+| `atomic_exchange(p, value, order)` | Previous word | All five |
+| `atomic_compare_exchange(p, expected, desired, success, failure)` | Observed word | All five for success, restricted failure order below |
+| `atomic_fetch_add`, `atomic_fetch_sub`, `atomic_fetch_and`, `atomic_fetch_or`, `atomic_fetch_xor` with `(p, value, order)` | Previous word | All five |
+| `atomic_fence(order)` | Unit | `"acquire"`, `"release"`, `"acq_rel"`, `"seq_cst"` |
+
+Compare-exchange is strong. It stores `desired` exactly when the observed word equals `expected`. Failure is a load. Its order may always be `"relaxed"`. It may be `"acquire"` for acquire, acquire-release or sequentially consistent success, and `"seq_cst"` only for sequentially consistent success. Fetch arithmetic wraps modulo the word width even with checked arithmetic enabled.
+
+Operations use LLVM system scope. Relaxed accesses preserve atomicity and per-location modification order. A release synchronizes with an acquire that reads from its release sequence. Acquire-release combines both effects. Sequentially consistent operations additionally participate in a single total order. Fences use the corresponding LLVM fence semantics. The compiler MUST preserve atomic effects even when a result is unused.
+
+A null pointer or a pointer misaligned for the word raises a checked fault before access. The caller MUST supply live, initialized storage and maintain the required access rights. Concurrent conflicting accesses MUST use atomics of the same width on the same word or be ordered by synchronization. Atomic access does not extend an object's lifetime or authorize cross-task pointer retention.
+
 ## 12.3. Safety across the ABI
 
 Clust-owned resources MUST use a matching release operation. Foreign retention and callback lifetimes require explicit contracts. No unwind may cross the C ABI. Ordinary failures are translated into defined status or result values, and an unsupported failure path must fail closed.
+
+A value of type `extern "C" (A, B) => R` is one nullable function pointer on the supported 64-bit targets. It carries no Clust environment, fault pointer or implicit buffer length. The native subset accepts raw pointers, 32- and 64-bit integers, `isize` and `usize` as arguments and results. The unit result maps to C `void`. Parameters pass by value. These signatures are synchronous and invariant, including integer signedness and pointer permissions. With a C callback type as context, `null` denotes the missing entry and a matching C import or export denotes its platform symbol. A Clust callable, including a noncapturing lambda or an `unsafe fn`, cannot implicitly acquire this ABI.
+
+Callback equality and invocation require `unsafe*`. A null invocation raises a checked fault before dispatch. Cleanup follows the ordinary Clust fault path. A fault that reaches a C export aborts after cleanup. The caller MUST ensure the code and context remain live throughout the call and that the callback runs on an authorized thread. A C callback cannot suspend, unwind across the boundary or retain an unverified loan.
+
+A foreign runtime may retain a borrowed callback registration only under an explicit lifetime and thread contract. The registration, code, arguments and result storage MUST outlive the final invocation and any cleanup on failure. The runtime MUST provide a completion boundary that discharges the loan. A yield, timer request or successful worker start cannot discharge it. Each callback invocation remains synchronous.
 
 Classes, generic instances, captured closures and task frames have private implementation layouts unless an explicit stable ABI record is declared and verified.
 

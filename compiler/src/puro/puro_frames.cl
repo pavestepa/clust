@@ -31,7 +31,7 @@ fn own(f: Builder, views: Array<bool>): usize {
     i = 0;
     while i<f.blocks.len() {
         let b = f.blocks[i];
-        if b.kind==7 && (b.op==19 || b.op==20 || (b.op==8 && views[b.slot])) { return 0; }
+        if b.kind==7 && (b.op==19 || b.op==20 || b.op==21 || (b.op==8 && views[b.slot])) { return 0; }
         i += 1;
     }
     return (bytes+7)/8;

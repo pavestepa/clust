@@ -40,6 +40,19 @@ pub fn ty(var c: Cursor, var errors: Array<Diagnostic>): SyntaxNode {
 fn type_inner(var c: Cursor, var errors: Array<Diagnostic>): SyntaxNode {
     let start = c.span();
     if unsupported(c, errors) { return SyntaxNode.new(0, start); }
+    if c.eat_word("extern") {
+        let abi = crate.attributes.string(c,errors);
+        if errors.len()!=0 { return SyntaxNode.new(0,start); }
+        if !abi.equals(String.new("C")) { errors.push(c.error("expected C callback ABI")); return SyntaxNode.new(0,start); }
+        var target = ty(c,errors);
+        if errors.len()==0 {
+            if target.kind!=3 || target.flags!=0 { errors.push(c.error("expected a synchronous C callback signature")); }
+            // Unsafe invocation and a distinct, environment-free C ABI.
+            target.flags = 17;
+            target.span = start.join(c.last);
+        }
+        return target;
+    }
     if c.eat_word("unsafe") {
         var target = ty(c, errors);
         if errors.len() == 0 {

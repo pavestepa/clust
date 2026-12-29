@@ -103,7 +103,16 @@ impl Rewrite<'_> {
         };
         if !matches!(
             name.as_str(),
-            "push" | "pop" | "reserve" | "capacity" | "clear" | "at" | "set" | "at_mut" | "len"
+            "push"
+                | "pop"
+                | "reserve"
+                | "capacity"
+                | "clear"
+                | "drop_last"
+                | "at"
+                | "set"
+                | "at_mut"
+                | "len"
         ) {
             return;
         }

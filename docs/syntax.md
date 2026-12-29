@@ -146,4 +146,4 @@ fn main(): i32 {
 }
 ```
 
-A foreign call requires `unsafe* { ... }`. This scope also permits [raw scalar pointer operations](ffi.md#raw-scalar-pointers). The caller must uphold the foreign ownership and lifetime contract. Manifest `[ffi]` library search paths and ABI details are described in the [CLI guide](cli.md).
+Calls to foreign functions and synchronous `unsafe fn` declarations require `unsafe* { ... }`. This scope also permits [raw pointer operations](ffi.md#raw-pointers) and calls through [nullable C function pointers](ffi.md#c-callbacks) such as `extern "C" (i32) => i32`. The caller must uphold the foreign ownership and lifetime contract. [Atomic operations](../SPEC.md#atomic-memory-operations) such as `atomic_load(p, "acquire")` use compile-time order literals inside the same scope. Manifest `[ffi]` library search paths and ABI details are described in the [CLI guide](cli.md).

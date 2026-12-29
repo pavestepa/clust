@@ -14,7 +14,7 @@ An empty `Vec<T>` has zero element capacity. Its first push reserves four slots 
 
 ## Transition baseline
 
-The native compiler supports [raw scalar pointers](ffi.md#raw-scalar-pointers) with explicit `unsafe*` operations. The Rust reference parser still rejects application pointers. Named functions and methods accept colon result types. [Scoped mutation example](../examples/unsafe/main.cl).
+The native compiler supports [raw pointers](ffi.md#raw-pointers) with explicit `unsafe*` operations. The native compiler also supports [nullable C callbacks](ffi.md#c-callbacks), [owned slots](ffi.md#owned-storage) and [atomic words](ffi.md#atomic-words). The Rust reference parser still rejects application pointers and C callback types. Named functions and methods accept colon result types. [Scoped mutation example](../examples/unsafe/main.cl).
 
 The colon result form supports explicit `: async T` and `: async` effects, propagated by MIR suspension analysis. Typed lambdas, explicit `var` capture access and higher-order callable effects are implemented for the verified native dispatch subset. Local owners can be promoted with `var owner;`; promotion is lexical and overlapping live exclusive loans are rejected by COLI. Later writes also respect shared loans.
 

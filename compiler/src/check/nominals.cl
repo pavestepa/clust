@@ -215,6 +215,36 @@ pub class Registry {
         return false;
     }
 
+    pub fn c_record(self, key: String, items: Array<ModuleDecl>): bool {
+        let id = self.find(key);
+        return id<self.instances.len() && attribute(items[self.instances[id].declaration],6);
+    }
+
+    pub fn c_field(self, key: String, items: Array<ModuleDecl>): bool {
+        let n = crate.hir.integer(key);
+        if (n<12 && n!=4 && n!=10) || key.equals(String.new("f32")) || key.equals(String.new("f64")) ||
+           crate.io_calls.pointer(key) || crate.io_calls.callback(key) { return true; }
+        let shape = self.shape(key);
+        if shape<self.products.len() && self.products[shape].array {
+            return self.c_field(self.products[shape].fields[0].name,items);
+        }
+        return self.c_record(key,items);
+    }
+
+    pub fn memory_type(self, key: String, items: Array<ModuleDecl>): bool {
+        if crate.io_calls.scalar(key) || crate.io_calls.pointer(key) || crate.io_calls.callback(key) || self.c_record(key,items) { return true; }
+        let shape = self.shape(key);
+        if shape<self.products.len() && self.products[shape].array && self.products[shape].length!=0 {
+            return self.memory_type(self.products[shape].fields[0].name,items);
+        }
+        var i: usize = 0;
+        while i<self.markers.len() {
+            if self.markers[i].plain_marker && self.markers[i].name.equals(key) { return true; }
+            i += 1;
+        }
+        return false;
+    }
+
     pub fn scalar_result(self, key: String): bool {
         if key.equals(String.new("str")) || key.equals(String.new("()")) || crate.io_calls.scalar(key) { return true; }
         let id = self.shape(key);
@@ -428,8 +458,18 @@ pub class Registry {
         self.active.pop();
         if errors.len()!=0 { return invalid(); }
         let k = items[id].node_tag;
-        let copyable = attribute(items[id],1);
-        let explicit = attribute(items[id],2);
+        let record = k==19 && attribute(items[id],6);
+        if record {
+            var field: usize = 0;
+            while field<fields.len() {
+                if !self.c_field(fields[field].name,items) || fields[field].size==0 {
+                    return fail(items[id].nodes[field].span,"E0505","repr(C) requires fixed-width scalars, pointers, fixed arrays or C records",errors);
+                }
+                field += 1;
+            }
+        }
+        let copyable = record || attribute(items[id],1);
+        let explicit = record || attribute(items[id],2);
         let shape = aggregate(fields,k,items[id].span,errors);
         if errors.len()!=0 { return invalid(); }
         if explicit && !shape.explicit {
@@ -547,6 +587,7 @@ pub class Registry {
                 let concrete = self.find(ty.names[0]);
                 if concrete<self.instances.len() { return self.instances[concrete].ty.duplicate(); }
             }
+            if ty.children.len()==0 && crate.io_calls.pointer(ty.names[0]) { return self.canonical(ty.names[0],ty.span,errors); }
             if ty.children.len()==0 && self.callable_index(ty.names[0])<self.callables.len() {
                 return self.canonical(ty.names[0],ty.span,errors);
             }
@@ -597,6 +638,17 @@ pub class Registry {
             while i < ty.children.len() && errors.len()==0 { fields.push(self.resolve(items,ty.children[i],depth,errors)); i += 1; }
             if errors.len()>0 { return invalid(); }
             if ty.kind==2 { return self.tuple(fields,ty.span,errors); }
+            if (ty.flags & 16)!=0 {
+                if (ty.flags & 7)!=1 { return fail(ty.span,"E0507","expected a synchronous C callback",errors); }
+                i = 0;
+                while i<fields.len() {
+                    let unit = i+1==fields.len() && fields[i].name.equals(String.new("()"));
+                    if (ty.children[i].flags & 8)!=0 || (!unit && !crate.io_calls.callback_value(fields[i].name)) {
+                        return fail(ty.children[i].span,"E0507","expected a C callback pointer or 32/64-bit integer value",errors);
+                    }
+                    i += 1;
+                }
+            }
             return self.register(copy_node(ty),fields);
         }
         if ty.kind==9 {
@@ -606,6 +658,15 @@ pub class Registry {
             return self.array(element,value.raw as usize,ty.span,errors);
         }
         if ty.kind==58 {
+            // A pointer cuts the layout dependency of a recursive C record.
+            let child = ty.children[0];
+            if child.kind==1 && child.names.len()==1 && child.children.len()==0 && contains(self.active,child.names[0]) {
+                let owner = definition(items,child.names[0]);
+                if owner<items.len() && attribute(items[owner],6) {
+                    let key = crate.poly_types.prefixed(if (ty.flags & 1)!=0 {"*true"} else {"*false"},child.names[0]);
+                    return ValueType.new(key,8,8,true,false,true);
+                }
+            }
             let element = self.resolve(items,ty.children[0],depth,errors);
             var name = if (ty.flags & 1)!=0 { String.new("*true") } else { String.new("*false") };
             name.append_string(element.name);

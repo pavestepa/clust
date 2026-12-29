@@ -75,6 +75,8 @@ impl Parser {
                 path: vec!["$core_weak".into()],
                 arguments: vec![TypeArgument::Type(target)],
             }
+        } else if self.word("extern") {
+            return Err(self.error("C callback types require the native Clust compiler"));
         } else if self.eat_word("unsafe") {
             let mut ty = self.ty()?;
             let TypeKind::Function { unsafe_, .. } = &mut ty.kind else {
@@ -97,7 +99,7 @@ impl Parser {
             return Ok(ty);
         } else if self.at("*") || self.word("var") {
             if !self.internal {
-                return Err(self.error("raw pointers are unavailable in Clust applications"));
+                return Err(self.error("raw pointers require the native Clust compiler and are unsupported by the Rust frontend"));
             }
             let mutable = self.eat_word("var");
             self.expect("*")?;

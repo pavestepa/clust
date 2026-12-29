@@ -37,9 +37,9 @@ fn byte_buffer(ty: SyntaxNode): bool {
 }
 
 fn placeholder(ty: SyntaxNode, result: bool, var errors: Array<Diagnostic>): SyntaxNode {
-    // Validate the pointee before building the synthetic null return.
+    if ty.kind==3 && (ty.flags & 16)!=0 { return named(11,String.new("null"),ty.span); }
+    // A pointer crosses the ABI as one address. The checker resolves its pointee.
     if ty.kind == 58 {
-        let checked = placeholder(ty.children[0],false,errors);
         var zero = SyntaxNode.new(25,site(ty.span));
         zero.children.push(named(10,String.new("0"),ty.span));
         zero.children.push(named(1,String.new("usize"),ty.span));
@@ -74,7 +74,7 @@ fn stub(value: SyntaxNode, span: Span): SyntaxNode {
     return block;
 }
 
-fn symbol_name(name: String): String {
+pub fn symbol_name(name: String): String {
     var start: usize = 0;
     var i: usize = 0;
     while i < name.len() {
@@ -134,7 +134,9 @@ fn lower(item: ModuleDecl, f: SyntaxNode, var symbols: Array<Symbol>, var errors
         fail(errors,item.span,"C exports are public definitions without a link attribute");
     }
     var function = SyntaxNode.new(26,site(f.span));
-    function.flags = (f.flags & 239) | 32;
+    // Keep the foreign bit. Taking this declaration as a C callback must
+    // select the platform symbol, never the internal fault-aware wrapper.
+    function.flags = f.flags | 32;
     i = 0;
     while i < count { function.children.push(copy_node(f.children[i])); i += 1; }
     if !is_export { function.children.push(stub(value,f.span)); }

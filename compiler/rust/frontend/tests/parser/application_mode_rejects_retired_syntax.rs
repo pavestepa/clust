@@ -98,3 +98,20 @@ fn lenient_mode_still_accepts_retired_syntax() {
     module("fn f(): i32 { var x = 1; let ref var y = x; *y = 2; return x; }");
     module("fn f(c: C): i32 { return match c { C.Item { ref value } => 1, C.Empty => 0 }; }");
 }
+
+#[test]
+fn system_subset_diagnostics_point_to_the_native_compiler() {
+    for source in [
+        "unsafe fn read() {}",
+        "fn read(p: *i32) {}",
+        r#"fn apply(cb: extern "C" (i32) => i32) {}"#,
+        "fn main() { let x = 1; unsafe* { let p = &x; } }",
+        "#[repr(C)] struct Record { pub value: i32 }",
+    ] {
+        let (_, message) = application_failure(source);
+        assert!(
+            message.contains("native Clust compiler"),
+            "{source}: {message}"
+        );
+    }
+}

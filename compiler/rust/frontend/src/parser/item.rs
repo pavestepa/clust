@@ -93,6 +93,9 @@ impl Parser {
             ItemKind::Function(self.function(false, false, false)?)
         } else if self.word("class") || self.word("struct") {
             if self.word("struct") {
+                if self.strict && attributes.iter().any(|a| matches!(a, Attribute::ReprC)) {
+                    return Err(self.error("repr(C) records require the native Clust compiler and are unsupported by the Rust frontend"));
+                }
                 attributes.push(Attribute::Struct);
             }
             self.aggregate()?

@@ -17,6 +17,24 @@ fn call(var b: Body, var m: Module, f: Builder, block: Block, ty: String, unwind
     var i: usize = 0;
     if block.op==20 {
         let address = operand(b,m,f,block.args[0],types,items);
+        if crate.io_calls.callback(source(f,block.args[0])) {
+            // Call the foreign entry directly, without Clust's hidden fault pointer.
+            let missing = b.tmp(fmt1("icmp eq ptr ~, null",address.text));
+            b.guard(missing,true,"callback_ok",unwind);
+            var actuals = String.new("");
+            i = 1;
+            while i<block.args.len() {
+                if i>1 { actuals.append(", "); }
+                let arg = operand(b,m,f,block.args[i],types,items);
+                actuals.append_string(arg.typed());
+                i += 1;
+            }
+            if f.locals[block.target.slot].ty.equals(String.new("()")) {
+                b.out.append_string(fmt2("  call void ~(~) nounwind\n",address.text,actuals));
+                return String.new("0");
+            }
+            return b.tmp(fmt3("call ~ ~(~) nounwind",ty,address.text,actuals));
+        }
         target = copy_name(address.text);
         i = 1;
     }
@@ -193,6 +211,7 @@ fn strings(var b: Body, var m: Module, op: String, a: Value, c: Value, unwind: u
 pub fn operation(var b: Body, var m: Module, f: Builder, block: Block, ty: String, unwind: usize,
                  types: Registry, items: Array<ModuleDecl>): String {
     let k = block.op;
+    if k==21 { return crate.ir_atomics.emit(b,m,f,block,unwind,types,items); }
     if k==8 || k==20 { return call(b,m,f,block,ty,unwind,types,items); }
     if k==9 || k==10 { return aggregate(b,m,f,block,ty,types,items); }
     let dest = f.locals[block.target.slot];
@@ -237,6 +256,11 @@ pub fn operation(var b: Body, var m: Module, f: Builder, block: Block, ty: Strin
     let key = source(f,block.args[0]);
     if starts(block.name,"shared_") { return crate.ir_shared.operation(b,m,f,block,a,ty,types,items); }
     if k==5 && block.name.equals(String.new("weak_alive")) { return crate.ir_weak.alive(b,a.text); }
+    if k==5 && block.name.equals(String.new("raw_callback_null")) { return String.new("null"); }
+    if k==5 && block.name.equals(String.new("raw_field")) {
+        let record = crate.ir_types.physical(crate.io_calls.element(key),0,types,items,m);
+        return b.tmp(fmt3("getelementptr ~, ptr ~, i32 0, i32 ~",record,a.text,number(block.slot)));
+    }
     if k==5 && block.name.equals(String.new("raw_read")) { return b.load(ty,a.text); }
     if k==5 && block.name.equals(String.new("raw_recover")) { return b.tmp(fmt1("inttoptr i64 ~ to ptr",a.text)); }
     if k==5 && (block.name.equals(String.new("raw_expose")) || block.name.equals(String.new("raw_expose_mut"))) {
@@ -264,7 +288,7 @@ pub fn operation(var b: Body, var m: Module, f: Builder, block: Block, ty: Strin
             let delta = if block.name.equals(String.new("raw_sub")) {b.tmp(fmt1("sub i64 0, ~",c.text))} else {copy_name(c.text)};
             return b.tmp(fmt3("getelementptr ~, ptr ~, i64 ~",element,a.text,delta));
         }
-        if crate.io_calls.pointer(key) && (block.name.equals(String.new("==")) || block.name.equals(String.new("!="))) {
+        if (crate.io_calls.pointer(key) || crate.io_calls.callback(key)) && (block.name.equals(String.new("==")) || block.name.equals(String.new("!="))) {
             let pred = if block.name.equals(String.new("==")) {"eq"} else {"ne"};
             return b.tmp(fmt3("icmp ~ ptr ~, ~",String.new(pred),a.text,c.text));
         }

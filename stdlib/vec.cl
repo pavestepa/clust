@@ -66,6 +66,14 @@ pub class Vec<T> {
         return result;
     }
 
+    // Remove the final slot before invoking any user destructor. The
+    // native implementation runs the destructor directly in that slot.
+    pub drop_last(var self): bool {
+        if self.len() == 0 { return false; }
+        self.pop();
+        return true;
+    }
+
     pub clear(var self) {
         self.buffer.clear();
     }

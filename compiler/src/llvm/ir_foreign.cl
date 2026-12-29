@@ -17,7 +17,7 @@ pub fn lookup(name: String, symbols: Array<Symbol>): usize {
 }
 
 fn supported(key: String, imported: bool): bool {
-    if crate.io_calls.pointer(key) { return crate.io_calls.scalar(crate.io_calls.element(key)); }
+    if crate.io_calls.pointer(key) || crate.io_calls.callback(key) { return true; }
     if imported && (key.equals(String.new("f32")) || key.equals(String.new("f64"))) { return true; }
     let bits = width(key);
     return crate.hir.integer(key)<12 && (bits==32 || bits==64);
@@ -67,7 +67,7 @@ pub fn wrapper(var m: Module, index: usize, f: Builder, link: Symbol, types: Reg
     m.declare(fmt3("declare ~ @~(~)",c_ret,symbol,signature));
     m.body.append_string(fmt4("define internal ~ @clust.f~(~) {\n~  ",ret,number(index),params,setup));
     if !unit { m.body.append("%result = "); }
-    m.body.append_string(fmt3("call ~ @~(~)\n",c_ret,symbol,args));
+    m.body.append_string(fmt3("call ~ @~(~) nounwind\n",c_ret,symbol,args));
     if unit { m.body.append("  ret i8 0\n}\n"); }
     else { m.body.append_string(fmt1("  ret ~ %result\n}\n",ret)); }
 }
@@ -94,7 +94,7 @@ pub fn export_c(var m: Module, index: usize, f: Builder, symbol: String, args: S
             setup.append_string(fmt2("  %cap~ = getelementptr { ptr, i64, i64 }, ptr %a~, i32 0, i32 2\n",n,n));
             setup.append_string(fmt2("  store i64 %size~, ptr %cap~\n",n,n));
         } else if supported(local.ty,false) && (local.flags & 3)==0 {
-            if crate.io_calls.pointer(local.ty) { signature.append_string(id("ptr %a",p)); }
+            if crate.io_calls.pointer(local.ty) || crate.io_calls.callback(local.ty) { signature.append_string(id("ptr %a",p)); }
             else { signature.append_string(fmt2("i~ %a~",number(width(local.ty)),number(p))); }
         } else { valid = false; }
         i += 1;
@@ -102,9 +102,9 @@ pub fn export_c(var m: Module, index: usize, f: Builder, symbol: String, args: S
     if !valid { m.fail("unsupported LLVM C export signature"); return; }
     let c_ret = if unit {String.new("void")} else {copy_name(ret)};
     if direct {
-        m.body.append_string(fmt3("define ~ @~.clust.f2(~, ptr %frame) {\n",c_ret,symbol,signature));
+        m.body.append_string(fmt3("define ~ @~.clust.f2(~, ptr %frame) nounwind {\n",c_ret,symbol,signature));
         m.body.append("  %prior = load ptr, ptr @clust.fault_site\n");
-    } else { m.body.append_string(fmt3("define ~ @~(~) {\n",c_ret,symbol,signature)); }
+    } else { m.body.append_string(fmt3("define ~ @~(~) nounwind {\n",c_ret,symbol,signature)); }
     m.body.append_string(setup);
     m.body.append("  %fault = alloca i1\n  store i1 false, ptr %fault\n  ");
     if !unit { m.body.append("%r = "); }

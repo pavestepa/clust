@@ -64,6 +64,7 @@ mod ir_body;
 mod ir_effects;
 mod ir_emit;
 mod ir_expr;
+mod ir_atomics;
 mod ir_foreign;
 mod ir_format;
 mod ir_math;
@@ -105,6 +106,7 @@ mod hir;
 mod instantiation;
 mod integer;
 mod io_calls;
+mod atomics;
 mod iteration;
 mod layout;
 mod lexer;
@@ -179,7 +181,7 @@ fn test(index: usize): str {
     if index==25 { input.other=3;cleanup.next=4; }
     if index==26 { input.kind=4;input.target=Node.new(1,span);input.other=4; }
     if index==27 { graph.locals[0].flags=1;input.target.children.push(Node.new(1,span)); }
-    if index>=28 {
+    if index>=28 && index<35 {
         input.op = 20;
         input.args.push(Node.new(1,span));
         input.name = String.new("0,0");
@@ -189,6 +191,25 @@ fn test(index: usize): str {
         if index==32 { input.name = String.new("0,,0"); }
         if index==33 { input.name = String.new("0,18446744073709551616"); }
         if index==34 { input.name = String.new("0,1a"); }
+    }
+    if index>=35 {
+        var pointer = Node.new(2,span);
+        pointer.ty = if index==38 {String.new("*falsei32")} else {String.new("*truei32")};
+        graph.locals.push(pointer);
+        graph.owners.push(0);
+        graph.fields.push(0);
+        input.op = 21;
+        input.name = String.new("atomic_compare_exchange");
+        input.slot = 4+2*8;
+        input.args[0].slot = 1;
+        input.args.push(Node.new(1,span));
+        input.args.push(Node.new(1,span));
+        if index==36 { input.slot = 3+2*8; }
+        if index==37 { input.args.pop(); }
+        if index==39 { input.args[2].slot = 1; }
+        if index==40 { input.target.slot = 1; }
+        if index==41 { input.name=String.new("atomic_fence");input.args.clear();input.slot=1; }
+        if index==42 { input.name=String.new("atomic_store");input.args.pop();input.slot=3; }
     }
     graph.blocks.push(input);
     graph.blocks.push(finish);
@@ -207,6 +228,12 @@ fn test(index: usize): str {
 
 fn expected(index: usize): str {
     if index==0 || index==27 || index==28 { return ""; }
+    if index==35 { return ""; }
+    if index==36 || index==37 || index==41 { return "invalid MIR atomic operation or ordering"; }
+    if index==38 { return "invalid MIR atomic address"; }
+    if index==39 { return "invalid MIR atomic input"; }
+    if index==40 { return "invalid MIR atomic width"; }
+    if index==42 { return "invalid MIR atomic result"; }
     if index>=29 { return "invalid MIR indirect call target"; }
     if index<=3 { return "invalid MIR entry or local index"; }
     if index<=8 { return "invalid MIR cleanup or effect table"; }
@@ -603,7 +630,7 @@ fn main(): i32 {
         i += 1;
     }
     i = 28;
-    while i<35 {
+    while i<43 {
         if test(i)!=expected(i) { return (103+i) as i32; }
         i += 1;
     }

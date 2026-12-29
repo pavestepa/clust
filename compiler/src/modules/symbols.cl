@@ -52,6 +52,9 @@ fn canonical(unit: Unit, rank: usize, name: String): String {
         result.append_string(name);
         return result;
     }
+    // Only the embedded libc binding has the audited fresh stream result.
+    // The part after the separator remains the original C link symbol.
+    if unit.builtin.equals(String.new("fs")) && name.equals(String.new("fopen")) { return String.new("$core_fs::fopen"); }
     if unit.builtin.equals(String.new("fs")) && name.equals(String.new("File")) { return String.new("$core_file"); }
     if unit.builtin.equals(String.new("weak")) && name.equals(String.new("Weak")) { return String.new("$core_weak"); }
     if unit.builtin.equals(String.new("string")) && name.equals(String.new("String")) { return String.new("$core_string"); }

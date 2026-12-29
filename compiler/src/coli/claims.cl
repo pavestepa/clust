@@ -161,7 +161,13 @@ fn require(items: Array<ModuleDecl>, source: SyntaxNode, ty: crate.value_types.V
            bound: SyntaxNode, constants: Values, registry: crate.nominals.Registry,
            assumptions: Array<SyntaxNode>, var errors: Array<Diagnostic>) {
     if bound.kind!=1 || bound.names.len()!=1 {
-        errors.push(Diagnostic.new("E0400",String.new("constraint must name an interface, Clone or Copy"),site(bound.span)));
+        errors.push(Diagnostic.new("E0400",String.new("constraint must name an interface, Clone, Copy or Plain"),site(bound.span)));
+        return;
+    }
+    if bound.children.len()==0 && bound.names[0].equals(String.new("Plain")) {
+        if !registry.memory_type(ty.name,items) {
+            errors.push(Diagnostic.new("E0373",String.new("generic argument does not satisfy Plain"),site(bound.span)));
+        }
         return;
     }
     if bound.children.len()==0 && bound.names[0].equals(String.new("Copy")) {
@@ -276,7 +282,8 @@ fn parameters(items: Array<ModuleDecl>, nodes: Array<SyntaxNode>, var scope: Arr
             while j+(node.flags as usize)<node.children.len() {
                 let bound = node.children[j];
                 if bound.kind==1 && bound.names.len()==1 && !bound.names[0].equals(String.new("Copy")) &&
-                   !bound.names[0].equals(String.new("Clone")) && lookup(items,13,bound.names[0])==items.len() {
+                   !bound.names[0].equals(String.new("Clone")) && !bound.names[0].equals(String.new("Plain")) &&
+                   lookup(items,13,bound.names[0])==items.len() {
                     var message = String.new("unknown interface '");
                     message.append_string(bound.names[0]);
                     message.append("'");

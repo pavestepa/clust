@@ -95,7 +95,7 @@ impl Parser {
             ExprKind::Literal(value)
         } else if let TokenKind::Symbol(operator @ ("-" | "!" | "*" | "&")) = self.current().kind {
             if !self.internal && operator == "&" {
-                return Err(self.error("raw pointers are unavailable in Clust applications"));
+                return Err(self.error("raw pointers require the native Clust compiler and are unsupported by the Rust frontend"));
             }
             if self.strict && operator == "*" {
                 return Err(Diagnostic::new(
