@@ -628,3 +628,51 @@ fn array_growth_keeps_descriptor_reads_after_mutation() {
         String::from_utf8_lossy(&result.stderr)
     );
 }
+
+#[test]
+fn synchronous_objects_defer_runtime_selection_until_link() {
+    let source = include_str!("../fixtures/system/leaf.cl");
+    let project = Project::new(source);
+    for reference in [false, true] {
+        let build = |args: &[&str]| {
+            let mut command = Command::new(env!("CARGO_BIN_EXE_clust"));
+            if reference {
+                command.arg("--by-rust-compile");
+            }
+            command
+                .current_dir(&project.0)
+                .env("CLUST_RUNTIME_LIB", project.0.join("missing.a"))
+                .args(["build", "main.cl"])
+                .args(args)
+                .output()
+                .unwrap()
+        };
+        fs::write(project.0.join("main.cl"), source).unwrap();
+        for (kind, file) in [("--emit=object", "app.o"), ("--emit=staticlib", "app.a")] {
+            let result = build(&[kind, "-o", file]);
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            let artifact = project.0.join(file);
+            assert!(fs::metadata(&artifact).unwrap().len() > 0);
+            fs::remove_file(artifact).unwrap();
+        }
+        let result = build(&["-o", "app"]);
+        assert!(!result.status.success());
+        assert!(String::from_utf8_lossy(&result.stderr).contains("missing prebuilt"));
+        fs::write(
+            project.0.join("main.cl"),
+            "fn main():async i32 {yieldNow();return 0;}",
+        )
+        .unwrap();
+        for kind in ["--emit=object", "--emit=staticlib"] {
+            let result = build(&[kind, "-o", "artifact"]);
+            assert!(!result.status.success());
+            assert!(String::from_utf8_lossy(&result.stderr)
+                .contains("native async library emission is not implemented"));
+            assert!(!project.0.join("artifact").exists());
+        }
+    }
+}

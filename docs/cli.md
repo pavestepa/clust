@@ -38,6 +38,25 @@ clust emit-rust examples/clust_counter/main.cl --by-rust-compile
 
 Set `CLUST_CLANG` or `CLUST_AR` to choose the application compiler driver or archiver. Continuations link `libclust_runtime.a` beside the CLI unless `CLUST_RUNTIME_LIB` specifies another matching archive. See [PURO modes](#puro) for diagnostic settings.
 
+### Selecting a synchronous runtime
+
+A synchronous LLVM object or static library can reference runtime symbols for text and shared cells. Build it without a preinstalled runtime, then choose one provider at the final link. This also applies to the Rust reference compiler when it emits LLVM. A program with continuation frames or task cleanup still requires an executable build and the complete runtime.
+
+To use the [independent synchronous archive](../runtime/README.md#independent-synchronous-runtime) with a single executable, run the following from the repository root after building the CLI.
+
+```sh
+python3 runtime/clust/build_leaf.py
+CLUST_RUNTIME_LIB="$PWD/target/release/libclust_leaf.a" \
+  target/release/clust run cli/tests/fixtures/system/leaf.cl --release
+```
+
+To defer the choice, emit an application object and link it directly. The second command selects the Clust provider.
+
+```sh
+target/release/clust build cli/tests/fixtures/system/leaf.cl --release --emit=object -o target/app.o
+clang target/app.o target/release/libclust_leaf.a -pthread -o target/app
+```
+
 ## Project Manifest
 
 Create `Clust.toml`:

@@ -324,10 +324,10 @@ fn resolve_project(path: String, text: Array<u8>, prepare: bool, bodies: bool, f
                     let data = bytes(output.finish());
                     if options.build {
                         if options.kind==0 && !output.executable { line(2,String.new("executable requires main")); return 1; }
-                        if options.kind!=0 && output.runtime { line(2,String.new("native async library emission is not implemented")); return 1; }
+                        if options.kind!=0 && output.scheduler { line(2,String.new("native async library emission is not implemented")); return 1; }
                         if !options.protect(package.sources) { line(2,String.new("output would overwrite source")); return 1; }
                         let runtime = crate.native_tools.runtime_path();
-                        if output.runtime && !crate.disk.regular(runtime) {
+                        if options.kind==0 && output.runtime && !crate.disk.regular(runtime) {
                             var error = String.new("missing prebuilt continuation runtime at ");
                             error.append_string(runtime);
                             error.append("; install libclust_runtime.a beside clust or set CLUST_RUNTIME_LIB");

@@ -100,7 +100,7 @@ pub(super) fn execute(
                         link_args.push(path.into());
                     }
                 }
-                if module.runtime {
+                if module.runtime && emit == async_command::Emit::Executable {
                     link_args.extend(native::runtime_link_args()?);
                 }
                 link_args.extend(module.libraries.iter().map(|lib| format!("-l{lib}").into()));

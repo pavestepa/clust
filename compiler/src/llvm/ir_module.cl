@@ -79,7 +79,9 @@ pub class Module {
     pub glue: String;
     pub error: String;
     pub executable: bool;
+    // Synchronous objects may defer runtime selection to the final link.
     pub runtime: bool;
+    pub scheduler: bool;
     pub text_runtime: bool;
     pub weak_keys: Array<String>;
     pub weak_layouts: Array<usize>;
@@ -148,6 +150,7 @@ pub class Module {
         self.origins = origins;
         self.executable = false;
         self.runtime = false;
+        self.scheduler = false;
         self.text_runtime = false;
         let parts: Array<crate.ir_composite.Parts> = [];
         self.parts = parts;

@@ -17,7 +17,10 @@ pub fn runtime_drop(var m: Module, key: String): usize {
     if found!=0 { return found; }
     m.runtime = true;
     let cell = crate.shared_calls.handle(key);
-    if !cell { m.declare(String.new("declare void @clust_task_drop_v1(ptr)")); }
+    if !cell {
+        m.scheduler = true;
+        m.declare(String.new("declare void @clust_task_drop_v1(ptr)"));
+    }
     let index = m.may_fault.len()+m.helpers;
     m.helpers += 1;
     m.drop_keys.push(copy_name(key));
@@ -55,6 +58,7 @@ pub fn header(var b: Body, var m: Module, f: Builder, index: usize, root: bool, 
               types: Registry, items: Array<ModuleDecl>) {
     if (root && f.parameters.len()!=0) || m.views[index] { m.fail("unsupported root frame ABI"); return; }
     m.runtime = true;
+    m.scheduler = true;
     let runtime = if m.frames.shared {String.new("clust_runtime_root_v2")} else {String.new("clust_runtime_root_v1")};
     m.declare(fmt1("declare void @~(ptr, ptr, ptr, ptr)",runtime));
     var layout = fmt1("%frame~ = type { i32, i32, i64",number(index));

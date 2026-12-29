@@ -11,6 +11,15 @@ ROOT = HERE.parents[1]
 FIXTURES = ROOT / "cli/tests/fixtures/system"
 
 
+def instrument(text, sanitizer):
+    # Clang's sanitizer passes only visit LLVM functions with the matching
+    # attribute. Keep the checked-in source and the compiler output intact.
+    marked, count = re.subn(r"^(define [^\n]*) \{$", rf"\1 sanitize_{sanitizer} {{", text, flags=re.M)
+    if not count or count != len(re.findall(r"^define ", text, re.M)):
+        raise RuntimeError("could not instrument every emitted function")
+    return marked
+
+
 def check(directory, compiler, mode, fixture, sources, sanitizer):
     program = directory / "check.cl"
     program.write_text("\n".join(p.read_text() for p in [*sources, FIXTURES / f"{fixture}.cl"]))
@@ -18,11 +27,7 @@ def check(directory, compiler, mode, fixture, sources, sanitizer):
     text = subprocess.check_output(
         [compiler, "emit-llvm", program, "--release"], text=True, env=env
     )
-    # Clang's sanitizer passes only visit LLVM functions with the matching
-    # attribute. Keep the checked-in source and the compiler output intact.
-    marked, count = re.subn(r"^(define [^\n]*) \{$", rf"\1 sanitize_{sanitizer} {{", text, flags=re.M)
-    if not count or count != len(re.findall(r"^define ", text, re.M)):
-        raise RuntimeError("could not instrument every emitted function")
+    marked = instrument(text, sanitizer)
     ir = directory / "check.ll"
     ir.write_text(marked)
     obj = directory / "check.o"
