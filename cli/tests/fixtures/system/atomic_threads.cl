@@ -12,8 +12,8 @@ pub extern "C" fn retry_many(address: var *u64, count: u32) {
     var i: u32 = 0;
     unsafe* {
         while i < count {
-            let old = load_word(address as *u64);
-            if commit_word(address, old, old + 1) { i += 1; }
+            let old = atomic_load(address, "acquire");
+            if atomic_compare_exchange(address, old, old + 1, "acq_rel", "acquire") == old { i += 1; }
         }
     }
 }

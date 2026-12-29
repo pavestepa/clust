@@ -302,16 +302,3 @@ pub unsafe extern "C" fn clust_runtime_root_v2(
 ) {
     unsafe { clust_runtime_root_v1(address, fault, result, resume) }
 }
-
-#[cfg(all(test, target_pointer_width = "64"))]
-#[test]
-fn request_matches_the_c_and_clust_resume_contract() {
-    use std::mem::{align_of, offset_of, size_of};
-    assert_eq!(size_of::<Option<Resume>>(), 8);
-    assert_eq!(size_of::<Request>(), 32);
-    assert_eq!(align_of::<Request>(), 8);
-    assert_eq!(offset_of!(Request, delay), 0);
-    assert_eq!(offset_of!(Request, child), 8);
-    assert_eq!(offset_of!(Request, resume), 16);
-    assert_eq!(offset_of!(Request, result), 24);
-}

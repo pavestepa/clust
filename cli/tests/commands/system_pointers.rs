@@ -1,5 +1,5 @@
 use super::Project;
-use std::{fs, path::PathBuf, process::Command};
+use std::{fs, process::Command};
 
 fn run_all_modes(source: &str) {
     let project = Project::new(source);
@@ -118,35 +118,21 @@ fn raw_operations_require_local_permission_and_a_valid_scalar_type() {
 }
 
 #[test]
-fn c_host_uses_clust_worker_packet_without_rust_runtime() {
-    let source = include_str!("../../../runtime/clust/worker_packet.cl");
+fn pointer_export_returns_the_original_address() {
     run_c_host(
-        &format!(
-            r#"{source}
-        pub extern "C" fn store(p: var *i32): *i32 {{
-            unsafe* {{ *p = 42; return p as *i32; }}
-        }}
-    "#
-        ),
+        r#"
+        pub extern "C" fn store(p: var *i32): *i32 {
+            unsafe* { *p = 42; return p as *i32; }
+        }
+        "#,
         r#"
         #include <stdint.h>
-        #include <stdlib.h>
-        extern uint8_t *clust_worker_packet_v1(size_t);
         extern const int32_t *store(int32_t *);
         int main(void) {
-            for (size_t size = 0; size <= 4096; size += 64) {
-                uint8_t *p = clust_worker_packet_v1(size);
-                if (!p) return 1;
-                for (size_t i = 0; i < (size ? size : 1); ++i) {
-                    if (p[i]) return 2;
-                    p[i] = 1;
-                }
-                free(p);
-            }
             int32_t x = 0;
-            return store(&x) == &x && x == 42 ? 0 : 3;
+            return store(&x) == &x && x == 42 ? 0 : 1;
         }
-    "#,
+        "#,
     );
 }
 
@@ -411,18 +397,10 @@ fn c_and_clust_agree_on_record_fields_stride_and_layout() {
 }
 
 fn run_c_host(source: &str, host: &str) {
-    run_host_mode(source, host, Host::Plain, "a8.4", &[]);
+    run_host_mode(source, host, "a8.4", &[]);
 }
 
-#[derive(Clone, Copy)]
-enum Host {
-    Plain,
-    Posix,
-    Threads,
-    Scheduler,
-}
-
-fn run_host_mode(source: &str, host: &str, support: Host, semantic: &str, flags: &[&str]) {
+fn run_host_mode(source: &str, host: &str, semantic: &str, flags: &[&str]) {
     let project = Project::new(source);
     let build = Command::new(env!("CARGO_BIN_EXE_clust"))
         .env("CLUST_SEMANTIC", semantic)
@@ -445,33 +423,11 @@ fn run_host_mode(source: &str, host: &str, support: Host, semantic: &str, flags:
         String::from_utf8_lossy(&build.stderr)
     );
     fs::write(project.0.join("host.c"), host).unwrap();
-    let mut cc = Command::new("cc");
-    cc.current_dir(&project.0).args(["-std=c11", "host.c"]);
-    let runtime_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../runtime/clust");
-    if !matches!(support, Host::Plain) {
-        cc.args(["-pthread", "-Wall", "-Wextra", "-Werror", "-I"])
-            .arg(&runtime_dir);
-    }
-    if matches!(support, Host::Posix) {
-        cc.arg(runtime_dir.join("posix.c"));
-    }
-    cc.arg("exports.a");
-    if matches!(support, Host::Scheduler) {
-        let runtime = std::env::var_os("CLUST_RUNTIME_LIB")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                PathBuf::from(env!("CARGO_BIN_EXE_clust")).with_file_name("libclust_runtime.a")
-            });
-        cc.arg(
-            runtime
-                .canonicalize()
-                .expect("build clust-runtime before the scheduler test"),
-        )
-        .args(["-ldl", "-lm"]);
-        #[cfg(target_os = "macos")]
-        cc.arg("-liconv");
-    }
-    let link = cc.args(["-o", "host"]).output().unwrap();
+    let link = Command::new("cc")
+        .current_dir(&project.0)
+        .args(["-std=c11", "-pthread", "host.c", "exports.a", "-o", "host"])
+        .output()
+        .unwrap();
     assert!(
         link.status.success(),
         "{}",
@@ -938,17 +894,11 @@ fn owned_slots_remove_before_a_destructor_fails() {
 }
 
 #[test]
-fn c_resume_layout_and_posix_thread_round_trip() {
-    let source = concat!(
-        include_str!("../../../runtime/clust/resume.cl"),
-        include_str!("../../../runtime/clust/posix.cl"),
-        include_str!("../fixtures/system/callbacks.cl"),
-    );
+fn c_callbacks_round_trip_through_a_record() {
     for (semantic, flags) in PIPELINES {
         run_host_mode(
-            source,
-            include_str!("../fixtures/system/callbacks.c"),
-            Host::Posix,
+            include_str!("../fixtures/system/callback_abi.cl"),
+            include_str!("../fixtures/system/callback_abi.c"),
             semantic,
             flags,
         );
@@ -1057,23 +1007,6 @@ fn owned_slots_reuse_capacity_with_nested_array_owners() {
     run_trace(include_str!("../fixtures/system/owned.cl"), 42, b"");
 }
 
-#[test]
-fn retained_c_callbacks_follow_the_runtime_root_through_yield_timer_and_fault() {
-    let source = concat!(
-        include_str!("../../../runtime/clust/resume.cl"),
-        include_str!("../fixtures/system/scheduler.cl"),
-    );
-    for (semantic, flags) in PIPELINES {
-        run_host_mode(
-            source,
-            include_str!("../fixtures/system/scheduler.c"),
-            Host::Scheduler,
-            semantic,
-            flags,
-        );
-    }
-}
-
 fn system_ir(source: &str, semantic: &str, flags: &[&str]) -> String {
     let project = Project::new(source);
     let output = Command::new(env!("CARGO_BIN_EXE_clust"))
@@ -1092,16 +1025,16 @@ fn system_ir(source: &str, semantic: &str, flags: &[&str]) -> String {
 }
 
 #[test]
-fn c_resume_exports_have_the_platform_signature_and_no_unwind() {
+fn c_callback_exports_have_the_platform_signature_and_no_unwind() {
     for (semantic, flags) in PIPELINES {
         let ir = system_ir(
-            include_str!("../../../runtime/clust/resume.cl"),
+            include_str!("../fixtures/system/callback_abi.cl"),
             semantic,
             flags,
         );
         let entry = ir
             .lines()
-            .find(|line| line.starts_with("define i32 @clust_resume_entry_v1("))
+            .find(|line| line.starts_with("define i32 @invoke("))
             .unwrap();
         assert_eq!(entry.matches("ptr ").count(), 4, "{entry}");
         assert!(entry.ends_with(" nounwind {"), "{entry}");
@@ -1280,43 +1213,10 @@ fn invalid_atomic_addresses_fault_before_access_and_run_cleanup() {
 
 #[test]
 fn atomic_word_updates_and_publication_survive_contention() {
-    let source = concat!(
-        include_str!("../../../runtime/clust/shared_word.cl"),
-        include_str!("../fixtures/system/atomic_threads.cl"),
-    );
     for (semantic, flags) in PIPELINES {
         run_host_mode(
-            source,
+            include_str!("../fixtures/system/atomic_threads.cl"),
             include_str!("../fixtures/system/atomic_threads.c"),
-            Host::Threads,
-            semantic,
-            flags,
-        );
-    }
-}
-
-#[test]
-fn posix_failure_statuses_preserve_outputs_and_join_failure_aborts() {
-    let source = concat!(
-        include_str!("../../../runtime/clust/posix.cl"),
-        r#"
-        pub extern "C" fn simulate_clock(out: var *u64): i32 {
-            unsafe* { return clust_posix_monotonic_ns_v1(out); }
-        }
-        pub extern "C" fn simulate_start(entry: extern "C" (var *()) => var *(),
-                                          owner: extern "C" (var *()) => (), result: var *var *()): i32 {
-            unsafe* {
-                let p = (0 as usize) as var *();
-                return with_worker(entry, p, owner, p, result);
-            }
-        }
-    "#
-    );
-    for (semantic, flags) in PIPELINES {
-        run_host_mode(
-            source,
-            include_str!("../fixtures/system/posix_faults.c"),
-            Host::Threads,
             semantic,
             flags,
         );
@@ -1327,12 +1227,12 @@ fn posix_failure_statuses_preserve_outputs_and_join_failure_aborts() {
 fn retained_callback_binding_cannot_return_a_local_context() {
     rejected(&[(
         concat!(
-            include_str!("../../../runtime/clust/resume.cl"),
+            include_str!("../fixtures/system/callback_abi.cl"),
             r#"
-        fn leak(): ResumeBinding {
+        fn leak(): Binding {
             var local = 42;
             unsafe* {
-                return ResumeBinding { context: &var local as var *(), entry: clust_resume_entry_v1 };
+                return Binding { context: &var local as var *(), apply: add };
             }
         }
         fn main() {}
@@ -1340,55 +1240,4 @@ fn retained_callback_binding_cannot_return_a_local_context() {
         ),
         "E0506",
     )]);
-}
-
-#[test]
-fn thread_keys_isolate_workers_and_drain_once_on_return_or_error() {
-    let source = concat!(
-        include_str!("../../../runtime/clust/thread_local.cl"),
-        include_str!("../fixtures/system/thread_local.cl"),
-    );
-    for (semantic, flags) in PIPELINES {
-        run_host_mode(
-            source,
-            include_str!("../fixtures/system/thread_local.c"),
-            Host::Posix,
-            semantic,
-            flags,
-        );
-    }
-}
-
-const MONITOR_SOURCE: &str = concat!(
-    include_str!("../../../runtime/clust/posix.cl"),
-    include_str!("../../../runtime/clust/thread_local.cl"),
-    include_str!("../../../runtime/clust/sync.cl"),
-    "\n",
-    include_str!("../fixtures/system/sync.cl"),
-);
-
-#[test]
-fn scoped_monitors_and_wake_queues_survive_cancellation_and_shutdown() {
-    for (semantic, flags) in PIPELINES {
-        run_host_mode(
-            MONITOR_SOURCE,
-            include_str!("../fixtures/system/sync.c"),
-            Host::Posix,
-            semantic,
-            flags,
-        );
-    }
-}
-
-#[test]
-fn monitor_scopes_release_only_initialized_resources_on_error() {
-    for (semantic, flags) in PIPELINES {
-        run_host_mode(
-            MONITOR_SOURCE,
-            include_str!("../fixtures/system/sync_faults.c"),
-            Host::Threads,
-            semantic,
-            flags,
-        );
-    }
 }

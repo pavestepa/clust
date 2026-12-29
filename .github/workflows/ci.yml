@@ -17,7 +17,7 @@ jobs:
         env:
           RUSTUP_TOOLCHAIN: 1.88.0
       - run: cargo +1.88.0 test --locked -p clust-runtime --features legacy-tokio --test concurrency
-      - run: cargo +1.88.0 test --locked -p clust --features legacy-interop-tests --test commands mixed::
+      - run: 'cargo +1.88.0 test --locked -p clust --features legacy-interop-tests --test commands mixed::'
       - run: cargo +1.88.0 test --locked -p clust --features legacy-interop-tests --test commands rust_adapters_allow_unsafe_calls_without_source_unsafe_and_unwind_through_clust
   native-continuations-linux:
     runs-on: ubuntu-latest
