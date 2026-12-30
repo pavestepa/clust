@@ -140,7 +140,7 @@ Native `emit-llvm`, `build` and `run` use [A8.4](semantic-planning.md#a84-reusin
 
 | Setting | Native application behavior |
 | --- | --- |
-| No override or `CLUST_SEMANTIC=a8.4` | A8.4 with PURO. Checked rewrites require checked arithmetic. |
+| No override or `CLUST_SEMANTIC=a8.4` | A8.4 with PURO and U13 model plans. Checked rewrites require checked arithmetic. |
 | `CLUST_SEMANTIC=off` | Previous PURO planning with the semantic stages disabled. |
 | `CLUST_PURO=analyze` | Report analysis and emit baseline LLVM. |
 | `CLUST_PURO=off` or `--coli-only` | Skip both planning layers and keep COLI validation. |
@@ -207,7 +207,7 @@ Use `CLUST_SEMANTIC=f3` in the same command to enable [buffer pricing](semantic-
 
 ## PURO
 
-Native `build`, `run` and `emit-llvm` use A8.4 with PURO by default for standalone files and manifest projects. The choice applies to debug and release builds, including supported object and archive outputs. COLI checks ownership before physical planning in every mode.
+Native `build`, `run` and `emit-llvm` use A8.4 with PURO and U13 model plans by default for standalone files and manifest projects. The choice applies to debug and release builds, including supported object and archive outputs. COLI checks ownership before physical planning in every mode.
 
 | `CLUST_PURO` | Native behavior |
 | --- | --- |
@@ -227,7 +227,7 @@ It has no effect in analysis mode, with PURO disabled or in the Rust backend.
 | Setting | Rules requested in native optimize mode |
 | --- | --- |
 | Unset | T1, T2, T3 and T4 |
-| `CLUST_PURO_TRIALS=''` | Original PURO before T1, with its other optimizations intact |
+| `CLUST_PURO_TRIALS=''` | Disable T1–T5 and retain the other PURO optimizations |
 | `CLUST_PURO_TRIALS=t1` | Guarded byte sum without the explicit SIMD path |
 | `CLUST_PURO_TRIALS=t3` | Vector sum including the T1 proof and a scalar tail |
 | `CLUST_PURO_TRIALS=t5` | Scoped byte storage alone |
@@ -236,6 +236,36 @@ It has no effect in analysis mode, with PURO disabled or in the Rust backend.
 Use lowercase names separated by commas without spaces. A malformed or
 unknown list disables the entire T1–T5 set. `CLUST_PURO_EXPLAIN=1` shows
 which rules the compiler actually applied.
+
+### Model plans
+
+Native PURO selects the complete [U13 pipeline](native-compiler-checkpoints.md#puro-model-default-31-december-2026) by default. `CLUST_PURO_MODELS` is independent of the T1–T5 trial list.
+
+| Model selector | Effect in native optimize mode |
+| --- | --- |
+| Unset | U13 with A8.4. Earlier named semantic stages keep their historical behavior. |
+| `0` | Disable M1–M10 and U11–U13 while retaining the other PURO optimizations. |
+| `1` through `10` | Apply the cumulative M rules through that level. |
+| `11`, `12`, `13` | Keep M1–M10 and add the cumulative generalizations through the selected level. |
+| Empty or malformed | Disable the model rules. |
+
+M1–M5 cover owned snapshots, changed-field writes, immutable reads, allocation reuse and compact record metadata.
+M6 adds interprocedural lifetime analysis. M7 through M10 cover temporary
+byte ranges, short text literals, decimal output and storage for owned
+model bytes. Levels 11–13 retain M10 and add the cumulative
+[generalization stages](native-compiler-checkpoints.md#generalizing-model-plans-through-lira-seal-and-arco).
+U11 handles typed snapshots, scalar fields and record alignment. U12 checks
+multiple byte fields and bulk writers. U13 follows text wrappers, verifies
+unsigned decimal writers and selects storage for persistent collections.
+See the [original rules and limits](native-compiler-checkpoints.md#model-storage-experiments).
+The model rules apply only in native optimize mode. Use `CLUST_PURO_EXPLAIN=1` to distinguish a selected
+guard from an unsupported program shape. Runtime guard success counts
+require separate instrumentation.
+
+```sh
+CLUST_PURO_EXPLAIN=1 target/release/clust emit-llvm performance/todo/objects/main.cl --release > target/models.ll
+CLUST_PURO_MODELS=0 target/release/clust emit-llvm performance/todo/objects/main.cl --release > target/pre-models.ll
+```
 
 The explicit `--coli-only` flag takes precedence over `CLUST_PURO`. Set `CLUST_PURO_EXPLAIN=1` to print demand, obligations, parameter field paths, packed strides, connected owners and parameters, write-back masks, arena sizes, local identity slots, guarded updates, capacity choices, inlining costs and fallback reasons to stderr. LLVM IR stays on stdout. Build the CLI and runtime together before using parent-owned continuation frames. These commands exercise the default and both diagnostic modes.
 

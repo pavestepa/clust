@@ -101,13 +101,22 @@ fn method_body(var m: Module, index: usize, name: String, f: Builder, types: Reg
     }
     out.append_string(loads);
     out.append("  %lenp = getelementptr { ptr, i64, i64 }, ptr %a0, i32 0, i32 1\n  %capp = getelementptr { ptr, i64, i64 }, ptr %a0, i32 0, i32 2\n");
+    // Persistent rows can request slot-aware growth without a local lease.
+    let scoped = (m.storage.leases.len()!=0 || m.storage.rows.len()!=0) && key.equals(String.new("u8"));
+    let pooled = scoped && m.storage.rows.len()!=0;
     if method(name,String.new("$init")) {
         out.append("  store { ptr, i64, i64 } zeroinitializer, ptr %a0\n  ret i8 0\n");
     } else if method(name,String.new("$drop")) {
         m.declare(String.new("declare void @free(ptr)"));
+        if scoped {
+            // The same drop glue runs on returns, replacement and unwind.
+            out.append("  %scope.tag = load i64, ptr %capp\n  %scope.local = icmp eq i64 %scope.tag, -9223372036854775552\n");
+            out.append("  br i1 %scope.local, label %scope.done, label %owned\nscope.done:\n  ret i8 0\nowned:\n");
+        }
         out.append("  %data = load ptr, ptr %a0\n");
         if drop_id!=0 { crate.ir_glue.prefix(out,element,drop_id-1); }
-        out.append("  call void @free(ptr %data)\n  ret i8 0\n");
+        if pooled { out.append("  call void @clust.slots.drop(ptr %data)\n  ret i8 0\n"); }
+        else { out.append("  call void @free(ptr %data)\n  ret i8 0\n"); }
     } else if method(name,String.new("len")) || method(name,String.new("capacity")) {
         let field = if method(name,String.new("len")) {"lenp"} else {"capp"};
         out.append_string(fmt1("  %n = load i64, ptr %~\n  ret i64 %n\n",String.new(field)));
@@ -147,7 +156,9 @@ fn method_body(var m: Module, index: usize, name: String, f: Builder, types: Reg
         m.declare(String.new("declare ptr @realloc(ptr, i64)"));
         m.declare(String.new("declare { i64, i1 } @llvm.umul.with.overflow.i64(i64, i64)"));
         let bounded = m.bounded_output && key.equals(String.new("u8"));
-        if bounded {
+        if scoped {
+            out.append("  %n = load i64, ptr %lenp\n  %scope.tag = load i64, ptr %capp\n  %scope.local = icmp eq i64 %scope.tag, -9223372036854775552\n  %cap = select i1 %scope.local, i64 256, i64 %scope.tag\n");
+        } else if bounded {
             out.append("  %n = load i64, ptr %lenp\n  %rawcap = load i64, ptr %capp\n  %fixed = icmp slt i64 %rawcap, 0\n  %cap = and i64 %rawcap, 9223372036854775807\n");
         } else { out.append("  %n = load i64, ptr %lenp\n  %cap = load i64, ptr %capp\n"); }
         let push = method(name,String.new("push"));
@@ -170,7 +181,26 @@ fn method_body(var m: Module, index: usize, name: String, f: Builder, types: Reg
         // A leased pointer must never reach realloc, including on the slow
         // scalar fallback of a bulk append. The outer export handles retry.
         if bounded { out.append("  br i1 %fixed, label %fail, label %owned\nowned:\n"); }
-        out.append("  %old = load ptr, ptr %a0\n  %new = call ptr @realloc(ptr %old, i64 %bytes)\n  %null = icmp eq ptr %new, null\n  br i1 %null, label %fail, label %commit\ncommit:\n");
+        if scoped {
+            // Spill into independent storage. Until allocation succeeds the
+            // original prefix and the caller's ownership are both intact.
+            m.declare(String.new("declare void @llvm.memmove.p0.p0.i64(ptr, ptr, i64, i1 immarg)"));
+            out.append("  %scope.prior = load ptr, ptr %a0\n");
+            if pooled {
+                out.append("  %slots.off = call i64 @clust.slots.offset(ptr %scope.prior)\n  %slots.local = icmp ult i64 %slots.off, 8192\n");
+                out.append("  %slots.move = or i1 %scope.local, %slots.local\n  %old = select i1 %slots.move, ptr null, ptr %scope.prior\n");
+            } else { out.append("  %old = select i1 %scope.local, ptr null, ptr %scope.prior\n"); }
+        } else { out.append("  %old = load ptr, ptr %a0\n"); }
+        out.append("  %new = call ptr @realloc(ptr %old, i64 %bytes)\n  %null = icmp eq ptr %new, null\n  br i1 %null, label %fail, label %commit\ncommit:\n");
+        if scoped {
+            out.append_string(fmt1("  br i1 ~, label %scope.spill, label %scope.publish\nscope.spill:\n",
+                                   String.new(if pooled {"%slots.move"} else {"%scope.local"})));
+            out.append("  call void @llvm.memmove.p0.p0.i64(ptr %new, ptr %scope.prior, i64 %n, i1 false)\n");
+            if pooled {
+                out.append("  br i1 %slots.local, label %slots.drop, label %scope.publish\nslots.drop:\n  call void @clust.slots.drop(ptr %scope.prior)\n");
+            }
+            out.append("  br label %scope.publish\nscope.publish:\n");
+        }
         out.append_string(fmt1("  store ptr %new, ptr %a0\n  store i64 ~, ptr %capp\n  br label %ready\nready:\n",capacity));
         if push {
             out.append_string(fmt3("  %data = load ptr, ptr %a0\n  %slot = getelementptr ~, ptr %data, i64 %n\n  store ~ ~, ptr %slot\n",element,element,input));

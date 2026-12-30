@@ -64,6 +64,7 @@ pub fn inspect(f: Builder, functions: Array<Node>, views: Array<bool>, demand: D
 // The only information allowed to cross COLI is the set of candidate
 // families per function. Physical operands must come from the final MIR.
 pub class Model {
+    pub models: Array<u8>;
     pub turns: Array<u8>;
     pub logical: Array<u8>;
     pub bounds: Array<u8>;
@@ -110,6 +111,17 @@ pub class Model {
                 j += 1;
             }
         }
+        // These nominations do not use the recurrence cache. Never retain
+        // physical indices or loans across relowering.
+        var models: Array<u8> = [];
+        if enabled && crate.puro_models.stage()>=11 {
+            var j: usize = 0;
+            while j<graphs.len() {
+                models.push(model_ops(graphs[j],functions,j));
+                j += 1;
+            }
+        }
+        self.models = models;
         self.turns = turns;
         self.logical = logical;
         self.bounds = bounds;
@@ -470,4 +482,29 @@ pub fn receiver(f: Builder, start: usize): usize {
         pc = b.next;
     }
     return f.locals.len();
+}
+
+// Model operations, independent of receiver spelling and route names.
+// 1 snapshot, 2 field store, 4 indexed observation, 8 construction,
+// 16 text receiver, 32 recursive writer, 64 collection insertion.
+pub fn model_ops(f: Builder, functions: Array<Node>, index: usize): u8 {
+    var mask: u8 = 0;
+    var recursive = false;
+    if f.parameters.len()!=0 && f.locals[f.parameters[f.parameters.len()-1]].ty.equals(String.new("str")) {
+        mask = 16;
+    }
+    for k in f.blocks {
+        if k.kind!=7 { continue; }
+        if k.op==14 { mask = mask | 8; }
+        if k.op==1 && k.target.children.len()!=0 { mask = mask | 2; }
+        if k.op!=8 { continue; }
+        if k.slot==index { recursive = true; }
+        let name = functions[k.slot].name;
+        let op = crate.puro_graph.method(name);
+        if op==3 || op==5 { mask = mask | 4; }
+        if op==1 { mask = mask | 64; }
+        if crate.ir_text.starts(name,"$core_vec.copy$") { mask = mask | 1; }
+    }
+    if recursive && (mask & 64)!=0 { mask = mask | 32; }
+    return mask;
 }

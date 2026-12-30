@@ -74,6 +74,27 @@ fn descriptor(var out: String, index: usize, width: str, length: usize) {
     append_number(out,length);
 }
 
+// Only the checked export may use the foreign transfer ABI. Model scratch
+// buffers stay within the synchronous caller that owns their storage.
+pub class Storage {
+    pub models: Array<u8>;
+    pub transfers: Array<crate.seal_buffers.Transfer>;
+    pub leases: Array<crate.puro_lifetimes.Lease>;
+    pub bulk: u8;
+    pub rows: Array<usize>;
+    new() {
+        let transfers: Array<crate.seal_buffers.Transfer> = [];
+        let leases: Array<crate.puro_lifetimes.Lease> = [];
+        let models: Array<u8> = [];
+        self.models = models;
+        self.transfers = transfers;
+        self.leases = leases;
+        self.bulk = 0;
+        let rows: Array<usize> = [];
+        self.rows = rows;
+    }
+}
+
 pub class Module {
     pub body: String;
     pub glue: String;
@@ -112,7 +133,7 @@ pub class Module {
     pub helper_effects: Array<u8>;
     pub compact_methods: Array<usize>;
     pub turns: Array<u8>;
-    pub buffers: Array<crate.seal_buffers.Transfer>;
+    pub storage: Storage;
     pub bounded_output: bool;
     pub logical: Array<u8>;
     pub mode: u8;
@@ -201,8 +222,7 @@ pub class Module {
         self.logical = logical;
         let turns: Array<u8> = [];
         self.turns = turns;
-        let buffers: Array<crate.seal_buffers.Transfer> = [];
-        self.buffers = buffers;
+        self.storage = Storage.new();
         self.bounded_output = false;
         let bounds: Array<u8> = [];
         self.bounds = bounds;

@@ -78,7 +78,7 @@ pub fn declare(var m: Module, key: String, layout: usize, types: Registry, items
         let index = m.may_fault.len()+m.helpers;
         m.helpers += 1;
         var glue = crate.ir_glue.begin(index,false);
-        crate.ir_composite.fields(glue,payload,drops,0,m.may_fault.len()+m.weak_keys.len(),true,1);
+        crate.ir_composite.fields(glue,payload,drops,0,m.may_fault.len()+m.weak_keys.len(),true,1,false);
         crate.ir_glue.finish(glue);
         m.glue.append_string(glue);
         release = fmt1("  call i8 @clust.f~(ptr %fault, ptr %object)\n",number(index));

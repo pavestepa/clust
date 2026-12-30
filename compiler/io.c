@@ -398,6 +398,16 @@ int32_t frontend_semantic(void) {
     return -1;
 }
 
+// Native PURO includes M1-M10 and U11-U13. An explicit zero replays the
+// pre-model pipeline. Empty or malformed overrides keep the rules disabled.
+int32_t frontend_puro_models(void) {
+    const char *s = getenv("CLUST_PURO_MODELS");
+    // A named historical semantic stage must still reproduce its own IR.
+    if (!s) return frontend_semantic() >= 31 ? 13 : 0;
+    if (s[0] == '1' && s[1] >= '0' && s[1] <= '3' && !s[2]) return 10 + s[1] - '0';
+    return s[0] >= '1' && s[0] <= '9' && !s[1] ? s[0] - '0' : 0;
+}
+
 int32_t frontend_semantic_trace(void) {
     const char *s = getenv("CLUST_SEMANTIC_TRACE");
     return s && !strcmp(s, "1");
@@ -424,7 +434,7 @@ int32_t frontend_lira_target(void) {
     const uint16_t endian = 1;
     return frontend_arm64() | (frontend_darwin() << 1) |
            (frontend_semantic_dotprod() << 2) | (*(const uint8_t *)&endian << 3) |
-           ((int32_t)sizeof(void *) << 4) | (frontend_puro_trials() << 8);
+           ((int32_t)sizeof(void *) << 4) | (frontend_puro_trials() << 8) | (frontend_puro_models() << 16);
 }
 
 static int cache_directory(void) {

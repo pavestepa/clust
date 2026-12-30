@@ -403,3 +403,53 @@ pub fn boundary(f: Builder, pre: usize, exit: usize, total: usize, column: usize
     }
     return consumed;
 }
+
+// Re-establish each nomination on physical MIR. This is a necessary
+// condition only. Every replacement still proves its operands and effects.
+pub fn models(var m: Module, functions: Array<Node>, graphs: Array<Builder>, effects: Array<bool>, foreign: Array<bool>) {
+    if m.storage.models.len()!=graphs.len() {
+        m.storage.models.clear();
+        return;
+    }
+    var i: usize = 0;
+    var drafts: usize = 0;
+    var kept: usize = 0;
+    while i<graphs.len() {
+        let mask = m.storage.models[i]+0;
+        var valid: u8 = 0;
+        if mask!=0 {
+            drafts += 1;
+            if !foreign[i] && !effects[i] {
+                valid = mask & crate.lira.model_ops(graphs[i],functions,i);
+                if valid!=0 { kept += 1; }
+            }
+        }
+        m.storage.models[i] = valid;
+        i += 1;
+    }
+    if m.explain {
+        m.explanation.append_string(fmt2("LIRA model candidates=~ SEAL physical candidates=~\n",number(drafts),number(kept)));
+    }
+}
+
+// Padding-free primitive elements have bitwise equality and no drop or
+// copy hooks. Exclude booleans, floats, aggregates and compact index ABIs.
+pub fn snapshot_width(key: String): usize {
+    if !crate.ir_types.vector(key) { return 0; }
+    let element = crate.ir_collections.element_key(key);
+    let bits = crate.ir_types.width(element);
+    if bits<8 || bits>64 || element.equals(String.new("usize")) { return 0; }
+    return bits/8;
+}
+
+// Bind a concrete insertion to the default representation of an owning
+// class. Do not infer persistence from an unused generic declaration.
+pub fn inserted_model(m: Module, f: Builder, types: crate.nominals.Registry): usize {
+    let n = types.instances.len();
+    if f.parameters.len()!=2 { return n; }
+    let local = f.locals[f.parameters[1]];
+    let owner = types.find(local.ty);
+    if local.layout!=0 || owner>=n || !types.instances[owner].handle ||
+       m.tracked(local.ty,0)!=0 || m.drop_for(local.ty)!=0 { return n; }
+    return owner;
+}

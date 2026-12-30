@@ -557,3 +557,50 @@ python3 -B performance/universality/reuse.py bootstrap
 ```
 
 [Reduction tests](reuse_checks.py) cover two through six sums, with short and long inputs and twelve fresh builds per implementation. The [rotation driver](reuse.py) reuses the A8.3 fixtures and reference binaries. The graph comparison changes link order without changing the source. Repeat the companion checks under A7 with `d=target/semantic/reuse` and `CLUST_SEMANTIC=a8.4`. Measurements go to `target/semantic/reuse` and `target/service/reuse`. The archived pilot documents an earlier rejected size policy and is excluded from current runs.
+
+## Cumulative model study
+
+Run the [model study](model_study.py) on Darwin arm64. The canonical
+exports stay unchanged. A second [implementation](model_kernels.cl)
+uses domain objects for the same five inputs, exports and oracles. The
+Todo replay uses the full collection API, both the original and equally
+optimized flat source, Rust Hyper, C++20 and the standalone ARM64 program.
+
+```sh
+cargo build --offline --locked --release -p clust -p clust-runtime
+cargo test --offline --locked --release -p clust --test compiler_modes
+python3 -B performance/todo/objects/check_model_slots.py
+python3 -B performance/universality/model_study.py
+python3 -B performance/universality/model_study.py --report target/model-study
+```
+
+To compare across compiler versions, place a copy of the pre-change release
+executable at `target/model-study/original` before rebuilding. Without a
+saved copy the script freezes the current CLI. In both cases it requires
+explicit levels 0 and 10 on the new compiler to match the historical
+PURO and M10 controls. It also checks that the current default matches
+explicit U13 on all four sources. The archived column named `puro`
+always means level 0, even after promotion.
+Use `--reuse-controls` only with the same compiler, sources and fixtures.
+This validates the kernel control manifest before rebuilding the remaining
+binaries. The separate probe executables count Clust vector allocations
+outside the timers. Never run other benchmarks in parallel.
+
+Run the [Hyper replay check](model_replay.py) after the model study to
+isolate the cost of the Tokio stdin/stdout adapter. It stages the original
+Rust package under the study directory and replaces only the file adapter
+with an in-memory connection. The timer still includes reading the entire
+input and writing the complete output. It requires more memory than the
+fixed-size buffered controls. The original Hyper executable participates
+in both comparisons.
+
+```sh
+python3 -B performance/universality/model_replay.py
+```
+
+Run `python3 -B performance/universality/model_confirm.py` for the
+240-round check of the Todo gap. It reuses the already validated input,
+response hash and executables, reverses direction after each six-round
+rotation and writes `target/model-study/confirmation.json`. The two
+supplementary runs and all three main level comparisons are in the
+[31 December report](../results/2026-12-31/model-study/README.md).

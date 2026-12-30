@@ -21,6 +21,7 @@ pub class Write {
     pub init: bool;
     pub owner: usize;
     pub dynamic: bool;
+    pub narrow: bool;
     new(pc: usize, field: usize, count: usize, layout: String, target: usize, init: bool) {
         self.pc = pc;
         self.field = field;
@@ -31,6 +32,7 @@ pub class Write {
         self.init = init;
         self.owner = 0;
         self.dynamic = false;
+        self.narrow = false;
     }
 }
 
@@ -101,6 +103,7 @@ pub fn analyze(var b: Body, var m: Module, f: Builder, initializing: bool, types
         let init = initializing && f.parameters.len()!=0 && path.slot==f.parameters[0] && n==2 && path.children[0].kind==1;
         let count = types.instances[owner].fields.len();
         var write = Write.new(pc,field,count,name,drop_id-1,init);
+        write.narrow = crate.puro_models.narrow(m,types,owner,layout);
         if m.tracked(key,layout)!=0 {
             write.layout.append(".payload");
             write.position = field+1;
@@ -151,11 +154,24 @@ pub fn element_slot(var b: Body, pc: usize): String {
     return b.tmp(fmt2("getelementptr i8, ptr %moved~, i64 ~",number(owner),index));
 }
 
+fn read_mask(var b: Body, ptr: String, small: bool): String {
+    if !small { return b.load(String.new("i64"),ptr); }
+    let byte = b.load(String.new("i8"),ptr);
+    return b.tmp(fmt1("zext i8 ~ to i64",byte));
+}
+
+fn write_mask(var b: Body, ptr: String, bits: String, small: bool) {
+    if !small { b.store(String.new("i64"),bits,ptr); return; }
+    let byte = b.tmp(fmt1("trunc i64 ~ to i8",bits));
+    b.store(String.new("i8"),byte,ptr);
+}
+
 pub fn replace(var b: Body, pc: usize, dest: Value, value: String, element: String, unwind: usize): bool {
     var i: usize = 0;
     while i<b.writes.len() && b.writes[i].pc!=pc { i += 1; }
     if i==b.writes.len() { return false; }
     let field = b.writes[i].field+0;
+    let small = b.writes[i].narrow;
     let pos = b.writes[i].position+0;
     let layout = copy_name(b.writes[i].layout);
     let slot = b.writes[i].slot+0;
@@ -173,12 +189,12 @@ pub fn replace(var b: Body, pc: usize, dest: Value, value: String, element: Stri
         b.store(String.new("i8"),String.new("1"),element);
     } else {
         mask = mask_slot(b,ptr,layout,pos,slot);
-        let bits = b.load(String.new("i64"),mask);
+        let bits = read_mask(b,mask,small);
         let set = b.tmp(fmt2("and i64 ~, ~",bits,number(bit)));
         let live = b.tmp(fmt1("icmp ne i64 ~, 0",set));
         b.out.append_string(fmt4("  br i1 ~, label %replace_field~, label %assign_field~\nreplace_field~:\n",live,number(n),number(n),number(n)));
         let cleared = b.tmp(fmt2("and i64 ~, ~",bits,number(!bit)));
-        b.store(String.new("i64"),cleared,mask);
+        write_mask(b,mask,cleared,small);
     }
     b.out.append_string(fmt2("  call i8 @clust.f~(ptr %fault, ptr ~)\n",number(target),ptr));
     let failed = b.tmp(String.new("load i1, ptr %fault"));
@@ -191,9 +207,9 @@ pub fn replace(var b: Body, pc: usize, dest: Value, value: String, element: Stri
         b.store(String.new("i8"),String.new("0"),element);
         return true;
     }
-    let old = b.load(String.new("i64"),mask);
+    let old = read_mask(b,mask,small);
     let marked = b.tmp(fmt2("or i64 ~, ~",old,number(bit)));
-    b.store(String.new("i64"),marked,mask);
+    write_mask(b,mask,marked,small);
     if b.writes[i].init {
         let clock = b.tmp(String.new("load i64, ptr %clock"));
         let next = b.tmp(fmt1("add i64 ~, 1",clock));
@@ -225,6 +241,7 @@ pub fn unwind(var b: Body, f: Builder) {
     while i<b.constructed.len() {
         let k = b.constructed[i]+0;
         let field = b.writes[k].field+0;
+        let small = b.writes[k].narrow;
         let pos = b.writes[k].position+0;
         let slot = b.writes[k].slot+0;
         let ty = copy_name(b.writes[k].layout);
@@ -237,12 +254,12 @@ pub fn unwind(var b: Body, f: Builder) {
         let parent = if pos==field {copy_name(base)} else {b.load(String.new("ptr"),base)};
         let ptr = b.tmp(fmt3("getelementptr ~, ptr ~, i32 0, i32 ~",ty,parent,number(pos)));
         let mask = mask_slot(b,ptr,ty,pos,slot);
-        let bits = b.load(String.new("i64"),mask);
+        let bits = read_mask(b,mask,small);
         let set = b.tmp(fmt2("and i64 ~, ~",bits,number(bit)));
         let live = b.tmp(fmt1("icmp ne i64 ~, 0",set));
         b.out.append_string(fmt6("  br i1 ~, label %constructed_live~_~, label %constructed_select~\nconstructed_live~_~:\n",live,number(n),number(field),number(n),number(n),number(field)));
         let cleared = b.tmp(fmt2("and i64 ~, ~",bits,number(!bit)));
-        b.store(String.new("i64"),cleared,mask);
+        write_mask(b,mask,cleared,small);
         let failed = panicking(b,target,ptr);
         b.out.append_string(fmt3("  br i1 ~, label %constructed_abort~, label %constructed_select~\n",failed,number(n),number(n)));
         i += 1;
@@ -266,13 +283,14 @@ pub fn forget(var b: Body, var m: Module, f: Builder, pc: usize, types: Registry
     while i<b.moves.len() && b.moves[i].pc!=pc { i += 1; }
     if i==b.moves.len() { return; }
     let field = b.moves[i].field+0;
+    let small = b.moves[i].narrow;
     let pos = b.moves[i].position+0;
     let layout = copy_name(b.moves[i].layout);
     let slot = b.moves[i].slot+0;
     let path = crate.ir_values.place(b,m,f,f.blocks[pc].args[0],0,types,items);
     let mask = mask_slot(b,path.text,layout,pos,slot);
-    let bits = b.load(String.new("i64"),mask);
+    let bits = read_mask(b,mask,small);
     let one: usize = 1;
     let cleared = b.tmp(fmt2("and i64 ~, ~",bits,number(!(one << field))));
-    b.store(String.new("i64"),cleared,mask);
+    write_mask(b,mask,cleared,small);
 }

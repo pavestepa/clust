@@ -99,7 +99,9 @@ pub fn emit(var out: String, var m: Module, f: Builder, plan: u8) {
         offset = crate.expressions.copy_name(start);
     } else {
         out.append_string(fmt1("  %bytes.capp = getelementptr { ptr, i64, i64 }, ptr ~, i32 0, i32 2\n",dst));
-        if m.bounded_output {
+        // Mask only the sinks reached from a proved temporary. An unrelated
+        // text operation must not pay for a scoped range append.
+        if m.bounded_output || (m.storage.bulk & crate.puro_lifetimes.sink(plan))!=0 {
             out.append("  %bytes.raw = load i64, ptr %bytes.capp\n  %bytes.cap = and i64 %bytes.raw, 9223372036854775807\n");
         } else { out.append("  %bytes.cap = load i64, ptr %bytes.capp\n"); }
         out.append_string(fmt1("  %bytes.space = sub i64 %bytes.cap, %bytes.len\n  %bytes.ok = icmp ule i64 ~, %bytes.space\n",count));

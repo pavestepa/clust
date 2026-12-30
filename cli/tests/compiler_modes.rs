@@ -145,6 +145,7 @@ fn published_programs_agree_on_llvm_and_unsupported_operations() {
                     .env_remove("CLUST_PURO")
                     .env_remove("CLUST_PURO_EXPLAIN")
                     .env_remove("CLUST_SEMANTIC")
+                    .env_remove("CLUST_PURO_MODELS")
                     .env_remove("CLUST_SEMANTIC_CACHE")
                     .env_remove("CLUST_COMPILER_TIMINGS");
                 if let Some(stage) = stage {
@@ -313,5 +314,211 @@ fn scalar_c_imports_and_exports_match_the_reference_without_unwinding() {
         ] {
             assert!(native.contains(signature), "{signature}");
         }
+    }
+}
+
+fn check_model_fixture(source: &str, check: impl Fn(usize, &str, &str)) {
+    let dir = std::env::temp_dir().join(format!("clust-{source}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let ir = dir.join("fixture.ll");
+    let exe = dir.join("fixture");
+    let compile = |mode: &str, stage: Option<&str>| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_clust"));
+        cmd.current_dir(env!("CARGO_MANIFEST_DIR"))
+            .args([
+                "emit-llvm",
+                &format!("tests/fixtures/{source}.cl"),
+                "--release",
+            ])
+            .env("CLUST_PURO", mode)
+            .env_remove("CLUST_SEMANTIC")
+            .env_remove("CLUST_PURO_MODELS")
+            .env("CLUST_PURO_EXPLAIN", "1");
+        if let Some(level) = stage {
+            cmd.env("CLUST_PURO_MODELS", level);
+        }
+        let out = cmd.output().unwrap();
+        let log = String::from_utf8_lossy(&out.stderr).into_owned();
+        assert!(out.status.success(), "{log}");
+        (out.stdout, log)
+    };
+    for mode in ["off", "analyze"] {
+        let control = compile(mode, Some("0")).0;
+        for level in [None, Some("10"), Some("11"), Some("12"), Some("13")] {
+            assert!(control == compile(mode, level).0);
+        }
+    }
+    for stage in 0..=13 {
+        let (bytes, log) = compile("optimize", Some(&stage.to_string()));
+        if stage == 13 {
+            let default = compile("optimize", None);
+            assert!(
+                default.0 == bytes,
+                "default IR differs from U13 for {source}"
+            );
+            assert_eq!(default.1, log, "default decisions differ for {source}");
+        }
+        assert!(!log.contains("using baseline"), "{log}");
+        check(stage, &log, std::str::from_utf8(&bytes).unwrap());
+        std::fs::write(&ir, bytes).unwrap();
+        assert!(Command::new("clang")
+            .args(["-O2", "-Wno-override-module"])
+            .arg(&ir)
+            .arg("-o")
+            .arg(&exe)
+            .status()
+            .unwrap()
+            .success());
+        assert!(Command::new(&exe).status().unwrap().success());
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn model_plans_are_cumulative_and_preserve_ownership() {
+    let markers = [
+        "Packet.replace M1 direct byte snapshot",
+        "M2 unchanged field guard",
+        "M3 scoped serialization loan",
+        "M4 destination storage reuse",
+        "M5 compact 3-field row mask",
+    ];
+    check_model_fixture("puro_models", |stage, log, _| {
+        for (i, marker) in markers.iter().enumerate() {
+            assert_eq!(log.contains(marker), stage > i, "{marker} at {stage}");
+        }
+        assert!(!log.contains("replaceAndMark M1"));
+        assert_eq!(log.contains("importBytes M1 direct byte import"), stage > 0);
+        assert!(!log.contains("repeatByte M1"));
+    });
+}
+
+#[test]
+fn scoped_model_bytes_require_a_closed_call_tree() {
+    check_model_fixture("puro_lifetimes", |stage, log, ir| {
+        let scoped = stage >= 6;
+        assert_eq!(log.contains("scoped M6 scoped bytes"), scoped, "{log}");
+        assert_eq!(log.contains("grow M6 scoped bytes"), scoped, "{log}");
+        assert_eq!(log.contains("initialized M6 scoped bytes"), scoped, "{log}");
+        for name in ["visibleCapacity", "retained", "cycle", "Reader.mixed"] {
+            assert!(!log.contains(&format!("{name} M6 ")), "{log}");
+        }
+        let count = if scoped { 3 } else { 0 };
+        assert_eq!(log.matches(" M6 scoped bytes").count(), count, "{log}");
+        assert_eq!(ir.matches(" = alloca i8, i64 256, align 16").count(), count);
+        assert_eq!(ir.contains("scope.spill:"), scoped);
+        assert_eq!(ir.contains("scope.assign:"), scoped);
+    });
+}
+
+#[test]
+fn scoped_ranges_literals_digit_pairs_and_owned_row_slots() {
+    check_model_fixture("puro_collection", |stage, log, ir| {
+        for (start, name) in [
+            (7, "staged M7 scoped range"),
+            (7, "growing M7 scoped range"),
+            (8, "add M8 literal byte operations"),
+            (9, "digits M9 decimal pair writer"),
+            (10, "Entry M10 owned byte slots"),
+        ] {
+            assert_eq!(log.contains(name), stage >= start, "{name} at {stage}");
+        }
+        assert!(!log.contains("reject M7"));
+        assert!(!log.contains("shifted M9"));
+        assert_eq!(ir.contains("digits.finish:"), stage >= 9);
+        assert_eq!(ir.contains("slots.release:"), stage >= 10);
+        assert_eq!(ir.contains("slots.fallback:"), stage >= 10);
+    });
+}
+
+#[test]
+fn model_candidates_bind_only_to_proved_physical_operations() {
+    check_model_fixture("puro_general", |stage, log, ir| {
+        for (start, name) in [
+            (11, "LIRA model candidates="),
+            (11, "SEAL physical candidates="),
+            (11, "Samples.replace M1 typed snapshot stride=4"),
+            (11, "Samples.select M2 changed scalar field i16"),
+            (11, "Samples M5 compact 2-field row mask"),
+            (12, "builder M7 scoped range"),
+            (13, "outer M8 literal byte operations"),
+            (13, "digits32 M9 decimal pair writer"),
+        ] {
+            assert_eq!(log.contains(name), stage >= start, "{name} at {stage}");
+        }
+        let count = if stage >= 12 { 2 } else { 0 };
+        assert_eq!(log.matches("independent M6 scoped bytes").count(), count);
+        assert!(!log.contains("rejectSibling M6"));
+        assert!(!log.contains("alternate M9"));
+        assert!(!log.contains("Flags.replace M1"));
+        assert_eq!(
+            ir.contains("%model.bytes = mul i64 %model.n, 4"),
+            stage >= 11
+        );
+        assert_eq!(ir.contains("%digits.extend = zext i32"), stage >= 13);
+    });
+}
+
+#[test]
+fn persistent_rows_can_grow_without_a_stack_lease() {
+    check_model_fixture("puro_persistent", |stage, log, ir| {
+        assert!(!log.contains(" M6 scoped bytes"), "{log}");
+        assert!(!ir.contains(" = alloca i8, i64 256, align 16"));
+        assert_eq!(
+            log.contains("Stored M10 persistent byte slots"),
+            stage >= 13
+        );
+        assert_eq!(ir.contains("slots.release:"), stage >= 13);
+        assert_eq!(ir.contains("slots.drop:"), stage >= 13);
+    });
+}
+
+#[test]
+fn native_model_default_and_historical_overrides() {
+    for release in [false, true] {
+        let ir = |models: Option<&str>, semantic: Option<&str>, coli_only: bool| {
+            let mut command = Command::new(env!("CARGO_BIN_EXE_clust"));
+            command
+                .current_dir(env!("CARGO_MANIFEST_DIR"))
+                .args(["emit-llvm", "tests/fixtures/puro_general.cl"])
+                .env_remove("CLUST_PURO")
+                .env_remove("CLUST_PURO_MODELS")
+                .env_remove("CLUST_SEMANTIC")
+                .env_remove("CLUST_PURO_EXPLAIN");
+            if let Some(level) = models {
+                command.env("CLUST_PURO_MODELS", level);
+            }
+            if let Some(level) = semantic {
+                command.env("CLUST_SEMANTIC", level);
+            }
+            if release {
+                command.arg("--release");
+            }
+            if coli_only {
+                command.arg("--coli-only");
+            }
+            let result = command.output().unwrap();
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            String::from_utf8(result.stdout).unwrap()
+        };
+        let default = ir(None, None, false);
+        assert!(default.contains("%digits.extend = zext i32"));
+        assert!(default == ir(Some("13"), Some("a8.4"), false));
+        let baseline = ir(Some("0"), None, false);
+        assert_ne!(
+            default.contains("scope.assign:"),
+            baseline.contains("scope.assign:")
+        );
+        for invalid in ["", "14", "01", "13x", "-1"] {
+            assert!(baseline == ir(Some(invalid), None, false));
+        }
+        for previous in ["off", "a8.3"] {
+            assert!(ir(None, Some(previous), false) == ir(Some("0"), Some(previous), false));
+        }
+        assert!(ir(None, None, true) == ir(Some("0"), None, true));
     }
 }

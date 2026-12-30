@@ -211,7 +211,7 @@ pub fn buffers(var m: Module, plan: crate.seal_buffers.Transfer, name: String, a
     if priced { offer.append_string(fmt2(" ~ ~",number(single),number(queued))); }
     m.declare(offer);
     if m.explain && !priced { m.explanation.append_string(fmt1("ARCO F2 @~ offer=direct-buffers fallback=checked\n",name)); }
-    m.buffers.push(plan);
+    m.storage.transfers.push(plan);
 }
 
 // A7 review. The extra conversions lost throughput on all five additional
@@ -301,4 +301,50 @@ pub fn entry(var m: Module, name: String, start: usize, outputs: str) {
     m.explanation.append_string(fmt2("LIRA A8.2 ~ initialization=b~\n",name,number(start)));
     m.explanation.append_string(fmt1("SEAL A8.2 ~ dominating seeds immutable input loan\n",name));
     m.explanation.append_string(fmt2("ARCO A8.2 ~ outputs=~\n",name,String.new(outputs)));
+}
+
+// Only narrow the private mask if the whole row loses a word. Account
+// for alignment between fields instead of guessing from the last field.
+pub fn compact_model(types: crate.nominals.Registry, owner: usize): bool {
+    var end: usize = 0;
+    var vector = false;
+    var i: usize = 0;
+    while i<types.instances[owner].fields.len() {
+        let key = types.field_type(owner,0,i);
+        if crate.ir_types.vector(key) {
+            end = (end+7)/8*8+24;
+            vector = true;
+        } else {
+            let bytes = (crate.ir_types.width(key)+7)/8;
+            if bytes==0 || bytes>8 { return false; }
+            end = (end+bytes-1)/bytes*bytes+bytes;
+        }
+        i += 1;
+    }
+    return vector && end%8!=0;
+}
+
+// Do not partially bind a model. Reserve room for all its disjoint
+// scratch buffers in the same 1 KiB entry-frame budget.
+pub fn model_room(active: usize, fields: usize): bool {
+    return fields>0 && fields<=4 && active+fields<=1024/256;
+}
+
+pub fn model_inline(cost: usize, core: usize, budget: usize): bool {
+    return cost<=budget && core<=64;
+}
+
+// A persistent collection can justify the slab even if its model never
+// lives on the stack. Only pay for the slab when there is also a matching
+// snapshot setter. Actual allocation still requires the full setter proof.
+pub fn persistent_model(m: Module, graphs: Array<Builder>, key: String): bool {
+    var i: usize = 0;
+    while i<graphs.len() {
+        let f = graphs[i];
+        if crate.puro_models.allowed(m,i,1) && f.parameters.len()==2 && f.blocks.len()==12 &&
+           f.locals[f.parameters[0]].ty.equals(key) && (f.locals[f.parameters[0]].flags & 3)==2 &&
+           f.locals[f.parameters[1]].ty.equals(String.new("$core_vec<u8>")) { return true; }
+        i += 1;
+    }
+    return false;
 }

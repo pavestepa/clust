@@ -20,13 +20,16 @@ The [compiler written in Clust](compiler/README.md) handles `syntax`, `check`, `
 
 | Command | Compiler | Application optimization |
 | --- | --- | --- |
-| `clust build app.cl` | Clust | A8.4 and PURO without P14 |
+| `clust build app.cl` | Clust | A8.4 and PURO with U13 model plans, without P14 |
+| `CLUST_PURO_MODELS=0 clust build app.cl` | Clust | A8.4 with the earlier PURO storage rules |
 | `CLUST_SEMANTIC=off clust build app.cl` | Clust | Previous PURO pipeline |
 | `clust build app.cl --coli-only` | Clust | COLI and baseline LLVM |
 | `clust build app.cl --by-rust-compile` | Rust | PURO on the LLVM path |
 | `clust build app.cl --by-rust-compile --coli-only` | Rust | COLI without PURO |
 
 The native path reports unsupported programs directly. Use the [Rust fallback](compiler/rust/) explicitly for the [four examples outside current LLVM coverage](examples/README.md#compiler-coverage). The [checkpoint record](docs/native-compiler-checkpoints.md#native-default-28-december-2026) covers the bootstrap, performance limits and [open tasks and research questions](docs/todo/README.md).
+
+The [U13 model pipeline](docs/native-compiler-checkpoints.md#puro-model-default-31-december-2026) runs in native debug and release builds. It can reuse field allocations, borrow immutable data, compact record metadata and lend temporary buffers across synchronous calls. It keeps checked fallback paths when a proof or a runtime guard fails. See [measurements on Todo and five workloads](performance/results/2026-12-31/model-study/README.md).
 
 PURO can fuse reductions, borrow byte ranges, pack nested rows across calls, reserve exact capacities, share backing storage between disjoint lifetimes and keep local weak targets on the stack. It can also reuse child continuation slots. See the [database and graph experiments](performance/results/2026-12-16/puro-db/README.md) for measured cases and limits. These choices require no source annotations. LIRA reuses conditional summaries only when `CLUST_SEMANTIC_CACHE` names an existing directory. Set `CLUST_PURO_EXPLAIN=1` to see the decisions or `CLUST_PURO=off` to compare against the same compiler without planning. See the [CLI guide](docs/cli.md#puro), [compiler design](docs/architecture.md#puro-planner-design), [current checkpoints](docs/native-compiler-checkpoints.md#puro-research-and-implementation) and [examples](examples/README.md).
 

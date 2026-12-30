@@ -1,0 +1,699 @@
+{
+  "cases_per_build": 1040,
+  "fixtures": {
+    "kv": {
+      "bytes": 4096,
+      "sha256": "db8ba403b049d71f60f1d9311f7a31488ffed125bee5a2dfd8f46be32b719812",
+      "expected": 13947981
+    },
+    "mq": {
+      "bytes": 17019,
+      "sha256": "3c6e015fa6b32746cae143d20a924f22e529eab892a4d5e92b64d72e69a3f2b9",
+      "expected": 36742090
+    },
+    "logs": {
+      "bytes": 4194304,
+      "sha256": "9a38a61b586ed7362304ca2d10c6bc13a7427a2f3350a9eeaa31c55c6f118a94",
+      "expected": 5933
+    },
+    "world": {
+      "bytes": 262144,
+      "sha256": "b0cf959c9c219a5cbd9e19dba0a8d36d91e9ee39a76441cae5dee389f454ed4e",
+      "expected": 1094751546522
+    },
+    "graph": {
+      "bytes": 69780,
+      "sha256": "610911b958e6f4a62a2e038147e5546605b6ac07d9e6e59ddd7337e19282fc77",
+      "expected": 2324329517
+    },
+    "mq-7": {
+      "bytes": 2304,
+      "sha256": "47076b565690fa248dddf78d0659900746c7315fe4e146dea9b92293d4b33202",
+      "expected": 643107
+    },
+    "mq-255": {
+      "bytes": 65792,
+      "sha256": "649e4d52dfa9f8246260be0d6f4130de476dfafac9f176343029514c1fb54f56",
+      "expected": 536831763
+    },
+    "world-tail": {
+      "bytes": 262146,
+      "sha256": "c42c53edcbde29038454ef77f6b46fd0bd359660d47dce9cb6ccd1c59b6f1230",
+      "expected": 1096852454969
+    },
+    "kv-large": {
+      "bytes": 262144,
+      "sha256": "7b422e0e231ddff7cd70ea22c7b98dfcdcbf41d173d0f7122aef69928fcad60a",
+      "expected": 522877932320
+    },
+    "logs-noise": {
+      "bytes": 4194304,
+      "sha256": "ae23be6246db30bd8df5c075e26f6ecec67c98b2efa60b05e02988289ffc891c",
+      "expected": 5933
+    }
+  },
+  "graph": {
+    "module": "9c6d1847849b4c310d96e4aff04971b6f857d9d57fcfd265b1e41e9cef660dd8",
+    "nodes": 2130,
+    "reachable": 2130,
+    "direct_edges": 15312,
+    "visited_edges": 15312
+  },
+  "binaries": {
+    "baseline-puro": "74434ab24f4678cbf6c2712bf073115c6b05e8326c0f57b7c8ee78b3cf9d8a33",
+    "rust": "e98235c75222670d722d026218a1bf6852544c556b8d58fd5b44760c90e8adba",
+    "cpp": "a3de0f2d5cc039bee96ed065507920ce45be950b43803c5998fbfb19f4a8d4fa",
+    "arm64": "68fe9d83ae0601bb6ac89507afc333b029af80195b66ef21d7931dc7944528d8",
+    "todo-rust": "8e2873a1a3e305856ea76676491b6c26f1291804105981a9f9a4d13e0e3fc805",
+    "todo-cpp": "222a4aa9dd677385351be8aef0dc16cfd298966e24383d5b06eb335d51781420",
+    "todo-arm64": "e857cd86c6a64a7da622cd36d30333117fed0d86d1ed79e4859c9e1c00ac54fc",
+    "todo-puro": "444ba086d270a3ccea703e1ad47513e956ff135581773bbbc1d905ca81b005de",
+    "todo-flat-puro": "c1c644db8a72398bc90dd6f041653d9f13fe0754bf356cf24809215b45cae042",
+    "kernel-puro": "58f7bcf5c0453bd59c921b0a506d849cded8f69867846f84d25c4e855e7640f6",
+    "model-puro": "d7dc6c3b2cc88365ec9804c5ee6f8711f586a251ec4982bdf6301ade2844557e",
+    "todo-m10": "9a9eef5085cd8e9dd13cdec98183f77b4b094312ff6210eac6c7065caed355bc",
+    "todo-flat-m10": "52d2d211711aa87bd24a546ab0aa20db4c007121368880958e809fa6b2fc8a20",
+    "kernel-m10": "2c474a46273802b15c5bd203c5c3a172e9b4e9e1d5682624ede6a3eecda06e55",
+    "model-m10": "97b3485d7c1a8aef72f42b39a02f4dd91f281b0c7b1a5bfc5732711ffd2aff6d",
+    "todo-u11": "74b946836dc6fffe6d8115fde0f1a07be59657695510df9100f506d7c60f72de",
+    "todo-flat-u11": "0739e580635fb12d44661fc7fb431904cf9d65fa0c822e2ec144f226ed848d6b",
+    "kernel-u11": "cbd2ac3734b4511cb4ad0843a1a71ad89717bd5a86cef71f0dea5be28a6a541b",
+    "model-u11": "53059572058f930f0cb3017b16982b93f4c12012bc1fabcc0cde88ef48f8da49",
+    "todo-u12": "bb73ae9944fb5844c991b9be60414179a582b75bf73a7cebd11f0f745e05c220",
+    "todo-flat-u12": "ae4674ae6bf9cdf192aecaec86652d664b352c705b49cd32f68b33e8395f35ff",
+    "kernel-u12": "55e2313ad437818a1ea904db5046385c29d77b695af9f097a0fb1fc89ebeb8dd",
+    "model-u12": "9a08b9d456b4f2916a0fbf55800850a03efb2c1db9402c8dafbe3915dbefb044",
+    "todo-u13": "8c9ccf91bd8c542499d8641c83a59e6bcc2489900628247374c8af6b2e211785",
+    "todo-flat-u13": "8a55102c8ae5b634e50c02a6e61d22dd467db766377c385e51ef46319e65ee91",
+    "kernel-u13": "4fd1ff3f77727ce41aef075197eaf78ddb2b14fe3adcd50d2ac61299eb3e55bf",
+    "model-u13": "5df02b22c70c84017c414bea1e479518f0509a6ceaae2627bf30f4796593845b"
+  },
+  "sources": {
+    "performance/universality/reference.cpp": "5d3640d470cd80ebbaa4aa074d2facd95f8241f8be9c9f9e7baf96f4ba531e75",
+    "performance/universality/reference.rs": "65c618b806950cc6e14710d84633d929c0e5e5132a26b63bf09134f8a553c95b",
+    "performance/universality/kernels.s": "19bfee0a5eb003ddb15a8a2f4d0db3a475dbc1030515207c4f8b190f7bb41c8c",
+    "performance/universality/driver.rs": "75b2d0acd45825f2581f14c5e10b6523f8d3c69dde9e032982e25f6bd5573fbc",
+    "performance/universality/corpus.py": "c1ad24447ffb992fa2218efc7ecea1917bc97e41c00ea081f4d2665a96bfed32",
+    "performance/universality/build.py": "6288813109f974ffa2d4f48bbc42e1ff53703d5a8ec6e9e67a0476d30dba960f",
+    "performance/universality/measure.py": "b3fd88e566b54c0cd6ac570bc20b851d62df87ce1ff3b3c56edec96cc7146810",
+    "performance/universality/report.py": "fb7d3cfc66099786b5b746ceddf6deb1e3f778fa6d23079e8198d67af7c28728",
+    "performance/universality/kernels.cl": "9e09c36d2ab21c41bb267b39dda361c4bb2c22778625b9c144a8f4685bf101a3",
+    "performance/logquery/main.cl": "e7bd13a53b2fb7af8fc946ae9dba8fbf441ae229c89f1477325e3b10a5a58ece",
+    "target/release/libclust_runtime.rlib": "4e1fa2ad78cbaa7555f7653a95b9095ad815a41e7e4cf845fe37588b765139ca",
+    "performance/universality/model_study.py": "9ef51a4bb0314fe4b298f524fb0d83461f2a3bc25bb10cae1d70bc0d8c42b532",
+    "performance/universality/semantic.py": "c01d4aba9f75a7a4b74a7058d3ac411ce2a9ad1e6511277563853c116ae5f002",
+    "performance/logquery/probe.c": "02acdce61fd33c9312539ff8615372f67e56b493a12b07c115e6365997f38060",
+    "performance/todo/allocations.c": "815d38c05bf5330a906799113727fd538ddfae7373c012a5696538c3ba0e9a35",
+    "performance/universality/model_kernels.cl": "c7d623d30bcd139e51b53a6692e64ed0c8f7cfa068185d2039519e0df90c4807",
+    "performance/todo/objects/reference.cpp": "f21ab7dcd8afd2389fae51ad543379ab4dabb23173bfe2d2a335676c15ac393b",
+    "performance/todo/objects/main.cl": "1316af67b542bd8578996a2f622bf26b86226cec5f907a967687cc0cbf967a22",
+    "performance/todo/objects/repository.cl": "e46a29d464b34a8b6dc9330cff0e992cc621d55a838e19a328d02672bdb16a6d",
+    "performance/todo/objects/domain.cl": "7ae9b81b8410e4c1c528966a16b569a38cafc92d13b9e58e5cf7d5d19304aacb",
+    "performance/todo/clust/main.cl": "a9947f4a5f7ee660f9b3ce6dc789283e24f042f5ce4598e5fd4c5bb4af98e43e",
+    "performance/todo/direct.s": "795b1b48f46e32a380a31aee30a65e312ec322994e71dc6ec0cc7afcacdd1f18",
+    "performance/todo/transport.c": "b4fbc56890346f59a7552ddfede67069ce73cf0431210ea5fd30f15c302d4eb3",
+    "performance/todo/bench.py": "5625b9ba7c090461f59a363081509b46f9960e55d66c56a7eafcf69fce0f2038",
+    "performance/todo/axum/Cargo.lock": "01a83a33a527e07d92700ad754f9307bb5e4e2cabb1463304b9a7f4ee80d27a2",
+    "performance/todo/axum/src/api.rs": "07cffbdd59acaee6773382f9cc649d953f864a5e75379ca94a66333d287bd9e5",
+    "performance/todo/axum/src/hyper_server.rs": "78a196c91a39ad7ad1b17a0c64f9af43e0781162b7026aa9cb56f4935e349d1c",
+    "performance/todo/axum/src/main.rs": "6db59ccb4207dc2c4d51e9bdf355c7506f8d1a63ff0304b4bbefffd5af276337"
+  },
+  "compiler": "8bb8c4e94cbbc0c4316a4330fe0dcd7c2baa1be6ad088b393d3b9fa2a44127dc",
+  "archived": "0ec6f1936c152a1e15167cfb90d024cd37e6546d124cd23481dfbc14cc74032d",
+  "source": "557150e41ebfdc093ceabdc79e1be6eccf7663e94ca7c732d38b470c5eae79bf",
+  "model": "e9e8a4ac20b59b59d435b8f8b4e2a820a7bb3871517697fc0034aa5d3b62b367",
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "original_ir": "5f07bb6b9989a73ad2e65e6c4d64fdaa15f2728a5c31bab2af637ade709ba065",
+  "host": "macOS-26.6.2-arm64-arm-64bit",
+  "cpu": "arm64",
+  "release": "ebf401b40e0145234c3c72e651369b36528feca50ea27111af341869bd04252b",
+  "ir": {
+    "kernel-puro": "5f07bb6b9989a73ad2e65e6c4d64fdaa15f2728a5c31bab2af637ade709ba065",
+    "model-puro": "9979fba0729d0aaf02822e497c20f9ed139cc66956e37fcfa3a71932233351da",
+    "todo-puro": "9322431916acf0c553328ae5aa3e3c7f72315daff9a70915df77051fe4f15938",
+    "todo-flat-puro": "a5eee39559d30d1022f39050ab2b599dd6f5d6cabb6459a4e9cbc987aff1666d",
+    "kernel-m10": "5f07bb6b9989a73ad2e65e6c4d64fdaa15f2728a5c31bab2af637ade709ba065",
+    "model-m10": "aa9713f68347a57719ad2f845a67fbee5fac83e1583d79da4abc8a6bab0ba777",
+    "todo-m10": "2e6d9bbadb442921bbf8fc28ce5305c9983e61da941cc9614ae142e6a48d87af",
+    "todo-flat-m10": "5608c00e81b2d52f9b363883557bef2c40120b9faf3cb5b74b5448a72b6de85a",
+    "kernel-u11": "5f07bb6b9989a73ad2e65e6c4d64fdaa15f2728a5c31bab2af637ade709ba065",
+    "model-u11": "1a9f0e3e0bd9862c030e2720e2241786a46af9468915644dd43dad1c6ce89b2a",
+    "todo-u11": "2e6d9bbadb442921bbf8fc28ce5305c9983e61da941cc9614ae142e6a48d87af",
+    "todo-flat-u11": "5608c00e81b2d52f9b363883557bef2c40120b9faf3cb5b74b5448a72b6de85a",
+    "kernel-u12": "5f07bb6b9989a73ad2e65e6c4d64fdaa15f2728a5c31bab2af637ade709ba065",
+    "model-u12": "7cfd79c92957da0e1f1f7889d40af87917ba34249992b3e74b5a560e931c83d2",
+    "todo-u12": "fd51b6b49841fc8d5361d9b2d51d0efa0af35d3b298fca056b6b24a1c2746d66",
+    "todo-flat-u12": "5608c00e81b2d52f9b363883557bef2c40120b9faf3cb5b74b5448a72b6de85a",
+    "kernel-u13": "5f07bb6b9989a73ad2e65e6c4d64fdaa15f2728a5c31bab2af637ade709ba065",
+    "model-u13": "7cfd79c92957da0e1f1f7889d40af87917ba34249992b3e74b5a560e931c83d2",
+    "todo-u13": "fd51b6b49841fc8d5361d9b2d51d0efa0af35d3b298fca056b6b24a1c2746d66",
+    "todo-flat-u13": "5608c00e81b2d52f9b363883557bef2c40120b9faf3cb5b74b5448a72b6de85a"
+  },
+  "plans": {
+    "kernel-puro": [],
+    "model-puro": [],
+    "todo-puro": [],
+    "todo-flat-puro": [],
+    "kernel-m10": [
+      "PURO $core_bytes_matchText M8 literal byte operations 1"
+    ],
+    "model-m10": [
+      "PURO $core_bytes_matchText M8 literal byte operations 1",
+      "PURO f32 block 21 M3 immutable field read",
+      "PURO f25 block 21 M3 immutable field read",
+      "PURO f28 block 17 M3 immutable field read",
+      "PURO f20 block 7 M3 immutable field read"
+    ],
+    "todo-m10": [
+      "PURO m0::TodoController.handle M6 scoped bytes local 12 path 2 calls 3",
+      "PURO m0::TodoController.route M7 scoped range local 34 calls 3",
+      "PURO m3::matchesAt M8 literal byte operations 13",
+      "PURO m3::appendText M8 literal byte operations 14",
+      "PURO m9::Todo M10 owned byte slots 64 x 128",
+      "PURO m3::appendNumber M9 decimal pair writer",
+      "PURO f29 block 20 M3 immutable field read",
+      "PURO m9::Todo.setDone M2 changed boolean field",
+      "PURO m9::Todo.rename M1 direct byte snapshot",
+      "PURO M2 unchanged field guard",
+      "PURO M4 destination storage reuse",
+      "PURO m9::Todo M5 compact 3-field row mask"
+    ],
+    "todo-flat-m10": [
+      "PURO m3::matchesAt M8 literal byte operations 13",
+      "PURO m3::appendText M8 literal byte operations 14",
+      "PURO m3::appendNumber M9 decimal pair writer"
+    ],
+    "kernel-u11": [
+      "LIRA model candidates=22 SEAL physical candidates=17",
+      "PURO $core_bytes_matchText M8 literal byte operations 1"
+    ],
+    "model-u11": [
+      "LIRA model candidates=34 SEAL physical candidates=34",
+      "PURO $core_bytes_matchText M8 literal byte operations 1",
+      "PURO f32 block 21 M3 immutable field read",
+      "PURO f25 block 21 M3 immutable field read",
+      "PURO f28 block 17 M3 immutable field read",
+      "PURO f20 block 7 M3 immutable field read",
+      "PURO m0::Message M5 compact 2-field row mask",
+      "PURO m0::Table M5 compact 2-field row mask"
+    ],
+    "todo-u11": [
+      "LIRA model candidates=41 SEAL physical candidates=41",
+      "PURO m0::TodoController.handle M6 scoped bytes local 12 path 2 calls 3",
+      "PURO m0::TodoController.route M7 scoped range local 34 calls 3",
+      "PURO m3::matchesAt M8 literal byte operations 13",
+      "PURO m3::appendText M8 literal byte operations 14",
+      "PURO m9::Todo M10 owned byte slots 64 x 128",
+      "PURO m3::appendNumber M9 decimal pair writer",
+      "PURO f29 block 20 M3 immutable field read",
+      "PURO m9::Todo.setDone M2 changed boolean field",
+      "PURO m9::Todo.rename M1 direct byte snapshot",
+      "PURO M2 unchanged field guard",
+      "PURO M4 destination storage reuse",
+      "PURO m9::Todo M5 compact 3-field row mask"
+    ],
+    "todo-flat-u11": [
+      "LIRA model candidates=25 SEAL physical candidates=25",
+      "PURO m3::matchesAt M8 literal byte operations 13",
+      "PURO m3::appendText M8 literal byte operations 14",
+      "PURO m3::appendNumber M9 decimal pair writer"
+    ],
+    "kernel-u12": [
+      "LIRA model candidates=22 SEAL physical candidates=17",
+      "PURO $core_bytes_matchText M8 literal byte operations 1"
+    ],
+    "model-u12": [
+      "LIRA model candidates=34 SEAL physical candidates=34",
+      "PURO m0::mqBatch M6 scoped bytes local 10 path 1 calls 3",
+      "PURO m0::logsBatch M6 scoped bytes local 10 path 1 calls 2",
+      "PURO m0::worldBatch M6 scoped bytes local 4 path 1 calls 3",
+      "PURO m0::worldBatch M6 scoped bytes local 4 path 2 calls 3",
+      "PURO $core_bytes_matchText M8 literal byte operations 1",
+      "PURO f32 block 21 M3 immutable field read",
+      "PURO f25 block 21 M3 immutable field read",
+      "PURO f28 block 17 M3 immutable field read",
+      "PURO f20 block 7 M3 immutable field read",
+      "PURO m0::Message M5 compact 2-field row mask",
+      "PURO m0::Table M5 compact 2-field row mask"
+    ],
+    "todo-u12": [
+      "LIRA model candidates=41 SEAL physical candidates=41",
+      "PURO m0::TodoController.handle M6 scoped bytes local 12 path 2 calls 3",
+      "PURO m0::TodoController.route M7 scoped range local 34 calls 3",
+      "PURO m3::matchesAt M8 literal byte operations 13",
+      "PURO m3::appendText M8 literal byte operations 14",
+      "PURO m9::Todo M10 owned byte slots 64 x 128",
+      "PURO m3::appendNumber M9 decimal pair writer",
+      "PURO f29 block 20 M3 immutable field read",
+      "PURO m9::Todo.setDone M2 changed boolean field",
+      "PURO m9::Todo.rename M1 direct byte snapshot",
+      "PURO M2 unchanged field guard",
+      "PURO M4 destination storage reuse",
+      "PURO m9::Todo M5 compact 3-field row mask"
+    ],
+    "todo-flat-u12": [
+      "LIRA model candidates=25 SEAL physical candidates=25",
+      "PURO m3::matchesAt M8 literal byte operations 13",
+      "PURO m3::appendText M8 literal byte operations 14",
+      "PURO m3::appendNumber M9 decimal pair writer"
+    ],
+    "kernel-u13": [
+      "LIRA model candidates=22 SEAL physical candidates=17",
+      "PURO $core_bytes_matchText M8 literal byte operations 1"
+    ],
+    "model-u13": [
+      "LIRA model candidates=34 SEAL physical candidates=34",
+      "PURO m0::mqBatch M6 scoped bytes local 10 path 1 calls 3",
+      "PURO m0::logsBatch M6 scoped bytes local 10 path 1 calls 2",
+      "PURO m0::worldBatch M6 scoped bytes local 4 path 1 calls 3",
+      "PURO m0::worldBatch M6 scoped bytes local 4 path 2 calls 3",
+      "PURO $core_bytes_matchText M8 literal byte operations 1",
+      "PURO f32 block 21 M3 immutable field read",
+      "PURO f25 block 21 M3 immutable field read",
+      "PURO f28 block 17 M3 immutable field read",
+      "PURO f20 block 7 M3 immutable field read",
+      "PURO m0::Message M5 compact 2-field row mask",
+      "PURO m0::Table M5 compact 2-field row mask"
+    ],
+    "todo-u13": [
+      "LIRA model candidates=41 SEAL physical candidates=41",
+      "PURO m0::TodoController.handle M6 scoped bytes local 12 path 2 calls 3",
+      "PURO m0::TodoController.route M7 scoped range local 34 calls 3",
+      "PURO m3::matchesAt M8 literal byte operations 13",
+      "PURO m3::appendText M8 literal byte operations 14",
+      "PURO m9::Todo M10 owned byte slots 64 x 128",
+      "PURO m3::appendNumber M9 decimal pair writer",
+      "PURO f29 block 20 M3 immutable field read",
+      "PURO m9::Todo.setDone M2 changed boolean field",
+      "PURO m9::Todo.rename M1 direct byte snapshot",
+      "PURO M2 unchanged field guard",
+      "PURO M4 destination storage reuse",
+      "PURO m9::Todo M5 compact 3-field row mask"
+    ],
+    "todo-flat-u13": [
+      "LIRA model candidates=25 SEAL physical candidates=25",
+      "PURO m3::matchesAt M8 literal byte operations 13",
+      "PURO m3::appendText M8 literal byte operations 14",
+      "PURO m3::appendNumber M9 decimal pair writer"
+    ]
+  },
+  "allocations": {
+    "todo-puro": {
+      "calls": 40993,
+      "requested_bytes": 2266463,
+      "peak_bytes": 206509,
+      "live_bytes": 0
+    },
+    "todo-flat-puro": {
+      "calls": 40,
+      "requested_bytes": 1059312,
+      "peak_bytes": 533760,
+      "live_bytes": 0
+    },
+    "todo-m10": {
+      "calls": 33,
+      "requested_bytes": 338260,
+      "peak_bytes": 173312,
+      "live_bytes": 0
+    },
+    "todo-flat-m10": {
+      "calls": 40,
+      "requested_bytes": 1059312,
+      "peak_bytes": 533760,
+      "live_bytes": 0
+    },
+    "todo-u11": {
+      "calls": 33,
+      "requested_bytes": 338260,
+      "peak_bytes": 173312,
+      "live_bytes": 0
+    },
+    "todo-flat-u11": {
+      "calls": 40,
+      "requested_bytes": 1059312,
+      "peak_bytes": 533760,
+      "live_bytes": 0
+    },
+    "todo-u12": {
+      "calls": 33,
+      "requested_bytes": 338260,
+      "peak_bytes": 173312,
+      "live_bytes": 0
+    },
+    "todo-flat-u12": {
+      "calls": 40,
+      "requested_bytes": 1059312,
+      "peak_bytes": 533760,
+      "live_bytes": 0
+    },
+    "todo-u13": {
+      "calls": 33,
+      "requested_bytes": 338260,
+      "peak_bytes": 173312,
+      "live_bytes": 0
+    },
+    "todo-flat-u13": {
+      "calls": 40,
+      "requested_bytes": 1059312,
+      "peak_bytes": 533760,
+      "live_bytes": 0
+    }
+  },
+  "vectors": {
+    "kernel-puro": {
+      "kv": {
+        "calls": 1,
+        "requested": 4096,
+        "peak": 4096,
+        "live": 0
+      },
+      "mq": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "logs": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "world": {
+        "calls": 1,
+        "requested": 131072,
+        "peak": 131072,
+        "live": 0
+      },
+      "graph": {
+        "calls": 2,
+        "requested": 19170,
+        "peak": 19170,
+        "live": 0
+      }
+    },
+    "model-puro": {
+      "kv": {
+        "calls": 1,
+        "requested": 4096,
+        "peak": 4096,
+        "live": 0
+      },
+      "mq": {
+        "calls": 64,
+        "requested": 5444,
+        "peak": 128,
+        "live": 0
+      },
+      "logs": {
+        "calls": 46756,
+        "requested": 5984768,
+        "peak": 128,
+        "live": 0
+      },
+      "world": {
+        "calls": 2,
+        "requested": 262144,
+        "peak": 262144,
+        "live": 0
+      },
+      "graph": {
+        "calls": 2,
+        "requested": 19170,
+        "peak": 19170,
+        "live": 0
+      }
+    },
+    "kernel-m10": {
+      "kv": {
+        "calls": 1,
+        "requested": 4096,
+        "peak": 4096,
+        "live": 0
+      },
+      "mq": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "logs": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "world": {
+        "calls": 1,
+        "requested": 131072,
+        "peak": 131072,
+        "live": 0
+      },
+      "graph": {
+        "calls": 2,
+        "requested": 19170,
+        "peak": 19170,
+        "live": 0
+      }
+    },
+    "model-m10": {
+      "kv": {
+        "calls": 1,
+        "requested": 4096,
+        "peak": 4096,
+        "live": 0
+      },
+      "mq": {
+        "calls": 64,
+        "requested": 5444,
+        "peak": 128,
+        "live": 0
+      },
+      "logs": {
+        "calls": 46756,
+        "requested": 5984768,
+        "peak": 128,
+        "live": 0
+      },
+      "world": {
+        "calls": 2,
+        "requested": 262144,
+        "peak": 262144,
+        "live": 0
+      },
+      "graph": {
+        "calls": 2,
+        "requested": 19170,
+        "peak": 19170,
+        "live": 0
+      }
+    },
+    "kernel-u11": {
+      "kv": {
+        "calls": 1,
+        "requested": 4096,
+        "peak": 4096,
+        "live": 0
+      },
+      "mq": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "logs": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "world": {
+        "calls": 1,
+        "requested": 131072,
+        "peak": 131072,
+        "live": 0
+      },
+      "graph": {
+        "calls": 2,
+        "requested": 19170,
+        "peak": 19170,
+        "live": 0
+      }
+    },
+    "model-u11": {
+      "kv": {
+        "calls": 1,
+        "requested": 4096,
+        "peak": 4096,
+        "live": 0
+      },
+      "mq": {
+        "calls": 64,
+        "requested": 5444,
+        "peak": 128,
+        "live": 0
+      },
+      "logs": {
+        "calls": 46756,
+        "requested": 5984768,
+        "peak": 128,
+        "live": 0
+      },
+      "world": {
+        "calls": 2,
+        "requested": 262144,
+        "peak": 262144,
+        "live": 0
+      },
+      "graph": {
+        "calls": 2,
+        "requested": 19170,
+        "peak": 19170,
+        "live": 0
+      }
+    },
+    "kernel-u12": {
+      "kv": {
+        "calls": 1,
+        "requested": 4096,
+        "peak": 4096,
+        "live": 0
+      },
+      "mq": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "logs": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "world": {
+        "calls": 1,
+        "requested": 131072,
+        "peak": 131072,
+        "live": 0
+      },
+      "graph": {
+        "calls": 2,
+        "requested": 19170,
+        "peak": 19170,
+        "live": 0
+      }
+    },
+    "model-u12": {
+      "kv": {
+        "calls": 1,
+        "requested": 4096,
+        "peak": 4096,
+        "live": 0
+      },
+      "mq": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "logs": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "world": {
+        "calls": 2,
+        "requested": 262144,
+        "peak": 262144,
+        "live": 0
+      },
+      "graph": {
+        "calls": 2,
+        "requested": 19170,
+        "peak": 19170,
+        "live": 0
+      }
+    },
+    "kernel-u13": {
+      "kv": {
+        "calls": 1,
+        "requested": 4096,
+        "peak": 4096,
+        "live": 0
+      },
+      "mq": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "logs": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "world": {
+        "calls": 1,
+        "requested": 131072,
+        "peak": 131072,
+        "live": 0
+      },
+      "graph": {
+        "calls": 2,
+        "requested": 19170,
+        "peak": 19170,
+        "live": 0
+      }
+    },
+    "model-u13": {
+      "kv": {
+        "calls": 1,
+        "requested": 4096,
+        "peak": 4096,
+        "live": 0
+      },
+      "mq": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "logs": {
+        "calls": 0,
+        "requested": 0,
+        "peak": 0,
+        "live": 0
+      },
+      "world": {
+        "calls": 2,
+        "requested": 262144,
+        "peak": 262144,
+        "live": 0
+      },
+      "graph": {
+        "calls": 2,
+        "requested": 19170,
+        "peak": 19170,
+        "live": 0
+      }
+    }
+  },
+  "objects": {
+    "kernel-puro": "1e510668309be0abf0d99a94c56481c25bcd009fe3dbfdf31d18344c5e85ef18",
+    "model-puro": "52b8136584b7a678e52c3b53926df3c0ab94fcb0691b2a88db5959dce66528ab",
+    "kernel-m10": "1e510668309be0abf0d99a94c56481c25bcd009fe3dbfdf31d18344c5e85ef18",
+    "model-m10": "52b8136584b7a678e52c3b53926df3c0ab94fcb0691b2a88db5959dce66528ab",
+    "kernel-u11": "1e510668309be0abf0d99a94c56481c25bcd009fe3dbfdf31d18344c5e85ef18",
+    "model-u11": "262fe8edb943a7e6d9136ff1bf1e34b9375fefd6f36f9d1f89cc725d342ec997",
+    "kernel-u12": "1e510668309be0abf0d99a94c56481c25bcd009fe3dbfdf31d18344c5e85ef18",
+    "model-u12": "c0ecef560e48d856887bb70679b6f8bcd7f31ba91b9ac52560da274955d0e79d",
+    "kernel-u13": "1e510668309be0abf0d99a94c56481c25bcd009fe3dbfdf31d18344c5e85ef18",
+    "model-u13": "c0ecef560e48d856887bb70679b6f8bcd7f31ba91b9ac52560da274955d0e79d"
+  },
+  "requests": 20992,
+  "input_sha256": "fb365a37208497ea94c1a65f65edd52eaa8348b2f26a4be9257609f52ce2f39c"
+}

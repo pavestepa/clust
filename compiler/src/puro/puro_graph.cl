@@ -132,11 +132,18 @@ pub class Graph {
     }
 
     pub fn fresh(self, f: Builder, functions: Array<Node>, alloc: usize): usize {
+        return self.constructed(f,functions,alloc,false);
+    }
+
+    pub fn constructed(self, f: Builder, functions: Array<Node>, alloc: usize, record: bool): usize {
         let receiver = f.blocks[alloc].target.slot;
         if !plain(f.blocks[alloc]) || self.defs[receiver]!=alloc || self.uses.starts[receiver]+2!=self.uses.starts[receiver+1] { return self.n; }
         let init = f.blocks[f.blocks[alloc].next];
-        if !plain(init) || init.op!=8 || !starts(functions[init.slot].name,"$core_vec.$init$") || init.args.len()!=1 ||
-           init.args[0].kind!=2 || init.args[0].slot!=receiver || init.args[0].children.len()!=0 { return self.n; }
+        if !plain(init) || init.op!=8 || init.args.len()==0 || init.args[0].kind!=2 ||
+           init.args[0].slot!=receiver || init.args[0].children.len()!=0 { return self.n; }
+        if record {
+            if !crate.construction_state.method(functions[init.slot].name,String.new("$init")) { return self.n; }
+        } else if !starts(functions[init.slot].name,"$core_vec.$init$") || init.args.len()!=1 { return self.n; }
         var def = init.next+0;
         let done = f.blocks[def];
         if !plain(done) || done.op!=15 || done.args[0].kind!=1 || done.args[0].slot!=receiver { return self.n; }

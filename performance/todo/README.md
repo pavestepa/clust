@@ -621,3 +621,7 @@ python3 -B performance/universality/reuse.py cost
 python3 -B performance/universality/reuse.py builds
 python3 -B performance/universality/reuse_edits.py
 ```
+
+## Object-oriented Todo
+
+The [object application](objects/README.md) implements the collection API with a controller, a service, repository and writer interfaces, and an array of Todo models. The [paired study](../results/2026-12-29/todo-objects/README.md) also tests the same service on the concurrent P0 host against the original Clust server, Rust Hyper and standalone ARM64.

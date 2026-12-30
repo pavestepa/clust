@@ -770,6 +770,7 @@ pub class Checked {
     pub fn emit(self, var output: crate.ir_module.Module, functions: Array<Node>, var types: crate.nominals.Registry,
                 items: Array<crate.modules.ModuleDecl>, symbols: Array<crate.adapters.Symbol>, sources: Array<crate.source.Source>) {
         if !self.accepted() { output.fail("cannot emit unverified MIR"); return; }
+        if output.mode==2 && self.model.models.len()!=0 { output.storage.models = self.model.models.copy(); }
         if output.mode!=0 && self.model.logical.len()!=0 { output.logical = self.model.logical.copy(); }
         if output.mode!=0 && self.model.turns.len()!=0 { output.turns = self.model.turns.copy(); }
         if output.mode!=0 && self.model.bounds.len()!=0 { output.bounds = self.model.bounds.copy(); }

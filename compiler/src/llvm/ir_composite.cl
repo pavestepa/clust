@@ -59,7 +59,7 @@ fn variants(var out: String, ty: String, drops: Array<usize>, first: usize) {
     out.append("after0:\n");
 }
 
-pub fn fields(var out: String, ty: String, drops: Array<usize>, own: usize, first: usize, mask: bool, offset: usize) {
+pub fn fields(var out: String, ty: String, drops: Array<usize>, own: usize, first: usize, mask: bool, offset: usize, small: bool) {
     var serial: usize = 0;
     if own!=0 {
         if own<=first { serial += 1; }
@@ -72,7 +72,12 @@ pub fn fields(var out: String, ty: String, drops: Array<usize>, own: usize, firs
             if mask {
                 let one: usize = 1;
                 out.append_string(fmt3("  %mask_slot~ = getelementptr ~, ptr %v, i32 0, i32 ~\n",number(k),ty,number(drops.len()+offset)));
-                out.append_string(fmt5("  %mask~ = load i64, ptr %mask_slot~\n  %bit~ = and i64 %mask~, ~\n",number(k),number(k),number(k),number(k),number(one << i)));
+                if small {
+                    out.append_string(fmt4("  %byte~ = load i8, ptr %mask_slot~\n  %mask~ = zext i8 %byte~ to i64\n",number(k),number(k),number(k),number(k)));
+                } else {
+                    out.append_string(fmt2("  %mask~ = load i64, ptr %mask_slot~\n",number(k),number(k)));
+                }
+                out.append_string(fmt3("  %bit~ = and i64 %mask~, ~\n",number(k),number(k),number(one << i)));
                 out.append_string(fmt6("  %live~ = icmp ne i64 %bit~, 0\n  br i1 %live~, label %live_field~, label %after~\nlive_field~:\n",number(k),number(k),number(k),number(k),number(k),number(k)));
             }
             out.append_string(fmt3("  %field~ = getelementptr ~, ptr %v, i32 0, i32 ~\n",number(k),ty,number(i+offset)));
@@ -150,7 +155,7 @@ pub fn resolve(var m: Module, key: String, layout: usize, types: Registry, items
     var out = begin(index,false);
     if sum { variants(out,ty,drops,first); }
     else if count!=0 { array_drop(out,ty,count,drops[0]-1,first); }
-    else { fields(out,ty,drops,own,first,mask,0); }
+    else { fields(out,ty,drops,own,first,mask,0,crate.puro_models.narrow(m,types,owner,layout)); }
     finish(out);
     m.glue.append_string(out);
     m.parts[known].target = index+1;

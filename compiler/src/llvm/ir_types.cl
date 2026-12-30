@@ -121,7 +121,14 @@ pub fn finish(var m: Module, types: Registry) {
     while i<m.records.len() {
         let rec = m.records[i];
         var out = crate.expressions.copy_name(rec.text);
-        if rec.mask || crate.ir_composite.masked(m,types.instances[rec.owner].ty.name,rec.layout) { out.append(", i64"); }
+        if rec.mask || crate.ir_composite.masked(m,types.instances[rec.owner].ty.name,rec.layout) {
+            if crate.puro_models.narrow(m,types,rec.owner,rec.layout) {
+                out.append(", i8");
+                if m.explain {
+                    m.explanation.append_string(fmt2("PURO ~ M5 compact ~-field row mask\n",types.instances[rec.owner].ty.name,number(types.instances[rec.owner].fields.len())));
+                }
+            } else { out.append(", i64"); }
+        }
         out.append(" }");
         m.declare(out);
         i += 1;

@@ -73,6 +73,40 @@ Clang and Zig linked the layout, callback, atomic, TLS, synchronization and moni
 
 **Bootstrap.** The module changed. The hash guard correctly selects P8 and P9 while rounded P8, P10 and P11 await a fresh layout and ownership review. Application planning remains at A8.4 with PURO.
 
+## PURO model default, 31 December 2026
+
+Native A8.4 selects **M1–M10 and U11–U13** for debug and release
+application builds. The [model controls](cli.md#model-plans) retain the
+pre-model pipeline with `CLUST_PURO_MODELS=0` and allow every intermediate
+level. Historical semantic selectors, including `CLUST_SEMANTIC=off`,
+keep their old behavior when the model selector is unset. Analysis-only,
+COLI-only and the Rust compiler do not emit model rewrites. The bootstrap
+policy, runtime selection, T5 and P14 are unchanged.
+
+| Area | Model rules | Generalization |
+| --- | --- | --- |
+| Data movement | M1 bulk snapshots, M2 changed-field writes, M3 immutable loans, M4 destination reuse, M5 compact liveness masks | U11 checks scalar strides and physical record alignment. |
+| Lifetime | M6 caller-owned scratch, M7 private range construction | U12 proves disjoint sibling paths through calls and checks reachable bulk writers. |
+| Serialization and persistence | M8 literal operations, M9 decimal pairs, M10 reusable row storage | U13 follows forwarding calls, recognizes additional unsigned widths and admits persistent rows independently of scratch. |
+
+The default broadens coverage. Gains depend on program shape and allocation
+pressure. The [paired replay](../performance/results/2026-12-31/model-study/README.md)
+measured +18.20% over pre-model PURO and −0.67% against M10 on Todo.
+The class-based queue and log inputs gained 82.96% and 127.31% over
+pre-model PURO. The five original kernels had unchanged LLVM IR.
+Track the remaining 3.86% gap to the similarly optimized flat Todo source.
+The next questions are how to avoid copying an unchanged field across
+repository calls and when the slab still pays for itself at a larger live set.
+
+**Default verification on Darwin arm64.** The clean release build reproduced
+the archived U13 LLVM IR with the selector unset for both Todo sources
+and both five-workload modules. Explicit levels 0, 10 and 13 also matched
+their archived controls. Each Todo binary reproduced all 20,992 responses
+byte for byte. Each workload module matched 1,040 oracle cases. The
+self-compiled native driver emitted identical IR for the collection API.
+These are correctness checks on the promoted build. Throughput figures
+above come from the earlier timed runs.
+
 ## Native default, 28 December 2026
 
 Native application emission now uses **A8.4 with PURO**. This supersedes the earlier opt-in decisions below. The historical [A8.4 measurements](../performance/results/2026-12-28/reuse/README.md) predate promotion. Their PURO control is the earlier pipeline. Compiler bootstrap policy and P14 are unchanged.
@@ -407,6 +441,136 @@ graph case measures traversal of compact validated words. Treat full compiler
 emission and traversal as separate measurements. The [full compiler check](../performance/results/2026-12-26/puro-universality/README.md#the-full-compiler-as-input)
 matched both drivers within each PURO mode. Only one line changed between
 modes, adding `alwaysinline` to a lexer predicate. The T1–T4 selection preserves R345c and the arithmetic policy.
+
+### Generalizing model plans through LIRA, SEAL and ARCO
+
+The original study compared each cumulative level with two frozen native
+controls, pre-model PURO and M10. The full Todo collection API and the five
+synchronous kernel contracts also ran against Rust, C++20 and handwritten
+Darwin AArch64. Each comparison validated results, rotated execution order
+and checked generated code for changes.
+
+| Step | Scope | Acceptance check |
+| --- | --- | --- |
+| U11 | M1–M5, logical candidates across COLI, scalar vector snapshots, field views and record padding | Independent ownership and exact capacity after grow, shrink, equality and empty input. Preserve typed bounds and reject nontrivial elements. |
+| U12 | M6–M7, independent field paths and additional trusted builders under a stack budget | Disjoint scratch for sibling fields, safe spill, no binding across capacity observation or an escape. |
+| U13 | M8–M10, transitive literal exposure, unsigned writer widths and persistent row storage | Limit expansion, verify both recursion paths, preserve the original for growth, slot exhaustion and unsupported values. |
+
+Implemented and measured on 31 December 2026. The
+[stage report](../performance/results/2026-12-31/model-study/README.md)
+contains the original five kernels, five equivalent class-based programs
+and the Todo collection replay. U12 removed the measured vector allocations
+in the class-based queue and log cases. The new U13 cases fired in separate
+tests. The 240-round Todo check measured a 3.86% gap to the equally
+optimized flat source. U13 is now the native model default.
+
+The three levels use `CLUST_PURO_MODELS=11`, `12` and `13`. LIRA nominates candidate operation families on pruned
+MIR, before COLI. Only the bit set per function crosses that boundary.
+It is independent of the recurrence cache. SEAL intersects these sets with
+the rebuilt physical graph and filters foreign or suspending bodies.
+PURO rechecks the concrete operands, call paths, vector ABI and edge guards
+before emitting each fast path. Type layout uses the nominal registry
+directly so that all producers and consumers of a layout agree.
+
+- U11 checks the element stride of primitive scalar snapshots, excludes
+  packed worklist indices, and keeps counts in elements. Only memory
+  operations use the checked byte extent. Typed views retain the original
+  failure edge. ARCO calculates the alignment of the full row before
+  choosing the smaller private mask. Other layouts keep M5 eligibility.
+- U12 summarizes individual paths through up to four owned byte fields.
+  All siblings must pass. ARCO charges 256 bytes per definition and path
+  against 1 KiB per function. Summary bits distinguish text, zero fill and
+  range writes. Only reachable sinks need to mask the private capacity
+  tag. An oversized first range can allocate independently. A populated
+  buffer still spills through the scalar path, preserving its prefix.
+- U13 follows at most three forwarding wrappers to a trusted core byte
+  operation, charging intervening uses against the expansion budget.
+  Two-path proof of an unsigned decimal writer binds the original integer
+  type. Only the fast path widens its input. Actual array insertion plus
+  a candidate setter can justify a slab without any temporary of that
+  type. The setter still has to pass the complete MIR check.
+
+The snapshot proof still requires a single straight-line setter. The
+storage candidates use bounded search, byte-specific scratch and a fixed
+64 by 128-byte slab. This is partial coverage of model programs. Further
+work includes mixed-element sibling paths, multi-block setters, independent
+slab sizing and cost calibration across distributions. Do not equate
+nomination counts with runtime hits.
+
+### Model storage experiments
+
+31 December 2026. The native backend has ten cumulative model rules in
+[PURO](../compiler/src/puro). Each runs after COLI,
+on physical MIR or verified layout metadata. Selection uses types, effects,
+field paths and trusted core operations. Application names and route IDs
+play no role. See the [CLI controls](cli.md#puro) and
+[Todo study](../performance/results/2026-12-31/todo-puro/README.md).
+
+| Stage | Eligibility and effect | Limits |
+| --- | --- | --- |
+| M1 | Fuse a single byte-array copy setter into one destination allocation and bulk transfer. Recognize a zero-based raw byte import into an empty reserved vector and guard disjointness. | The snapshot remains independently owned. Aliasing, small capacity and unrecognized loops retain scalar import. Empty and uninitialized fields retain ordinary assignment. |
+| M2 | Skip equal boolean field writes and byte-array replacement when length, logical capacity and bytes already match. | Constructors retain initialization. Raw external row writes remain explicit. |
+| M3 | Forward a byte snapshot to a single full-range core append when the input and output are distinct. Read immutable model byte lengths and checked element views at the use. | The forwarding rule requires a closed synchronous body. A model held across dynamic writer dispatch still owns its snapshot. |
+| M4 | Reuse the current field allocation if the new snapshot fits. Publish the exact capacity exposed by the original copy. | Scoped reuse within one owner. No cross-request pool or sharing between workers. |
+| M5 | Choose a compact record stride by narrowing private liveness bits to one byte for eligible owning classes with two to eight fields, a byte vector and a trailing boolean. | One layout per nominal representation. The same choice applies outside vectors. Weak payloads and specialized layouts retain the standard mask. |
+| M6 | Follow a fresh local byte vector or one model field through synchronous calls. Use a caller-owned 256-byte buffer if every use stays inside the call tree. | Reject observable capacity, escaping borrows, unknown calls, recursion on the tracked path, suspension and incompatible representations. Fall back to owned storage on growth. |
+| M7 | Extend the lifetime proof to byte vectors filled by trusted range appends with optional reservation, followed by a proven synchronous use. | The bulk write checks the physical capacity. Oversize writes keep checked growth and transfer the initialized prefix. |
+| M8 | Expose short literal comparisons and appends to LLVM through bounded inlining of the core operation and small single-call wrappers. | The literal has at most 64 bytes. At least half the call sites must qualify. The compiler retains the existing fallback and fault paths. |
+| M9 | Verify both paths of an unsigned decimal writer on MIR. Emit one to four digits using a table of digit pairs. | Require at least four free bytes, ordinary storage and input below 10,000. Larger values and growth keep the recursive implementation. |
+| M10 | Offer stable 128-byte slots to owning copy setters for models also used as array elements and proven as local temporaries. | One 64-slot slab per eligible module. Full slabs, lost claims and longer fields use the heap. Logical capacity stays exact. |
+
+M6 memoizes the effect of a callee on a parameter and field path. The
+analysis follows reborrows in the final MIR, including every arm of a
+lowered interface call. A candidate needs a possible write and a proof for
+every use. The search stops after 12 nested calls or 128 summaries per
+caller. At level M6 the model shape is an owning class with a single byte
+vector and scalar siblings, without a custom destructor or weak tracking.
+
+Each selected path gets one entry-block buffer, with at most four
+buffers per function. Only an initialized, empty descriptor can bind to it.
+A private capacity tag distinguishes the buffer from owned data. On growth
+the runtime path allocates independent storage and copies the initialized
+prefix before replacing the descriptor. Cleanup never frees a stack pointer.
+A persistent repository row still owns its bytes. Data crossing the native
+row boundary still require a copy. Removing this copy would require an
+independent proof of the row and lock lifetimes.
+
+The [lifetime study](../performance/results/2026-12-31/todo-lifetimes/README.md)
+compares M6 with the frozen M5 and original controls. The point API lagged
+P0 by 1.95%, 0.81% and 0.41% at one, two and four server threads. The
+full collection replay saved 57.08% of vector allocation calls relative
+to M5 and remained 9.22% behind the flat router. The compiler mode tests compare disabled and
+analysis IR and execute levels 0 through 13. Fixtures cover independent ownership, growth, shrinking,
+zero length, extra setter effects, scalar import fallback, checked reads,
+stack spill, indirect capacity observation, conflicting interface arms,
+returned owners and recursion.
+
+The [collection study](../performance/results/2026-12-31/todo-collection/README.md)
+uses the frozen M6 binaries, the original flat router and a flat router
+rebuilt at every stage. Only the full collection API exercises these new
+rules. The point API uses the native table and an external codec.
+
+[M7](../compiler/src/puro/puro_lifetimes.cl) checks the lifetime of the
+copied bytes. The source body may change after the append. Both the bulk
+capacity test and the T2 growth path recognize a stack destination.
+[M8](../compiler/src/puro/puro_text.cl) changes inline decisions only.
+[M9](../compiler/src/puro/puro_digits.cl) checks the conditional recursion,
+base, remainder, digit offset, cast and destination identity. The fallback
+retains ordinary push behavior for short buffers and exact capacities.
+
+[M10](../compiler/src/puro/puro_slots.cl) uses an atomic bitmap. A successful
+acquire claims one free slot. The final owner releases the bit after its
+last use. The data address remains stable across row moves and vector
+growth. Moving a field does not change the release rule. The vector drop
+path and copy setters identify these pointers by their private address
+range. Growing a field first allocates new storage, then copies the live
+prefix and releases the old slot. The slab reserves 8 KiB plus its bitmap
+outside the tracked heap. The confirmation replay put M10 0.18% behind
+the original flat router and 3.26% behind the router rebuilt with M10.
+The pool advantage disappeared within measurement noise at 256 and 4,096
+live records. The next open issue
+is proving whether an unchanged title can stay borrowed across service and
+repository calls when the destination row might also be updated.
 
 ### Five compiler transformations
 

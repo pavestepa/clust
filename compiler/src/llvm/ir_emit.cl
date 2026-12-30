@@ -77,16 +77,17 @@ fn slots(var b: Body, var m: Module, plan: Plan, f: Builder, types: Registry, it
         if b.drops[local]!=0 { crate.ir_cleanup.initialize(b,local); }
         i += 1;
     }
+    if m.storage.leases.len()!=0 { crate.puro_lifetimes.slots(b,m); }
     crate.ir_reads.entry(b,f);
     b.jump(f.entry);
 }
 
-fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, effects: Array<bool>, f: Builder, pc: usize, ret: String, types: Registry, items: Array<ModuleDecl>, scoped: bool, lease_id: usize) {
+fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, effects: Array<bool>, f: Builder, pc: usize, ret: String, types: Registry, items: Array<ModuleDecl>, scoped: bool, lease_id: usize, functions: Array<Node>) {
     let block = f.blocks[pc];
     let kind = block.kind;
     b.out.append_string(id("b",pc));
     b.out.append(":\n");
-    if lease_id!=0 && crate.ir_buffers.redirect(b,f,pc,m.buffers[lease_id-1]) { return; }
+    if lease_id!=0 && crate.ir_buffers.redirect(b,f,pc,m.storage.transfers[lease_id-1]) { return; }
     if pc<plan.skip.len() && plan.skip[pc] { b.jump(block.next); return; }
     if kind==1 { crate.ir_pool.retire(b,m); }
     if kind==0 { b.out.append("  unreachable\n"); }
@@ -141,6 +142,9 @@ fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, e
                 crate.semantic_bounds.address(b,m,f,pc,unwind,types,items)
             } else if pc<b.reads.len() && b.reads[pc]<f.locals.len() {
                 crate.ir_reads.read(b,m,f,pc,unwind,types,items)
+            } else if m.mode==2 && block.op==8 && crate.puro_models.stage()>=3 && b.frame==0 && m.variant==0 && lease_id==0 &&
+                      crate.puro_models.allowed(m,b.index,4) && crate.puro_models.field_read(f,block,functions,m) {
+                crate.puro_models.read(b,m,f,pc,unwind,types,items)
             } else { crate.ir_expr.operation(b,m,f,block,dest.ty,unwind,types,items) };
             if block.op==3 { crate.ir_fields.forget(b,m,f,pc,types,items); }
             let local = block.target.slot;
@@ -152,7 +156,18 @@ fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, e
                 crate.ir_cleanup.consumed(b,block);
                 if crate.ir_fields.replace(b,pc,dest,value,element,unwind) { b.jump(block.next); return; }
             }
+            if m.mode==2 && block.op==1 && block.target.children.len()!=0 &&
+               (dest.ty.equals(String.new("i1")) || crate.puro_models.stage()>=11) &&
+               crate.puro_models.allowed(m,b.index,2) &&
+               b.frame==0 && m.variant==0 && m.packed.len()==0 && crate.puro_models.stage()>=2 &&
+               crate.puro_models.changed(b,m,f,block,functions,dest.ty,dest.text,value,pc,types) {
+                b.jump(block.next);
+                return;
+            }
             b.store(dest.ty,value,dest.text);
+            if m.storage.leases.len()!=0 && m.variant==0 && lease_id==0 && b.frame==0 {
+                crate.puro_lifetimes.attach(b,m,pc,dest);
+            }
             if block.op!=8 && m.packed.len()!=0 { crate.ir_columns.scatter(b,m,f,pc,types,items); }
         }
         b.jump(block.next);
@@ -223,6 +238,13 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
         } else {0};
         if packed!=0 || (index<m.inline.len() && m.inline[index]) { b.out.append(" alwaysinline"); }
         b.out.append(" {\nentry:\n");
+        if m.mode==2 && crate.puro_models.stage()!=0 && packed==0 && !m.views[index] && m.variant==0 && lease_id==0 && plan.roots.len()==0 && !initializing {
+            if crate.puro_models.stage()>=9 && !effects[index] {
+                crate.puro_digits.emit(b,m,f,functions);
+            }
+            if crate.puro_models.allowed(m,index,1) { crate.puro_models.setter(b,m,f,functions,types); }
+            if crate.puro_models.stage()>=3 && crate.puro_models.allowed(m,index,1) { crate.puro_models.forward(b,m,f,functions); }
+        }
         if packed!=0 { crate.puro_packed.emit(b.out,m,f,packed,functions[index].name); }
         i = 0;
         while i<m.identities.len() {
@@ -303,10 +325,14 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
     i = 0;
     while i<f.blocks.len() && m.error.len()==0 {
         if i==redirect || (fragments.starts.len()!=0 && crate.provenance.contains(fragments.starts,i)) { i += 1; continue; }
-        if !emitted && (trials & 5)!=0 && f.blocks[i].kind==3 &&
+        if !emitted && m.mode==2 && b.frame==0 && m.variant==0 && lease_id==0 && f.blocks[i].kind==3 &&
+           f.parameters.len()==3 && crate.puro_models.stage()!=0 && crate.puro_models.allowed(m,b.index,64) && plan.roots.len()==0 &&
+           crate.puro_models.materialize(b,m,f,functions,i) {
+            emitted = true;
+        } else if !emitted && (trials & 5)!=0 && f.blocks[i].kind==3 &&
            crate.puro_trials.reduction(b,m,f,functions,plan,i,trials) {
             emitted = true;
-        } else { instruction(b,m,plan,graphs,effects,f,i,ret,types,items,(trials & 16)!=0,lease_id); }
+        } else { instruction(b,m,plan,graphs,effects,f,i,ret,types,items,(trials & 16)!=0,lease_id,functions); }
         i += 1;
     }
     if b.frame!=0 && m.error.len()==0 { crate.ir_frames.commits(b,m,f,types,items); }
@@ -410,6 +436,12 @@ fn generate(var m: Module, entry: usize, functions: Array<Node>, graphs: Array<B
         crate.puro_arena.select(m,functions,graphs);
     }
     crate.puro_identity.select(m,functions,graphs,foreign,effects,facts,writes,types,items);
+    if m.mode==2 && crate.puro_models.stage()>=11 { crate.seal.models(m,functions,graphs,effects,foreign); }
+    if m.mode==2 && crate.puro_models.stage()>=6 && m.storage.transfers.len()==0 {
+        crate.puro_lifetimes.select(m,functions,graphs,effects,foreign,plans,types);
+        if crate.puro_models.stage()>=8 { crate.puro_text.select(m,functions,graphs,effects,foreign); }
+        if crate.puro_models.stage()>=10 { crate.puro_slots.select(m,functions,graphs,types); }
+    }
     var i: usize = 0;
     while i<count { m.resumable.push(effects[i]==true); i += 1; }
     while (m.pending.len()!=0 || m.required.len()!=0 || m.variants.len()!=0) && m.error.len()==0 {
@@ -454,8 +486,8 @@ fn generate(var m: Module, entry: usize, functions: Array<Node>, graphs: Array<B
         function(m,target,plans[target],graphs,effects,target==entry,symbols,links[target],functions,facts,writes,types,items,sources,0);
         if m.variant==0 && links[target]<symbols.len() {
             var j: usize = 0;
-            while j<m.buffers.len() {
-                if m.buffers[j].root==target {
+            while j<m.storage.transfers.len() {
+                if m.storage.transfers[j].root==target {
                     function(m,target,plans[target],graphs,effects,false,symbols,links[target],functions,facts,writes,types,items,sources,j+1);
                 }
                 j += 1;

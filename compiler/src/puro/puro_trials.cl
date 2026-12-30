@@ -164,12 +164,19 @@ pub fn grow(var out: String, var m: Module, dst: String, count: String) {
     if m.explain { m.explanation.append("PURO appendRange T2 initial geometric capacity\n"); }
     m.declare(String.new("declare ptr @realloc(ptr, i64)"));
     m.declare(String.new("declare i64 @llvm.ctlz.i64(i64, i1 immarg)"));
-    if m.bounded_output {
+    // An empty stack-backed vector can bypass scalar spill on its first
+    // oversize append. Never pass a leased pointer to realloc. A populated
+    // vector or a bounded foreign receiver stays on the checked path.
+    let spill = !m.bounded_output && (m.storage.bulk & 16)!=0 && crate.puro_models.stage()>=12;
+    if m.bounded_output || ((m.storage.bulk & 16)!=0 && !spill) {
         out.append("  br i1 %bytes.ok, label %bytes.fast, label %bulk.owner\nbulk.owner:\n  %bulk.fixed = icmp slt i64 %bytes.raw, 0\n  br i1 %bulk.fixed, label %bytes.slow, label %bulk.check\nbulk.check:\n");
     } else { out.append("  br i1 %bytes.ok, label %bytes.fast, label %bulk.check\nbulk.check:\n"); }
     out.append_string(fmt2("  %bulk.old = load ptr, ptr ~\n  %bulk.size = add i64 ~, 0\n",dst,count));
     out.append("  %bulk.null = icmp eq ptr %bulk.old, null\n  %bulk.cap = icmp eq i64 %bytes.cap, 0\n  %bulk.empty = icmp eq i64 %bytes.len, 0\n  %bulk.small = icmp ule i64 %bulk.size, 67108864\n");
-    out.append("  %bulk.fresh = and i1 %bulk.null, %bulk.cap\n  %bulk.valid = and i1 %bulk.empty, %bulk.small\n  %bulk.take = and i1 %bulk.fresh, %bulk.valid\n  br i1 %bulk.take, label %bulk.allocate, label %bytes.slow\nbulk.allocate:\n");
+    if spill {
+        out.append("  %bulk.heap = and i1 %bulk.null, %bulk.cap\n  %bulk.stack = icmp eq i64 %bytes.raw, -9223372036854775552\n  %bulk.fresh = or i1 %bulk.heap, %bulk.stack\n");
+    } else { out.append("  %bulk.fresh = and i1 %bulk.null, %bulk.cap\n"); }
+    out.append("  %bulk.valid = and i1 %bulk.empty, %bulk.small\n  %bulk.take = and i1 %bulk.fresh, %bulk.valid\n  br i1 %bulk.take, label %bulk.allocate, label %bytes.slow\nbulk.allocate:\n");
     // Match the observable initial capacity of four and repeated doubling.
     out.append("  %bulk.tiny = icmp ult i64 %bulk.size, 4\n  %bulk.need = select i1 %bulk.tiny, i64 4, i64 %bulk.size\n  %bulk.prev = sub i64 %bulk.need, 1\n  %bulk.zeros = call i64 @llvm.ctlz.i64(i64 %bulk.prev, i1 false)\n  %bulk.shift = sub i64 64, %bulk.zeros\n  %bulk.amount = shl i64 1, %bulk.shift\n");
     out.append("  %bulk.new = call ptr @realloc(ptr null, i64 %bulk.amount)\n  %bulk.failed = icmp eq ptr %bulk.new, null\n  br i1 %bulk.failed, label %bytes.slow, label %bulk.commit\nbulk.commit:\n");

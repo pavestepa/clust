@@ -23,9 +23,11 @@ MODES = ['candidate', *CONTROLS]
 build.OUT = measure.OUT = corpus.OUT = OUT
 
 
-def emit(executable, stage=None, explain=False, source=None):
+def emit(executable, stage=None, explain=False, source=None, models=None):
     env = {k:v for k,v in os.environ.items() if not k.startswith('CLUST_')}
     env.update(CLUST_CARGO='/missing', CLUST_RUSTC='/missing')
+    if models is not None:
+        env['CLUST_PURO_MODELS'] = str(models)
     if stage:
         env['CLUST_SEMANTIC'] = stage
     if explain:
@@ -75,7 +77,7 @@ def sources():
     return {str(p.relative_to(ROOT)):digest(p) for p in files}
 
 
-def prepare(baseline):
+def prepare(baseline, models=None):
     OUT.mkdir(exist_ok=True,parents=True)
     links = build.link_flags()
     fixtures, graph = corpus.prepare(ARCHIVE/'puro-trials')
@@ -95,7 +97,7 @@ def prepare(baseline):
     log = (HERE.parent/'logquery/main.cl').read_text()
     shared = log[log.index('fn locate('):log.index('// A value above')]
     (OUT/'kernels.cl').write_text((HERE/'kernels.cl').read_text().replace('// LOGQUERY_FUNCTIONS', shared))
-    ir, explain = emit(baseline,explain=True)
+    ir, explain = emit(baseline,explain=True,models=models)
     if not all(' T'+str(i)+' ' in explain for i in range(1,5)) or ' T5 ' in explain:
         raise RuntimeError('Expected the checked PURO T1-T4 default')
     info = dict(cases_per_build=add_cases(), fixtures=fixtures, graph=graph, binaries={},

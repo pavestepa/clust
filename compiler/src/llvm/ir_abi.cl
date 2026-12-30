@@ -405,6 +405,7 @@ pub fn reject(var m: Module) {
     m.frames = crate.puro_frames.Slots.new();
     let logical: Array<u8> = [];
     m.logical = logical;
+    m.storage.models.clear();
     m.bounds.clear();
     m.turns.clear();
     let inline: Array<bool> = [];
