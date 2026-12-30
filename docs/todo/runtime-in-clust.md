@@ -20,6 +20,8 @@ On Darwin arm64 the release archive at `60cf0f9` exposes eleven unmangled `clust
 
 `Resume(frame, fault, result, request) -> u32` uses the C ABI. The request fields in declaration order are a u64 delay or byte count, child pointer, nullable resume pointer and result pointer. Freeze those offsets with target probes before replacing frame dispatch. Status 0 pops, 1 requeues, 2 sleeps, 3 pushes an owned child, 4 spawns, 5 joins, 6 cancels, 7 offloads a packet and 8 pushes a parent-owned child. Check lifetime and cleanup on every edge, including diagnostic replay after worker failure.
 
+The [complete Clust provider](../../runtime/README.md#native-clust-runtime) also exports a [v3 root and service ABI](../../runtime/clust/native.h). Only v3 accepts status 9. Request.child points to a transfer descriptor and Request.result points to a signed 64-bit completion slot. The descriptor borrow ends after submission. A pending read keeps its pinned destination and a private staging buffer until delivery or cancellation. The separate Rust PointTable and BufferFrame are Rust methods with no C export contract. New native hosts use the Clust table and buffer functions directly.
+
 ## First control
 
 Use the [matching release runtime](../../compiler/README.md#build-and-verify) from the repository root.

@@ -11,6 +11,7 @@ extern "C" fn frontend_mkdirs(path: Array<u8>): i32;
 extern "C" fn frontend_copy(source: Array<u8>, dest: Array<u8>): i32;
 extern "C" fn frontend_execute(path: Array<u8>, first: i32): i32;
 
+extern "C" fn frontend_runtime_mode(): i32;
 extern "C" fn frontend_runtime(var data: Array<u8>): i64;
 extern "C" fn frontend_darwin(): i32;
 extern "C" fn frontend_arm64(): i32;
@@ -34,14 +35,19 @@ pub fn arm64(): bool {
     unsafe* { return frontend_arm64()!=0; }
 }
 
-pub fn runtime_path(): String {
+pub fn runtime_mode(): i32 {
+    unsafe* { return frontend_runtime_mode(); }
+}
+
+pub fn runtime_path(native_io: bool): String {
     var data: Array<u8> = [];
     var n: i64 = 0;
     unsafe* { n = frontend_runtime(data); }
     if n<0 {
         var path = crate.profile.parent(arg(0));
         if path.len()!=0 { path.append("/"); }
-        path.append("libclust_runtime.a");
+        if native_io { path.append("libclust_native_runtime.a"); }
+        else { path.append("libclust_runtime.a"); }
         return path;
     }
     data.reserve(n as usize);

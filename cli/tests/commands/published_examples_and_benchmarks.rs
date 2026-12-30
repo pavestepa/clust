@@ -630,7 +630,7 @@ fn array_growth_keeps_descriptor_reads_after_mutation() {
 }
 
 #[test]
-fn synchronous_objects_defer_runtime_selection_until_link() {
+fn llvm_objects_defer_runtime_selection_until_link() {
     let source = include_str!("../fixtures/system/leaf.cl");
     let project = Project::new(source);
     for reference in [false, true] {
@@ -669,10 +669,14 @@ fn synchronous_objects_defer_runtime_selection_until_link() {
         .unwrap();
         for kind in ["--emit=object", "--emit=staticlib"] {
             let result = build(&[kind, "-o", "artifact"]);
-            assert!(!result.status.success());
-            assert!(String::from_utf8_lossy(&result.stderr)
-                .contains("native async library emission is not implemented"));
-            assert!(!project.0.join("artifact").exists());
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            let artifact = project.0.join("artifact");
+            assert!(fs::metadata(&artifact).unwrap().len() > 0);
+            fs::remove_file(artifact).unwrap();
         }
     }
 }

@@ -940,6 +940,7 @@ fn owned_slots_remove_before_a_destructor_fails() {
 #[test]
 fn c_resume_layout_and_posix_thread_round_trip() {
     let source = concat!(
+        include_str!("../../../runtime/clust/request.cl"),
         include_str!("../../../runtime/clust/resume.cl"),
         include_str!("../../../runtime/clust/posix.cl"),
         include_str!("../fixtures/system/callbacks.cl"),
@@ -1060,6 +1061,7 @@ fn owned_slots_reuse_capacity_with_nested_array_owners() {
 #[test]
 fn retained_c_callbacks_follow_the_runtime_root_through_yield_timer_and_fault() {
     let source = concat!(
+        include_str!("../../../runtime/clust/request.cl"),
         include_str!("../../../runtime/clust/resume.cl"),
         include_str!("../fixtures/system/scheduler.cl"),
     );
@@ -1095,7 +1097,10 @@ fn system_ir(source: &str, semantic: &str, flags: &[&str]) -> String {
 fn c_resume_exports_have_the_platform_signature_and_no_unwind() {
     for (semantic, flags) in PIPELINES {
         let ir = system_ir(
-            include_str!("../../../runtime/clust/resume.cl"),
+            concat!(
+                include_str!("../../../runtime/clust/request.cl"),
+                include_str!("../../../runtime/clust/resume.cl"),
+            ),
             semantic,
             flags,
         );
@@ -1327,6 +1332,7 @@ fn posix_failure_statuses_preserve_outputs_and_join_failure_aborts() {
 fn retained_callback_binding_cannot_return_a_local_context() {
     rejected(&[(
         concat!(
+            include_str!("../../../runtime/clust/request.cl"),
             include_str!("../../../runtime/clust/resume.cl"),
             r#"
         fn leak(): ResumeBinding {

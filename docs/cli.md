@@ -26,7 +26,7 @@ clust run examples/clust_counter/main.cl -- argument1 argument2
 
 Both flags work before the command or in its options. `clust --version` reports the selected implementation. Options after the `run` separator `--` belong to the program. `--release` selects the backend optimization level. Debug and release both check integer overflow by default. Use `--overflow-checks=off` for wrapping arithmetic.
 
-`syntax` checks the entry grammar. `check` also verifies module resolution, types, ownership and cleanup. `emit-llvm` prints LLVM IR on stdout. `build` produces an executable, an object with `--emit=object`, or a static library with `--emit=staticlib`. Native async libraries are unsupported. `run` inherits the current directory and standard streams, forwards arguments after `--` and returns the program exit code. File runs remove temporary build products.
+`syntax` checks the entry grammar. `check` also verifies module resolution, types, ownership and cleanup. `emit-llvm` prints LLVM IR on stdout. `build` produces an executable, an object with `--emit=object`, or a static library with `--emit=staticlib`. LLVM objects and archives can contain continuation frames. Link a matching runtime when producing the executable. `run` inherits the current directory and standard streams, forwards arguments after `--` and returns the program exit code. File runs remove temporary build products.
 
 The Clust compiler reports an unsupported LLVM operation directly. It can discard an invalid PURO plan and retry baseline LLVM. The Rust implementation can also generate Rust during `build` or `run` when LLVM emission fails. Use `emit-llvm` to require LLVM on either implementation. `eval` and `emit-rust` always use the Rust reference implementation, even without the flag. Evaluation reports `ForeignFunction` for external calls.
 
@@ -38,9 +38,18 @@ clust emit-rust examples/clust_counter/main.cl --by-rust-compile
 
 Set `CLUST_CLANG` or `CLUST_AR` to choose the application compiler driver or archiver. Continuations link `libclust_runtime.a` beside the CLI unless `CLUST_RUNTIME_LIB` specifies another matching archive. See [PURO modes](#puro) for diagnostic settings.
 
+### Selecting the Clust runtime
+
+`CLUST_RUNTIME=clust` selects the independent [Clust runtime](../runtime/README.md#native-clust-runtime) and v3 I/O lowering in the native compiler. With the variable unset or set to `rust`, the compiler preserves the v1/v2 reference path. `CLUST_RUNTIME_LIB` overrides the path after selecting the ABI. A v3 object requires a v3 archive. The separate `--by-rust-compile` option changes the compiler implementation.
+
+```sh
+python3 -B runtime/clust/build_runtime.py
+CLUST_RUNTIME=clust target/release/clust run examples/clust_continuations_resources/main.cl --release
+```
+
 ### Selecting a synchronous runtime
 
-A synchronous LLVM object or static library can reference runtime symbols for text and shared cells. Build it without a preinstalled runtime, then choose one provider at the final link. This also applies to the Rust reference compiler when it emits LLVM. A program with continuation frames or task cleanup still requires an executable build and the complete runtime.
+A synchronous LLVM object or static library can reference runtime symbols for text and shared cells. Build it without a preinstalled runtime, then choose one provider at the final link. This also applies to the Rust reference compiler when it emits LLVM. A program with continuation frames or task cleanup requires a complete runtime at final link.
 
 To use the [independent synchronous archive](../runtime/README.md#independent-synchronous-runtime) with a single executable, run the following from the repository root after building the CLI.
 
@@ -130,7 +139,7 @@ fn main(): async i32 {
 }
 ```
 
-`spawn` transfers eligible owned arguments; `join()` and `cancel()` consume the handle without an await expression and wait for descendant cleanup. Task results are scalars or plain-data aggregates. `core.fs` provides owned file open/create, `read_at` and `write_at`; `core.net` provides owned IPv4 TCP listen/connect/accept and bounded receive/send. Both use the selected native driver. The current [file and TCP examples](../examples/README.md#compiler-coverage) require `--by-rust-compile` to generate the application code around this runtime. Proven scalar CPU tasks may run on a work-stealing pool (`CLUST_WORKERS`); resource and suspending frames stay pinned to their owner.
+`spawn` transfers eligible owned arguments; `join()` and `cancel()` consume the handle without an await expression and wait for descendant cleanup. Task results are scalars or plain-data aggregates. `core.fs` provides owned file open/create, `read_at` and `write_at`; `core.net` provides owned IPv4 TCP listen/connect/accept and bounded receive/send. Both use the selected native driver. Use `CLUST_RUNTIME=clust` for the [file and TCP examples](../examples/README.md#compiler-coverage) with native LLVM, or `--by-rust-compile` for the reference application path. Proven scalar CPU tasks may run on a work-stealing pool (`CLUST_WORKERS`); resource and suspending frames stay pinned to their owner.
 
 The historical Rust adapter and Tokio profiles are archived in the [historical Rust integration record](rust-interop.md#archived-cli-profiles).
 

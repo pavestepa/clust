@@ -149,7 +149,7 @@ pub(super) fn execute(
                 if emit == async_command::Emit::Executable && program.main.is_none() {
                     return Err("executable requires main".into());
                 }
-                if native_io && emit != async_command::Emit::Executable {
+                if native_io && !use_llvm && emit != async_command::Emit::Executable {
                     return Err("native async library emission is not implemented".into());
                 }
                 let requested_output = output.clone();

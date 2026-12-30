@@ -17,6 +17,7 @@ jobs:
         env:
           RUSTUP_TOOLCHAIN: 1.88.0
       - run: python3 -B runtime/clust/check_leaf.py --compiler target/debug/clust --sanitizers
+      - run: python3 -B runtime/clust/check_runtime.py --compiler target/debug/clust --sanitizers
       - run: cargo +1.88.0 test --locked -p clust-runtime --features legacy-tokio --test concurrency
       - run: 'cargo +1.88.0 test --locked -p clust --features legacy-interop-tests --test commands mixed::'
       - run: cargo +1.88.0 test --locked -p clust --features legacy-interop-tests --test commands rust_adapters_allow_unsafe_calls_without_source_unsafe_and_unwind_through_clust
@@ -33,7 +34,10 @@ jobs:
         run: |
           backend=$(cargo +1.88.0 run --quiet --locked -p clust-runtime --no-default-features --example probe_io)
           case "$backend" in
-            Uring) cargo +1.88.0 test --locked -p clust-runtime --no-default-features --test uring -- --ignored ;;
+            Uring)
+              cargo +1.88.0 test --locked -p clust-runtime --no-default-features --test uring -- --ignored
+              echo "CLUST_TEST_URING=1" >> "$GITHUB_ENV"
+              ;;
             Epoll) echo "::notice::Real io_uring integration tests skipped: this runner selected the verified epoll fallback." ;;
             *) echo "Unexpected Linux I/O backend: $backend"; exit 1 ;;
           esac
@@ -43,3 +47,4 @@ jobs:
         env:
           RUSTUP_TOOLCHAIN: 1.88.0
       - run: python3 -B runtime/clust/check_leaf.py --compiler target/debug/clust
+      - run: python3 -B runtime/clust/check_runtime.py --compiler target/debug/clust

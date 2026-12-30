@@ -59,24 +59,24 @@ def symbols(path, darwin):
     return defined, imported
 
 
-def check_providers(paths, darwin):
-    counts = Counter(name for path in paths for name in symbols(path, darwin)[0] if name in ABI)
+def check_providers(paths, darwin, abi=ABI):
+    counts = Counter(name for path in paths for name in symbols(path, darwin)[0] if name in abi)
     duplicate = sorted(name for name, count in counts.items() if count > 1)
     require(not duplicate, f"duplicate runtime providers for {duplicate}")
-    missing = sorted(ABI - counts.keys())
+    missing = sorted(abi - counts.keys())
     require(not missing, f"missing runtime symbols {missing}")
 
 
-def audit_archive(archive, darwin=None, ar=("ar",)):
+def audit_archive(archive, darwin=None, ar=("ar",), members=MEMBERS, abi=ABI):
     if darwin is None:
         darwin = sys.platform == "darwin"
-    check_providers([archive], darwin)
+    check_providers([archive], darwin, abi)
     names = subprocess.check_output([*ar, "t", archive], text=True).splitlines()
     if names and names[0] in ("__.SYMDEF", "__.SYMDEF SORTED"):
         names.pop(0)
-    require(sorted(names) == sorted(MEMBERS), f"unexpected archive members {names}")
+    require(sorted(names) == sorted(members), f"unexpected archive members {names}")
     with tempfile.TemporaryDirectory() as work:
-        for name, (exports, allowed) in MEMBERS.items():
+        for name, (exports, allowed) in members.items():
             member = Path(work) / name
             member.write_bytes(subprocess.check_output([*ar, "p", archive, name]))
             defined, imported = symbols(member, darwin)

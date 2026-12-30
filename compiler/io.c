@@ -322,6 +322,12 @@ cleanup:
     return result ? 1 : code;
 }
 
+int32_t frontend_runtime_mode(void) {
+    const char *name = getenv("CLUST_RUNTIME");
+    if (!name || !strcmp(name, "rust")) return 0;
+    return !strcmp(name, "clust") ? 1 : -1;
+}
+
 int64_t frontend_runtime(uint8_t *out, size_t capacity) {
     const char *path = getenv("CLUST_RUNTIME_LIB");
     return path ? copy_bytes(path, out, capacity) : -1;

@@ -1,13 +1,4 @@
-// Stable C ABI shared with native_frame.rs. Frame storage and the result
-// slot belong to the caller until the scheduler has drained the activation.
-#[repr(C)]
-pub struct Request {
-    pub delay: u64
-    pub child: var *()
-    pub resume: extern "C" (var *(), var *bool, var *(), var *Request) => u32
-    pub result: var *()
-}
-
+// The callback harness prepends request.cl before compiling this adapter.
 // A borrowed callback registration for a root or a status-8 child.
 // The scheduler's private Activation has a different layout.
 #[repr(C)]

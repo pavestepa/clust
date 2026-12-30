@@ -300,6 +300,9 @@ fn resolve_project(path: String, text: Array<u8>, prepare: bool, bodies: bool, f
                 if emitting {
                     if mode!=0 && crate.semantic.stage()<0 { line(2,String.new("CLUST_SEMANTIC must be off, s0 through s6, u0 through u3, v0 through v3, a0 through a8, a8.2, a8.3, a8.4, f0 through f3")); return 1; }
                     var output = crate.ir_module.Module.new();
+                    let runtime_mode = crate.native_tools.runtime_mode();
+                    if runtime_mode<0 { line(2,String.new("CLUST_RUNTIME must be clust or rust")); return 1; }
+                    output.native_io = runtime_mode==1;
                     output.mode = mode;
                     output.explain = crate.native_tools.explain();
                     output.checked = options.checked;
@@ -309,6 +312,7 @@ fn resolve_project(path: String, text: Array<u8>, prepare: bool, bodies: bool, f
                         // Only the native baseline is a valid fallback. Never reuse
                         // declarations, locations or layout hints from the failed plan.
                         var baseline = crate.ir_module.Module.new();
+                        baseline.native_io = output.native_io;
                         baseline.arm64 = output.arm64;
                         baseline.checked = output.checked;
                         if output.explanation.len()!=0 {
@@ -329,13 +333,13 @@ fn resolve_project(path: String, text: Array<u8>, prepare: bool, bodies: bool, f
                     let data = bytes(output.finish());
                     if options.build {
                         if options.kind==0 && !output.executable { line(2,String.new("executable requires main")); return 1; }
-                        if options.kind!=0 && output.scheduler { line(2,String.new("native async library emission is not implemented")); return 1; }
                         if !options.protect(package.sources) { line(2,String.new("output would overwrite source")); return 1; }
-                        let runtime = crate.native_tools.runtime_path();
+                        let runtime = crate.native_tools.runtime_path(output.native_io);
                         if options.kind==0 && output.runtime && !crate.disk.regular(runtime) {
                             var error = String.new("missing prebuilt continuation runtime at ");
                             error.append_string(runtime);
-                            error.append("; install libclust_runtime.a beside clust or set CLUST_RUNTIME_LIB");
+                            if output.native_io { error.append("; build runtime/clust/build_runtime.py or set CLUST_RUNTIME_LIB"); }
+                            else { error.append("; install libclust_runtime.a beside clust or set CLUST_RUNTIME_LIB"); }
                             line(2,error);
                             return 1;
                         }

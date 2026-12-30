@@ -87,8 +87,7 @@ typedef struct {
     pthread_cond_t changed;
 } ClustMonitor;
 
-int32_t clust_posix_monitor_create_v1(int32_t (*body)(void *, void *), void **out) {
-    if (!body || !out) return EINVAL;
+static int32_t monitor_create(void **out) {
     ClustMonitor *m = malloc(sizeof(*m));
     if (!m) return ENOMEM;
     int status = pthread_mutex_init(&m->lock, NULL);
@@ -102,6 +101,16 @@ int32_t clust_posix_monitor_create_v1(int32_t (*body)(void *, void *), void **ou
     }
     *out = m;
     return 0;
+}
+
+int32_t clust_posix_monitor_create_v1(int32_t (*body)(void *, void *), void **out) {
+    if (!body || !out) return EINVAL;
+    return monitor_create(out);
+}
+
+void *clust_gate_new(void) {
+    void *gate = NULL;
+    return monitor_create(&gate) ? NULL : gate;
 }
 
 // A synchronization failure invalidates the ownership contract. Never

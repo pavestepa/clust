@@ -16,7 +16,7 @@ Native Clust uses [A8.4 semantic planning](docs/semantic-planning.md#lira-seal-a
 
 ## What runs today
 
-The [compiler written in Clust](compiler/README.md) handles `syntax`, `check`, `emit-llvm`, `build` and `run` by default. Both debug and release builds enable PURO and checked integer arithmetic. The compiler emits LLVM IR and Clang produces native executables and libraries. The continuation runtime and the bootstrap compiler still use Rust.
+The [compiler written in Clust](compiler/README.md) handles `syntax`, `check`, `emit-llvm`, `build` and `run` by default. Both debug and release builds enable PURO and checked integer arithmetic. The compiler emits LLVM IR and Clang produces native executables and libraries. The [Clust runtime](runtime/README.md#native-clust-runtime) is available through `CLUST_RUNTIME=clust`. Rust supplies the default runtime and compiler bootstrap.
 
 | Command | Compiler | Application optimization |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ The [compiler written in Clust](compiler/README.md) handles `syntax`, `check`, `
 | `clust build app.cl --by-rust-compile` | Rust | PURO on the LLVM path |
 | `clust build app.cl --by-rust-compile --coli-only` | Rust | COLI without PURO |
 
-The native path reports unsupported programs directly. Use the [Rust fallback](compiler/rust/) explicitly for the [four examples outside current LLVM coverage](examples/README.md#compiler-coverage). The [checkpoint record](docs/native-compiler-checkpoints.md#native-default-28-december-2026) covers the bootstrap, performance limits and [open tasks and research questions](docs/todo/README.md).
+The native path reports unsupported programs directly. Use the [Rust fallback](compiler/rust/) for inherited weak identity. The [file and TCP examples](examples/README.md#compiler-coverage) also support native LLVM with the Clust runtime. The [checkpoint record](docs/native-compiler-checkpoints.md#native-default-28-december-2026) covers the bootstrap, performance limits and [open tasks and research questions](docs/todo/README.md).
 
 The [U13 model pipeline](docs/native-compiler-checkpoints.md#puro-model-default-31-december-2026) runs in native debug and release builds. It can reuse field allocations, borrow immutable data, compact record metadata and lend temporary buffers across synchronous calls. It keeps checked fallback paths when a proof or a runtime guard fails. See [measurements on Todo and five workloads](performance/results/2026-12-31/model-study/README.md).
 
@@ -69,6 +69,13 @@ clust check examples/clust_counter/main.cl
 To build and execute the native version, use `clust run examples/clust_counter/main.cl`. The example communicates its result through process exit code `5`. Use `clust emit-llvm examples/clust_counter/main.cl` to inspect the generated LLVM IR. [CLI guide](docs/cli.md)
 
 ## What does native performance look like?
+
+The [29 December runtime comparison](performance/results/2026-12-29/native-runtime/README.md) measures the two archives with the same continuation and application objects. To try the Clust implementation after building the CLI, run the following commands.
+
+```sh
+python3 -B runtime/clust/build_runtime.py
+CLUST_RUNTIME=clust clust run examples/clust_continuations_resources/main.cl --release
+```
 
 The [18 December comparison](performance/results/2026-12-17/puro-compiler/todo-p14/README.md) used the Clust compiler with the direct P9 + P10 + P11 configuration on Apple Silicon and PostgreSQL 16.15. These are medians from ten long runs at 1,024 concurrent HTTP connections and 16 database sessions. RSS measures the server process.
 

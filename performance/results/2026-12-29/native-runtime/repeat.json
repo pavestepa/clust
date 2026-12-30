@@ -1,0 +1,3698 @@
+{
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "rounds": 12,
+  "cases": {
+    "yield": {
+      "count": 4000000,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 24204584,
+          "wall_ns": 29606084,
+          "cpu_ns": 27697000,
+          "rss_bytes": 1703936
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 19367875,
+          "wall_ns": 23936709,
+          "cpu_ns": 22160000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 19489375,
+          "wall_ns": 24193208,
+          "cpu_ns": 22257000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 24325291,
+          "wall_ns": 29704458,
+          "cpu_ns": 27927000,
+          "rss_bytes": 1703936
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 24628125,
+          "wall_ns": 29977834,
+          "cpu_ns": 28075000,
+          "rss_bytes": 1703936
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 19531750,
+          "wall_ns": 24190750,
+          "cpu_ns": 22244000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 19417167,
+          "wall_ns": 24010708,
+          "cpu_ns": 22194000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 24270375,
+          "wall_ns": 29496833,
+          "cpu_ns": 27501000,
+          "rss_bytes": 1703936
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 24228792,
+          "wall_ns": 29193542,
+          "cpu_ns": 27454000,
+          "rss_bytes": 1703936
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 19389458,
+          "wall_ns": 24067666,
+          "cpu_ns": 22246000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 19522167,
+          "wall_ns": 23990792,
+          "cpu_ns": 22079000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 24885125,
+          "wall_ns": 30139000,
+          "cpu_ns": 28285000,
+          "rss_bytes": 1703936
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 24348250,
+          "wall_ns": 29360583,
+          "cpu_ns": 27582000,
+          "rss_bytes": 1703936
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 19267667,
+          "wall_ns": 23743916,
+          "cpu_ns": 21938000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 19287083,
+          "wall_ns": 23809750,
+          "cpu_ns": 22058000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 25120834,
+          "wall_ns": 30244125,
+          "cpu_ns": 28390000,
+          "rss_bytes": 1703936
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 24960209,
+          "wall_ns": 30148042,
+          "cpu_ns": 28202000,
+          "rss_bytes": 1703936
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 19401916,
+          "wall_ns": 24052375,
+          "cpu_ns": 22226000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 19332625,
+          "wall_ns": 23809666,
+          "cpu_ns": 21967000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 24696250,
+          "wall_ns": 30114666,
+          "cpu_ns": 28266000,
+          "rss_bytes": 1703936
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 24055000,
+          "wall_ns": 29509000,
+          "cpu_ns": 27812000,
+          "rss_bytes": 1703936
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 19551959,
+          "wall_ns": 24065250,
+          "cpu_ns": 22191000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 19495708,
+          "wall_ns": 24025583,
+          "cpu_ns": 22277000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 24446792,
+          "wall_ns": 29664167,
+          "cpu_ns": 27801000,
+          "rss_bytes": 1703936
+        }
+      ],
+      "latency_ns": {
+        "rust": [
+          0,
+          42
+        ],
+        "clust": [
+          0,
+          42
+        ]
+      }
+    },
+    "spawn": {
+      "count": 100000,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 30752958,
+          "wall_ns": 36104500,
+          "cpu_ns": 34413000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 7259791,
+          "wall_ns": 11728000,
+          "cpu_ns": 9905000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 7010167,
+          "wall_ns": 11214209,
+          "cpu_ns": 9563000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 29657583,
+          "wall_ns": 34741584,
+          "cpu_ns": 33055000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 30590916,
+          "wall_ns": 36030166,
+          "cpu_ns": 34149000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 7215667,
+          "wall_ns": 11949500,
+          "cpu_ns": 10148000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 7128375,
+          "wall_ns": 11631083,
+          "cpu_ns": 9865000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 30268584,
+          "wall_ns": 35228708,
+          "cpu_ns": 33497000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 32114667,
+          "wall_ns": 37982500,
+          "cpu_ns": 35928000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 7217625,
+          "wall_ns": 11534292,
+          "cpu_ns": 9800000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 7278083,
+          "wall_ns": 11694875,
+          "cpu_ns": 10114000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 31143042,
+          "wall_ns": 36183083,
+          "cpu_ns": 34393000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 30972292,
+          "wall_ns": 36066166,
+          "cpu_ns": 34205000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 7199833,
+          "wall_ns": 11814125,
+          "cpu_ns": 10181000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 7533625,
+          "wall_ns": 12106292,
+          "cpu_ns": 10528000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 31325500,
+          "wall_ns": 36420875,
+          "cpu_ns": 34674000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 31528083,
+          "wall_ns": 36528375,
+          "cpu_ns": 34753000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 7507208,
+          "wall_ns": 11945583,
+          "cpu_ns": 10237000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 7245000,
+          "wall_ns": 11270792,
+          "cpu_ns": 9681000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 32272166,
+          "wall_ns": 37021750,
+          "cpu_ns": 35276000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 29720166,
+          "wall_ns": 34648917,
+          "cpu_ns": 32969000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 7122667,
+          "wall_ns": 11430083,
+          "cpu_ns": 9781000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 7350041,
+          "wall_ns": 11360792,
+          "cpu_ns": 9686000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 30520334,
+          "wall_ns": 35555709,
+          "cpu_ns": 33802000,
+          "rss_bytes": 1851392
+        }
+      ],
+      "latency_ns": {
+        "rust": [
+          292,
+          375
+        ],
+        "clust": [
+          83,
+          125
+        ]
+      }
+    },
+    "nested": {
+      "count": 1500000,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 20907417,
+          "wall_ns": 25971584,
+          "cpu_ns": 24121000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 18565209,
+          "wall_ns": 22954625,
+          "cpu_ns": 21052000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 18464625,
+          "wall_ns": 23184000,
+          "cpu_ns": 21339000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 20951792,
+          "wall_ns": 26061041,
+          "cpu_ns": 24200000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 20888708,
+          "wall_ns": 26058167,
+          "cpu_ns": 24120000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 18859625,
+          "wall_ns": 23123000,
+          "cpu_ns": 21426000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 18427750,
+          "wall_ns": 22798000,
+          "cpu_ns": 21138000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 21294250,
+          "wall_ns": 29073000,
+          "cpu_ns": 24520000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 20979125,
+          "wall_ns": 25917708,
+          "cpu_ns": 24217000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 18677583,
+          "wall_ns": 23346167,
+          "cpu_ns": 21705000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 18421584,
+          "wall_ns": 22669084,
+          "cpu_ns": 20955000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 20861250,
+          "wall_ns": 26130250,
+          "cpu_ns": 24307000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 20895500,
+          "wall_ns": 25996875,
+          "cpu_ns": 24232000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 18750042,
+          "wall_ns": 23386125,
+          "cpu_ns": 21500000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 18432250,
+          "wall_ns": 22685875,
+          "cpu_ns": 21033000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 20701000,
+          "wall_ns": 26060542,
+          "cpu_ns": 24231000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 20883250,
+          "wall_ns": 25937875,
+          "cpu_ns": 24153000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 18602750,
+          "wall_ns": 22980958,
+          "cpu_ns": 21241000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 18468084,
+          "wall_ns": 22768167,
+          "cpu_ns": 21050000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 20743166,
+          "wall_ns": 25953750,
+          "cpu_ns": 24231000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 20841500,
+          "wall_ns": 25958625,
+          "cpu_ns": 24160000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 18710292,
+          "wall_ns": 23180042,
+          "cpu_ns": 21398000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 18495500,
+          "wall_ns": 22819916,
+          "cpu_ns": 21047000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 20798125,
+          "wall_ns": 26125250,
+          "cpu_ns": 24266000,
+          "rss_bytes": 1736704
+        }
+      ],
+      "latency_ns": {
+        "rust": [
+          0,
+          42
+        ],
+        "clust": [
+          0,
+          42
+        ]
+      }
+    },
+    "timer": {
+      "count": 64,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 80644333,
+          "wall_ns": 86335541,
+          "cpu_ns": 4602000,
+          "rss_bytes": 1720320
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 72773083,
+          "wall_ns": 77421458,
+          "cpu_ns": 3423000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 72788625,
+          "wall_ns": 77741958,
+          "cpu_ns": 3744000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 80872750,
+          "wall_ns": 86359333,
+          "cpu_ns": 4535000,
+          "rss_bytes": 1720320
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 80898625,
+          "wall_ns": 86491583,
+          "cpu_ns": 4762000,
+          "rss_bytes": 1720320
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 72642375,
+          "wall_ns": 77350458,
+          "cpu_ns": 3471000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 72807917,
+          "wall_ns": 77475125,
+          "cpu_ns": 3405000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 80222458,
+          "wall_ns": 85616500,
+          "cpu_ns": 4542000,
+          "rss_bytes": 1720320
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 81066875,
+          "wall_ns": 86681667,
+          "cpu_ns": 4675000,
+          "rss_bytes": 1720320
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 72805417,
+          "wall_ns": 77487750,
+          "cpu_ns": 3399000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 72720000,
+          "wall_ns": 77675333,
+          "cpu_ns": 3862000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 81165750,
+          "wall_ns": 86511500,
+          "cpu_ns": 4450000,
+          "rss_bytes": 1720320
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 80707208,
+          "wall_ns": 86101875,
+          "cpu_ns": 4504000,
+          "rss_bytes": 1720320
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 72832167,
+          "wall_ns": 77573375,
+          "cpu_ns": 3416000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 72700125,
+          "wall_ns": 77615916,
+          "cpu_ns": 3555000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 80972625,
+          "wall_ns": 86812750,
+          "cpu_ns": 4638000,
+          "rss_bytes": 1720320
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 80860958,
+          "wall_ns": 86156084,
+          "cpu_ns": 4477000,
+          "rss_bytes": 1720320
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 72775209,
+          "wall_ns": 77570709,
+          "cpu_ns": 3526000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 72546083,
+          "wall_ns": 77494708,
+          "cpu_ns": 3577000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 80773417,
+          "wall_ns": 86467000,
+          "cpu_ns": 4621000,
+          "rss_bytes": 1720320
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 81090375,
+          "wall_ns": 86538084,
+          "cpu_ns": 4545000,
+          "rss_bytes": 1720320
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 72728458,
+          "wall_ns": 77174542,
+          "cpu_ns": 3422000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 72789208,
+          "wall_ns": 77380333,
+          "cpu_ns": 3320000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 81078750,
+          "wall_ns": 86749875,
+          "cpu_ns": 4761000,
+          "rss_bytes": 1720320
+        }
+      ],
+      "latency_ns": {
+        "rust": [
+          1265708,
+          1276000
+        ],
+        "clust": [
+          1137125,
+          1143375
+        ]
+      }
+    },
+    "worker": {
+      "count": 8192,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 25483958,
+          "wall_ns": 30575500,
+          "cpu_ns": 29520000,
+          "rss_bytes": 2293760
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 25079750,
+          "wall_ns": 29357042,
+          "cpu_ns": 28446000,
+          "rss_bytes": 1556480
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 25137334,
+          "wall_ns": 29524583,
+          "cpu_ns": 29076000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 25098125,
+          "wall_ns": 30402792,
+          "cpu_ns": 29337000,
+          "rss_bytes": 2310144
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 25422708,
+          "wall_ns": 30856666,
+          "cpu_ns": 30026000,
+          "rss_bytes": 2293760
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 25379958,
+          "wall_ns": 29905375,
+          "cpu_ns": 29051000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 25668792,
+          "wall_ns": 30115333,
+          "cpu_ns": 29313000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 25004125,
+          "wall_ns": 30127000,
+          "cpu_ns": 28666000,
+          "rss_bytes": 2310144
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 26135750,
+          "wall_ns": 31375291,
+          "cpu_ns": 30469000,
+          "rss_bytes": 2310144
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 25175875,
+          "wall_ns": 29691541,
+          "cpu_ns": 28733000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 25720250,
+          "wall_ns": 30186083,
+          "cpu_ns": 29539000,
+          "rss_bytes": 1540096
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 27031375,
+          "wall_ns": 32033041,
+          "cpu_ns": 31541000,
+          "rss_bytes": 2310144
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 26014083,
+          "wall_ns": 30848292,
+          "cpu_ns": 30146000,
+          "rss_bytes": 2293760
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 25145125,
+          "wall_ns": 29693709,
+          "cpu_ns": 28916000,
+          "rss_bytes": 1589248
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 25606208,
+          "wall_ns": 29906416,
+          "cpu_ns": 29353000,
+          "rss_bytes": 1540096
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 24923125,
+          "wall_ns": 30544584,
+          "cpu_ns": 29343000,
+          "rss_bytes": 2310144
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 26542666,
+          "wall_ns": 31855125,
+          "cpu_ns": 31289000,
+          "rss_bytes": 2244608
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 24626084,
+          "wall_ns": 29157334,
+          "cpu_ns": 28325000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 25354083,
+          "wall_ns": 29947709,
+          "cpu_ns": 29337000,
+          "rss_bytes": 1556480
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 25384083,
+          "wall_ns": 30690125,
+          "cpu_ns": 29713000,
+          "rss_bytes": 2293760
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 25790083,
+          "wall_ns": 30784542,
+          "cpu_ns": 29980000,
+          "rss_bytes": 2277376
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 25640000,
+          "wall_ns": 30013833,
+          "cpu_ns": 29232000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 26237333,
+          "wall_ns": 30647625,
+          "cpu_ns": 30211000,
+          "rss_bytes": 1540096
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 39403458,
+          "wall_ns": 44339500,
+          "cpu_ns": 40811000,
+          "rss_bytes": 2293760
+        }
+      ],
+      "latency_ns": {
+        "rust": [
+          2584,
+          7833
+        ],
+        "clust": [
+          2500,
+          8083
+        ]
+      }
+    },
+    "kv": {
+      "count": 16000,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 17841625,
+          "wall_ns": 23109791,
+          "cpu_ns": 21097000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 18319375,
+          "wall_ns": 22634541,
+          "cpu_ns": 20828000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 17912958,
+          "wall_ns": 22258458,
+          "cpu_ns": 20455000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 17804250,
+          "wall_ns": 23103958,
+          "cpu_ns": 21181000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 17889291,
+          "wall_ns": 22971458,
+          "cpu_ns": 21123000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 17844042,
+          "wall_ns": 22341750,
+          "cpu_ns": 20608000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 17788083,
+          "wall_ns": 22612209,
+          "cpu_ns": 20934000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 17943625,
+          "wall_ns": 23321208,
+          "cpu_ns": 21478000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 18028834,
+          "wall_ns": 23275916,
+          "cpu_ns": 21299000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 17625333,
+          "wall_ns": 21872500,
+          "cpu_ns": 20201000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 17743542,
+          "wall_ns": 22666000,
+          "cpu_ns": 20860000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 17982750,
+          "wall_ns": 23111333,
+          "cpu_ns": 21388000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 17779750,
+          "wall_ns": 22918333,
+          "cpu_ns": 21372000,
+          "rss_bytes": 1736704
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 17808292,
+          "wall_ns": 22407583,
+          "cpu_ns": 20518000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 18178125,
+          "wall_ns": 22634750,
+          "cpu_ns": 20715000,
+          "rss_bytes": 1441792
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 17769708,
+          "wall_ns": 23152416,
+          "cpu_ns": 21255000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 17758542,
+          "wall_ns": 22976834,
+          "cpu_ns": 21218000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 17996875,
+          "wall_ns": 22314791,
+          "cpu_ns": 20586000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 17959667,
+          "wall_ns": 22472625,
+          "cpu_ns": 20664000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 17766167,
+          "wall_ns": 22882500,
+          "cpu_ns": 21071000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 17752250,
+          "wall_ns": 22914167,
+          "cpu_ns": 21228000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 17985292,
+          "wall_ns": 22580833,
+          "cpu_ns": 20740000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 17811042,
+          "wall_ns": 22176459,
+          "cpu_ns": 20455000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 18441209,
+          "wall_ns": 23779583,
+          "cpu_ns": 21881000,
+          "rss_bytes": 1753088
+        }
+      ]
+    },
+    "mq": {
+      "count": 16000,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 9654667,
+          "wall_ns": 14801708,
+          "cpu_ns": 13169000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 9602792,
+          "wall_ns": 14280959,
+          "cpu_ns": 12480000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 9495875,
+          "wall_ns": 14114000,
+          "cpu_ns": 12201000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 9484541,
+          "wall_ns": 14921333,
+          "cpu_ns": 12997000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 9316667,
+          "wall_ns": 14952917,
+          "cpu_ns": 12993000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 9365291,
+          "wall_ns": 14403083,
+          "cpu_ns": 12346000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 9268209,
+          "wall_ns": 13757292,
+          "cpu_ns": 11959000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 9532750,
+          "wall_ns": 14801875,
+          "cpu_ns": 12951000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 9346125,
+          "wall_ns": 14479250,
+          "cpu_ns": 12875000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 9349542,
+          "wall_ns": 13711667,
+          "cpu_ns": 12011000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 9285500,
+          "wall_ns": 13712375,
+          "cpu_ns": 11824000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 9348875,
+          "wall_ns": 14521542,
+          "cpu_ns": 12786000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 9332917,
+          "wall_ns": 14345542,
+          "cpu_ns": 12701000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 9250583,
+          "wall_ns": 13521167,
+          "cpu_ns": 11877000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 9374750,
+          "wall_ns": 13517917,
+          "cpu_ns": 11890000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 9337958,
+          "wall_ns": 14219792,
+          "cpu_ns": 12502000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 9396250,
+          "wall_ns": 14242167,
+          "cpu_ns": 12551000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 9326916,
+          "wall_ns": 13743666,
+          "cpu_ns": 11821000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 9285375,
+          "wall_ns": 13465125,
+          "cpu_ns": 11758000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 9353791,
+          "wall_ns": 14422375,
+          "cpu_ns": 12711000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 9383041,
+          "wall_ns": 14746250,
+          "cpu_ns": 12945000,
+          "rss_bytes": 1753088
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 9357750,
+          "wall_ns": 14072958,
+          "cpu_ns": 12285000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 9264000,
+          "wall_ns": 13518709,
+          "cpu_ns": 11905000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 9454583,
+          "wall_ns": 14634000,
+          "cpu_ns": 12855000,
+          "rss_bytes": 1753088
+        }
+      ]
+    },
+    "logs": {
+      "count": 24,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 4974166,
+          "wall_ns": 10829042,
+          "cpu_ns": 9010000,
+          "rss_bytes": 5947392
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 4886208,
+          "wall_ns": 9649958,
+          "cpu_ns": 8050000,
+          "rss_bytes": 5652480
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 4840333,
+          "wall_ns": 9890875,
+          "cpu_ns": 8148000,
+          "rss_bytes": 5652480
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 4968833,
+          "wall_ns": 10999667,
+          "cpu_ns": 9108000,
+          "rss_bytes": 5947392
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 4949125,
+          "wall_ns": 10718959,
+          "cpu_ns": 8882000,
+          "rss_bytes": 5947392
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 4898417,
+          "wall_ns": 9864208,
+          "cpu_ns": 8182000,
+          "rss_bytes": 5652480
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 4880958,
+          "wall_ns": 10199583,
+          "cpu_ns": 8352000,
+          "rss_bytes": 5652480
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 4913250,
+          "wall_ns": 10778875,
+          "cpu_ns": 8780000,
+          "rss_bytes": 5947392
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 4858917,
+          "wall_ns": 10477209,
+          "cpu_ns": 8819000,
+          "rss_bytes": 5947392
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 4899416,
+          "wall_ns": 9961125,
+          "cpu_ns": 8236000,
+          "rss_bytes": 5652480
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 4849667,
+          "wall_ns": 10418500,
+          "cpu_ns": 8476000,
+          "rss_bytes": 5652480
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 4850708,
+          "wall_ns": 10677875,
+          "cpu_ns": 8810000,
+          "rss_bytes": 5947392
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 4951583,
+          "wall_ns": 10695583,
+          "cpu_ns": 8984000,
+          "rss_bytes": 5947392
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 4845375,
+          "wall_ns": 10331375,
+          "cpu_ns": 8463000,
+          "rss_bytes": 5652480
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 4895416,
+          "wall_ns": 9814917,
+          "cpu_ns": 8067000,
+          "rss_bytes": 5652480
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 4999041,
+          "wall_ns": 10417458,
+          "cpu_ns": 8744000,
+          "rss_bytes": 5947392
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 4847083,
+          "wall_ns": 10939542,
+          "cpu_ns": 9139000,
+          "rss_bytes": 5947392
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 4819917,
+          "wall_ns": 9860875,
+          "cpu_ns": 8090000,
+          "rss_bytes": 5652480
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 4937916,
+          "wall_ns": 9979375,
+          "cpu_ns": 8184000,
+          "rss_bytes": 5652480
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 4857625,
+          "wall_ns": 11215709,
+          "cpu_ns": 9313000,
+          "rss_bytes": 5947392
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 4931583,
+          "wall_ns": 10715833,
+          "cpu_ns": 8947000,
+          "rss_bytes": 5947392
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 4934583,
+          "wall_ns": 9866958,
+          "cpu_ns": 8256000,
+          "rss_bytes": 5652480
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 4840208,
+          "wall_ns": 10337958,
+          "cpu_ns": 8558000,
+          "rss_bytes": 5652480
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 4945417,
+          "wall_ns": 10541708,
+          "cpu_ns": 8881000,
+          "rss_bytes": 5947392
+        }
+      ]
+    },
+    "world": {
+      "count": 100,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 608459,
+          "wall_ns": 5680834,
+          "cpu_ns": 4016000,
+          "rss_bytes": 2146304
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 611875,
+          "wall_ns": 4642417,
+          "cpu_ns": 3052000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 610417,
+          "wall_ns": 4656083,
+          "cpu_ns": 3080000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 618167,
+          "wall_ns": 5462583,
+          "cpu_ns": 3811000,
+          "rss_bytes": 2146304
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 615625,
+          "wall_ns": 5312791,
+          "cpu_ns": 3748000,
+          "rss_bytes": 2146304
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 666084,
+          "wall_ns": 4899333,
+          "cpu_ns": 3333000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 617000,
+          "wall_ns": 5191292,
+          "cpu_ns": 3610000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 635250,
+          "wall_ns": 5615542,
+          "cpu_ns": 3937000,
+          "rss_bytes": 2146304
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 616584,
+          "wall_ns": 5453167,
+          "cpu_ns": 3856000,
+          "rss_bytes": 2146304
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 615917,
+          "wall_ns": 4771084,
+          "cpu_ns": 3165000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 612792,
+          "wall_ns": 4525417,
+          "cpu_ns": 3057000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 638708,
+          "wall_ns": 5835750,
+          "cpu_ns": 4056000,
+          "rss_bytes": 2146304
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 620375,
+          "wall_ns": 5497084,
+          "cpu_ns": 3904000,
+          "rss_bytes": 2146304
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 614416,
+          "wall_ns": 4641209,
+          "cpu_ns": 2998000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 608167,
+          "wall_ns": 4645625,
+          "cpu_ns": 3030000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 630500,
+          "wall_ns": 5634042,
+          "cpu_ns": 3932000,
+          "rss_bytes": 2146304
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 615500,
+          "wall_ns": 5505292,
+          "cpu_ns": 3829000,
+          "rss_bytes": 2146304
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 617875,
+          "wall_ns": 5187417,
+          "cpu_ns": 3511000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 603958,
+          "wall_ns": 4963500,
+          "cpu_ns": 3347000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 614792,
+          "wall_ns": 5398791,
+          "cpu_ns": 3766000,
+          "rss_bytes": 2146304
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 618083,
+          "wall_ns": 5436292,
+          "cpu_ns": 3836000,
+          "rss_bytes": 2146304
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 615833,
+          "wall_ns": 4798875,
+          "cpu_ns": 3141000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 613500,
+          "wall_ns": 4665125,
+          "cpu_ns": 3076000,
+          "rss_bytes": 1851392
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 633542,
+          "wall_ns": 5804542,
+          "cpu_ns": 4147000,
+          "rss_bytes": 2146304
+        }
+      ]
+    },
+    "graph": {
+      "count": 1600,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 27622958,
+          "wall_ns": 33086459,
+          "cpu_ns": 31234000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 28029791,
+          "wall_ns": 32837167,
+          "cpu_ns": 31110000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 27062667,
+          "wall_ns": 31777167,
+          "cpu_ns": 30244000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 27200833,
+          "wall_ns": 32732666,
+          "cpu_ns": 30891000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 27620583,
+          "wall_ns": 33146167,
+          "cpu_ns": 31235000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 26720375,
+          "wall_ns": 31414833,
+          "cpu_ns": 29696000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 28857625,
+          "wall_ns": 33545709,
+          "cpu_ns": 31706000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 27231125,
+          "wall_ns": 32795666,
+          "cpu_ns": 30983000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 28268542,
+          "wall_ns": 33787333,
+          "cpu_ns": 31974000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 27349834,
+          "wall_ns": 32426917,
+          "cpu_ns": 30426000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 27739625,
+          "wall_ns": 32692292,
+          "cpu_ns": 30834000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 28158042,
+          "wall_ns": 33507709,
+          "cpu_ns": 31769000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 28061125,
+          "wall_ns": 33571666,
+          "cpu_ns": 31726000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 27877292,
+          "wall_ns": 32669583,
+          "cpu_ns": 30850000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 27399667,
+          "wall_ns": 32561666,
+          "cpu_ns": 30379000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 28499292,
+          "wall_ns": 33888333,
+          "cpu_ns": 31938000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 27748625,
+          "wall_ns": 33297416,
+          "cpu_ns": 31282000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 27462042,
+          "wall_ns": 32475083,
+          "cpu_ns": 30343000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 27395625,
+          "wall_ns": 32325417,
+          "cpu_ns": 30082000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 29287291,
+          "wall_ns": 34951833,
+          "cpu_ns": 32699000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 28600750,
+          "wall_ns": 33671458,
+          "cpu_ns": 31834000,
+          "rss_bytes": 1867776
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 27068084,
+          "wall_ns": 31581042,
+          "cpu_ns": 29736000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 27587208,
+          "wall_ns": 32170458,
+          "cpu_ns": 30316000,
+          "rss_bytes": 1572864
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 28882500,
+          "wall_ns": 34366042,
+          "cpu_ns": 32339000,
+          "rss_bytes": 1867776
+        }
+      ]
+    },
+    "dense": {
+      "count": 3145728,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 6736000,
+          "wall_ns": 11870584,
+          "cpu_ns": 10063000,
+          "rss_bytes": 1589248
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 6020000,
+          "wall_ns": 10857042,
+          "cpu_ns": 8811000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 6012000,
+          "wall_ns": 10492875,
+          "cpu_ns": 8801000,
+          "rss_bytes": 1507328
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 6828000,
+          "wall_ns": 11896541,
+          "cpu_ns": 10068000,
+          "rss_bytes": 1589248
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 6682000,
+          "wall_ns": 11727583,
+          "cpu_ns": 9927000,
+          "rss_bytes": 1589248
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 6054000,
+          "wall_ns": 10355125,
+          "cpu_ns": 8626000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 6062000,
+          "wall_ns": 10219584,
+          "cpu_ns": 8590000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 6736000,
+          "wall_ns": 11512791,
+          "cpu_ns": 9802000,
+          "rss_bytes": 1589248
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 6635000,
+          "wall_ns": 11367708,
+          "cpu_ns": 9742000,
+          "rss_bytes": 1589248
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 6167000,
+          "wall_ns": 10689917,
+          "cpu_ns": 8868000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 6049000,
+          "wall_ns": 10079500,
+          "cpu_ns": 8579000,
+          "rss_bytes": 1507328
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 6687000,
+          "wall_ns": 11394959,
+          "cpu_ns": 9796000,
+          "rss_bytes": 1589248
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 6720000,
+          "wall_ns": 11995375,
+          "cpu_ns": 10164000,
+          "rss_bytes": 1589248
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 6096000,
+          "wall_ns": 10350416,
+          "cpu_ns": 8644000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 6007000,
+          "wall_ns": 10390750,
+          "cpu_ns": 8737000,
+          "rss_bytes": 1507328
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 6738000,
+          "wall_ns": 11627375,
+          "cpu_ns": 9894000,
+          "rss_bytes": 1589248
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 6684000,
+          "wall_ns": 11492833,
+          "cpu_ns": 9861000,
+          "rss_bytes": 1589248
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 6025000,
+          "wall_ns": 10521041,
+          "cpu_ns": 8722000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 6095000,
+          "wall_ns": 10365708,
+          "cpu_ns": 8688000,
+          "rss_bytes": 1507328
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 6683000,
+          "wall_ns": 11631750,
+          "cpu_ns": 9899000,
+          "rss_bytes": 1589248
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 6804000,
+          "wall_ns": 11615542,
+          "cpu_ns": 9924000,
+          "rss_bytes": 1589248
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 6035000,
+          "wall_ns": 10894667,
+          "cpu_ns": 9114000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 6168000,
+          "wall_ns": 10506375,
+          "cpu_ns": 8681000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 6721000,
+          "wall_ns": 11430417,
+          "cpu_ns": 9743000,
+          "rss_bytes": 1589248
+        }
+      ]
+    },
+    "sparse": {
+      "count": 3145728,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 28596000,
+          "wall_ns": 33590792,
+          "cpu_ns": 31784000,
+          "rss_bytes": 2162688
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 11069000,
+          "wall_ns": 15618666,
+          "cpu_ns": 13870000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 11065000,
+          "wall_ns": 15691584,
+          "cpu_ns": 13870000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 28976000,
+          "wall_ns": 33865750,
+          "cpu_ns": 32147000,
+          "rss_bytes": 2162688
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 29009000,
+          "wall_ns": 34008375,
+          "cpu_ns": 32191000,
+          "rss_bytes": 2162688
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 10975000,
+          "wall_ns": 15561250,
+          "cpu_ns": 13695000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 10666000,
+          "wall_ns": 15469042,
+          "cpu_ns": 13447000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 29000000,
+          "wall_ns": 33855542,
+          "cpu_ns": 32135000,
+          "rss_bytes": 2162688
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 29151000,
+          "wall_ns": 34191458,
+          "cpu_ns": 32410000,
+          "rss_bytes": 2162688
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 10881000,
+          "wall_ns": 15511833,
+          "cpu_ns": 13686000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 10919000,
+          "wall_ns": 15314458,
+          "cpu_ns": 13498000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 29114000,
+          "wall_ns": 34269916,
+          "cpu_ns": 32407000,
+          "rss_bytes": 2162688
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 29548000,
+          "wall_ns": 34636541,
+          "cpu_ns": 32793000,
+          "rss_bytes": 2162688
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 11196000,
+          "wall_ns": 15606833,
+          "cpu_ns": 13800000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 10814000,
+          "wall_ns": 15012958,
+          "cpu_ns": 13181000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 29434000,
+          "wall_ns": 34328250,
+          "cpu_ns": 32559000,
+          "rss_bytes": 2162688
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 29100000,
+          "wall_ns": 34169375,
+          "cpu_ns": 32355000,
+          "rss_bytes": 2162688
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 11512000,
+          "wall_ns": 15949083,
+          "cpu_ns": 14157000,
+          "rss_bytes": 1982464
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 11533000,
+          "wall_ns": 15875666,
+          "cpu_ns": 14044000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 29220000,
+          "wall_ns": 34223958,
+          "cpu_ns": 32397000,
+          "rss_bytes": 2162688
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 28842000,
+          "wall_ns": 33905666,
+          "cpu_ns": 32047000,
+          "rss_bytes": 2162688
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 11441000,
+          "wall_ns": 16013625,
+          "cpu_ns": 14166000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 10608000,
+          "wall_ns": 14867375,
+          "cpu_ns": 13165000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 28991000,
+          "wall_ns": 33964834,
+          "cpu_ns": 32270000,
+          "rss_bytes": 2162688
+        }
+      ]
+    },
+    "todo": {
+      "count": 20992,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 11733125,
+          "wall_ns": 11733125,
+          "cpu_ns": 9776000,
+          "rss_bytes": 2637824
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 10509083,
+          "wall_ns": 10509083,
+          "cpu_ns": 8800000,
+          "rss_bytes": 2113536
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 11792500,
+          "wall_ns": 11792500,
+          "cpu_ns": 9708000,
+          "rss_bytes": 2113536
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 11316875,
+          "wall_ns": 11316875,
+          "cpu_ns": 9601000,
+          "rss_bytes": 2637824
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 11643584,
+          "wall_ns": 11643584,
+          "cpu_ns": 9856000,
+          "rss_bytes": 2637824
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 11070042,
+          "wall_ns": 11070042,
+          "cpu_ns": 8996000,
+          "rss_bytes": 2113536
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 10506917,
+          "wall_ns": 10506917,
+          "cpu_ns": 8643000,
+          "rss_bytes": 2113536
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 11939416,
+          "wall_ns": 11939416,
+          "cpu_ns": 10043000,
+          "rss_bytes": 2637824
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 11262209,
+          "wall_ns": 11262209,
+          "cpu_ns": 9478000,
+          "rss_bytes": 2637824
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 10767666,
+          "wall_ns": 10767666,
+          "cpu_ns": 8941000,
+          "rss_bytes": 2113536
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 10876708,
+          "wall_ns": 10876708,
+          "cpu_ns": 8755000,
+          "rss_bytes": 2113536
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 11359000,
+          "wall_ns": 11359000,
+          "cpu_ns": 9511000,
+          "rss_bytes": 2637824
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 11722416,
+          "wall_ns": 11722416,
+          "cpu_ns": 10060000,
+          "rss_bytes": 2637824
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 10384792,
+          "wall_ns": 10384792,
+          "cpu_ns": 8648000,
+          "rss_bytes": 2113536
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 10569084,
+          "wall_ns": 10569084,
+          "cpu_ns": 8730000,
+          "rss_bytes": 2113536
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 17072709,
+          "wall_ns": 17072709,
+          "cpu_ns": 10371000,
+          "rss_bytes": 2637824
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 11531916,
+          "wall_ns": 11531916,
+          "cpu_ns": 9597000,
+          "rss_bytes": 2637824
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 10814583,
+          "wall_ns": 10814583,
+          "cpu_ns": 8954000,
+          "rss_bytes": 2113536
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 10573834,
+          "wall_ns": 10573834,
+          "cpu_ns": 8650000,
+          "rss_bytes": 2113536
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 11321833,
+          "wall_ns": 11321833,
+          "cpu_ns": 9571000,
+          "rss_bytes": 2637824
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 11093542,
+          "wall_ns": 11093542,
+          "cpu_ns": 9368000,
+          "rss_bytes": 2637824
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 10553375,
+          "wall_ns": 10553375,
+          "cpu_ns": 8763000,
+          "rss_bytes": 2113536
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 10554750,
+          "wall_ns": 10554750,
+          "cpu_ns": 8740000,
+          "rss_bytes": 2113536
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 11680708,
+          "wall_ns": 11680708,
+          "cpu_ns": 9927000,
+          "rss_bytes": 2637824
+        }
+      ],
+      "sha256": "ac1a75caf255cf6c5213b549379e546310bf348028cc30dc936aabfbc6779222"
+    },
+    "socket1": {
+      "count": 32768,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 61833917,
+          "wall_ns": 66370208,
+          "cpu_ns": 64487000,
+          "rss_bytes": 1900544
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 62106000,
+          "wall_ns": 66329833,
+          "cpu_ns": 64557000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 61321000,
+          "wall_ns": 65605458,
+          "cpu_ns": 63783000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 61430792,
+          "wall_ns": 65929084,
+          "cpu_ns": 64096000,
+          "rss_bytes": 1884160
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 61930042,
+          "wall_ns": 66520709,
+          "cpu_ns": 64522000,
+          "rss_bytes": 1900544
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 61719000,
+          "wall_ns": 66195625,
+          "cpu_ns": 64361000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 61567000,
+          "wall_ns": 65912250,
+          "cpu_ns": 64026000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 61414375,
+          "wall_ns": 66000792,
+          "cpu_ns": 64187000,
+          "rss_bytes": 1884160
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 61686041,
+          "wall_ns": 66401083,
+          "cpu_ns": 64490000,
+          "rss_bytes": 1900544
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 62503000,
+          "wall_ns": 66871708,
+          "cpu_ns": 65001000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 63481000,
+          "wall_ns": 67455750,
+          "cpu_ns": 65662000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 62392917,
+          "wall_ns": 66815500,
+          "cpu_ns": 64928000,
+          "rss_bytes": 1884160
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 62876541,
+          "wall_ns": 67163500,
+          "cpu_ns": 65351000,
+          "rss_bytes": 1900544
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 63021000,
+          "wall_ns": 67067167,
+          "cpu_ns": 65164000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 63627000,
+          "wall_ns": 67629417,
+          "cpu_ns": 65742000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 63041625,
+          "wall_ns": 67291000,
+          "cpu_ns": 65424000,
+          "rss_bytes": 1884160
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 62678458,
+          "wall_ns": 66447291,
+          "cpu_ns": 64766000,
+          "rss_bytes": 1884160
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 63141000,
+          "wall_ns": 67094667,
+          "cpu_ns": 65446000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 63457000,
+          "wall_ns": 67318000,
+          "cpu_ns": 65468000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 62631750,
+          "wall_ns": 67033125,
+          "cpu_ns": 65214000,
+          "rss_bytes": 1884160
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 63073042,
+          "wall_ns": 67243750,
+          "cpu_ns": 65503000,
+          "rss_bytes": 1900544
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 63127000,
+          "wall_ns": 67141625,
+          "cpu_ns": 65472000,
+          "rss_bytes": 1425408
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 62898000,
+          "wall_ns": 66578250,
+          "cpu_ns": 64829000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 62944667,
+          "wall_ns": 67131583,
+          "cpu_ns": 65420000,
+          "rss_bytes": 1900544
+        }
+      ]
+    },
+    "socket16": {
+      "count": 32768,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 53471625,
+          "wall_ns": 57339875,
+          "cpu_ns": 55780000,
+          "rss_bytes": 1900544
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 55380000,
+          "wall_ns": 59645916,
+          "cpu_ns": 58052000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 55748000,
+          "wall_ns": 60120000,
+          "cpu_ns": 58394000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 54403416,
+          "wall_ns": 58722250,
+          "cpu_ns": 56963000,
+          "rss_bytes": 1900544
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 53962833,
+          "wall_ns": 58598250,
+          "cpu_ns": 56729000,
+          "rss_bytes": 1900544
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 54608000,
+          "wall_ns": 58763583,
+          "cpu_ns": 56960000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 54244000,
+          "wall_ns": 58707667,
+          "cpu_ns": 56956000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 53344334,
+          "wall_ns": 57841250,
+          "cpu_ns": 56069000,
+          "rss_bytes": 1900544
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 53078000,
+          "wall_ns": 57760084,
+          "cpu_ns": 55940000,
+          "rss_bytes": 1884160
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 54645000,
+          "wall_ns": 59070958,
+          "cpu_ns": 57221000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 54737000,
+          "wall_ns": 59660333,
+          "cpu_ns": 57827000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 56569458,
+          "wall_ns": 61256875,
+          "cpu_ns": 58715000,
+          "rss_bytes": 1900544
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 54078042,
+          "wall_ns": 58732666,
+          "cpu_ns": 56732000,
+          "rss_bytes": 1884160
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 58601000,
+          "wall_ns": 63412834,
+          "cpu_ns": 60166000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 57003000,
+          "wall_ns": 62079500,
+          "cpu_ns": 59764000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 57088042,
+          "wall_ns": 62223375,
+          "cpu_ns": 60014000,
+          "rss_bytes": 1900544
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 59027542,
+          "wall_ns": 63994125,
+          "cpu_ns": 61627000,
+          "rss_bytes": 1884160
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 54691000,
+          "wall_ns": 59409500,
+          "cpu_ns": 57381000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 54987000,
+          "wall_ns": 59969292,
+          "cpu_ns": 57957000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 53535333,
+          "wall_ns": 58612041,
+          "cpu_ns": 56564000,
+          "rss_bytes": 1900544
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 53167750,
+          "wall_ns": 57765041,
+          "cpu_ns": 55911000,
+          "rss_bytes": 1884160
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 55295000,
+          "wall_ns": 59687333,
+          "cpu_ns": 57783000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 54915000,
+          "wall_ns": 59255792,
+          "cpu_ns": 57298000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 53493542,
+          "wall_ns": 58521209,
+          "cpu_ns": 56520000,
+          "rss_bytes": 1900544
+        }
+      ]
+    },
+    "socket64": {
+      "count": 32768,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 61919042,
+          "wall_ns": 66702250,
+          "cpu_ns": 59276000,
+          "rss_bytes": 2015232
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 58119000,
+          "wall_ns": 62562917,
+          "cpu_ns": 60710000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 58533000,
+          "wall_ns": 63032833,
+          "cpu_ns": 61064000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 62717166,
+          "wall_ns": 67484250,
+          "cpu_ns": 59882000,
+          "rss_bytes": 2015232
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 62090208,
+          "wall_ns": 66931833,
+          "cpu_ns": 59373000,
+          "rss_bytes": 1998848
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 57993000,
+          "wall_ns": 62525375,
+          "cpu_ns": 60688000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 58376000,
+          "wall_ns": 62739125,
+          "cpu_ns": 60893000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 62961333,
+          "wall_ns": 67422792,
+          "cpu_ns": 60026000,
+          "rss_bytes": 1982464
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 61884625,
+          "wall_ns": 66697667,
+          "cpu_ns": 59124000,
+          "rss_bytes": 2031616
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 58642000,
+          "wall_ns": 63101209,
+          "cpu_ns": 61157000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 58394000,
+          "wall_ns": 62653542,
+          "cpu_ns": 60785000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 62057792,
+          "wall_ns": 67230333,
+          "cpu_ns": 59482000,
+          "rss_bytes": 2015232
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 62624125,
+          "wall_ns": 67444625,
+          "cpu_ns": 59864000,
+          "rss_bytes": 1998848
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 59621000,
+          "wall_ns": 63540042,
+          "cpu_ns": 61831000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 59230000,
+          "wall_ns": 64042792,
+          "cpu_ns": 61959000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 66124250,
+          "wall_ns": 71302917,
+          "cpu_ns": 63307000,
+          "rss_bytes": 1982464
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 65479042,
+          "wall_ns": 69477791,
+          "cpu_ns": 61942000,
+          "rss_bytes": 1998848
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 60566000,
+          "wall_ns": 64584500,
+          "cpu_ns": 62748000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 59781000,
+          "wall_ns": 63695792,
+          "cpu_ns": 61973000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 65063750,
+          "wall_ns": 69534875,
+          "cpu_ns": 61625000,
+          "rss_bytes": 1998848
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 64587500,
+          "wall_ns": 68890834,
+          "cpu_ns": 61298000,
+          "rss_bytes": 1998848
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 59619000,
+          "wall_ns": 63760834,
+          "cpu_ns": 61990000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 59565000,
+          "wall_ns": 63591375,
+          "cpu_ns": 61833000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 64784291,
+          "wall_ns": 69076333,
+          "cpu_ns": 61453000,
+          "rss_bytes": 2015232
+        }
+      ]
+    },
+    "file": {
+      "count": 4096,
+      "samples": [
+        {
+          "provider": "rust",
+          "round": 0,
+          "ns": 24957833,
+          "wall_ns": 29459958,
+          "cpu_ns": 27937000,
+          "rss_bytes": 1949696
+        },
+        {
+          "provider": "clust",
+          "round": 0,
+          "ns": 29848000,
+          "wall_ns": 34146208,
+          "cpu_ns": 33583000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "clust",
+          "round": 1,
+          "ns": 29760000,
+          "wall_ns": 33945333,
+          "cpu_ns": 33240000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "rust",
+          "round": 1,
+          "ns": 27667042,
+          "wall_ns": 32297708,
+          "cpu_ns": 31307000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "rust",
+          "round": 2,
+          "ns": 26462708,
+          "wall_ns": 30863125,
+          "cpu_ns": 29674000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "clust",
+          "round": 2,
+          "ns": 29715000,
+          "wall_ns": 34225000,
+          "cpu_ns": 33337000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "clust",
+          "round": 3,
+          "ns": 29566000,
+          "wall_ns": 33935208,
+          "cpu_ns": 33265000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 3,
+          "ns": 28588500,
+          "wall_ns": 33163250,
+          "cpu_ns": 32344000,
+          "rss_bytes": 1982464
+        },
+        {
+          "provider": "rust",
+          "round": 4,
+          "ns": 27474084,
+          "wall_ns": 32123250,
+          "cpu_ns": 30975000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "clust",
+          "round": 4,
+          "ns": 29934000,
+          "wall_ns": 34345208,
+          "cpu_ns": 33637000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 5,
+          "ns": 30093000,
+          "wall_ns": 34433583,
+          "cpu_ns": 33832000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "rust",
+          "round": 5,
+          "ns": 25986625,
+          "wall_ns": 30732208,
+          "cpu_ns": 29559000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "rust",
+          "round": 6,
+          "ns": 26555917,
+          "wall_ns": 31200125,
+          "cpu_ns": 30075000,
+          "rss_bytes": 1982464
+        },
+        {
+          "provider": "clust",
+          "round": 6,
+          "ns": 30326000,
+          "wall_ns": 34600166,
+          "cpu_ns": 34002000,
+          "rss_bytes": 1474560
+        },
+        {
+          "provider": "clust",
+          "round": 7,
+          "ns": 29854000,
+          "wall_ns": 34373708,
+          "cpu_ns": 33789000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "rust",
+          "round": 7,
+          "ns": 27451500,
+          "wall_ns": 32298375,
+          "cpu_ns": 31122000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "rust",
+          "round": 8,
+          "ns": 27882666,
+          "wall_ns": 32599125,
+          "cpu_ns": 31747000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "clust",
+          "round": 8,
+          "ns": 29966000,
+          "wall_ns": 34488458,
+          "cpu_ns": 34138000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "clust",
+          "round": 9,
+          "ns": 29689000,
+          "wall_ns": 34243167,
+          "cpu_ns": 33928000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "rust",
+          "round": 9,
+          "ns": 26269166,
+          "wall_ns": 31003083,
+          "cpu_ns": 29841000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "rust",
+          "round": 10,
+          "ns": 27112833,
+          "wall_ns": 31845167,
+          "cpu_ns": 31011000,
+          "rss_bytes": 1966080
+        },
+        {
+          "provider": "clust",
+          "round": 10,
+          "ns": 30531000,
+          "wall_ns": 34922125,
+          "cpu_ns": 34616000,
+          "rss_bytes": 1458176
+        },
+        {
+          "provider": "clust",
+          "round": 11,
+          "ns": 29484000,
+          "wall_ns": 33897834,
+          "cpu_ns": 33273000,
+          "rss_bytes": 1490944
+        },
+        {
+          "provider": "rust",
+          "round": 11,
+          "ns": 26110625,
+          "wall_ns": 30394666,
+          "cpu_ns": 29191000,
+          "rss_bytes": 1966080
+        }
+      ]
+    }
+  },
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "compiler": "76bf6ecdd38982f7e17e04e1892d10380fbaf1e097f23e19ae85d43eca03da96",
+  "archives": {
+    "rust": {
+      "bytes": 20151608,
+      "sha256": "fee02e021a7abaa0f718bc9e2aa48bdc605320441cc460072a3af697d3db442e"
+    },
+    "clust": {
+      "bytes": 61296,
+      "sha256": "68a205f923ae34a1713171afbe4a5609083b4ca37eb29312ed929eac43c468b7"
+    }
+  },
+  "kernel_compile": {
+    "wall_ns": 161365625,
+    "cpu_ns": 155379000,
+    "rss_bytes": 50102272
+  },
+  "fixtures": {
+    "kv": {
+      "bytes": 4096,
+      "sha256": "db8ba403b049d71f60f1d9311f7a31488ffed125bee5a2dfd8f46be32b719812",
+      "expected": 13947981
+    },
+    "mq": {
+      "bytes": 17019,
+      "sha256": "3c6e015fa6b32746cae143d20a924f22e529eab892a4d5e92b64d72e69a3f2b9",
+      "expected": 36742090
+    },
+    "logs": {
+      "bytes": 4194304,
+      "sha256": "9a38a61b586ed7362304ca2d10c6bc13a7427a2f3350a9eeaa31c55c6f118a94",
+      "expected": 5933
+    },
+    "world": {
+      "bytes": 262144,
+      "sha256": "b0cf959c9c219a5cbd9e19dba0a8d36d91e9ee39a76441cae5dee389f454ed4e",
+      "expected": 1094751546522
+    },
+    "graph": {
+      "bytes": 69780,
+      "sha256": "610911b958e6f4a62a2e038147e5546605b6ac07d9e6e59ddd7337e19282fc77",
+      "expected": 2324329517
+    }
+  },
+  "graph": {
+    "module": "9c6d1847849b4c310d96e4aff04971b6f857d9d57fcfd265b1e41e9cef660dd8",
+    "nodes": 2130,
+    "reachable": 2130,
+    "direct_edges": 15312,
+    "visited_edges": 15312
+  },
+  "build": [
+    {
+      "object": {
+        "wall_ns": 529588000,
+        "cpu_ns": 523571000,
+        "rss_bytes": 77250560
+      },
+      "rust": {
+        "wall_ns": 55562250,
+        "cpu_ns": 110548000,
+        "rss_bytes": 58228736
+      },
+      "clust": {
+        "wall_ns": 41961833,
+        "cpu_ns": 82890000,
+        "rss_bytes": 43646976
+      }
+    },
+    {
+      "object": {
+        "wall_ns": 534858375,
+        "cpu_ns": 528572000,
+        "rss_bytes": 77398016
+      },
+      "clust": {
+        "wall_ns": 42111500,
+        "cpu_ns": 85714000,
+        "rss_bytes": 43663360
+      },
+      "rust": {
+        "wall_ns": 53894375,
+        "cpu_ns": 113458000,
+        "rss_bytes": 57737216
+      }
+    },
+    {
+      "object": {
+        "wall_ns": 532646875,
+        "cpu_ns": 526744000,
+        "rss_bytes": 76070912
+      },
+      "rust": {
+        "wall_ns": 54625625,
+        "cpu_ns": 112633000,
+        "rss_bytes": 57884672
+      },
+      "clust": {
+        "wall_ns": 39960333,
+        "cpu_ns": 75578000,
+        "rss_bytes": 43630592
+      }
+    },
+    {
+      "object": {
+        "wall_ns": 540844000,
+        "cpu_ns": 534483000,
+        "rss_bytes": 77348864
+      },
+      "clust": {
+        "wall_ns": 40776167,
+        "cpu_ns": 75453000,
+        "rss_bytes": 43728896
+      },
+      "rust": {
+        "wall_ns": 52231791,
+        "cpu_ns": 108113000,
+        "rss_bytes": 57819136
+      }
+    },
+    {
+      "object": {
+        "wall_ns": 525154209,
+        "cpu_ns": 519430000,
+        "rss_bytes": 76398592
+      },
+      "rust": {
+        "wall_ns": 54380709,
+        "cpu_ns": 107764000,
+        "rss_bytes": 58097664
+      },
+      "clust": {
+        "wall_ns": 39748750,
+        "cpu_ns": 80325000,
+        "rss_bytes": 43597824
+      }
+    },
+    {
+      "object": {
+        "wall_ns": 546600334,
+        "cpu_ns": 540107000,
+        "rss_bytes": 77070336
+      },
+      "clust": {
+        "wall_ns": 38645792,
+        "cpu_ns": 77430000,
+        "rss_bytes": 43286528
+      },
+      "rust": {
+        "wall_ns": 51186916,
+        "cpu_ns": 107229000,
+        "rss_bytes": 57769984
+      }
+    },
+    {
+      "object": {
+        "wall_ns": 534975666,
+        "cpu_ns": 529825000,
+        "rss_bytes": 76857344
+      },
+      "rust": {
+        "wall_ns": 54569084,
+        "cpu_ns": 107259000,
+        "rss_bytes": 57655296
+      },
+      "clust": {
+        "wall_ns": 38960834,
+        "cpu_ns": 82629000,
+        "rss_bytes": 43630592
+      }
+    },
+    {
+      "object": {
+        "wall_ns": 519249916,
+        "cpu_ns": 513543000,
+        "rss_bytes": 77578240
+      },
+      "clust": {
+        "wall_ns": 40284542,
+        "cpu_ns": 79413000,
+        "rss_bytes": 44023808
+      },
+      "rust": {
+        "wall_ns": 52587458,
+        "cpu_ns": 100615000,
+        "rss_bytes": 57982976
+      }
+    },
+    {
+      "object": {
+        "wall_ns": 517899791,
+        "cpu_ns": 511903000,
+        "rss_bytes": 77512704
+      },
+      "rust": {
+        "wall_ns": 52988458,
+        "cpu_ns": 113211000,
+        "rss_bytes": 57769984
+      },
+      "clust": {
+        "wall_ns": 39453708,
+        "cpu_ns": 78380000,
+        "rss_bytes": 43581440
+      }
+    },
+    {
+      "object": {
+        "wall_ns": 514462500,
+        "cpu_ns": 508502000,
+        "rss_bytes": 77479936
+      },
+      "clust": {
+        "wall_ns": 39264792,
+        "cpu_ns": 74620000,
+        "rss_bytes": 43548672
+      },
+      "rust": {
+        "wall_ns": 59866084,
+        "cpu_ns": 114150000,
+        "rss_bytes": 57786368
+      }
+    },
+    {
+      "object": {
+        "wall_ns": 527022333,
+        "cpu_ns": 520134000,
+        "rss_bytes": 76021760
+      },
+      "rust": {
+        "wall_ns": 52669333,
+        "cpu_ns": 107559000,
+        "rss_bytes": 58490880
+      },
+      "clust": {
+        "wall_ns": 40299208,
+        "cpu_ns": 78979000,
+        "rss_bytes": 43679744
+      }
+    },
+    {
+      "object": {
+        "wall_ns": 514245083,
+        "cpu_ns": 509383000,
+        "rss_bytes": 77152256
+      },
+      "clust": {
+        "wall_ns": 40097250,
+        "cpu_ns": 79874000,
+        "rss_bytes": 43597824
+      },
+      "rust": {
+        "wall_ns": 52445666,
+        "cpu_ns": 110597000,
+        "rss_bytes": 58130432
+      }
+    }
+  ],
+  "objects": {
+    "kernels.o": "9378649205a0fd4327d28c9f21a2d3d76e87e68db75faa168d8be89e7a362006",
+    "driver.o": "6f84f2a54523145cd932dad12eb53e1c9550942924922c8ec606a72ee6cd8d9a",
+    "drive.o": "a29cea5999d8ecfaba34d8c728ddf521bd639cfecb7309a3cc8bb33b555ee4ce",
+    "todo.o": "130f9782fe0c16b32a85db71abadca3267224119d877e3098404ceb9b95035ba",
+    "transport.o": "7e0674fbc5834ce81f29bc8ad422c603045c36d23bdc1dd172440558350d6936",
+    "table.o": "6134a587d7791215cc4c99b8f14ccc353de87df50ef502d6d6b767d0e92bcf0a"
+  },
+  "sizes": {
+    "drive": {
+      "rust": 2158760,
+      "clust": 75544
+    },
+    "kernels": {
+      "rust": 2159704,
+      "clust": 93008
+    },
+    "table": {
+      "rust": 1478600,
+      "clust": 73944
+    },
+    "todo": {
+      "rust": 2192952,
+      "clust": 108440
+    },
+    "socket": {
+      "rust": 819296,
+      "clust": 74072
+    },
+    "file": {
+      "rust": 875192,
+      "clust": 74040
+    }
+  }
+}

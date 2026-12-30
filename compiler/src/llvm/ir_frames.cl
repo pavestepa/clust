@@ -18,7 +18,6 @@ pub fn runtime_drop(var m: Module, key: String): usize {
     m.runtime = true;
     let cell = crate.shared_calls.handle(key);
     if !cell {
-        m.scheduler = true;
         m.declare(String.new("declare void @clust_task_drop_v1(ptr)"));
     }
     let index = m.may_fault.len()+m.helpers;
@@ -58,8 +57,7 @@ pub fn header(var b: Body, var m: Module, f: Builder, index: usize, root: bool, 
               types: Registry, items: Array<ModuleDecl>) {
     if (root && f.parameters.len()!=0) || m.views[index] { m.fail("unsupported root frame ABI"); return; }
     m.runtime = true;
-    m.scheduler = true;
-    let runtime = if m.frames.shared {String.new("clust_runtime_root_v2")} else {String.new("clust_runtime_root_v1")};
+    let runtime = if m.native_io {String.new("clust_runtime_root_v3")} else if m.frames.shared {String.new("clust_runtime_root_v2")} else {String.new("clust_runtime_root_v1")};
     m.declare(fmt1("declare void @~(ptr, ptr, ptr, ptr)",runtime));
     var layout = fmt1("%frame~ = type { i32, i32, i64",number(index));
     var i: usize = 0;
@@ -247,6 +245,45 @@ fn child(var b: Body, var m: Module, f: Builder, callee: Builder, block: Block, 
     pause(b,next,unwind,if spawn {4} else if embedded {8} else {3});
 }
 
+// A v3 operation is an owned, resumable child. The runtime snapshots both
+// arguments before the current resume returns, including write payloads.
+// Only the destination is retained and it lives in the pinned caller frame.
+fn io_argument(var b: Body, value: Value): String {
+    let at = b.tmp(fmt1("alloca ~",value.ty));
+    b.store(value.ty,value.text,at);
+    return at;
+}
+
+fn io_child(var b: Body, var m: Module, f: Builder, block: Block, dest: String,
+            unwind: usize, types: Registry, items: Array<ModuleDecl>) {
+    let name = block.name;
+    var op: usize = 0;
+    if name.equals(String.new("socket_read_block")) { op = 0; }
+    else if name.equals(String.new("socket_write_block")) { op = 1; }
+    else if name.equals(String.new("file_read_block")) { op = 2; }
+    else if name.equals(String.new("file_write_block")) { op = 3; }
+    else if name.equals(String.new("tcp_listen")) { op = 4; }
+    else if name.equals(String.new("tcp_accept")) { op = 6; }
+    else if name.equals(String.new("tcp_connect")) { op = 7; }
+    else { m.fail("unsupported native I/O operation"); return; }
+    let first = operand(b,m,f,block.args[0],types,items);
+    let left = io_argument(b,first);
+    var right = String.new("null");
+    if op!=6 {
+        let second = operand(b,m,f,block.args[1],types,items);
+        right = io_argument(b,second);
+    }
+    m.declare(String.new("declare ptr @clust_io_frame_v3(i32, ptr, ptr)"));
+    m.declare(String.new("declare i32 @clust_io_resume_v3(ptr, ptr, ptr, ptr)"));
+    let frame = b.tmp(fmt3("call ptr @clust_io_frame_v3(i32 ~, ptr ~, ptr ~)",number(op),left,right));
+    let failed = b.tmp(fmt1("icmp eq ptr ~, null",frame));
+    b.guard(failed,true,"io",unwind);
+    request(b,1,frame);
+    request(b,2,String.new("@clust_io_resume_v3"));
+    request(b,3,dest);
+    pause(b,block.next,unwind,3);
+}
+
 pub fn suspend_call(var b: Body, var m: Module, graphs: Array<Builder>, effects: Array<bool>, pc: usize,
                     dest: String, types: Registry, items: Array<ModuleDecl>): bool {
     let f = graphs[b.frame-1];
@@ -286,7 +323,8 @@ pub fn suspend_call(var b: Body, var m: Module, graphs: Array<Builder>, effects:
         request(b,1,handle.text);
         request(b,3,dest);
         pause(b,block.next,unwind,if cancel {6} else {5});
-    } else { m.fail("child suspension requires a nested continuation frame"); }
+    } else if m.native_io { io_child(b,m,f,block,dest,unwind,types,items); }
+    else { m.fail("child suspension requires a nested continuation frame"); }
     return true;
 }
 

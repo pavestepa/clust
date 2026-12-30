@@ -6,13 +6,9 @@ Start with [method declarations](clust_counter/main.cl), [implicit cloning](clas
 
 ## Compiler coverage
 
-All examples support `clust check`. Four currently require `--by-rust-compile` for `build` or `run`. Both compilers report the LLVM limitation when asked for `emit-llvm`.
+All examples support `clust check`. Build the [Clust runtime](../runtime/README.md#native-clust-runtime) and set `CLUST_RUNTIME=clust` to use native LLVM with [file_read](file_read/main.cl), [file_write](file_write/main.cl) and [tcp_echo](tcp_echo/main.cl). These examples also support the Rust fallback. For file reads, run `printf 'Clust\n' > sample.txt` in a temporary working directory before starting the executable. TCP echo needs permission to bind a local port.
 
-| Example | LLVM limitation |
-| --- | --- |
-| [clust_weak_identity](clust_weak_identity/main.cl) | The target of a weak identity must be a concrete class. |
-| [file_read](file_read/main.cl) and [file_write](file_write/main.cl) | Native emission requires a nested continuation frame. |
-| [tcp_echo](tcp_echo/main.cl) | The child suspension requires a nested continuation frame. |
+[clust_weak_identity](clust_weak_identity/main.cl) requires `--by-rust-compile` because native LLVM requires a concrete class as the weak identity target.
 
 For example, `clust run examples/clust_weak_identity/main.cl --by-rust-compile` prints 1 and 9 on separate lines and returns 14.
 
@@ -22,9 +18,9 @@ For example, `clust run examples/clust_weak_identity/main.cl --by-rust-compile` 
 | --- | --- |
 | [arithmetic](../docs/target-examples/arithmetic.cl) | [Current compiler](arithmetic/main.cl) |
 | [ffi](../docs/target-examples/ffi.cl) | [Current compiler](ffi/main.cl) |
-| [file_read](../docs/target-examples/file_read.cl) | [Rust fallback](file_read/main.cl) |
-| [file_write](../docs/target-examples/file_write.cl) | [Rust fallback](file_write/main.cl) |
-| [tcp_echo](../docs/target-examples/tcp_echo.cl) | [Rust fallback](tcp_echo/main.cl) |
+| [file_read](../docs/target-examples/file_read.cl) | [Clust runtime or Rust fallback](file_read/main.cl) |
+| [file_write](../docs/target-examples/file_write.cl) | [Clust runtime or Rust fallback](file_write/main.cl) |
+| [tcp_echo](../docs/target-examples/tcp_echo.cl) | [Clust runtime or Rust fallback](tcp_echo/main.cl) |
 | [borrowed_callables](../docs/target-examples/borrowed_callables.cl) | [Current compiler](borrowed_callables/main.cl) |
 | [borrowed_classes](../docs/target-examples/borrowed_classes.cl) | [Current compiler](borrowed_classes/main.cl) |
 | [borrowed_results](../docs/target-examples/borrowed_results.cl) | [Current compiler](borrowed_results/main.cl) |

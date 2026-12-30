@@ -1,6 +1,6 @@
 # Clust compiler
 
-[Clust sources](src/README.md) implement the default compiler. Start at [driver.cl](src/driver/driver.cl) and follow `resolve_project` through declaration preparation, checking and MIR construction. For native emission, [A8.4](../docs/semantic-planning.md#lira-seal-and-arco) discovers candidates before COLI, verifies and prices them with SEAL and ARCO, and uses PURO for physical planning. `CLUST_SEMANTIC=off` retains PURO without these stages. The public [CLI](../cli/src/main.rs) selects the implementation. The [POSIX adapter](io.c) handles files, arguments and processes. The [continuation runtime](../runtime/) still uses Rust.
+[Clust sources](src/README.md) implement the default compiler. Start at [driver.cl](src/driver/driver.cl) and follow `resolve_project` through declaration preparation, checking and MIR construction. For native emission, [A8.4](../docs/semantic-planning.md#lira-seal-and-arco) discovers candidates before COLI, verifies and prices them with SEAL and ARCO, and uses PURO for physical planning. `CLUST_SEMANTIC=off` retains PURO without these stages. The public [CLI](../cli/src/main.rs) selects the implementation. The [POSIX adapter](io.c) handles files, arguments and processes. The [continuation runtime](../runtime/README.md#native-clust-runtime) defaults to Rust. Set `CLUST_RUNTIME=clust` to select the Clust archive and the v3 file and socket ABI.
 
 ## Build and verify
 

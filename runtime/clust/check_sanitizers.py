@@ -63,8 +63,8 @@ def main():
         sync_sources = ["posix.cl", "thread_local.cl", "sync.cl"]
         for mode in ("optimize", "off"):
             for fixture, files, sanitizer in [
-                ("callbacks", ["resume.cl", "posix.cl"], "address"),
-                ("scheduler", ["resume.cl"], "address"),
+                ("callbacks", ["request.cl", "resume.cl", "posix.cl"], "address"),
+                ("scheduler", ["request.cl", "resume.cl"], "address"),
                 ("atomic_threads", ["shared_word.cl"], "thread"),
                 ("thread_local", ["thread_local.cl"], "thread"),
                 ("sync", sync_sources, "thread"),
