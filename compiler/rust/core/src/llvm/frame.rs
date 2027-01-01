@@ -188,12 +188,12 @@ pub(super) fn drain_linked(b: &mut Body<'_>, pc: usize) {
         let n = b.serial;
         writeln!(
             b.out,
-            "  br i1 {live}, label %drain{n}, label %drained{n}\ndrain{n}:"
+            "  br i1 {live}, label %drain{n}, label %drained{n}\ndrain{n}:\n  store i64 0, ptr %stamp{local}"
         )
         .unwrap();
         let handle = b.tmp(format!("load ptr, ptr %l{local}"));
         let request = b.tmp("getelementptr { i64,ptr,ptr,ptr }, ptr %delay, i32 0, i32 1".into());
-        writeln!(b.out,"  store i64 0, ptr %stamp{local}\n  store ptr {handle}, ptr {request}\n  store i1 true, ptr %fault\n  store i32 {pc}, ptr %frame\n  store i32 {pc}, ptr %error_pc\n  ret i32 6\ndrained{n}:").unwrap();
+        writeln!(b.out,"  store ptr {handle}, ptr {request}\n  store i1 true, ptr %fault\n  store i32 {pc}, ptr %frame\n  store i32 {pc}, ptr %error_pc\n  ret i32 6\ndrained{n}:").unwrap();
     }
 }
 
