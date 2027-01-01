@@ -2,17 +2,26 @@
 
 This inventory tracks the native bootstrap boundary for the [standard library release gate](language-transition.md#standard-library-release-gate). Clust programs do not import the compiler's implementation languages or dependencies. The source algorithm and public API should be Clust; platform-specific operations may remain explicit foreign ABI calls.
 
-The native design proposes a unified `String` and `Array<T>` with compiler-selected representations. The current collection API is `Vec<T>`. A change to its public surface requires a migration design. [Native compiler direction](language-transition.md#native-compiler-direction)
+Application code uses `string` and `Array<T>`. The bundled library also exposes the owned UTF-8 builder `String` and uses `Vec<T>` for growable array storage. See the [foundation API and contracts](../stdlib/README.md#standard-library-foundations) and the [native compiler direction](language-transition.md#native-compiler-direction).
 
 ## Existing bundled modules
 
 | Module | Clust implementation | Remaining bootstrap dependency | Task and verification |
 | --- | --- | --- | --- |
-| `core.option` | Algebraic type, tests and fallback | None beyond the compiler's enum lowering | [Option combinators and cleanup](todo/result-operations.md) |
-| `core.result` | Algebraic type and status query | None beyond the compiler's enum lowering | [Error propagation](todo/result-operations.md) |
-| `core.math` | Checked `i32` minimum, maximum and clamp | None beyond scalar compiler operations | [Numeric contracts](todo/numeric-library.md) |
-| `core.vec` | Growth, indexing, transfer and replacement | Compiler-owned `core.storage` and `core.intrinsic` allocation, moves and drop operations | [Storage policy](todo/portable-collections.md) |
-| `core.string` | UTF-8 bytes, character encoding, iteration and equality | `Vec<u8>`, scalar output and byte output | [Unicode and output](todo/text-library.md) |
+| `core.option` | Presence checks, eager and lazy fallback, map, chaining and filter | None beyond the compiler's enum lowering | [Option combinators and cleanup](todo/result-operations.md) |
+| `core.result` | Status checks, success and error mapping, chaining and fallback | None beyond the compiler's enum lowering | [Error propagation](todo/result-operations.md) |
+| `core.math` | Integer limits, min, max, clamp, absolute value and powers | Scalar compiler operations and system libm for f64 rounding and square root | [Numeric contracts](todo/numeric-library.md) |
+| `core.vec` | Growth, indexing, insertion, removal, reversal, extension and retention | Compiler-owned `core.storage` and `core.intrinsic` allocation, moves, native slot swap and drop operations | [Storage policy](todo/portable-collections.md) |
+| `core.string` | UTF-8 bytes, character encoding, search, replacement, trimming and splitting | `Vec<u8>`, scalar output and byte output | [Unicode and output](todo/text-library.md) |
+| `core.char` | Unicode scalar validation | Scalar conversion primitive | [Text](todo/text-library.md) |
+| `core.bytes` | Byte range copies, scans, fills and comparisons | Array storage and optional PURO lowering | [Byte tests](../cli/tests/commands/puro_bytes.rs) |
+| `core.memory` | Native aligned buffers and slot ownership | POSIX allocation, byte operations and native layout support | [Storage contracts](ffi.md#owned-storage) |
+| `core.error` | Error code and message contract | Interface dispatch and immutable text | [Errors](../cli/tests/fixtures/stdlib/numbers.cl) |
+| `core.fmt`, `core.strconv` | Display, positional templates and decimal integer conversions | Owned string operations and runtime text concatenation | [Formatting](../cli/tests/fixtures/stdlib/text.cl) |
+| `core.cmp`, `core.hash` | Equality, total order and deterministic key hashes | Scalar operations | [Key contracts](../cli/tests/fixtures/stdlib/collections.cl) |
+| `core.map`, `core.set` | Insertion-ordered maps and sets with explicit key callbacks | Array storage including immutable text descriptors | [Collections](../cli/tests/fixtures/stdlib/collections.cl) |
+| `core.sort`, `core.iter` | Stable merge sort, lower-bound search and eager ordered array operations | Array storage and function values | [Array tests](../cli/tests/fixtures/stdlib/vector.cl) |
+| `core.http`, `core.json` | Experimental HTTP framing and JSON token helpers | Byte arrays | [Supported subset](../stdlib/README.md#experimental-http-and-json-helpers) |
 | `core.weak` | Weak identity handle and callback wrapper | Compiler-managed generation registry and drop integration | [Scoped identity](todo/inherited-weak-identity.md) |
 | `core.time` | Timer and yield effect wrappers | Native continuation timer scheduler | [Clock and duration contracts](todo/time-library.md) |
 | `core.fs` | Owned file, path conversion, transfer and retry policies | C stream open/descriptor/close FFI; private file request primitives and platform driver | [Streaming file operations](todo/filesystem-streams.md) |

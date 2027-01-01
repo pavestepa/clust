@@ -7,7 +7,12 @@ use crate.ir_module.Module;
 use crate.construction_state.method;
 
 pub fn define(var m: Module, index: usize, name: String): bool {
-    if method(name,String.new("clone")) || method(name,String.new("char_count")) || method(name,String.new("equals")) || method(name,String.new("write")) {
+    if method(name,String.new("clone")) || method(name,String.new("char_count")) || method(name,String.new("equals")) || method(name,String.new("write")) ||
+        method(name,String.new("matches_at")) || method(name,String.new("starts_with")) ||
+        method(name,String.new("ends_with")) || method(name,String.new("find")) ||
+        method(name,String.new("contains")) || method(name,String.new("next_boundary")) ||
+        method(name,String.new("append_range")) || method(name,String.new("trim")) ||
+        method(name,String.new("split")) || method(name,String.new("replace")) {
         return false;
     }
     let len = method(name,String.new("len"));

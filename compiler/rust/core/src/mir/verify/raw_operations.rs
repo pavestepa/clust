@@ -18,6 +18,7 @@ pub(super) fn verify_raw(
                 return Err("storage view requires a storage capability");
             };
             (matches!(&result, Some(ty @ Type::Class { .. }) if !ty.contains_views())
+                || result == Some(Type::Str)
                 || result.as_ref().is_some_and(Type::raw_copy_value))
                 && fields.len() == 2
                 && fields[0].name == "data"
@@ -51,7 +52,7 @@ pub(super) fn verify_raw(
             };
             fields.len() == 7
                 && fields[0] == fields[3]
-                && matches!(&fields[0],Type::Pointer {mutable:true,pointee} if pointee.raw_storage_value())
+                && matches!(&fields[0],Type::Pointer {mutable:true,pointee} if pointee.raw_storage_value() || **pointee == Type::Str)
                 && [1, 2, 4, 5, 6]
                     .iter()
                     .all(|i| fields[*i] == Type::Integer(clust_semantics::IntegerType::Usize))
@@ -89,7 +90,7 @@ pub(super) fn verify_raw(
         }
         Operation::Unary("storage_allocate", count) => {
             operand_type(f, count) == Some(Type::Integer(clust_semantics::IntegerType::Usize))
-                && matches!(&result, Some(Type::Pointer {mutable:true,pointee}) if pointee.raw_storage_value())
+                && matches!(&result, Some(Type::Pointer {mutable:true,pointee}) if pointee.raw_storage_value() || **pointee == Type::Str)
         }
         Operation::Unary(
             op @ ("raw_initialize"
@@ -131,7 +132,16 @@ pub(super) fn verify_raw(
                     || fields[2..]
                         .iter()
                         .all(|t| *t == Type::Integer(clust_semantics::IntegerType::Usize)))
-                && pointee.raw_storage_value()
+                && (pointee.raw_storage_value()
+                    || (**pointee == Type::Str
+                        && matches!(
+                            *op,
+                            "storage_initialize"
+                                | "storage_replace"
+                                | "storage_take"
+                                | "storage_drop_range"
+                                | "storage_release"
+                        )))
                 && (!matches!(
                     *op,
                     "raw_initialize" | "storage_initialize" | "storage_replace"

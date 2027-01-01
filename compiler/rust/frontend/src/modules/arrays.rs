@@ -42,6 +42,29 @@ fn element_type(expr: &Expr) -> Option<Type> {
     })
 }
 
+pub(super) fn vector_method(name: &str) -> bool {
+    matches!(
+        name,
+        "push"
+            | "pop"
+            | "reserve"
+            | "capacity"
+            | "clear"
+            | "drop_last"
+            | "at"
+            | "set"
+            | "len"
+            | "is_empty"
+            | "insert"
+            | "remove"
+            | "swap"
+            | "reverse"
+            | "extend"
+            | "contains"
+            | "retain"
+    )
+}
+
 impl Rewrite<'_> {
     fn array_root(&self, value: &Expr) -> Option<usize> {
         match &value.kind {
@@ -101,10 +124,7 @@ impl Rewrite<'_> {
         let ExprKind::Member { value, name } = &callee.kind else {
             return;
         };
-        if !matches!(
-            name.as_str(),
-            "push" | "pop" | "reserve" | "capacity" | "clear" | "drop_last" | "at" | "set" | "len"
-        ) {
+        if !vector_method(name) {
             return;
         }
         let Some(id) = self.array_root(value) else {
@@ -112,8 +132,8 @@ impl Rewrite<'_> {
         };
         let root = &mut self.arrays.roots[id];
         root.grow = true;
-        if name == "push" && root.element.is_none() {
-            root.element = args.first().and_then(element_type);
+        if matches!(name.as_str(), "push" | "insert") && root.element.is_none() {
+            root.element = args.last().and_then(element_type);
         }
     }
 

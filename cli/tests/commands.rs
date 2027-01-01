@@ -72,3 +72,6 @@ mod semantic;
 
 #[path = "commands/system_pointers.rs"]
 mod system_pointers;
+
+#[path = "commands/stdlib.rs"]
+mod stdlib;

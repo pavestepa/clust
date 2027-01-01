@@ -42,6 +42,18 @@ pub class OwnedBuffer<T> {
         let valid=checked_index(index,self.length);
         replace_slot();
     }
+    // Check both indices before temporarily taking a slot. No calls to
+    // element code or fallible operations occur while it is uninitialized.
+    pub swap(var self,left:usize,right:usize) {
+        let a=checked_index(left,self.length);
+        let b=checked_index(right,self.length);
+        if a==b {return;}
+        unsafe* {
+            let item=take(self.storage,a);
+            let other=replace(self.storage,b,item);
+            initialize(self.storage,a,other);
+        }
+    }
     pub clear(var self): () {
         let count=self.length;
         self.length=0;

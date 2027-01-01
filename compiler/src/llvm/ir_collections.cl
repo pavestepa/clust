@@ -22,6 +22,18 @@ pub fn element_key(key: String): String {
     return result;
 }
 
+// Only operations that access the physical layout need native bodies.
+pub fn native_method(name: String): bool {
+    if !starts(name,"$core_vec.") { return false; }
+    return method(name,String.new("$init")) || method(name,String.new("$drop")) ||
+        method(name,String.new("len")) || method(name,String.new("capacity")) ||
+        method(name,String.new("clear")) || method(name,String.new("at")) ||
+        method(name,String.new("__index_write")) || method(name,String.new("set")) ||
+        method(name,String.new("drop_last")) || method(name,String.new("pop")) ||
+        method(name,String.new("push")) || method(name,String.new("reserve")) ||
+        method(name,String.new("swap"));
+}
+
 pub fn vector(var m: Module, index: usize, name: String, f: Builder, types: Registry, items: Array<ModuleDecl>) {
     let n = m.columns.len();
     method_body(m,index,name,f,types,items,false,n,false);
@@ -138,6 +150,12 @@ fn method_body(var m: Module, index: usize, name: String, f: Builder, types: Reg
         out.append("fail:\n  store i1 true, ptr %fault\n");
         if drop_id!=0 && method(name,String.new("set")) { crate.ir_glue.discard(out,element,"%a2",drop_id-1); }
         out.append_string(fmt1("  ret ~ zeroinitializer\n",result));
+    } else if method(name,String.new("swap")) {
+        out.append("  %n = load i64, ptr %lenp\n  %aok = icmp ult i64 %a1, %n\n  %bok = icmp ult i64 %a2, %n\n  %valid = and i1 %aok, %bok\n  br i1 %valid, label %access, label %fail\naccess:\n  %data = load ptr, ptr %a0\n");
+        out.append_string(fmt2("  %left = getelementptr ~, ptr %data, i64 %a1\n  %right = getelementptr ~, ptr %data, i64 %a2\n",element,element));
+        out.append_string(fmt2("  %x = load ~, ptr %left\n  %y = load ~, ptr %right\n",element,element));
+        out.append_string(fmt2("  store ~ %y, ptr %left\n  store ~ %x, ptr %right\n",element,element));
+        out.append("  ret i8 0\nfail:\n  store i1 true, ptr %fault\n  ret i8 0\n");
     } else if method(name,String.new("drop_last")) {
         out.append("  %n = load i64, ptr %lenp\n  %empty = icmp eq i64 %n, 0\n  br i1 %empty, label %none, label %some\nnone:\n  ret i1 false\nsome:\n");
         out.append("  %last = sub i64 %n, 1\n  store i64 %last, ptr %lenp\n");

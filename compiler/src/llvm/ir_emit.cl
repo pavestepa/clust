@@ -475,7 +475,7 @@ fn generate(var m: Module, entry: usize, functions: Array<Node>, graphs: Array<B
             }
             local += 1;
         }
-        if starts(functions[target].name,"$core_vec.") && !starts(functions[target].name,"$core_vec.copy$") && !starts(functions[target].name,"$core_vec.clone$") {
+        if crate.ir_collections.native_method(functions[target].name) {
             crate.ir_collections.vector(m,target,functions[target].name,graphs[target],types,items);
             continue;
         }

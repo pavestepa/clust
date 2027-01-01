@@ -8,6 +8,28 @@ pub(super) fn is_vector(ty: &Type) -> bool {
     matches!(ty,Type::Class{name,..} if name.starts_with("$core_vec<"))
 }
 
+// Only operations that depend on the physical vector layout need a
+// native body. Higher-level methods follow ordinary Clust call lowering.
+pub(super) fn native_method(name: &str) -> bool {
+    name.strip_prefix("$core_vec.").is_some_and(|suffix| {
+        matches!(
+            suffix.split("$g").next().unwrap(),
+            "$init"
+                | "$drop"
+                | "len"
+                | "capacity"
+                | "clear"
+                | "at"
+                | "__index_write"
+                | "set"
+                | "pop"
+                | "push"
+                | "reserve"
+                | "swap"
+        )
+    })
+}
+
 pub(super) fn element_type(f: &Function) -> Option<&Type> {
     f.vector_element(*f.parameters.first()?)
 }
@@ -290,6 +312,29 @@ pub(super) fn method(
                 discard(&mut out, &element, &input, drop);
             }
             writeln!(out, "  ret {result} zeroinitializer").unwrap();
+        }
+        "swap" => {
+            writeln!(
+                out,
+                "  %n = load i64, ptr %lenp
+  %aok = icmp ult i64 %a1, %n
+  %bok = icmp ult i64 %a2, %n
+  %valid = and i1 %aok, %bok
+  br i1 %valid, label %access, label %fail
+access:
+  %data = load ptr, ptr %a0
+  %left = getelementptr {element}, ptr %data, i64 %a1
+  %right = getelementptr {element}, ptr %data, i64 %a2
+  %x = load {element}, ptr %left
+  %y = load {element}, ptr %right
+  store {element} %y, ptr %left
+  store {element} %x, ptr %right
+  ret i8 0
+fail:
+  store i1 true, ptr %fault
+  ret i8 0"
+            )
+            .unwrap();
         }
         "pop" => {
             out.push_str("  %n = load i64, ptr %lenp\n  %empty = icmp eq i64 %n, 0\n  br i1 %empty, label %none, label %some\nnone:\n");

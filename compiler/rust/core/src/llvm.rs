@@ -732,10 +732,7 @@ done:\n\
         }
 
         let f = &program.functions[id];
-        if f.name.starts_with("$core_vec.")
-            && !f.name.starts_with("$core_vec.copy$")
-            && !f.name.starts_with("$core_vec.clone$")
-        {
+        if vector::native_method(&f.name) {
             let element = vector::element_type(f).ok_or("invalid vector storage")?;
             layout::plain_nested(
                 element,
@@ -815,6 +812,16 @@ done:\n\
                     | "$core_string.char_count"
                     | "$core_string.equals"
                     | "$core_string.write"
+                    | "$core_string.matches_at"
+                    | "$core_string.starts_with"
+                    | "$core_string.ends_with"
+                    | "$core_string.find"
+                    | "$core_string.contains"
+                    | "$core_string.next_boundary"
+                    | "$core_string.append_range"
+                    | "$core_string.trim"
+                    | "$core_string.split"
+                    | "$core_string.replace"
             )
         {
             return Err("reachable String operations require owned storage".into());

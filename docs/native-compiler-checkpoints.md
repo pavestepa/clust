@@ -2,6 +2,21 @@
 
 **This is the single current delivery plan and status record.** SPEC.md and the [language transition](language-transition.md) define the target language; the earlier [native compiler plan](native-compiler-plan.md) and the phase tables in the language transition are historical.
 
+## STD1 · Standard library foundations
+
+The [bundled API](../stdlib/README.md#standard-library-foundations) includes Option and Result operations, errors, UTF-8 text processing, decimal integer conversions, formatting, math, array operations, comparison and hashing contracts, ordered maps and sets, stable sorting and binary search. The [migration inventory](stdlib-migration.md) records the remaining compiler and platform dependencies. Collection order and callback behavior apply to these APIs. They do not establish new syntax or optimizer permissions.
+
+The [public API tests](../cli/tests/commands/stdlib.rs) run five programs in both drivers and both application profiles. They also check overflow modes, cleanup after callback and bounds faults, and four portable programs in the reference interpreter. The math program uses system libm and requires native execution. Build the runtime beside the CLI for immutable text concatenation.
+
+```sh
+cargo build --locked --release -p clust-runtime
+cargo test --locked --release -p clust --test commands stdlib::
+```
+
+The expanded library bundle changes the bootstrap IR. The [bootstrap guard](../compiler/bootstrap/README.md#optimizations-applied-to-the-compiler) keeps P8 and P9 while rounded reservations, P10 and P11 await a fresh layout and ownership review. Application PURO settings are unchanged.
+
+This checkpoint covers synchronous primitives. The [release gate](language-transition.md#standard-library-release-gate) still requires portable I/O, processes, concurrency, error-path testing, platform comparisons and application benchmarks. Map entries, set members and sort inputs currently require copyable elements. Text patterns match literal UTF-8 and trimming uses ASCII whitespace.
+
 ## Default COLI application semantics
 
 **Adopted on 2 January 2027.** Both compilers apply steps 1–13 by default. [Assignment and lifetime rules](../SPEC.md#94-semantics-of-t), [copying](../SPEC.md#918-copy-and-clone) and [task access](../SPEC.md#156-threads-and-tasks) are language requirements. They apply in debug and release. `--by-rust-compile` selects the fallback compiler. `--coli-only` skips application planning. Neither changes these rules. Native builds still use A8.4 and PURO with U13 by default.

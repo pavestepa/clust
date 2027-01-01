@@ -13,7 +13,7 @@ impl Loader<'_> {
             }
             if tokens.iter().any(|t| matches!(&t.kind, crate::lexer::TokenKind::Word(w) if w == "Array")) ||
                 (tokens.iter().any(|t|matches!(t.kind,crate::lexer::TokenKind::Symbol("["))) &&
-                tokens.windows(2).any(|p|matches!(p[0].kind,crate::lexer::TokenKind::Symbol(".")) && matches!(&p[1].kind,crate::lexer::TokenKind::Word(w) if matches!(w.as_str(),"push"|"pop"|"reserve"|"capacity"|"clear"|"drop_last"|"at"|"set"|"len")))) {
+                tokens.windows(2).any(|p|matches!(p[0].kind,crate::lexer::TokenKind::Symbol(".")) && matches!(&p[1].kind,crate::lexer::TokenKind::Word(w) if super::arrays::vector_method(w)))) {
                 names.insert("vec".into());
             }
             for window in tokens.windows(3) {
@@ -56,19 +56,28 @@ impl Loader<'_> {
         let sources = BTreeMap::from([
             ("intrinsic", crate::intrinsics::SOURCE),
             ("storage", include_str!("../storage.cl")),
+            ("bytes", include_str!("../../../../../stdlib/bytes.cl")),
+            ("char", include_str!("../../../../../stdlib/char.cl")),
+            ("cmp", include_str!("../../../../../stdlib/cmp.cl")),
+            ("error", include_str!("../../../../../stdlib/error.cl")),
+            ("fmt", include_str!("../../../../../stdlib/fmt.cl")),
+            ("fs", include_str!("../../../../../stdlib/fs.cl")),
+            ("hash", include_str!("../../../../../stdlib/hash.cl")),
+            ("http", include_str!("../../../../../stdlib/http.cl")),
+            ("iter", include_str!("../../../../../stdlib/iter.cl")),
+            ("json", include_str!("../../../../../stdlib/json.cl")),
+            ("map", include_str!("../../../../../stdlib/map.cl")),
+            ("math", include_str!("../../../../../stdlib/math.cl")),
+            ("net", include_str!("../../../../../stdlib/net.cl")),
             ("option", include_str!("../../../../../stdlib/option.cl")),
             ("result", include_str!("../../../../../stdlib/result.cl")),
-            ("vec", include_str!("../../../../../stdlib/vec.cl")),
-            ("char", include_str!("../../../../../stdlib/char.cl")),
+            ("set", include_str!("../../../../../stdlib/set.cl")),
+            ("sort", include_str!("../../../../../stdlib/sort.cl")),
+            ("strconv", include_str!("../../../../../stdlib/strconv.cl")),
             ("string", include_str!("../../../../../stdlib/string.cl")),
-            ("weak", include_str!("../../../../../stdlib/weak.cl")),
-            ("fs", include_str!("../../../../../stdlib/fs.cl")),
-            ("bytes", include_str!("../../../../../stdlib/bytes.cl")),
-            ("http", include_str!("../../../../../stdlib/http.cl")),
-            ("json", include_str!("../../../../../stdlib/json.cl")),
-            ("net", include_str!("../../../../../stdlib/net.cl")),
-            ("math", include_str!("../../../../../stdlib/math.cl")),
             ("time", include_str!("../../../../../stdlib/time.cl")),
+            ("vec", include_str!("../../../../../stdlib/vec.cl")),
+            ("weak", include_str!("../../../../../stdlib/weak.cl")),
         ]);
         let mut children = Symbols::new();
         loop {
