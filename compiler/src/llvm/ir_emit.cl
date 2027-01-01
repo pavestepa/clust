@@ -87,6 +87,29 @@ fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, e
     let kind = block.kind;
     b.out.append_string(id("b",pc));
     b.out.append(":\n");
+    if crate.puro_snapshots.skip(m,b.index,pc) {
+        // A proven copy setter returns unit and owns no call arguments.
+        b.store(String.new("i8"),String.new("0"),id("%l",block.target.slot));
+        let variant = m.storage.snapshots[m.storage.snapshot_variant-1];
+        if !variant.writeback { b.jump(block.next); return; }
+        // M15 proves equal bytes and length. Only bypass the setter when
+        // copy() also preserves capacity. Empty, leased and spare buffers
+        // still follow the original assignment and cleanup paths.
+        let field = variant.field+0;
+        let row = place(b,m,f,block.args[0],f.blocks.len()+pc,types,items);
+        let addr = b.tmp(fmt3("getelementptr ~, ptr ~, i32 0, i32 ~",row.ty,row.text,number(field)));
+        let vector = String.new("{ ptr, i64, i64 }");
+        let saved = b.load(vector,addr);
+        let len = b.extract(vector,saved,1);
+        let cap = b.extract(vector,saved,2);
+        let exact = b.tmp(fmt2("icmp eq i64 ~, ~",cap,len));
+        let owned = b.tmp(fmt1("icmp sgt i64 ~, 0",cap));
+        let unchanged = b.tmp(fmt2("and i1 ~, ~",exact,owned));
+        let fallback = id("writeback_fallback",pc);
+        b.branch(unchanged,id("b",block.next),fallback);
+        b.out.append_string(fallback);
+        b.out.append(":\n");
+    }
     if lease_id!=0 && crate.ir_buffers.redirect(b,f,pc,m.storage.transfers[lease_id-1]) { return; }
     if pc<plan.skip.len() && plan.skip[pc] { b.jump(block.next); return; }
     if kind==1 { crate.ir_pool.retire(b,m); }
@@ -230,6 +253,7 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
             b.out.append_string(crate.ir_columns.suffix(c.owner,c.readers[m.reader].pc));
         }
         if lease_id!=0 { b.out.append(".buffers"); }
+        if m.storage.snapshot_variant!=0 { b.out.append_string(crate.puro_snapshots.suffix(m.storage.snapshot_variant-1)); }
         b.out.append("(ptr noalias %fault");
         if lease_id!=0 { b.out.append(", ptr %frame"); }
         if args.len()!=0 { b.out.append(", "); b.out.append_string(args); }
@@ -443,6 +467,9 @@ fn generate(var m: Module, entry: usize, functions: Array<Node>, graphs: Array<B
         if crate.puro_models.stage()>=8 { crate.puro_text.select(m,functions,graphs,effects,foreign); }
         if crate.puro_models.stage()>=10 { crate.puro_slots.select(m,functions,graphs,types); }
     }
+    if m.mode==2 && crate.puro_models.stage()>=14 && m.storage.transfers.len()==0 {
+        crate.puro_snapshots.select(m,functions,graphs,effects,foreign,plans,types);
+    }
     var i: usize = 0;
     while i<count { m.resumable.push(effects[i]==true); i += 1; }
     while (m.pending.len()!=0 || m.required.len()!=0 || m.variants.len()!=0) && m.error.len()==0 {
@@ -481,6 +508,17 @@ fn generate(var m: Module, entry: usize, functions: Array<Node>, graphs: Array<B
         }
         if starts(functions[target].name,"$core_string.") && crate.ir_string.define(m,target,functions[target].name) { continue; }
         function(m,target,plans[target],graphs,effects,target==entry,symbols,links[target],functions,facts,writes,types,items,sources,0);
+        if m.variant==0 && links[target]>=symbols.len() {
+            var v: usize = 0;
+            while v<m.storage.snapshots.len() {
+                if m.storage.snapshots[v].target==target {
+                    m.storage.snapshot_variant = v+1;
+                    function(m,target,plans[target],graphs,effects,false,symbols,links[target],functions,facts,writes,types,items,sources,0);
+                    m.storage.snapshot_variant = 0;
+                }
+                v += 1;
+            }
+        }
         if m.variant==0 && links[target]<symbols.len() {
             var j: usize = 0;
             while j<m.storage.transfers.len() {

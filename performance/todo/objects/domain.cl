@@ -25,7 +25,8 @@ pub interface TodoRepository {
     fn contains(self, id: usize): bool;
     fn insert(var self, item: Todo);
     fn load(self, var item: Todo);
-    fn update(var self, item: Todo);
+    fn rename(var self, title: Array<u8>, var item: Todo);
+    fn set_done(var self, done: bool, var item: Todo);
     fn remove(var self, id: usize);
 }
 
@@ -71,16 +72,12 @@ pub class TodoService {
             },
             Action.Rename => {
                 if !exists { return Outcome.Missing; }
-                repository.load(item);
-                item.rename(title);
-                repository.update(item);
+                repository.rename(title, item);
                 Outcome.Found
             },
             Action.SetDone(done) => {
                 if !exists { return Outcome.Missing; }
-                repository.load(item);
-                item.set_done(done);
-                repository.update(item);
+                repository.set_done(done, item);
                 Outcome.Found
             },
         };

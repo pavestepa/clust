@@ -355,11 +355,19 @@ fn check_model_fixture(source: &str, check: impl Fn(usize, &str, &str)) {
     };
     for mode in ["off", "analyze"] {
         let control = compile(mode, Some("0")).0;
-        for level in [None, Some("10"), Some("11"), Some("12"), Some("13")] {
+        for level in [
+            None,
+            Some("10"),
+            Some("11"),
+            Some("12"),
+            Some("13"),
+            Some("14"),
+            Some("15"),
+        ] {
             assert!(control == compile(mode, level).0);
         }
     }
-    for stage in 0..=13 {
+    for stage in 0..=15 {
         let (bytes, log) = compile("optimize", Some(&stage.to_string()));
         if stage == 13 {
             let default = compile("optimize", None);
@@ -527,7 +535,7 @@ fn native_model_default_and_historical_overrides() {
             default.contains("scope.assign:"),
             baseline.contains("scope.assign:")
         );
-        for invalid in ["", "14", "01", "13x", "-1"] {
+        for invalid in ["", "16", "01", "13x", "-1"] {
             assert!(baseline == ir(Some(invalid), None, false));
         }
         for previous in ["off", "a8.3"] {
@@ -535,6 +543,138 @@ fn native_model_default_and_historical_overrides() {
         }
         assert!(ir(None, None, true) == ir(Some("0"), None, true));
     }
+}
+
+#[test]
+fn overwritten_snapshots_preserve_observations_and_cleanup() {
+    check_model_fixture("puro_snapshots", |stage, log, ir| {
+        assert_eq!(
+            log.contains("overwrite M14 omit overwritten snapshot"),
+            stage >= 14,
+            "{log}"
+        );
+        assert_eq!(
+            log.contains("overwrite_pair M14 omit overwritten snapshot"),
+            stage >= 14,
+            "{log}"
+        );
+        for name in ["observe", "branch", "retain", "observed_loader", "resource"] {
+            assert!(
+                !log.contains(&format!("{name} M14 omit overwritten snapshot")),
+                "{log}"
+            );
+        }
+        assert_eq!(ir.contains(".snapshot0("), stage >= 14);
+    });
+}
+
+#[test]
+fn unchanged_writeback_requires_the_same_row_and_unmodified_bytes() {
+    check_model_fixture("puro_roundtrip", |stage, log, ir| {
+        for name in ["toggle", "refresh"] {
+            assert_eq!(
+                log.contains(&format!("{name} M15 omit unchanged byte comparison")),
+                stage >= 15,
+                "{log}"
+            );
+        }
+        assert_eq!(
+            log.matches("M15 omit unchanged byte comparison").count(),
+            if stage >= 15 { 2 } else { 0 },
+            "{log}"
+        );
+        assert_eq!(
+            log.contains("M15 writeback variants=1 call sites=2"),
+            stage >= 15
+        );
+        assert_eq!(ir.contains("writeback_fallback"), stage >= 15);
+        assert!(stage < 2 || ir.contains("call i32 @memcmp("));
+    });
+}
+
+#[test]
+fn overwritten_snapshots_reject_erased_base_views() {
+    check_model_fixture("puro_snapshots_inherited", |_, log, ir| {
+        assert!(!log.contains("M14 omit overwritten snapshot"));
+        assert!(!ir.contains(".snapshot0("));
+    });
+}
+
+#[test]
+fn overwritten_snapshots_preserve_loader_bounds_faults() {
+    check_snapshot_fault(
+        "puro_snapshots",
+        "var item = Record.new(0);",
+        "var item = Record.new(1);",
+        "overwrite M14 omit overwritten snapshot",
+    );
+}
+
+#[test]
+fn unchanged_writeback_preserves_checked_row_lookup() {
+    check_snapshot_fault(
+        "puro_roundtrip",
+        "self.rows[item.key]",
+        "self.rows[item.key - 1]",
+        "toggle M15 omit unchanged byte comparison",
+    );
+}
+
+fn check_snapshot_fault(fixture: &str, before: &str, after: &str, marker: &str) {
+    let dir = std::env::temp_dir().join(format!("clust-{fixture}-fault-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let source = dir.join("fault.cl");
+    let text = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("tests/fixtures/{fixture}.cl")),
+    )
+    .unwrap();
+    assert!(text.contains(before));
+    std::fs::write(&source, text.replace(before, after)).unwrap();
+    let ir = dir.join("fault.ll");
+    let exe = dir.join("fault");
+    let mut baseline: Option<Output> = None;
+    for level in ["13", "14", "15"] {
+        let compiled = Command::new(env!("CARGO_BIN_EXE_clust"))
+            .args([
+                "emit-llvm",
+                source.to_str().unwrap(),
+                "--release",
+                "--overflow-checks=on",
+            ])
+            .env("CLUST_PURO", "optimize")
+            .env("CLUST_PURO_MODELS", level)
+            .env_remove("CLUST_SEMANTIC")
+            .env("CLUST_PURO_EXPLAIN", "1")
+            .output()
+            .unwrap();
+        assert!(
+            compiled.status.success(),
+            "{}",
+            String::from_utf8_lossy(&compiled.stderr)
+        );
+        if level == "15" {
+            assert!(String::from_utf8_lossy(&compiled.stderr).contains(marker));
+        }
+        std::fs::write(&ir, compiled.stdout).unwrap();
+        assert!(Command::new("clang")
+            .args(["-O2", "-Wno-override-module"])
+            .arg(&ir)
+            .arg("-o")
+            .arg(&exe)
+            .status()
+            .unwrap()
+            .success());
+        let result = Command::new(&exe).output().unwrap();
+        assert_eq!(result.status.code(), Some(101));
+        if let Some(first) = &baseline {
+            assert_eq!(first.stdout, result.stdout);
+            assert_eq!(first.stderr, result.stderr);
+        } else {
+            baseline = Some(result);
+        }
+    }
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

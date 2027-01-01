@@ -257,9 +257,11 @@ Native PURO selects the complete [U13 pipeline](native-compiler-checkpoints.md#p
 | Model selector | Effect in native optimize mode |
 | --- | --- |
 | Unset | U13 with A8.4. Earlier named semantic stages keep their historical behavior. |
-| `0` | Disable M1–M10 and U11–U13 while retaining the other PURO optimizations. |
+| `0` | Disable the model rules while retaining the other PURO optimizations. |
 | `1` through `10` | Apply the cumulative M rules through that level. |
 | `11`, `12`, `13` | Keep M1–M10 and add the cumulative generalizations through the selected level. |
+| `14` | Add M14 to U13 and specialize a loader when a caller overwrites a byte field before observing its snapshot. |
+| `15` | Include M14 and skip a byte comparison when a snapshot returns unchanged to the same indexed row. Preserve the normal setter when capacity or cleanup could change. |
 | Empty or malformed | Disable the model rules. |
 
 M1–M5 cover owned snapshots, changed-field writes, immutable reads, allocation reuse and compact record metadata.

@@ -1,0 +1,25 @@
+{
+  "command": "cargo test --offline --locked --release -p clust --test compiler_modes",
+  "passed": 18,
+  "failed": 1,
+  "compiler": "cc5e58e84ebfaad87d7855d2f9b20610ad27ebc14b865ba228142094d7855bc3",
+  "test_source": "b015534f707ac9b6bc121b18c3096bbf2175b1137be5b01ff085ebcfe662867f",
+  "new_tests": [
+    "unchanged_writeback_requires_the_same_row_and_unmodified_bytes",
+    "unchanged_writeback_preserves_checked_row_lookup"
+  ],
+  "failed_test": "published_programs_agree_on_llvm_and_unsupported_operations",
+  "diagnostic": "PURO output differs for examples/linked_tasks/main.cl (coli_only=false)",
+  "preexisting_failure": {
+    "arguments": [
+      "emit-llvm",
+      "examples/linked_tasks/main.cl",
+      "--release"
+    ],
+    "native_semantic": "off",
+    "frozen_compiler": "772b8c6cace517b7d736c99ead5576260d01ea76be6039ffaead8053c844992a",
+    "frozen_native_ir": "9e8889e6959d39bf15193a4a0367efdac08de3c6c87506857efc0dae3dfbb612",
+    "candidate_native_ir": "9e8889e6959d39bf15193a4a0367efdac08de3c6c87506857efc0dae3dfbb612",
+    "rust_ir": "11fe5e40debab3dcbbde70040622a8e638485b41d2e8a70f2d8c2fb648747032"
+  }
+}

@@ -27,10 +27,20 @@ pub class TodoStore: TodoRepository {
         item.set_done(saved.done);
     }
 
-    pub fn update(var self, item: Todo) {
+    // Prepare the response before publishing the changed field. A rename
+    // never needs a snapshot of the title it replaces.
+    pub fn rename(var self, title: Array<u8>, var item: Todo) {
         var saved = self.items[item.id - 1];
+        item.rename(title);
+        item.set_done(saved.done);
         saved.rename(item.title);
-        saved.set_done(item.done);
+    }
+
+    pub fn set_done(var self, done: bool, var item: Todo) {
+        var saved = self.items[item.id - 1];
+        item.rename(saved.title);
+        item.set_done(done);
+        saved.set_done(done);
     }
 
     pub fn remove(var self, id: usize) {

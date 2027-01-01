@@ -1,0 +1,24 @@
+{
+  "command": "cargo test --offline --locked --release -p clust --test compiler_modes",
+  "passed": 16,
+  "failed": 1,
+  "failed_test": "published_programs_agree_on_llvm_and_unsupported_operations",
+  "diagnostic": "PURO output differs for examples/linked_tasks/main.cl (coli_only=false)",
+  "preexisting_failure": {
+    "arguments": [
+      "emit-llvm",
+      "examples/linked_tasks/main.cl",
+      "--release"
+    ],
+    "frozen_native_ir": "9841e3f695f8668d77c04771c6cd98319cabf8186d620f052ae40f2fc217839a",
+    "candidate_native_ir": "9841e3f695f8668d77c04771c6cd98319cabf8186d620f052ae40f2fc217839a",
+    "rust_ir": "11fe5e40debab3dcbbde70040622a8e638485b41d2e8a70f2d8c2fb648747032"
+  },
+  "compiler": "772b8c6cace517b7d736c99ead5576260d01ea76be6039ffaead8053c844992a",
+  "test_source": "45c31533004976459c5c853443b827d5208e8ae7b46fa1da3ad7170b372eec11",
+  "new_tests": [
+    "overwritten_snapshots_preserve_observations_and_cleanup",
+    "overwritten_snapshots_reject_erased_base_views",
+    "overwritten_snapshots_preserve_loader_bounds_faults"
+  ]
+}

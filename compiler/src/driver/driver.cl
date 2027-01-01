@@ -153,6 +153,8 @@ mod types;
 mod visibility;
 mod puro_trials;
 mod puro_models;
+mod puro_snapshots;
+mod puro_roundtrip;
 mod puro_lifetimes;
 mod puro_text;
 mod puro_digits;

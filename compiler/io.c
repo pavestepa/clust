@@ -404,13 +404,13 @@ int32_t frontend_semantic(void) {
     return -1;
 }
 
-// Native PURO includes M1-M10 and U11-U13. An explicit zero replays the
+// Native PURO includes M1-M10 and U11-U13. M14 and M15 are opt-in. Zero replays the
 // pre-model pipeline. Empty or malformed overrides keep the rules disabled.
 int32_t frontend_puro_models(void) {
     const char *s = getenv("CLUST_PURO_MODELS");
     // A named historical semantic stage must still reproduce its own IR.
     if (!s) return frontend_semantic() >= 31 ? 13 : 0;
-    if (s[0] == '1' && s[1] >= '0' && s[1] <= '3' && !s[2]) return 10 + s[1] - '0';
+    if (s[0] == '1' && s[1] >= '0' && s[1] <= '5' && !s[2]) return 10 + s[1] - '0';
     return s[0] >= '1' && s[0] <= '9' && !s[1] ? s[0] - '0' : 0;
 }
 

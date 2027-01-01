@@ -94,12 +94,20 @@ fn descriptor(var out: String, index: usize, width: str, length: usize) {
 // Only the checked export may use the foreign transfer ABI. Model scratch
 // buffers stay within the synchronous caller that owns their storage.
 pub class Storage {
+    pub snapshots: Array<crate.puro_snapshots.Variant>;
+    pub snapshot_calls: Array<crate.puro_snapshots.Call>;
+    pub snapshot_variant: usize;
     pub models: Array<u8>;
     pub transfers: Array<crate.seal_buffers.Transfer>;
     pub leases: Array<crate.puro_lifetimes.Lease>;
     pub bulk: u8;
     pub rows: Array<usize>;
     new() {
+        let snapshots: Array<crate.puro_snapshots.Variant> = [];
+        let snapshot_calls: Array<crate.puro_snapshots.Call> = [];
+        self.snapshots = snapshots;
+        self.snapshot_calls = snapshot_calls;
+        self.snapshot_variant = 0;
         let transfers: Array<crate.seal_buffers.Transfer> = [];
         let leases: Array<crate.puro_lifetimes.Lease> = [];
         let models: Array<u8> = [];

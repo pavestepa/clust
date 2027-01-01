@@ -39,6 +39,7 @@ fn call(var b: Body, var m: Module, f: Builder, block: Block, ty: String, unwind
         i = 1;
     }
     let pc = unwind-f.blocks.len();
+    if block.op==8 { target.append_string(crate.puro_snapshots.target(m,b.index,pc)); }
     let compact = b.compact.len()!=0 && crate.provenance.contains(b.compact,pc);
     if compact { target.append(".index32"); }
     let pooled = crate.ir_pool.pooled(m,b.index,pc);

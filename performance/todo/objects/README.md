@@ -8,6 +8,65 @@
 
 The controller parses and validates requests. [TodoService](domain.cl) applies typed actions to a Todo through the TodoRepository interface. The [collection repository](repository.cl) stores an Array<Todo> with tombstones for deletion. It owns each title separately from the response snapshot. The writer implements TodoWriter and can emit the validated string token verbatim. Titles use owned byte arrays. No code in the service relies on row widths, byte offsets or JSON escaping.
 
+Repository updates use field-specific commands. `rename` prepares the new
+response title and preserves the stored flag without loading the old title.
+`set_done` copies the title once for the independent response snapshot and
+stores only the requested flag. Both prepare the response before publishing
+the change. The point adapter follows the same contract.
+
+The [field-update study](../../results/2027-01-01/todo-fields/README.md)
+measured 18.9% fewer copied model bytes and a 1.03% paired throughput gain
+over the previous full-update API. Run the same buffered collection replay
+with the frozen baseline after building the release compiler:
+
+```sh
+python3 -B performance/todo/objects/field_study.py \
+  --baseline performance/results/2027-01-01/todo-fields/sources/baseline
+```
+
+The runner validates HTTP responses, independent snapshots, debug and
+release behavior, COLI-only execution and sanitizer builds before timing.
+It records 240 rotating rounds against both the baseline and the flat
+source, plus nine clean and edited builds per variant. Historical model
+studies below used the earlier repository API; keep their source controls
+when reproducing those results.
+
+The [automatic snapshot study](../../results/2027-01-01/todo-snapshots/README.md)
+uses that earlier API unchanged with the opt-in M14 compiler pass. It
+removes the same copied byte volume, but the paired replay did not establish
+a speed gain. It also compares the current field commands and flat source.
+
+```sh
+python3 -B performance/todo/objects/snapshot_study.py \
+  --baseline-compiler target/compiler-copy-elision/baseline-compiler \
+  --rounds 480
+```
+
+Preserve the U13 release CLI at the supplied path before rebuilding the
+compiler. The runner checks frozen IR equality, source identity, allocation
+and copy counts, sanitized fixtures and responses before timing.
+
+The [unchanged-title study](../../results/2027-01-01/todo-writeback/README.md)
+adds M15 on the same original source. It compares U13, M14 and M15 with
+the current field commands and the flat router. Save the M14 release CLI
+at the path below before building the M15 compiler. The runner verifies
+both historical levels against that binary. It also checks that changing
+a title to a different string of the same length still takes the ordinary
+setter path.
+
+```sh
+python3 -B performance/todo/objects/snapshot_study.py --models 15 \
+  --baseline-compiler target/compiler-roundtrip/m14-compiler \
+  --rounds 480 --build-rounds 15
+python3 -B performance/todo/objects/confirm_writeback.py
+```
+
+The second command checks the binary and input hashes before replaying
+every launch order four times. Relative to M14, throughput rose 0.50%
+in the rotating run and 0.63% in the confirmation. Separate probes
+verified that M15 removed all 4096 redundant title comparisons on the
+canonical stream and retained the independent response snapshot.
+
 From the repository root with the release CLI built, run the following commands to build the full application and compare it with the original, Hyper and the Darwin ARM64 replay. The runner needs Clang, Python 3, Cargo and the cached dependencies in the Axum lockfile.
 
 ```sh

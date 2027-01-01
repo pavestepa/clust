@@ -280,9 +280,72 @@ pressure. The [paired replay](../performance/results/2026-12-31/model-study/READ
 measured +18.20% over pre-model PURO and −0.67% against M10 on Todo.
 The class-based queue and log inputs gained 82.96% and 127.31% over
 pre-model PURO. The five original kernels had unchanged LLVM IR.
-Track the remaining 3.86% gap to the similarly optimized flat Todo source.
-The next questions are how to avoid copying an unchanged field across
-repository calls and when the slab still pays for itself at a larger live set.
+The [field-command study](../performance/results/2027-01-01/todo-fields/README.md)
+removed redundant work at the Todo repository boundary. `Rename` no longer
+loads the title it replaces; `SetDone` no longer resubmits the unchanged
+title or copies the old flag into the response. Separate snapshot ownership
+is preserved. With the same U13 compiler, 240 paired buffered replays measured
+a 1.03% throughput gain (95% interval +0.18% to +1.66%). The fresh baseline's
+gap to the equally optimized flat source fell from 3.55% to 2.63%. The
+candidate's gap interval is 2.23% to 3.36%, so the 1–3% target is not yet
+established across the interval. Model setter copy traffic fell 18.9%;
+vector allocation counts stayed at 33. This is an application API change,
+not an additional compiler rule. Remaining questions include eliminating
+copies through general compiler proofs and whether the slab still pays
+for itself at a larger live set.
+
+**M14 · Automatic overwritten snapshots, 1 January 2027.**
+`CLUST_PURO_MODELS=14` enables a bounded post-COLI proof that specializes a
+loader when a caller overwrites a byte field before reading it. The original
+Todo `load → rename → update` API stays unchanged. The variant omits the
+proven copy setter and retains the source address, bounds checks, sibling
+fields and cleanup. Constructors, observed or retained snapshots, unknown
+calls, unresolved aliases and nontrivial cleanup do not qualify. The
+[implementation](../compiler/src/puro/puro_snapshots.cl) supports independent
+byte siblings and preserves the normal loader for other callers.
+
+The [480-round comparison](../performance/results/2027-01-01/todo-snapshots/README.md)
+removed the same 4096 copies and 18.9% of setter copy bytes as the manual
+field commands. It did not establish a throughput gain: M14 versus the
+original API on U13 was −0.01% (95% interval −0.53% to +0.46%). It trailed
+the current field-command source by 0.48% and the flat source by 3.29%.
+The automatic path still executes 4096 unchanged-title comparisons.
+Allocation counts and executable file sizes stayed unchanged. Clean and
+edited builds passed the local 1.50 budget. Keep U13 as the default; M14
+remains opt-in pending useful performance evidence and broader coverage.
+
+Three new compiler regressions passed, including a loader bounds fault and
+rejection of erased base views. Sanitizers covered the HTTP corpus, mutation
+trace, renamed fixture, independent byte siblings, empty inputs and heap
+fallback. All 57 published example and benchmark inputs preserved frozen
+U13 results; M14 changed none of their emitted IR. The compiler-mode suite
+passed 16 tests and retained its pre-existing `linked_tasks` native/Rust IR
+mismatch, reproduced with the frozen native compiler.
+
+**M15 · Unchanged byte fields on writeback, 1 January 2027.**
+`CLUST_PURO_MODELS=15` includes M14 and [proves](../compiler/src/puro/puro_roundtrip.cl)
+that a byte snapshot returns to the same field of the same indexed row.
+The proof checks the store, vector, key, constant offset, model and field.
+It rejects intervening writes to the key or bytes, unknown calls and
+control-flow joins. Only a proven call uses the specialized update. A
+capacity guard retains the original setter for empty, scoped or spare
+buffers. The ordinary update remains available for renames.
+
+The [Todo study](../performance/results/2027-01-01/todo-writeback/README.md)
+kept the original API and removed all 4096 redundant title comparisons.
+The mixed trace dropped from 968 to 259 comparisons, matching the 709
+flag updates. M15 retained M14's 1,074,932 copied bytes and 33 allocations.
+Two 480-round replays measured +0.50% and +0.63% throughput over M14
+(paired 95% intervals +0.21% to +0.88% and +0.30% to +0.97%). Both
+estimates against the current field commands were −0.14%, with both
+intervals including zero. The gap to flat fell from 2.84% to 2.17% in
+the rotating run and from 3.38% to 2.68% with all launch orders. The
+latter interval extends to a 3.06% gap. Keep U13 as the native default.
+
+Both new regressions and sanitizer replays passed. The 57 published
+inputs retained their U13 and M14 output and diagnostics against the
+frozen compiler. M15 changed none of those results. The compiler-mode
+suite passed 18 of 19 tests with the existing `linked_tasks` mismatch.
 
 **Default verification on Darwin arm64.** The clean release build reproduced
 the archived U13 LLVM IR with the selector unset for both Todo sources

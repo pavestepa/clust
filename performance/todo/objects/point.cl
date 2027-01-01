@@ -20,7 +20,8 @@ class PointRepository: TodoRepository {
             self.row = calloc(1, size_of<Row>()) as var *Row;
             assert((self.row as usize) != 0);
             (*self.row).id = self.key;
-            self.update(item);
+            (*self.row).done = if item.done { 1 } else { 0 };
+            self.write_title(item.title);
             let old = clust_table_put(self.rows, self.key, self.row as var *());
             assert((old as usize) == 0);
         }
@@ -34,20 +35,31 @@ class PointRepository: TodoRepository {
         }
     }
 
-    pub fn update(var self, item: Todo) {
+    fn write_title(var self, title: Array<u8>) {
         unsafe* {
             let row = self.row;
-            let size = item.title.len();
+            let size = title.len();
             assert(size <= 256);
-            (*row).done = if item.done { 1 } else { 0 };
             (*row).length = size;
             let dst = &var (*row).title as var *u8;
             var i: usize = 0;
             while i < size {
-                *(dst + i) = item.title[i];
+                *(dst + i) = title[i];
                 i += 1;
             }
         }
+    }
+
+    pub fn rename(var self, title: Array<u8>, var item: Todo) {
+        item.rename(title);
+        unsafe* { item.set_done((*self.row).done == 1); }
+        self.write_title(item.title);
+    }
+
+    pub fn set_done(var self, done: bool, var item: Todo) {
+        unsafe* { read_title(&var (*self.row).title as *u8, (*self.row).length, item.title); }
+        item.set_done(done);
+        unsafe* { (*self.row).done = if done { 1 } else { 0 }; }
     }
 
     pub fn remove(var self, id: usize) {
