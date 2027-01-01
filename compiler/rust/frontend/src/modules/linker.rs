@@ -30,6 +30,16 @@ impl Loader<'_> {
                     } else if self.sources[item.span.source.0].name == "core.weak" && name == "Weak"
                     {
                         "$core_weak".into()
+                    } else if self.sources[item.span.source.0].name == "core.intrinsic"
+                        && name == "RawStorage"
+                    {
+                        "$core_raw_storage".into()
+                    } else if self.sources[item.span.source.0].name == "core.fs" && name == "File" {
+                        "$core_file".into()
+                    } else if self.sources[item.span.source.0].name == "core.net"
+                        && name == "TcpSocket"
+                    {
+                        "$core_socket".into()
                     } else if self.sources[item.span.source.0].name == "core.string"
                         && name == "String"
                     {

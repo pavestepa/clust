@@ -39,7 +39,7 @@ def inject(mask):
   br i1 %p13.failed, label %b337, label %p13.success
 p13.success:
   store i8 %t613, ptr %l108""")
-    ir = adapt(ir, b"define i32 @clustFrontend()", b"  call void @abort()\n  unreachable",
+    ir = adapt(ir, b"define i32 @clust_frontend()", b"  call void @abort()\n  unreachable",
                b"  ret i32 119")
     tmp = folder(mask) / "fault.ll"
     tmp.write_bytes(reuse.probe_ir(ir) + b"\ndeclare i32 @p11_force(i32)\ndeclare i32 @p11_push(i32)\n")

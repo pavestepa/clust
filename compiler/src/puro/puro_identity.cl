@@ -124,7 +124,7 @@ fn local(f: Builder, pc: usize, root: usize, graphs: Array<Builder>, foreign: Ar
 
 pub fn select(var m: Module, functions: Array<Node>, graphs: Array<Builder>, foreign: Array<bool>, effects: Array<bool>,
               facts: Array<Fact>, writes: Array<Fact>, types: Registry, items: Array<ModuleDecl>) {
-    if m.mode!=2 || m.weak_keys.len()==0 { return; }
+    if m.mode!=2 || m.observers.keys.len()==0 { return; }
     var i: usize = 0;
     while i<graphs.len() {
         let index = i+0;

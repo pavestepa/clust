@@ -225,7 +225,7 @@ pub fn operation(var b: Body, var m: Module, f: Builder, block: Block, ty: Strin
     }
     if k==5 && block.name.equals(String.new("weak_identity")) {
         let path = place(b,m,f,block.args[0],unwind,types,items);
-        return crate.ir_weak.token(b,path.text);
+        return crate.ir_weak.token(b,m,f,block,path.text,types,items);
     }
     if k==2 || k==3 || k==4 || k==11 || k==12 || k==16 || k==17 || k==18 || k==13 {
         let addr = place(b,m,f,block.args[0],unwind,types,items);
@@ -240,18 +240,16 @@ pub fn operation(var b: Body, var m: Module, f: Builder, block: Block, ty: Strin
         if k==13 {
             let second = place(b,m,f,block.args[1],unwind,types,items);
             let base = f.locals[block.args[0].slot];
-            if m.tracked(base.ty,base.layout)!=0 {
-                let left = b.load(String.new("ptr"),addr.text);
-                let right = b.load(String.new("ptr"),second.text);
-                return b.tmp(fmt2("icmp eq ptr ~, ~",left,right));
-            }
-            return b.tmp(fmt2("icmp eq ptr ~, ~",addr.text,second.text));
+            let other = f.locals[block.args[1].slot];
+            let left = crate.ir_weak.identity(b,m,base.ty,base.layout,addr.text,types,items);
+            let right = crate.ir_weak.identity(b,m,other.ty,other.layout,second.text,types,items);
+            return b.tmp(fmt2("icmp eq ptr ~, ~",left,right));
         }
         return copy_name(addr.text);
     }
     if block.args.len()==0 { m.fail("unsupported LLVM operation"); return String.new(""); }
     let a = operand(b,m,f,block.args[0],types,items);
-    if k==15 && m.tracked(dest.ty,dest.layout)!=0 { crate.ir_weak.complete(b,ty,a.text); }
+    if k==15 && m.tracked(dest.ty,dest.layout)!=0 { crate.ir_weak.complete(b,ty,a.text,if m.observers.families {m.tracked(dest.ty,dest.layout)} else {0}); }
     if k==1 || k==15 { return copy_name(a.text); }
     let key = source(f,block.args[0]);
     if starts(block.name,"shared_") { return crate.ir_shared.operation(b,m,f,block,a,ty,types,items); }

@@ -239,7 +239,7 @@ impl Network<'_> {
                 let name = &functions[site.target].name;
                 if name.starts_with("$core_vec.push$") {
                     pushes += 1;
-                } else if !["at", "len", "set", "at_mut"]
+                } else if !["at", "len", "set", "__index_write"]
                     .iter()
                     .any(|n| name.starts_with(&format!("$core_vec.{n}$")))
                 {

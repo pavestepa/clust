@@ -51,7 +51,7 @@ fn compiler_choice_is_independent_of_application_planning() {
 }
 
 #[test]
-fn native_rejection_does_not_invoke_the_rust_source_backend() {
+fn native_inherited_identity_needs_no_rust_source_backend() {
     let run = |operation: &str| {
         Command::new(env!("CARGO_BIN_EXE_clust"))
             .current_dir(env!("CARGO_MANIFEST_DIR"))
@@ -63,11 +63,17 @@ fn native_rejection_does_not_invoke_the_rust_source_backend() {
             .output()
             .unwrap()
     };
-    let ir = run("emit-llvm");
-    assert!(String::from_utf8_lossy(&ir.stderr).contains("native weak identity"));
+    for operation in ["check", "emit-llvm"] {
+        let result = run(operation);
+        assert!(
+            result.status.success(),
+            "{operation} {}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+    }
     let result = run("run");
-    assert_eq!(result.status.code(), Some(1));
-    assert_eq!(result.stderr, ir.stderr);
+    assert_eq!(result.status.code(), Some(14));
+    assert_eq!(result.stdout, b"1\n9\n");
 }
 
 #[test]
@@ -126,9 +132,6 @@ fn published_programs_agree_on_llvm_and_unsupported_operations() {
     for input in examples.chain(benches) {
         let path = input.strip_prefix(root).unwrap().to_str().unwrap();
         let limit = match path {
-            "examples/clust_weak_identity/main.cl" => {
-                Some("native weak identity requires a concrete class target")
-            }
             "examples/file_read/main.cl" | "examples/file_write/main.cl" => {
                 Some("child suspension requires a nested continuation frame")
             }
@@ -162,6 +165,14 @@ fn published_programs_agree_on_llvm_and_unsupported_operations() {
             let native = compile(false, None);
             let rust = compile(true, None);
             let case = format!("{path} (coli_only={coli})");
+            if path == "examples/clust_weak_identity/main.cl" {
+                // Rust's source backend supports this program, its LLVM emitter
+                // still rejects polymorphic targets. Check both run paths above.
+                assert!(native.status.success(), "{case}");
+                assert!(!native.stdout.is_empty(), "{case}");
+                assert!(String::from_utf8_lossy(&rust.stderr).contains("native weak identity"));
+                continue;
+            }
             assert_eq!(native.status, rust.status, "{case}");
             // The reference backend still stops at the File pointer field.
             // Native emission now reaches the asynchronous frame boundary.
@@ -231,7 +242,7 @@ fn only_verified_scalar_leaves_can_resume_locally() {
         } else if mode == "analyze" {
             assert_eq!(ir, baseline);
         }
-        for name in ["nextRead", "canFault", "cleanup", "cycle", "callsOut"] {
+        for name in ["next_read", "can_fault", "cleanup", "cycle", "calls_out"] {
             let signature = format!("define i32 @{name}(");
             let wrapper = |module: &str| {
                 module
@@ -251,16 +262,16 @@ fn only_verified_scalar_leaves_can_resume_locally() {
             .filter(|s| s.starts_with("; clust.puro.resume."))
             .collect();
         if mode == "optimize" {
-            assert_eq!(marks, ["; clust.puro.resume.v1 @nextRead"], "{log}");
+            assert_eq!(marks, ["; clust.puro.resume.v1 @next_read"], "{log}");
         } else {
             assert!(marks.is_empty());
         }
         if mode != "off" {
-            assert!(log.contains("nextRead resume eligible"), "{log}");
+            assert!(log.contains("next_read resume eligible"), "{log}");
             for (name, reason) in [
                 ("cycle", "cycle or non-returning edge"),
-                ("canFault", "fault or unknown operation"),
-                ("callsOut", "call"),
+                ("can_fault", "fault or unknown operation"),
+                ("calls_out", "call"),
                 ("cleanup", "loan or cleanup"),
             ] {
                 assert!(
@@ -387,9 +398,12 @@ fn model_plans_are_cumulative_and_preserve_ownership() {
         for (i, marker) in markers.iter().enumerate() {
             assert_eq!(log.contains(marker), stage > i, "{marker} at {stage}");
         }
-        assert!(!log.contains("replaceAndMark M1"));
-        assert_eq!(log.contains("importBytes M1 direct byte import"), stage > 0);
-        assert!(!log.contains("repeatByte M1"));
+        assert!(!log.contains("replace_and_mark M1"));
+        assert_eq!(
+            log.contains("import_bytes M1 direct byte import"),
+            stage > 0
+        );
+        assert!(!log.contains("repeat_byte M1"));
     });
 }
 
@@ -400,7 +414,7 @@ fn scoped_model_bytes_require_a_closed_call_tree() {
         assert_eq!(log.contains("scoped M6 scoped bytes"), scoped, "{log}");
         assert_eq!(log.contains("grow M6 scoped bytes"), scoped, "{log}");
         assert_eq!(log.contains("initialized M6 scoped bytes"), scoped, "{log}");
-        for name in ["visibleCapacity", "retained", "cycle", "Reader.mixed"] {
+        for name in ["visible_capacity", "retained", "cycle", "Reader.mixed"] {
             assert!(!log.contains(&format!("{name} M6 ")), "{log}");
         }
         let count = if scoped { 3 } else { 0 };
@@ -448,7 +462,7 @@ fn model_candidates_bind_only_to_proved_physical_operations() {
         }
         let count = if stage >= 12 { 2 } else { 0 };
         assert_eq!(log.matches("independent M6 scoped bytes").count(), count);
-        assert!(!log.contains("rejectSibling M6"));
+        assert!(!log.contains("reject_sibling M6"));
         assert!(!log.contains("alternate M9"));
         assert!(!log.contains("Flags.replace M1"));
         assert_eq!(
@@ -520,5 +534,35 @@ fn native_model_default_and_historical_overrides() {
             assert!(ir(None, Some(previous), false) == ir(Some("0"), Some(previous), false));
         }
         assert!(ir(None, None, true) == ir(Some("0"), None, true));
+    }
+}
+
+#[test]
+fn check_and_build_report_the_same_unsupported_lowering() {
+    for case in ["file_read", "file_write", "tcp_echo"] {
+        let run = |op: &str| {
+            Command::new(env!("CARGO_BIN_EXE_clust"))
+                .current_dir(env!("CARGO_MANIFEST_DIR"))
+                .env_remove("CLUST_RUNTIME")
+                .args([op, &format!("../examples/{case}/main.cl")])
+                .output()
+                .unwrap()
+        };
+        let supported = Command::new(env!("CARGO_BIN_EXE_clust"))
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .env("CLUST_RUNTIME", "clust")
+            .args(["check", &format!("../examples/{case}/main.cl")])
+            .output()
+            .unwrap();
+        assert!(supported.status.success(), "{case}");
+        let checked = run("check");
+        let built = run("build");
+        assert!(!checked.status.success(), "{case}");
+        assert_eq!(checked.status, built.status, "{case}");
+        assert_eq!(checked.stderr, built.stderr, "{case}");
+        assert!(
+            String::from_utf8_lossy(&checked.stderr).contains("nested continuation frame"),
+            "{case}"
+        );
     }
 }

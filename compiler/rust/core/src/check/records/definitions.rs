@@ -31,8 +31,8 @@ impl Nominals {
 
 impl Nominals {
     pub fn marker(&self, name: String, constraints: &[a::Type]) -> Type {
-        let copy = constraints.iter().any(interfaces::automatic);
-        if constraints.iter().any(interfaces::copy) {
+        let copy = constraints.iter().any(interfaces::copy);
+        if copy {
             self.explicit_copy_markers.borrow_mut().insert(name.clone());
         } else {
             self.explicit_copy_markers.borrow_mut().remove(&name);
@@ -66,7 +66,7 @@ impl Nominals {
                     || self
                         .definitions
                         .get(&self.origin(name))
-                        .is_some_and(|item| item.attributes.contains(&a::Attribute::ExplicitCopy))
+                        .is_some_and(|item| item.attributes.contains(&a::Attribute::Copy))
             }
             Type::Tuple(fields) => fields.iter().all(|field| self.explicit_copy(field)),
             Type::Array(element, _) => self.explicit_copy(element),

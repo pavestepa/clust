@@ -299,6 +299,54 @@ class State {
         return self.borrow(facts,exact,readonly);
     }
 
+    // Instantiate a result field or a write using the same argument
+    // substitution. A symbolic dereference selects the external owner of
+    // an input field, independently of the lifetime of the wrapper.
+    fn component(self, facts: Array<Fact>, source: Node, path: Node, field: Node,
+                 writing: bool, var payload: Fact) {
+        var j: usize = 0;
+        let value = self.capture(facts,source,true,writing);
+        var offset: usize = 0;
+        while offset<path.children.len() && path.children[offset].kind!=1 { offset += 1; }
+        if offset==path.children.len() {
+            j = 0;
+            while j<value.origins.len() {
+                var origin = copy_place(value.origins[j]);
+                extend(origin,path,0);
+                payload.bind(field,origin);
+                j += 1;
+            }
+        } else {
+            var wanted = Node.new(2,path.span);
+            j = 0;
+            while j<offset { wanted.children.push(copy_place(path.children[j])); j += 1; }
+            j = 0;
+            while j<value.components.len() {
+                if equal(wanted,value.components[j].slot) {
+                    var origin = copy_place(value.components[j].source);
+                    extend(origin,path,offset+1);
+                    payload.bind(field,origin);
+                }
+                j += 1;
+            }
+        }
+    }
+
+    // The freshly allocated receiver is supplied directly to the initializer.
+    // Its fields are visible to CompleteClass and subsequent returns.
+    pub fn initialized(self, facts: Array<Fact>, block: Block, writes: Fact): Fact {
+        var value = Fact.new(true);
+        var i: usize = 0;
+        while i<writes.components.len() {
+            let item = writes.components[i];
+            if item.slot.slot==0 && item.source.slot<block.args.len() && block.args[item.source.slot].kind!=3 {
+                self.component(facts,block.args[item.source.slot],item.source,item.slot,false,value);
+            }
+            i += 1;
+        }
+        return value;
+    }
+
     // Resolve a callee's parameter positions in this caller. The set
     // includes all possible publications even if the call later unwinds.
     pub fn forward(self, body: Builder, facts: Array<Fact>, seeds: Array<Fact>, block: Block,
@@ -328,33 +376,8 @@ class State {
             if targets.origins.len()==0 { continue; }
             let source = block.args[item.source.slot+first];
             if source.kind==3 { continue; }
-            let value = self.capture(facts,source,true,true);
             var payload = Fact.new(false);
-            let field = Node.new(2,block.span);
-            var offset: usize = 0;
-            while offset<item.source.children.len() && item.source.children[offset].kind!=1 { offset += 1; }
-            if offset==item.source.children.len() {
-                j = 0;
-                while j<value.origins.len() {
-                    var origin = copy_place(value.origins[j]);
-                    extend(origin,item.source,0);
-                    payload.bind(field,origin);
-                    j += 1;
-                }
-            } else {
-                var wanted = Node.new(2,block.span);
-                j = 0;
-                while j<offset { wanted.children.push(copy_place(item.source.children[j])); j += 1; }
-                j = 0;
-                while j<value.components.len() {
-                    if equal(wanted,value.components[j].slot) {
-                        var origin = copy_place(value.components[j].source);
-                        extend(origin,item.source,offset+1);
-                        payload.bind(field,origin);
-                    }
-                    j += 1;
-                }
-            }
+            self.component(facts,source,item.source,Node.new(2,block.span),true,payload);
             publish(body,targets,payload,result);
         }
     }
@@ -442,6 +465,15 @@ class State {
                     }
                     i += 1;
                 }
+                i = 0;
+                while i<summary.components.len() {
+                    let part = summary.components[i];
+                    let index = part.source.slot+offset;
+                    if index<block.args.len() && block.args[index].kind!=3 {
+                        self.component(facts,block.args[index],part.source,part.slot,writing,result);
+                    }
+                    i += 1;
+                }
             }
             return result;
         }
@@ -517,6 +549,15 @@ fn analyze(body: Builder, summaries: Array<Fact>, seeds: Array<Fact>, previous: 
             if !writing { result.merge(states[id].read(facts,block.target,body,true)); }
         } else if block.kind>=3 {
             var output = states[id].slots.copy();
+            if block.kind==7 && block.op==8 && block.slot<previous.len() &&
+               previous[block.slot].components.len()!=0 && block.args.len()!=0 &&
+               block.args[0].kind==2 && block.args[0].children.len()==0 {
+                let local = block.args[0].slot;
+                if body.locals[local].layout!=0 && (body.locals[local].flags & 3)==0 {
+                    let value = states[id].initialized(facts,block,previous[block.slot]);
+                    output[local] = save(facts,value);
+                }
+            }
             if writing && block.kind==7 && (block.op==8 || block.op==20) {
                 var callees = crate.flow.Callees.new(block);
                 while callees.more {
@@ -568,6 +609,10 @@ pub class Failure {
 
 pub fn infer(bodies: Array<Builder>, edges: Edges, types: crate.nominals.Registry, var facts: Array<Fact>, var errors: Array<Failure>) {
     var sweep = Sweep.new(edges);
+    // An initializer publishes through its receiver. Its caller may return
+    // that object by value, so solve the two facts in the same SCC order.
+    var effects: Array<Fact> = [];
+    while effects.len()<bodies.len() { effects.push(Fact.new(false)); }
     while facts.len()<bodies.len() { facts.push(Fact.new(false)); }
     while sweep.component(edges) {
         var round: usize = 0;
@@ -578,17 +623,30 @@ pub fn infer(bodies: Array<Builder>, edges: Edges, types: crate.nominals.Registr
             }
             var changed: Array<usize> = [];
             var updates: Array<Fact> = [];
+            var writes: Array<Fact> = [];
             var i: usize = 0;
             while i<sweep.work.len() {
                 let id = sweep.work[i];
                 let seeds = parameter_loans(bodies[id],types);
-                let previous: Array<Fact> = [];
-                let next = analyze(bodies[id],facts,seeds,previous,false);
-                if !facts[id].same(next) { changed.push(id); updates.push(next); }
+                let body = bodies[id];
+                let next = analyze(body,facts,seeds,effects,false);
+                var p: usize = 0;
+                while p<seeds.len() && (seeds[p].components.len()==0 ||
+                      (body.locals[body.parameters[p]].flags & 3)!=2) { p += 1; }
+                let publication = if p<seeds.len() {analyze(body,facts,seeds,effects,true)} else {Fact.new(false)};
+                if !facts[id].same(next) || !effects[id].same(publication) {
+                    changed.push(id);
+                    updates.push(next);
+                    writes.push(publication);
+                }
                 i += 1;
             }
             while updates.len()>0 {
                 let id = changed[updates.len()-1];
+                match writes.pop() {
+                    Option.Some(effect)=>{ effects[id] = effect; },
+                    Option.None=>{ assert(false); },
+                };
                 match updates.pop() {
                     Option.Some(next)=>{ facts[id] = next; },
                     Option.None=>{ assert(false); },

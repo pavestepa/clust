@@ -126,7 +126,7 @@ fn method_body(var m: Module, index: usize, name: String, f: Builder, types: Reg
             crate.ir_glue.prefix(out,element,drop_id-1);
         } else { out.append("  store i64 0, ptr %lenp\n"); }
         out.append("  ret i8 0\n");
-    } else if method(name,String.new("at")) || method(name,String.new("at_mut")) || method(name,String.new("set")) {
+    } else if method(name,String.new("at")) || method(name,String.new("__index_write")) || method(name,String.new("set")) {
         out.append("  %n = load i64, ptr %lenp\n  %valid = icmp ult i64 %a1, %n\n  br i1 %valid, label %access, label %fail\naccess:\n  %data = load ptr, ptr %a0\n");
         out.append_string(fmt1("  %slot = getelementptr ~, ptr %data, i64 %a1\n",element));
         if method(name,String.new("set")) {

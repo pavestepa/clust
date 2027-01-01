@@ -468,7 +468,7 @@ pub class Registry {
                 field += 1;
             }
         }
-        let copyable = record || attribute(items[id],1);
+        let copyable = record || attribute(items[id],2);
         let explicit = record || attribute(items[id],2);
         let shape = aggregate(fields,k,items[id].span,errors);
         if errors.len()!=0 { return invalid(); }
@@ -562,7 +562,7 @@ pub class Registry {
             return fail(ty.span,"E0350","recursive inline type or type nesting limit",errors);
         }
         if class_type(items[id]) {
-            let handle = ValueType.new(copy_name(key),8,8,attribute(items[id],1),false,attribute(items[id],2));
+            let handle = ValueType.new(copy_name(key),8,8,attribute(items[id],2),false,attribute(items[id],2));
             let fields: Array<ValueType> = [];
             self.instances.push(Instance.new(handle.duplicate(),id,fields));
             if self.active.len()>0 {

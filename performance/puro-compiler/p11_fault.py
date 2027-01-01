@@ -37,7 +37,7 @@ def instrument():
 p11.success:
   store i8 %t613, ptr %l108""")
     # Only the outer C export reports the synthetic unwind as an exit code.
-    ir = adapt(ir, b"define i32 @clustFrontend()", b"  call void @abort()\n  unreachable",
+    ir = adapt(ir, b"define i32 @clust_frontend()", b"  call void @abort()\n  unreachable",
                b"  ret i32 119")
     tmp = ROOT / "fault.ll"
     tmp.write_bytes(build.probe_ir(ir) + b"\ndeclare i32 @p11_force(i32)\ndeclare i32 @p11_push(i32)\n")

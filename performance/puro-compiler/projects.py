@@ -962,7 +962,7 @@ def primitive_calls():
         "fn fst<T>(a:[T;2]):T{return a[0];}fn f(a:[i32;2]):i32{return fst(a);}",
         "fn f(var a:Array<i32>){a[1]=5;}", "fn f(a:Array<i32>){a[1]=5;}",
         "fn f(a:Array<i32>):usize{return a.capacity();}", "fn f(var a:Array<i32>){a.clear();}",
-        "fn f(a:Array<i32>):i32{return a.at_mut(1);}", "fn f(var a:Array<i32>):i32{return a.at_mut(1);}",
+        "fn f(a:Array<i32>):i32{return a[1];}", "fn f(var a:Array<i32>):i32{return a[1];}",
         "fn f(a:Array<i32>):i32{return a[false];}", "fn f(a:Array<i32>):i32{return a[0]+a[1];}",
     ]:
         yield b"PY" + project({"main.cl": text})[2:]
@@ -1102,7 +1102,7 @@ def task_sources():
     import lab
     for path in sorted((lab.REFERENCE / "performance").rglob("*.cl")):
         data = path.read_bytes()
-        if any(s in data for s in (b"spawn(", b"yieldNow", b"core.time")):
+        if any(s in data for s in (b"spawn(", b"yield_now", b"core.time")):
             yield path
     for name in ("clust_continuations", "clust_continuations_resources", "clust_async"):
         yield lab.REFERENCE / "examples" / name / "main.cl"
@@ -1111,12 +1111,12 @@ def task_sources():
 def task_cases():
     """Compare suspension, entry specialization, argument transfer and task consumption."""
     for text in (
-        "fn f():async{yieldNow();}", "fn f(){yieldNow();}", "fn f(){yieldNow(1);}",
-        "fn f():async{sleepMillis(7);}", "fn f(){sleepMillis();}", "fn f(){sleepMillis(true);}",
-        "fn f(){spawn(1);}", "fn f(){spawn();}", "fn f(){spawn(yieldNow());}",
-        "fn f(){spawn(missing());}", "fn f(){spawn(1,2);}", "fn f(){yieldNow<i32>();}",
-        "fn job():async i32{yieldNow();return 5;}fn main():async i32{let t=spawn(job());return t.join();}",
-        "fn job():async i32{sleepMillis(2);return 5;}fn f():async{let t=spawn(job());t.cancel();}",
+        "fn f():async{yield_now();}", "fn f(){yield_now();}", "fn f(){yield_now(1);}",
+        "fn f():async{sleep_millis(7);}", "fn f(){sleep_millis();}", "fn f(){sleep_millis(true);}",
+        "fn f(){spawn(1);}", "fn f(){spawn();}", "fn f(){spawn(yield_now());}",
+        "fn f(){spawn(missing());}", "fn f(){spawn(1,2);}", "fn f(){yield_now<i32>();}",
+        "fn job():async i32{yield_now();return 5;}fn main():async i32{let t=spawn(job());return t.join();}",
+        "fn job():async i32{sleep_millis(2);return 5;}fn f():async{let t=spawn(job());t.cancel();}",
         "fn job():i32{return 3;}fn f():async i32{return spawn(job()).join();}",
         "fn job(){}fn f():async{let t=spawn(job());t.join();}",
         "fn job(a:i32,b:bool):i32{if b{return a;}return 0;}fn f():async i32{return spawn(job(9,true)).join();}",
@@ -1130,8 +1130,8 @@ def task_cases():
         "class A{new(){}}fn job(a:A):i32{return 1;}fn f():async i32{return spawn(job(A.new())).join();}",
         "class A{new(){}}fn job():A{return A.new();}fn f():async{let t=spawn(job());}",
         "fn f():async i32{let v=spawn(g());return v.join();}fn g():async i32{return 4;}",
-        "fn yieldNow():i32{return 1;}fn f():i32{return yieldNow();}",
-        "fn job(x:i32):async i32{yieldNow();return x;}fn f():async{let a=spawn(job(1));let b=spawn(job(2));a.cancel();b.join();}",
+        "fn yield_now():i32{return 1;}fn f():i32{return yield_now();}",
+        "fn job(x:i32):async i32{yield_now();return x;}fn f():async{let a=spawn(job(1));let b=spawn(job(2));a.cancel();b.join();}",
     ):
         yield text
 
@@ -1513,8 +1513,8 @@ def loan_cases():
             use = "both(rows[" + rhs + "],t);" if later else "t[0]=1;rows[" + rhs + "][0]=2;"
             yield ("fn both(var a:{i32;2},var b:{i32;2}){a[0]=1;b[0]=2;}"
                    "fn f(i:usize,j:usize){var rows={{1,2},{3,4}};var t=rows[" + lhs + "];" + use + "}")
-    yield "fn leaf():async i32{yieldNow();return 1;}fn caller():i32{return leaf();}"
-    yield "fn leaf():async i32{yieldNow();return 1;}fn caller():async i32{return leaf();}"
+    yield "fn leaf():async i32{yield_now();return 1;}fn caller():i32{return leaf();}"
+    yield "fn leaf():async i32{yield_now();return 1;}fn caller():async i32{return leaf();}"
 
 
 def projected_calls():

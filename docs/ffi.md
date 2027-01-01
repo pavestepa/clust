@@ -169,8 +169,8 @@ Pass a null token to wait without cancellation. Otherwise provide a stable, zero
 The LLVM backend supports synchronous C imports with `Array<u8>` parameters. Each such parameter expands in place to two C arguments. Read-only data uses `const uint8_t *` and `size_t`. A `var` buffer uses `uint8_t *` and `size_t`. Length counts initialized bytes. It excludes spare capacity and does not imply a terminator. An empty buffer may pass a null pointer and must never be dereferenced.
 
 ```clust
-extern "C" fn readExact(var bytes: Array<u8>): i32;
-extern "C" fn sendBytes(bytes: Array<u8>): i32;
+extern "C" fn read_exact(var bytes: Array<u8>): i32;
+extern "C" fn send_bytes(bytes: Array<u8>): i32;
 ```
 
 COLI checks loans in the caller. The generated wrapper reads the address and length from the vector descriptor. The callee must stay in bounds and must not keep the address, transfer ownership, unwind into Clust or modify read-only bytes. These are obligations on the foreign implementation. The compiler cannot verify arbitrary C. Keep calls inside `unsafe*` and handle partial writes and status codes according to the adapter's contract.

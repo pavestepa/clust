@@ -29,8 +29,8 @@ class PointRepository: TodoRepository {
     pub fn load(self, var item: Todo) {
         unsafe* {
             let row = self.row;
-            readTitle(&var (*row).title as *u8, (*row).length, item.title);
-            item.setDone((*row).done == 1);
+            read_title(&var (*row).title as *u8, (*row).length, item.title);
+            item.set_done((*row).done == 1);
         }
     }
 
@@ -58,7 +58,7 @@ class PointRepository: TodoRepository {
     }
 }
 
-unsafe fn readTitle(src: *u8, size: usize, var title: Array<u8>) {
+unsafe fn read_title(src: *u8, size: usize, var title: Array<u8>) {
     assert(size <= 256);
     title.clear();
     title.reserve(size);
@@ -69,7 +69,7 @@ unsafe fn readTitle(src: *u8, size: usize, var title: Array<u8>) {
     }
 }
 
-fn actionFor(method: i32, kind: i32): Action {
+fn action_for(method: i32, kind: i32): Action {
     if method == 1 { return Action.Read; }
     if method == 2 { return Action.Create; }
     if method == 4 { return Action.Delete; }
@@ -83,10 +83,10 @@ unsafe fn memory(rows: var *(), s: var *Stream, d: var *Decoder): i32 {
         var store = PointRepository.new(rows, (*q).id);
         let service = TodoService.new();
         var item = Todo.new((*q).id as usize);
-        let action = actionFor((*q).method, (*q).kind);
+        let action = action_for((*q).method, (*q).kind);
         var title: Array<u8> = [];
         if (*q).kind == 1 {
-            readTitle(&var (*q).title as *u8, (*q).length, title);
+            read_title(&var (*q).title as *u8, (*q).length, title);
         }
         let outcome = service.execute(store, action, title, item);
         let nil = (0 as usize) as var *Row;

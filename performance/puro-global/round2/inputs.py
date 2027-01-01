@@ -30,8 +30,8 @@ fn main():i32 {
 BODIES = {
     'dispatch':'let op:(Row)=>u64=if i%3==0 {left} else {right}; total+=relay(op,rows.at(j));',
     'direct':'total+=left(rows.at(j));',
-    'editrow':'var r=rows.at_mut(j); update(r); next(r); total+=rows.at(j).f;',
-    'branchrow':'var r=rows.at_mut(j); if i%3==0 {update(r);} else {next(r);} total+=rows.at(j).f;',
+    'editrow':'var r=rows[j]; update(r); next(r); total+=rows.at(j).f;',
+    'branchrow':'var r=rows[j]; if i%3==0 {update(r);} else {next(r);} total+=rows.at(j).f;',
 }
 LOCAL = '''fn main():i32 {
     var data:Array<(u64,u64,u64,u64)> = [];
@@ -65,7 +65,7 @@ def frame(n, ty='i32'):
     return f'''fn child(x:{ty}):async {ty} {{
     var v=x;
     {('v+=1;'*n)}
-    yieldNow();
+    yield_now();
     return v;
 }}
 fn main():async i32 {{

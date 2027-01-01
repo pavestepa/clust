@@ -41,6 +41,9 @@ pub(super) fn execute(
     let module = loaded.module.unwrap();
     let (program, verified) =
         clust_core::check::check_verified(&module).map_err(|d| render(&loaded.sources, &d))?;
+    for warning in &program.warnings {
+        eprintln!("{}", warning.render(&loaded.sources));
+    }
     let plan = clust_core::puro::Plan::baseline(&verified);
     let native_io = plan.requires_runtime();
     let mode = if coli_only {

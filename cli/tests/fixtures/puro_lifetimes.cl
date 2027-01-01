@@ -93,7 +93,7 @@ fn initialized(bytes: Array<u8>) {
 fn observed(p: Frame): usize { return p.data.capacity(); }
 fn indirect(p: Frame): usize { return observed(p); }
 
-fn visibleCapacity(bytes: Array<u8>): usize {
+fn visible_capacity(bytes: Array<u8>): usize {
     var p = Frame.new();
     process(p, bytes);
     return indirect(p);
@@ -116,8 +116,8 @@ class Capacity: Metric {
 class Reader {
     metric: Metric
 
-    new(byCapacity: bool) {
-        if byCapacity { self.metric = Capacity.new(); }
+    new(by_capacity: bool) {
+        if by_capacity { self.metric = Capacity.new(); }
         else { self.metric = Length.new(); }
     }
 
@@ -152,7 +152,7 @@ fn exercise(count: usize) {
     scoped(data);
     grow(count);
     initialized(data);
-    assert(visibleCapacity(data) == count);
+    assert(visible_capacity(data) == count);
     assert(cycle(data) == count);
     let length = Reader.new(false);
     let capacity = Reader.new(true);

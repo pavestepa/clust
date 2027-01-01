@@ -385,11 +385,11 @@ def assembled(compare_host=False):
     todo = REFERENCE / "performance/todo"
     main = (todo / "clust/main.cl").read_text()
     router = (todo / "clust/postgres.cl").read_text()
-    postgres = main[:main.index("// A record holds")] + router + "\n" + main[main.index("fn readHeader"):]
+    postgres = main[:main.index("// A record holds")] + router + "\n" + main[main.index("fn read_header"):]
     pg = todo / "async_pg"
-    http = "use core.http.{bodyLengthPrefix, findByte, decimal, responseHead};\n"
-    http += (pg / "codec.cl").read_text().replace("todoCodec", "nativePuroCodec")
-    http += (pg / "http.cl").read_text().replace("todoHttp", "nativePuroHttp")
+    http = "use core.http.{body_length_prefix, find_byte, decimal, response_head};\n"
+    http += (pg / "codec.cl").read_text().replace("todo_codec", "native_puro_codec")
+    http += (pg / "http.cl").read_text().replace("todo_http", "native_puro_http")
     report = {}
     for name, source in [("postgres", postgres), ("native-http", http)]:
         path = destination / (name + ".cl")

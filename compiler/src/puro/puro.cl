@@ -67,7 +67,7 @@ fn plan(var m: Module, entry: usize, functions: Array<Node>, graphs: Array<Build
             if bytes!=0 {
                 if bytes==1 && calls!=0 { choices.push(Candidate.new(i,calls*16,calls)); }
                 if bytes==3 { decision = "verified byte count loop"; }
-                else if bytes==2 && !functions[i].name.equals(String.new("$core_bytes_scanByte")) { decision = "verified byte search loop"; }
+                else if bytes==2 && !functions[i].name.equals(String.new("$core_bytes_scan_byte")) { decision = "verified byte search loop"; }
                 else { decision = "bounded byte operation"; }
             } else if eligible && calls>0 && crate.puro_search.predicate(functions,f,demand,i) {
                 choices.push(Candidate.new(i,calls*f.blocks.len(),calls));

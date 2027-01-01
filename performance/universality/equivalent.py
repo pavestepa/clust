@@ -15,7 +15,7 @@ def program():
     start = original.index('fn deliver(')
     tail = original.index('pub extern "C" fn mq(')
     prefix = original[:start]+alternate[:alternate.index(marker)]
-    middle = original[tail:original.index(marker)].replace('return containsError(row);','return isMatch(row);')
+    middle = original[tail:original.index(marker)].replace('return contains_error(row);','return is_match(row);')
     return prefix+middle+alternate[alternate.index(marker):]+'\n'+original[original.index('fn word('):]
 
 

@@ -1,6 +1,6 @@
 # Compiler source map
 
-The [application entry](driver/driver.cl) exports `clustFrontend`. For a normal build, follow the phases below in order. The probes have separate entry points and are excluded from the application driver.
+The [application entry](driver/driver.cl) exports `clust_frontend`. For a normal build, follow the phases below in order. The probes have separate entry points and are excluded from the application driver.
 
 | Directory | Responsibility | Start here |
 | --- | --- | --- |

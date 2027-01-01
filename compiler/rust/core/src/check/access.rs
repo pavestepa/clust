@@ -15,18 +15,54 @@ impl Checker<'_> {
 }
 
 impl Checker<'_> {
+    // Rewrite only the source path, before materializing any runtime arguments.
+    pub(super) fn indexed_write(&mut self, place: &a::Expr) -> Result<Option<a::Expr>> {
+        let span = place.span;
+        match &place.kind {
+            a::ExprKind::Index { value, index }
+                if matches!(self.expr(value, None, true)?.ty,
+                Type::Class { ref name, .. } if self.nominals.origin(name) == "$core_vec") =>
+            {
+                let callee = a::Expr {
+                    kind: a::ExprKind::Member {
+                        value: value.clone(),
+                        name: "$index_write".into(),
+                    },
+                    span,
+                };
+                Ok(Some(a::Expr {
+                    kind: a::ExprKind::Call {
+                        callee: Box::new(callee),
+                        types: vec![],
+                        arguments: vec![(**index).clone()],
+                    },
+                    span,
+                }))
+            }
+            a::ExprKind::Member { value, name } => {
+                Ok(self.indexed_write(value)?.map(|base| a::Expr {
+                    kind: a::ExprKind::Member {
+                        value: Box::new(base),
+                        name: name.clone(),
+                    },
+                    span,
+                }))
+            }
+            _ => Ok(None),
+        }
+    }
+
+    pub(super) fn writable_local(&self, id: usize) -> bool {
+        self.locals[id].mutable || self.promotions.iter().any(|scope| scope.contains(&id))
+    }
+
     pub(super) fn mutable_place(&self, place: &h::Expr) -> Result<()> {
         if self.pending_result_place(place) {
             return Ok(());
         }
         match &place.kind {
             h::ExprKind::Unary("storage_view_mut", _) => Ok(()),
-            h::ExprKind::Local(id)
-                if self.locals[*id].mutable
-                    || self.promotions.iter().any(|scope| scope.contains(id)) =>
-            {
-                Ok(())
-            }
+            h::ExprKind::Local(id) if self.writable_local(*id) => Ok(()),
             h::ExprKind::View(id)
                 if self.locals[*id].view == Some(crate::mir::loans::Access::Mutable) =>
             {
@@ -44,6 +80,14 @@ impl Checker<'_> {
                 if contract.access == crate::mir::loans::Access::Mutable =>
             {
                 Ok(())
+            }
+            // A class field can retain another local. The holder must be
+            // writable here. COLI checks the actual target at the use site.
+            h::ExprKind::StoredView(field)
+                if matches!(place.ty, Type::Class { copy: false, .. })
+                    && matches!(&field.kind, h::ExprKind::Field(base,_) if matches!(base.ty, Type::Class {..})) =>
+            {
+                self.mutable_place(field)
             }
             h::ExprKind::Index(base, _)
             | h::ExprKind::Field(base, _)

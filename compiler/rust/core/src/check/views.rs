@@ -27,7 +27,12 @@ impl Checker<'_> {
         let expected = annotation
             .map(|t| resolve_type_with(t, self.constants, self.nominals))
             .transpose()?;
-        let value = self.expr(source, expected.as_ref(), true)?;
+        let write = if mutable_ref(pattern) {
+            self.indexed_write(source)?
+        } else {
+            None
+        };
+        let value = self.expr(write.as_ref().unwrap_or(source), expected.as_ref(), true)?;
         if !place(&value) && !self.pending_result_place(&value) {
             return Err(error(
                 source.span,
@@ -82,6 +87,11 @@ impl Checker<'_> {
             ));
         }
         let names = self.scopes.pop().unwrap();
+        if matches!(pattern.kind, a::PatternKind::Binding { .. }) {
+            if let Some(&local) = names.values().next() {
+                self.track_inputs(local, id);
+            }
+        }
         self.scopes.last_mut().unwrap().extend(names);
         Ok(h::Statement::Evaluate(h::Expr {
             kind: h::ExprKind::Block(h::Block {

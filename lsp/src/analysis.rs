@@ -103,7 +103,7 @@ impl Analysis {
                     Ok((program, args)) => {
                         out.types(&program, &args, &ids);
                         super::call_hints::collect(&mut out, &program, &ids);
-                        vec![]
+                        program.warnings
                     }
                     Err(errors) => errors,
                 },
@@ -136,7 +136,7 @@ impl Analysis {
                 Some(json!({"message":n.message,"location":self.location(ids,n.span)?}))
             })
             .collect();
-        self.errors.entry(loc["uri"].as_str().unwrap().into()).or_default().push(json!({"severity":1,"source":"clust","code":error.code,"message":error.message,"range":loc["range"],"relatedInformation":notes}));
+        self.errors.entry(loc["uri"].as_str().unwrap().into()).or_default().push(json!({"severity":if error.code.starts_with('W') { 2 } else { 1 },"source":"clust","code":error.code,"message":error.message,"range":loc["range"],"relatedInformation":notes}));
     }
     fn types(
         &mut self,

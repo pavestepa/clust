@@ -16,7 +16,7 @@ pub class Todo {
         self.title = title.copy();
     }
 
-    pub fn setDone(var self, done: bool) {
+    pub fn set_done(var self, done: bool) {
         self.done = done;
     }
 }
@@ -55,7 +55,7 @@ pub class TodoService {
             Action.Create => {
                 if exists { return Outcome.Duplicate; }
                 item.rename(title);
-                item.setDone(false);
+                item.set_done(false);
                 repository.insert(item);
                 Outcome.Created
             },
@@ -79,7 +79,7 @@ pub class TodoService {
             Action.SetDone(done) => {
                 if !exists { return Outcome.Missing; }
                 repository.load(item);
-                item.setDone(done);
+                item.set_done(done);
                 repository.update(item);
                 Outcome.Found
             },

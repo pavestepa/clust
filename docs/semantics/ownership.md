@@ -22,9 +22,11 @@ The rules below still need an inference algorithm and formal judgments; these ac
 
 ## Value and class semantics
 
-Value types (integers, floating-point numbers, `bool`, `char`, and tuples, fixed arrays and plain-data enums whose components are all value types) are copied on assignment and argument passing. Class values are reference-like: assignment and argument passing never copy the object, and COLI infers whether the use borrows it or transfers ownership. An aggregate that contains a class value is not implicitly copied.
+Value types include integers, floating-point numbers, `bool`, `char` and tuples, fixed arrays and plain-data enums made of value types. Assignment copies their values. Ordinary classes and structs preserve identity on assignment. `[Copy]` requests independent assignment for an eligible aggregate. Explicit `.clone()` requests a separate value. See [assignment and cloning](behavior.md#independent-capabilities).
 
-A `var x: T` parameter lets the callee update the caller's value, including a value-type value; for a class it permits mutating the object but not replacing the caller's object. Safe code has no explicit views or view rebinding. Raw addresses inside `unsafe*` carry the separate obligations in [SPEC §12.2](../../SPEC.md#122-system-operations-in-unsafe). Shared mutable state lives in a class; a class does not imply heap allocation. Borrows, base-class views and captures remain internal COLI representations. The CLI and the language server reject `ref` patterns. A value-type `var` parameter is a mutable borrow of the caller's place; its argument must be a mutable place. An immutable binding or a temporary argument (`bump(4)`, `bump(compute())`) is rejected with `E0317`; store the value first, as in `var t = compute(); bump(t);`. In the previous profile, promoting a read-only value-type parameter (`var x;` or `var x = x;`) creates the callee's own copy; promoting a read-only class parameter is rejected with `E0317`. Rebinding a `var` local that refers to a class object makes it refer to another object without changing the first. See the [decision record](../decisions/value-and-class-semantics.md#rebinding-and-promotion).
+`var x: T` lets the callee update the caller's value. For a class it permits mutation of the object. Assigning a different object to a local name rebinds that name. A `var` argument must be a mutable place. Passing an immutable binding or a temporary such as `bump(4)` produces `E0317`. An initialized local owner may be promoted with `var x;` when its access permits it. A read-only parameter cannot be promoted or redeclared mutable under the same name.
+
+COLI infers borrows, base-class views and captures internally. The CLI and language server reject explicit `ref` patterns. Raw addresses inside `unsafe*` carry the separate obligations in [SPEC §12.2](../../SPEC.md#122-system-operations-in-unsafe).
 
 ## 1. Values, Places, and Responsibility
 
@@ -72,6 +74,16 @@ Read access may be shared. A unique mutable access excludes conflicting reads an
 The compiler must reason about places rather than only names. Two names may denote the same logical object; fields can overlap through a whole-object access even when their source names differ.
 
 A concrete projection to a known field may be disjoint from another field when the compiler can prove it. A polymorphic method call through `var Animal` may access the complete `Cat` or `Dog`, so its footprint is not restricted to the base fields.
+
+Under the [default application rules](behavior.md#default-application-behavior), a local name may observe an object after a separate update on the same task. A call such as `let seen = relay(item)` can preserve that identity across several forwarding calls. A later `finish(item)` completes its write before `seen.done` reads the result. Prove a single live owner and preserve its cleanup. Keep the write exclusive throughout the call. Reject a replacement that would invalidate `seen`, as well as read and write arguments that overlap within the same call.
+
+A choice can have several possible origins. Each execution still has one selected object and one cleanup per owner. Check each potential collision independently. A skipped field store retains the original owner. When a later binding needs fresh storage, keep the old slot alive for its observers. Commit the new binding only on success. A suspended direct caller keeps those slots stable until its child finishes or unwinds. An outer name can also retain an object created inside a branch. Keep the initialized storage through the last proven use of the outer name, including loop exits, without widening the inner name's scope.
+
+A spawned child needs a separate transfer proof. For a linked graph, follow the handle from publication to the matching wait on each normal path. Include the possible origins of each argument and its stored fields. At each new publication, compare the child's access with every still active child. Readers may overlap. Reject an overlap involving an exclusive access, including on one branch or through a different holder. Independent paths can include distinct fields of the same object. If a field holds a reference, include the possible targets before deciding that two paths are independent. Treat a whole-object operation as covering all its fields.
+
+Check parent operations against the same live set. A join or cancellation ends only its own child's access after cleanup completes. Keep a shared owner alive until the last child using it has finished.
+
+Handle publication and later suspensions are cancellation points. If the parent fails or is cancelled, cancel every live linked child and wait for their cleanup before unwinding the parent. Do not execute intervening user code on this path. An abandoned handle alone cannot establish this ordering.
 
 The complete rules for reborrowing, field-sensitive access, indices, interprocedural aliasing, and conservative fallback diagnostics remain open.
 

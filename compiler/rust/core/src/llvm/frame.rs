@@ -177,6 +177,26 @@ pub(super) fn child(
     Ok(())
 }
 
+// The task owner stamp follows each move. Only an unconsumed published
+// handle has a nonzero stamp on the failure path. Drain it before any
+// destructor can invalidate the addresses held by the child. Resuming at
+// the same cleanup block after consuming that stamp is idempotent.
+pub(super) fn drain_linked(b: &mut Body<'_>, pc: usize) {
+    for local in mir::suspension::linked_handle_slots(b.f) {
+        let stamp = b.tmp(format!("load i64, ptr %stamp{local}"));
+        let live = b.tmp(format!("icmp ne i64 {stamp}, 0"));
+        let n = b.serial;
+        writeln!(
+            b.out,
+            "  br i1 {live}, label %drain{n}, label %drained{n}\ndrain{n}:"
+        )
+        .unwrap();
+        let handle = b.tmp(format!("load ptr, ptr %l{local}"));
+        let request = b.tmp("getelementptr { i64,ptr,ptr,ptr }, ptr %delay, i32 0, i32 1".into());
+        writeln!(b.out,"  store i64 0, ptr %stamp{local}\n  store ptr {handle}, ptr {request}\n  store i1 true, ptr %fault\n  store i32 {pc}, ptr %frame\n  store i32 {pc}, ptr %error_pc\n  ret i32 6\ndrained{n}:").unwrap();
+    }
+}
+
 pub(super) fn commit_results(b: &mut Body<'_>, id: usize) -> Result<(), String> {
     for (n, block) in b.f.blocks.iter().enumerate() {
         let Terminator::Evaluate {

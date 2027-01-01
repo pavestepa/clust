@@ -121,7 +121,7 @@ impl Record {
             },
             private: self.private,
             attributes: if self.copy {
-                vec![Attribute::Copy, Attribute::ExplicitCopy]
+                vec![Attribute::Copy]
             } else {
                 vec![]
             },

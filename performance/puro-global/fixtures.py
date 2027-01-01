@@ -43,14 +43,14 @@ def wide(n):
 
 def competing(n):
     src = (PERF / 'puro-graph/growth.cl').read_text()
-    small = '''fn coldINDEX(x: u64): u64 {
+    small = '''fn cold_index(x: u64): u64 {
     var a: Array<u64> = [];
     var i: usize = 0;
     while i < 6 { a.push(x); i += 1; }
     return a.at(1) + 0;
 }
 '''
-    return (''.join(small.replace('INDEX', str(i)) for i in range(n)) +
+    return (''.join(small.replace('_index', str(i)) for i in range(n)) +
             src.replace('    var a:', ''.join(
                 f'    state = cold{i}(state);\n' for i in range(n))+'    var a:'))
 
@@ -68,7 +68,7 @@ if __name__ == '__main__':
              + src[src.index('    ];'):].replace('< 64', '< ' + str(n)))
     for n in (8, 9, 16):
         src = (PERF / 'logquery/retention.cl').read_text()
-        line = '    appendRange(field, original, 97, length);'
+        line = '    append_range(field, original, 97, length);'
         save(f'copies{n}', src.replace(line, '\n'.join([line]*n)).replace(
             'field.len() == length', f'field.len() == length * {n}'))
     fold = (PERF / 'puro-study/fold.cl').read_text()
@@ -91,7 +91,7 @@ if __name__ == '__main__':
     var i = 0;
     while i < 250000 {
         stats.edit(s => { s.a += 1; s.b += 2; });
-        if i % 1024 == 0 { assert(stats.read(s => s.b == s.a * 2)); yieldNow(); }
+        if i % 1024 == 0 { assert(stats.read(s => s.b == s.a * 2)); yield_now(); }
         i += 1;
     }
     return 0;

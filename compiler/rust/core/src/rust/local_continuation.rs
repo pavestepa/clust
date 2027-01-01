@@ -96,6 +96,13 @@ pub(super) fn emit(
         match &block.terminator {
             Terminator::Goto(next) => writeln!(out, "pc={next};").unwrap(),
             Terminator::EndStorage { locals, next } => {
+                if matches!(f.blocks[*next].terminator, Terminator::ResumePanic) {
+                    // Preserve the fault and frame until the linked child has
+                    // released its arguments. A second visit skips this slot.
+                    for slot in mir::suspension::linked_handle_slots(f) {
+                        writeln!(out,"if (*s{slot}).live {{let task=l{slot}.read();(*s{slot}).live=false;(*data).pc={block_id};(*data).pending=pending;drop(guard);return task.cancel(move||resume{id}(frame,context));}}").unwrap();
+                    }
+                }
                 if emitter.resources {
                     out.push_str(&emitter.end_storage(locals, f));
                 }

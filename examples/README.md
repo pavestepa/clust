@@ -2,20 +2,26 @@
 
 Run `clust check examples/clust_counter/main.cl` or `clust run examples/clust_counter/main.cl` from the repository root. Several examples return a computed value as the process exit code. The counter returns 5.
 
-Start with [method declarations](clust_counter/main.cl), [implicit cloning](classes/main.cl), [array aliases and explicit copies](typed_array/main.cl), [UTF-8 strings](clust_string/main.cl) and [tasks sharing a counter](clust_async/main.cl). The table links the documentation to the source files.
+Start with [method declarations](clust_counter/main.cl), [automatic copies](classes/main.cl), [array aliases and explicit copies](typed_array/main.cl), [UTF-8 strings](clust_string/main.cl) and [tasks sharing a counter](clust_async/main.cl). The table links the documentation to the source files.
+
+Run `clust run examples/application_semantics/main.cl` to try the [default object and task rules](../docs/semantics/behavior.md#assignment-and-authority). The example checks identity through a factory and a getter, both paths of a conditional setter, rebinding in an inner scope and selection between two objects. It also checks indexed mutation, an independent array snapshot and `[Copy]` assignment.
+
+Run `clust run examples/linked_tasks/main.cl` to see two tasks update different fields while their parent finishes a separate task. The parent reads the first result before the second `join()`. Moving the read of `drafts.second.done` above that wait produces `E0950`. Both examples exit with code `0` when their assertions pass.
 
 ## Compiler coverage
 
-All examples support `clust check`. Build the [Clust runtime](../runtime/README.md#native-clust-runtime) and set `CLUST_RUNTIME=clust` to use native LLVM with [file_read](file_read/main.cl), [file_write](file_write/main.cl) and [tcp_echo](tcp_echo/main.cl). These examples also support the Rust fallback. For file reads, run `printf 'Clust\n' > sample.txt` in a temporary working directory before starting the executable. TCP echo needs permission to bind a local port.
+Use the same runtime selection for `check`, `build` and `run`. Build the [Clust runtime](../runtime/README.md#native-clust-runtime) and set `CLUST_RUNTIME=clust` for native LLVM with [file_read](file_read/main.cl), [file_write](file_write/main.cl) and [tcp_echo](tcp_echo/main.cl). These examples also support the Rust fallback. For file reads, run `printf 'Clust\n' > sample.txt` in a temporary working directory before starting the executable. TCP echo needs permission to bind a local port.
 
-[clust_weak_identity](clust_weak_identity/main.cl) requires `--by-rust-compile` because native LLVM requires a concrete class as the weak identity target.
+[clust_weak_identity](clust_weak_identity/main.cl) uses the same observed object through its concrete and base types.
 
-For example, `clust run examples/clust_weak_identity/main.cl --by-rust-compile` prints 1 and 9 on separate lines and returns 14.
+For example, `clust run examples/clust_weak_identity/main.cl` prints 1 and 9 on separate lines and returns 14.
 
 ## Example index
 
 | Target example | Runnable profile |
 | --- | --- |
+| [application_semantics](../docs/target-examples/application_semantics.cl) | [Native and Rust](application_semantics/main.cl) |
+| [linked_tasks](../docs/target-examples/linked_tasks.cl) | [Native and Rust](linked_tasks/main.cl) |
 | [arithmetic](../docs/target-examples/arithmetic.cl) | [Current compiler](arithmetic/main.cl) |
 | [ffi](../docs/target-examples/ffi.cl) | [Current compiler](ffi/main.cl) |
 | [file_read](../docs/target-examples/file_read.cl) | [Clust runtime or Rust fallback](file_read/main.cl) |
@@ -45,7 +51,7 @@ For example, `clust run examples/clust_weak_identity/main.cl --by-rust-compile` 
 | [clust_vec](../docs/target-examples/clust_vec.cl) | [Current compiler](clust_vec/main.cl) |
 | [clust_weak](../docs/target-examples/clust_weak.cl) | [Current compiler](clust_weak/main.cl) |
 | [clust_weak_backedge](../docs/target-examples/clust_weak_backedge.cl) | [Current compiler](clust_weak_backedge/main.cl) |
-| [clust_weak_identity](../docs/target-examples/clust_weak_identity.cl) | [Rust fallback](clust_weak_identity/main.cl) |
+| [clust_weak_identity](../docs/target-examples/clust_weak_identity.cl) | [Native and Rust](clust_weak_identity/main.cl) |
 | [destructors](../docs/target-examples/destructors.cl) | [Current compiler](destructors/main.cl) |
 | [enum_refinement](../docs/target-examples/enum_refinement.cl) | [Current compiler](enum_refinement/main.cl) |
 | [function_values](../docs/target-examples/function_values.cl) | [Current compiler](function_values/main.cl) |

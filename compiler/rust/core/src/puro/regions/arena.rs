@@ -74,7 +74,7 @@ impl Paths {
             if method.starts_with("$core_vec.push$") && push.replace(s.call).is_some() {
                 return None;
             }
-            if method.starts_with("$core_vec.at_mut$") {
+            if method.starts_with("$core_vec.__index_write$") {
                 let (_, slot) = g.op(s.call)?;
                 // A mutable row may be read back after a nested call. Its
                 // physical address remains live until the last scatter.

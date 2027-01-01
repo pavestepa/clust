@@ -72,10 +72,10 @@ def prepare_sources():
         codec = (src / "codec.rs").read_text()
         for kind in ("Coli", "Puro", "Arm64"):
             if name != kind.lower():
-                codec = codec.replace(f"Self::{kind} => {kind.lower()}Codec,", f"Self::{kind} => unreachable!(),")
+                codec = codec.replace(f"Self::{kind} => {kind.lower()}_codec,", f"Self::{kind} => unreachable!(),")
         (dest / "codec.rs").write_text(codec)
     seq = (TODO / "clust/main.cl").read_text()
-    seq = seq[:seq.index("// A record holds")] + (TODO / "clust/postgres.cl").read_text() + "\n" + seq[seq.index("fn readHeader"):]
+    seq = seq[:seq.index("// A record holds")] + (TODO / "clust/postgres.cl").read_text() + "\n" + seq[seq.index("fn read_header"):]
     SOURCES["sequential"].write_text(seq)
     assert seq.encode() == (lab.OUT / "assembled/postgres.cl").read_bytes()
     assert lab.sha(SOURCES["async"]) == lab.sha(lab.OUT / "assembled/native-http.cl")

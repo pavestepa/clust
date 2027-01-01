@@ -255,10 +255,36 @@ fn approved_runtime_features_execute_in_both_native_profiles() {
 
 #[test]
 fn borrow_diagnostics_show_origin_creation_and_later_use() {
-    let project=Project::new("mod lib;use crate.lib.{Cell, id};\nfn main(): i32 {\nvar a=Cell.new(1);\nlet source=a;\nlet b=id(source);\na=Cell.new(2);\nreturn b.value;\n}");
+    let source = "mod lib;use crate.lib.{Cell, id};\nfn main(): i32 {\nvar a=Cell.new(1);\nlet source=a;\nlet b=id(source);\na=Cell.new(2);\nreturn b.value*10+a.value;\n}";
+    let project = Project::new(source);
     fs::write(
         project.0.join("lib.cl"),
         "pub class Cell {pub value:i32;new(n:i32) {self.value=n;}}\npub fn id<T>(x:T): T {return x;}",
+    )
+    .unwrap();
+    // A same-scope rebind preserves the previous object even through a generic call.
+    let result = project.run(&["run", "main.cl"]);
+    assert_eq!(result.status.code(), Some(12), "{:?}", result.stderr);
+    // The branch can redirect the name while the previous object stays alive.
+    fs::write(
+        project.0.join("main.cl"),
+        source.replace("a=Cell.new(2);", "if a.value==1 {a=Cell.new(2);}"),
+    )
+    .unwrap();
+    let result = project.run(&["run", "main.cl"]);
+    assert_eq!(result.status.code(), Some(12), "{:?}", result.stderr);
+    // Replacing a physical field still invalidates its outstanding path.
+    fs::write(
+        project.0.join("main.cl"),
+        r#"mod lib;use crate.lib.{Cell, id};
+fn main(): i32 {
+var a=Box.new(Cell.new(1));
+let source=a.child;
+let b=id(source);
+a.child=Cell.new(2);
+return b.value*10+a.child.value;
+}
+class Box {pub child: Cell;new(c:Cell){self.child=c;}}"#,
     )
     .unwrap();
     let output = project.run(&["check", "main.cl"]);
@@ -553,7 +579,7 @@ fn equal_indices_trap_in_native_backends() {
 #[test]
 fn native_shared_snapshot_with_returned_array_and_async_never() {
     let project = Project::new(
-        r#"fn serve(): async ! { loop { yieldNow(); } }
+        r#"fn serve(): async ! { loop { yield_now(); } }
            fn make(flag: bool): Array<i32> {
                if flag { return [5, 6]; }
                return [];

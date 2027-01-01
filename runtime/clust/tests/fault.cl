@@ -13,7 +13,7 @@ fn fail(n: i32): i32 {
 
 fn child(): async i32 {
     let guard = Guard.new(1);
-    yieldNow();
+    yield_now();
     return fail(3);
 }
 

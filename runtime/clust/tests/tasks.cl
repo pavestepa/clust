@@ -6,19 +6,19 @@ class Guard {
 
 fn leaf(): async i32 {
     let guard = Guard.new(1);
-    sleepMillis(30000);
+    sleep_millis(30000);
     return 0;
 }
 
 fn branch(): async i32 {
     let guard = Guard.new(2);
     let task = spawn(leaf());
-    yieldNow();
+    yield_now();
     return 42;
 }
 
 fn pair(): async (i32, bool) {
-    yieldNow();
+    yield_now();
     return (3, true);
 }
 

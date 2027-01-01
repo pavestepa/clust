@@ -123,6 +123,16 @@ impl Engine<'_> {
             ExprKind::Match(arms) => self.match_value(arms, frame, borrowed, span),
 
             ExprKind::Value(value) => Ok(value.clone()),
+            ExprKind::Tuple(values) if matches!(expr.ty, Type::Class { .. }) => {
+                let fields = self.aggregate(values, frame, span)?;
+                let key = expr.ty.class_key();
+                let object =
+                    memory::allocate_class(&key, &self.program.classes[&key], self.clock.clone());
+                *object.payload.borrow_mut() = Some(Value::Aggregate(fields));
+                let value = Value::Class(object);
+                memory::complete_class(&value).map_err(|kind| trap(kind, span))?;
+                Ok(value)
+            }
             ExprKind::Tuple(values) | ExprKind::Array(values) => {
                 Ok(Value::Aggregate(self.aggregate(values, frame, span)?))
             }

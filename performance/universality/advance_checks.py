@@ -16,7 +16,7 @@ from semantic import HERE, OUT, ROOT, digest, emit, paired
 WORK = OUT / 'advance'
 PROBE = HERE / 'advance_probe.c'
 MODES = ['f3', 'a4', 'a5', 'a6']
-APPS = {'relations': 'relationStudy', 'effects': 'effectStudy'}
+APPS = {'relations': 'relation_study', 'effects': 'effect_study'}
 SIZES = (0, 1, 7, 15, 16, 17, 31, 32, 33, 63, 64, 257, 4097, 65536, 65537, 65538, 131073)
 CLANG = ['clang', '-Wno-override-module', '-O3', '-mcpu=native']
 
@@ -271,7 +271,7 @@ def instrument(compiler, source, export, stage):
 def traces(compiler):
     source = (HERE/'kernels.cl').read_text().split('fn word', 1)[1]
     fixture = WORK/'observed.cl'
-    fixture.write_text('use core.bytes.appendZeros;\nextern "C" fn visit(v:i32):i32;\nfn word' +
+    fixture.write_text('use core.bytes.append_zeros;\nextern "C" fn visit(v:i32):i32;\nfn word' +
                        source.replace('total += ((i + 1)', 'unsafe* { visit(node as i32); } total += ((i + 1)'))
     report = {}
     for app, export in {**APPS, 'graph':'graph'}.items():

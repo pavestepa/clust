@@ -42,7 +42,7 @@ impl Backend {
     #[cfg(feature = "postgres")]
     fn execute(&mut self, method: &str, id: Option<usize>, body: &[u8]) -> Result<Vec<u8>, u16> {
         extern "C" {
-            fn queryTodo(
+            fn query_todo(
                 action: i32,
                 id: i32,
                 input: *const u8,
@@ -70,7 +70,7 @@ impl Backend {
         // SAFETY: the benchmark runs one request at a time under the backend
         // mutex. Neither caller-owned span is retained by the driver.
         let n = unsafe {
-            queryTodo(
+            query_todo(
                 action,
                 id.unwrap_or(0) as i32,
                 body.as_ptr(),

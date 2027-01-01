@@ -5,9 +5,9 @@ extern "C" {
     fn lsp_write(header: Array<u8>);
 }
 
-fn headerByte(): i32 { unsafe* { return lsp_byte(); } }
+fn header_byte(): i32 { unsafe* { return lsp_byte(); } }
 
-pub extern "C" fn clustReadLength(): i64 {
+pub extern "C" fn clust_read_length(): i64 {
     let key = "content-length:";
     var length: i64 = -1;
     var remaining = 8192;
@@ -17,7 +17,7 @@ pub extern "C" fn clustReadLength(): i64 {
         var digits = false;
         var trailing = false;
         var value: i64 = 0;
-        var c = headerByte();
+        var c = header_byte();
         while c != 10 && c != 13 {
             if c < 0 || remaining <= 0 { return -1; }
             remaining -= 1;
@@ -34,9 +34,9 @@ pub extern "C" fn clustReadLength(): i64 {
                 }
             }
             index += 1;
-            c = headerByte();
+            c = header_byte();
         }
-        if c == 13 && headerByte() != 10 { return -1; }
+        if c == 13 && header_byte() != 10 { return -1; }
         if index == 0 { return length; }
         if matches && index >= key.len() {
             if !digits || length >= 0 { return -1; }

@@ -17,6 +17,12 @@ pub class String {
     // Native code releases owned byte storage at this lifecycle hook.
     drop() {}
 
+    pub clone(self): String {
+        var result = String.new("");
+        result.append_string(self);
+        return result;
+    }
+
     pub len(self): usize {
         return str_byte_len(self.prefix) + match self.suffix {
             Option.None => 0,

@@ -2,6 +2,8 @@
 
 [Clust sources](src/README.md) implement the default compiler. Start at [driver.cl](src/driver/driver.cl) and follow `resolve_project` through declaration preparation, checking and MIR construction. For native emission, [A8.4](../docs/semantic-planning.md#lira-seal-and-arco) discovers candidates before COLI, verifies and prices them with SEAL and ARCO, and uses PURO for physical planning. `CLUST_SEMANTIC=off` retains PURO without these stages. The public [CLI](../cli/src/main.rs) selects the implementation. The [POSIX adapter](io.c) handles files, arguments and processes. The [continuation runtime](../runtime/README.md#native-clust-runtime) defaults to Rust. Set `CLUST_RUNTIME=clust` to select the Clust archive and the v3 file and socket ABI.
 
+The [default COLI rules](../docs/native-compiler-checkpoints.md#default-coli-application-semantics) apply in both implementations. The [native checker](src/coli/linked_tasks.cl) and [Rust checker](rust/core/src/mir/suspension/linked.rs) verify access for each linked child independently of PURO. Keep the [shared regression cases](../cli/tests/local_aliases.rs) in sync when changing either checker.
+
 ## Build and verify
 
 Use a 64-bit POSIX host with Rust 1.88 or later, Cargo, Python 3.9 or later, Clang and `ar`. Apple Silicon macOS is the reference platform. From the repository root run
@@ -10,6 +12,8 @@ Use a 64-bit POSIX host with Rust 1.88 or later, Cargo, Python 3.9 or later, Cla
 cargo build --locked --release -p clust -p clust-runtime
 target/release/clust --version
 target/release/clust check examples/clust_counter/main.cl
+target/release/clust run examples/application_semantics/main.cl
+target/release/clust run examples/linked_tasks/main.cl
 target/release/clust emit-llvm examples/clust_counter/main.cl --coli-only > target/counter.ll
 target/release/clust check examples/clust_counter/main.cl --by-rust-compile
 cargo test --locked -p clust --test compiler_modes

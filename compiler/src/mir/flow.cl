@@ -547,6 +547,9 @@ pub class Builder {
         var target = self.place(left,types);
         if target.children.len()>0 && target.children[0].kind==1 {
             let saved = self.evaluate(12,target,left.ty,left.span,2);
+            // The reservation points to the exact physical field, including
+            // any variant payloads that contain a stored local reference.
+            self.locals[saved.slot].layout = left.layout;
             target = address(saved.slot,true,left.span);
         }
         self.step(left.span,6,0,copy_place(target));
@@ -671,6 +674,33 @@ pub class Builder {
             }
         } else if k==23 || k==24 || k==28 {
             self.aggregate(source,types,args);
+            // The checker expands a structural class clone into field values.
+            // Use the ordinary allocation and completion operations for weak
+            // identity, field liveness and cleanup. Never rerun user new().
+            let owner = types.find(source.ty);
+            if k==23 && owner<types.instances.len() && types.instances[owner].handle {
+                let object = self.temp(source.ty,source.span,0);
+                if self.alive() {
+                    let allocation = self.current;
+                    self.step(source.span,7,14,address(object,false,source.span));
+                    self.blocks[allocation].name = copy_name(source.ty);
+                }
+                var i: usize = 0;
+                while i<args.len() && self.alive() {
+                    var dest = address(object,false,source.span);
+                    dest.children.push(operand(2,i,source.span));
+                    let pc = self.current;
+                    self.step(source.span,7,1,dest);
+                    var field: Array<Node> = [];
+                    field.push(copy_place(args[i]));
+                    self.blocks[pc].args = field;
+                    i += 1;
+                }
+                // A direct return bypasses expr's temporary layout adjustment.
+                let completed = self.evaluate(15,operand(1,object,source.span),source.ty,source.span,0);
+                self.locals[completed.slot].layout = source.layout;
+                return completed;
+            }
             op = if k==28 {10} else {9};
             slot = source.slot;
         } else if k==34 {
@@ -680,6 +710,7 @@ pub class Builder {
                 let child = source.children[i];
                 let place = self.place(child,types);
                 let local = self.evaluate(4,place,child.ty,child.span,1);
+                self.locals[local.slot].layout = child.layout;
                 args.push(address(local.slot,true,child.span));
                 i += 1;
             }
@@ -738,7 +769,10 @@ pub class Builder {
                     crate.hir.drain(args,supplied);
                     self.blocks[init].args = supplied;
                 }
-                return self.evaluate(15,operand(1,object,source.span),source.ty,source.span,0);
+                // A direct return bypasses expr's temporary layout adjustment.
+                let completed = self.evaluate(15,operand(1,object,source.span),source.ty,source.span,0);
+                self.locals[completed.slot].layout = source.layout;
+                return completed;
             }
         }
         let result = self.temp(source.ty,source.span,mode);

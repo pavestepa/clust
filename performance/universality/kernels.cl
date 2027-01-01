@@ -1,11 +1,11 @@
-use core.bytes.{appendRange, appendZeros, matchText};
+use core.bytes.{append_range, append_zeros, match_text};
 
 // One independent batch over a dense key space. Each command observes the
 // previous value, including on overwrite and delete. Zero is the missing value.
 pub extern "C" fn kv(data: Array<u8>): u64 {
     var rows: Array<u8> = [];
     rows.reserve(4096);
-    appendZeros(rows, 4096);
+    append_zeros(rows, 4096);
     var total: u64 = 0;
     var i: usize = 0;
     while i + 4 <= data.len() {
@@ -23,7 +23,7 @@ pub extern "C" fn kv(data: Array<u8>): u64 {
 // The subscriber owns one of four partitions. Ignore an incomplete final frame.
 fn deliver(data: Array<u8>, start: usize, n: usize): u64 {
     var body: Array<u8> = [];
-    appendRange(body, data, start, n);
+    append_range(body, data, start, n);
     var total: u64 = 0;
     var j: usize = 0;
     while j < body.len() {
@@ -47,13 +47,13 @@ pub extern "C" fn mq(data: Array<u8>): u64 {
     return total;
 }
 
-// The build inserts the current locate and containsError implementations here.
+// The build inserts the current locate and contains_error implementations here.
 // LOGQUERY_FUNCTIONS
 
-fn logMatch(data: Array<u8>, offset: usize, n: usize): bool {
+fn log_match(data: Array<u8>, offset: usize, n: usize): bool {
     var row: Array<u8> = [];
-    appendRange(row, data, offset, n);
-    return containsError(row);
+    append_range(row, data, offset, n);
+    return contains_error(row);
 }
 
 pub extern "C" fn logs(data: Array<u8>): u64 {
@@ -61,7 +61,7 @@ pub extern "C" fn logs(data: Array<u8>): u64 {
     var count: u64 = 0;
     while start < data.len() {
         let end = locate(data, start, 10);
-        if logMatch(data, start, end - start) { count += 1; }
+        if log_match(data, start, end - start) { count += 1; }
         start = end + 1;
     }
     return count;
@@ -71,7 +71,7 @@ pub extern "C" fn logs(data: Array<u8>): u64 {
 pub extern "C" fn world(data: Array<u8>): u64 {
     let n = data.len() / 2;
     var x: Array<u8> = [];
-    appendRange(x, data, 0, n);
+    append_range(x, data, 0, n);
     var tick: usize = 0;
     while tick < 32 {
         var i: usize = 0;
@@ -104,7 +104,7 @@ pub extern "C" fn graph(data: Array<u8>): u64 {
     let root = word(data, 1);
     var seen: Array<u8> = [];
     seen.reserve(n);
-    appendZeros(seen, n);
+    append_zeros(seen, n);
     var work: Array<usize> = [];
     work.reserve(n);
     work.push(root);

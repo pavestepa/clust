@@ -76,6 +76,7 @@ mod ir_types;
 mod ir_values;
 mod contract_text;
 mod suspension;
+mod linked_tasks;
 mod decimal;
 mod construction_state;
 mod calls;
@@ -291,72 +292,75 @@ fn resolve_project(path: String, text: Array<u8>, prepare: bool, bodies: bool, f
             if checking {
                 let first = if result.len()>0 {crate.loader.site(result[0].span)} else {crate.source.Span.new(0,0,0)};
                 let mode = crate.native_tools.puro_mode();
-                let early = emitting && mode!=0 && crate.semantic.stage()>=8;
-                let reuse = early && crate.semantic.stage()==31 && options.checked && mode==2;
+                let early = mode!=0 && crate.semantic.stage()>=8;
+                let reuse = emitting && early && crate.semantic.stage()==31 && options.checked && mode==2;
                 var cache = crate.semantic_cache.Cache.new(reuse,crate.native_tools.explain(),queue.types,lowered,symbols);
                 let checked = crate.validation.Checked.new(functions,queue.types,lowered,first,queue.remaining,early,cache,errors);
                 if !checked.accepted() { return report(errors,package.sources); }
+                if queue.warnings.len()!=0 { report(queue.warnings,package.sources); }
                 if mode>2 { line(2,String.new("CLUST_PURO must be off, analyze or optimize")); return 1; }
-                if emitting {
-                    if mode!=0 && crate.semantic.stage()<0 { line(2,String.new("CLUST_SEMANTIC must be off, s0 through s6, u0 through u3, v0 through v3, a0 through a8, a8.2, a8.3, a8.4, f0 through f3")); return 1; }
-                    var output = crate.ir_module.Module.new();
-                    let runtime_mode = crate.native_tools.runtime_mode();
-                    if runtime_mode<0 { line(2,String.new("CLUST_RUNTIME must be clust or rust")); return 1; }
-                    output.native_io = runtime_mode==1;
-                    output.mode = mode;
-                    output.explain = crate.native_tools.explain();
-                    output.checked = options.checked;
-                    output.arm64 = crate.native_tools.arm64();
-                    checked.emit(output,functions,queue.types,lowered,symbols,package.sources);
-                    if output.mode==2 && output.error.len()!=0 {
-                        // Only the native baseline is a valid fallback. Never reuse
-                        // declarations, locations or layout hints from the failed plan.
-                        var baseline = crate.ir_module.Module.new();
-                        baseline.native_io = output.native_io;
-                        baseline.arm64 = output.arm64;
-                        baseline.checked = output.checked;
-                        if output.explanation.len()!=0 {
-                            baseline.explanation.append_string(output.explanation);
-                            baseline.explanation.append("PURO emission fallback: ");
-                            baseline.explanation.append_string(output.error);
-                            baseline.explanation.append("\n");
-                        }
-                        checked.emit(baseline,functions,queue.types,lowered,symbols,package.sources);
-                        output = baseline;
-                    }
-                    if output.mode==2 && output.error.len()==0 { cache.publish(output.explanation); }
+                if mode!=0 && crate.semantic.stage()<0 { line(2,String.new("CLUST_SEMANTIC must be off, s0 through s6, u0 through u3, v0 through v3, a0 through a8, a8.2, a8.3, a8.4, f0 through f3")); return 1; }
+                var output = crate.ir_module.Module.new();
+                let runtime_mode = crate.native_tools.runtime_mode();
+                if runtime_mode<0 { line(2,String.new("CLUST_RUNTIME must be clust or rust")); return 1; }
+                output.native_io = runtime_mode==1;
+                output.mode = mode;
+                output.explain = emitting && crate.native_tools.explain();
+                output.checked = options.checked;
+                output.arm64 = crate.native_tools.arm64();
+                checked.emit(output,functions,queue.types,lowered,symbols,package.sources);
+                if output.mode==2 && output.error.len()!=0 {
+                    // Only the native baseline is a valid fallback. Never reuse
+                    // declarations, locations or layout hints from the failed plan.
+                    var baseline = crate.ir_module.Module.new();
+                    baseline.native_io = output.native_io;
+                    baseline.arm64 = output.arm64;
+                    baseline.checked = output.checked;
                     if output.explanation.len()!=0 {
-                        let plan = bytes(output.explanation);
-                        unsafe* { write(2,plan); }
+                        baseline.explanation.append_string(output.explanation);
+                        baseline.explanation.append("PURO emission fallback: ");
+                        baseline.explanation.append_string(output.error);
+                        baseline.explanation.append("\n");
                     }
-                    if output.error.len()!=0 { line(2,output.error); return 1; }
-                    let data = bytes(output.finish());
-                    if options.build {
-                        if options.kind==0 && !output.executable { line(2,String.new("executable requires main")); return 1; }
-                        if !options.protect(package.sources) { line(2,String.new("output would overwrite source")); return 1; }
-                        let runtime = crate.native_tools.runtime_path(output.native_io);
-                        if options.kind==0 && output.runtime && !crate.disk.regular(runtime) {
-                            var error = String.new("missing prebuilt continuation runtime at ");
-                            error.append_string(runtime);
-                            if output.native_io { error.append("; build runtime/clust/build_runtime.py or set CLUST_RUNTIME_LIB"); }
-                            else { error.append("; install libclust_runtime.a beside clust or set CLUST_RUNTIME_LIB"); }
-                            line(2,error);
-                            return 1;
-                        }
-                        var failure = String.new("");
-                        let code = options.produce(data,output,runtime,failure);
-                        if failure.len()!=0 { line(2,failure); }
-                        if options.run || code!=0 { return code; }
-                        var message = String.new("built ");
-                        message.append_string(options.message_path());
-                        line(1,message);
-                        return 0;
-                    }
-                    let count = data.len() as i64;
-                    unsafe* { if write(1,data)!=count { return 1; } }
+                    checked.emit(baseline,functions,queue.types,lowered,symbols,package.sources);
+                    output = baseline;
+                }
+                if emitting && output.mode==2 && output.error.len()==0 { cache.publish(output.explanation); }
+                if output.explanation.len()!=0 {
+                    let plan = bytes(output.explanation);
+                    unsafe* { write(2,plan); }
+                }
+                if output.error.len()!=0 { line(2,output.error); return 1; }
+                // Validate target support on the same path as build, without
+                // materializing the final text or invoking external tools.
+                if !emitting {
+                    line(1,String.new("type check passed"));
                     return 0;
                 }
-                line(1,String.new("type check passed"));
+                let data = bytes(output.finish());
+                if options.build {
+                    if options.kind==0 && !output.executable { line(2,String.new("executable requires main")); return 1; }
+                    if !options.protect(package.sources) { line(2,String.new("output would overwrite source")); return 1; }
+                    let runtime = crate.native_tools.runtime_path(output.native_io);
+                    if options.kind==0 && output.runtime && !crate.disk.regular(runtime) {
+                        var error = String.new("missing prebuilt continuation runtime at ");
+                        error.append_string(runtime);
+                        if output.native_io { error.append("; build runtime/clust/build_runtime.py or set CLUST_RUNTIME_LIB"); }
+                        else { error.append("; install libclust_runtime.a beside clust or set CLUST_RUNTIME_LIB"); }
+                        line(2,error);
+                        return 1;
+                    }
+                    var failure = String.new("");
+                    let code = options.produce(data,output,runtime,failure);
+                    if failure.len()!=0 { line(2,failure); }
+                    if options.run || code!=0 { return code; }
+                    var message = String.new("built ");
+                    message.append_string(options.message_path());
+                    line(1,message);
+                    return 0;
+                }
+                let count = data.len() as i64;
+                unsafe* { if write(1,data)!=count { return 1; } }
                 return 0;
             }
             if flow {
@@ -402,7 +406,7 @@ fn resolve_project(path: String, text: Array<u8>, prepare: bool, bodies: bool, f
     return 0;
 }
 
-pub extern "C" fn clustFrontend(): i32 {
+pub extern "C" fn clust_frontend(): i32 {
     let command = arg(1);
     let single = command.equals(String.new("syntax"));
     if argc()==1 || (argc()==2 && command.equals(String.new("--help"))) {

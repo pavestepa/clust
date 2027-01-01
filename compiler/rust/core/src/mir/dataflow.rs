@@ -87,52 +87,7 @@ pub fn uses(terminator: &Terminator) -> Locals {
             if !destination.projections.is_empty() {
                 place_uses(destination, &mut result);
             }
-            match operation {
-                Operation::Identity(a, b) => {
-                    place_uses(a, &mut result);
-                    place_uses(b, &mut result);
-                }
-                Operation::TagPlace(place)
-                | Operation::Borrow(place)
-                | Operation::CapturePlace(place)
-                | Operation::LoadView(place)
-                | Operation::StoreView(place)
-                | Operation::Copy(place)
-                | Operation::Move(place) => place_uses(place, &mut result),
-                Operation::AllocateClass(_) => {}
-                Operation::CompleteClass(value)
-                | Operation::Use(value)
-                | Operation::Unary(_, value)
-                | Operation::Cast(value, _)
-                | Operation::Tag(value) => operand_uses(value, &mut result),
-                Operation::Binary(_, a, b) => {
-                    operand_uses(a, &mut result);
-                    operand_uses(b, &mut result);
-                }
-                Operation::CallIndirect(callee, values, _) => {
-                    operand_uses(callee, &mut result);
-                    for value in values {
-                        operand_uses(value, &mut result);
-                    }
-                }
-                Operation::StorageView {
-                    arguments: values, ..
-                }
-                | Operation::Aggregate(values)
-                | Operation::Enum(_, values)
-                | Operation::Call(_, values)
-                | Operation::Spawn(_, values)
-                | Operation::CallStorage {
-                    arguments: values, ..
-                }
-                | Operation::CallView {
-                    arguments: values, ..
-                } => {
-                    for value in values {
-                        operand_uses(value, &mut result);
-                    }
-                }
-            }
+            operation_uses(operation, &mut result);
         }
         Terminator::CheckPlace { place, .. } => place_uses(place, &mut result),
         Terminator::Branch { condition, .. } | Terminator::Return(condition) => {
@@ -142,6 +97,56 @@ pub fn uses(terminator: &Terminator) -> Locals {
     }
     result
 }
+
+pub(super) fn operation_uses(operation: &Operation, result: &mut Locals) {
+    match operation {
+        Operation::Identity(a, b) => {
+            place_uses(a, result);
+            place_uses(b, result);
+        }
+        Operation::TagPlace(place)
+        | Operation::Borrow(place)
+        | Operation::CapturePlace(place)
+        | Operation::LoadView(place)
+        | Operation::StoreView(place)
+        | Operation::Copy(place)
+        | Operation::Move(place) => place_uses(place, result),
+        Operation::AllocateClass(_) => {}
+        Operation::CompleteClass(value)
+        | Operation::Use(value)
+        | Operation::Unary(_, value)
+        | Operation::Cast(value, _)
+        | Operation::Tag(value) => operand_uses(value, result),
+        Operation::Binary(_, a, b) => {
+            operand_uses(a, result);
+            operand_uses(b, result);
+        }
+        Operation::CallIndirect(callee, values, _) => {
+            operand_uses(callee, result);
+            for value in values {
+                operand_uses(value, result);
+            }
+        }
+        Operation::StorageView {
+            arguments: values, ..
+        }
+        | Operation::Aggregate(values)
+        | Operation::Enum(_, values)
+        | Operation::Call(_, values)
+        | Operation::Spawn(_, values)
+        | Operation::CallStorage {
+            arguments: values, ..
+        }
+        | Operation::CallView {
+            arguments: values, ..
+        } => {
+            for value in values {
+                operand_uses(value, result);
+            }
+        }
+    }
+}
+
 fn operand_uses(value: &Operand, output: &mut Locals) {
     match value {
         Operand::Local(local) => {

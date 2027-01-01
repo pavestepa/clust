@@ -1,11 +1,38 @@
 //! Conservative source-use hint for choosing pattern move/view lowering.
 use super::*;
-pub(super) fn names(body: &a::Block) -> BTreeMap<String, Vec<Span>> {
-    let mut result = BTreeMap::new();
+#[derive(Clone, Default)]
+pub(super) struct Uses {
+    names: BTreeMap<String, Vec<Span>>,
+    // The first task operation or early exit after a forwarded spawn
+    // distinguishes a candidate wait from a handoff to an owned task.
+    boundaries: Vec<(Span, Option<String>)>,
+}
+
+impl Uses {
+    pub(super) fn into_keys(self) -> impl Iterator<Item = String> {
+        self.names.into_keys()
+    }
+
+    pub(super) fn get(&self, name: &str) -> Option<&Vec<Span>> {
+        self.names.get(name)
+    }
+
+    pub(super) fn forwarded_wait(&self, handle: &str, binding: Span, end: usize) -> bool {
+        self.boundaries
+            .iter()
+            .find(|(site, _)| {
+                site.source == binding.source && site.start >= binding.end && site.start < end
+            })
+            .is_some_and(|(_, name)| name.as_deref() == Some(handle))
+    }
+}
+
+pub(super) fn names(body: &a::Block) -> Uses {
+    let mut result = Uses::default();
     block(body, &mut result);
     result
 }
-fn block(body: &a::Block, names: &mut BTreeMap<String, Vec<Span>>) {
+fn block(body: &a::Block, names: &mut Uses) {
     for statement in &body.statements {
         match &statement.kind {
             a::StatementKind::Binding { value, .. }
@@ -15,9 +42,16 @@ fn block(body: &a::Block, names: &mut BTreeMap<String, Vec<Span>>) {
             a::StatementKind::Unsafe(body) => block(body, names),
             _ => (),
         }
+        // The return expression can itself wait for the child.
+        if matches!(
+            statement.kind,
+            a::StatementKind::Return(_) | a::StatementKind::Break | a::StatementKind::Continue
+        ) {
+            names.boundaries.push((statement.span, None));
+        }
     }
 }
-fn expr(value: &a::Expr, names: &mut BTreeMap<String, Vec<Span>>) {
+fn expr(value: &a::Expr, names: &mut Uses) {
     match &value.kind {
         a::ExprKind::Closure(function) => {
             if let Some(body) = &function.body {
@@ -25,7 +59,11 @@ fn expr(value: &a::Expr, names: &mut BTreeMap<String, Vec<Span>>) {
             }
         }
 
-        a::ExprKind::Name(name) => names.entry(name.clone()).or_default().push(value.span),
+        a::ExprKind::Name(name) => names
+            .names
+            .entry(name.clone())
+            .or_default()
+            .push(value.span),
         a::ExprKind::Group(value)
         | a::ExprKind::Unary { value, .. }
         | a::ExprKind::Member { value, .. }
@@ -49,6 +87,21 @@ fn expr(value: &a::Expr, names: &mut BTreeMap<String, Vec<Span>>) {
         a::ExprKind::Call {
             callee, arguments, ..
         } => {
+            match &callee.kind {
+                a::ExprKind::Name(name) if name == "spawn" => {
+                    names.boundaries.push((callee.span, None));
+                }
+                a::ExprKind::Member { value, name }
+                    if matches!(name.as_str(), "join" | "cancel") =>
+                {
+                    let handle = match &value.kind {
+                        a::ExprKind::Name(handle) => Some(handle.clone()),
+                        _ => None,
+                    };
+                    names.boundaries.push((callee.span, handle));
+                }
+                _ => {}
+            }
             expr(callee, names);
             for value in arguments {
                 expr(value, names);

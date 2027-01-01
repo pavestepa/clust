@@ -1,5 +1,5 @@
 //! Contiguous native storage for plain and owning elements. The COLI contract
-//! for at/at_mut keeps an element view inside its allocation's lifetime.
+//! for at/__index_write keeps an element view inside its allocation's lifetime.
 use super::*;
 
 pub(super) const LAYOUT: &str = "{ ptr, i64, i64 }";
@@ -146,7 +146,7 @@ pub(super) fn method(
         .unwrap();
     if drop.is_some() {
         match method {
-            "at" | "at_mut" if f.result_view.is_none() => {
+            "at" | "__index_write" if f.result_view.is_none() => {
                 return Err("owned vector elements require a borrowed read".into())
             }
             "push" | "set" if f.locals[*f.parameters.last().unwrap()].view.is_some() => {
@@ -226,7 +226,7 @@ pub(super) fn method(
                 }
                 input = row;
             }
-            "at" | "at_mut" if f.result_view.is_some() => (),
+            "at" | "__index_write" if f.result_view.is_some() => (),
             _ => return Err("unsupported PURO column operation".into()),
         }
         element = compact;
@@ -260,7 +260,7 @@ pub(super) fn method(
             }
             out.push_str("  ret i8 0\n");
         }
-        "at" | "at_mut" | "set" => {
+        "at" | "__index_write" | "set" => {
             out.push_str("  %n = load i64, ptr %lenp\n  %valid = icmp ult i64 %a1, %n\n  br i1 %valid, label %access, label %fail\naccess:\n  %data = load ptr, ptr %a0\n");
             writeln!(out, "  %slot = getelementptr {element}, ptr %data, i64 %a1").unwrap();
             if method == "set" {

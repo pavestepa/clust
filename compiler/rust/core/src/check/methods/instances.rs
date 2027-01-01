@@ -35,6 +35,18 @@ impl Checker<'_> {
             _ => return Ok(None),
         };
         let value = self.expr(&receiver, None, true)?;
+        if method == "clone"
+            || (method == "__clone_element" && self.member_owner.as_deref() == Some("$core_vec"))
+        {
+            if !types.is_empty() || !arguments.is_empty() {
+                return Err(error(span, "E0313", "clone() takes no arguments"));
+            }
+            let cloned = self.clone_value(value, span, method == "clone", 0)?;
+            if let Some(expected) = expected {
+                same(expected, &cloned.ty, span)?;
+            }
+            return Ok(Some(cloned));
+        }
         if value.ty == Type::Str {
             if let Some(result) = self.string_method(&method, &value, types, arguments, span)? {
                 if let Some(expected) = expected {
@@ -135,6 +147,18 @@ impl Checker<'_> {
             }
         }
         let mut candidate = format!("{}.{}", self.nominals.origin(name), method);
+        if self.nominals.origin(name) == "$core_vec" {
+            if method == "__index_write" {
+                return Err(error(
+                    span,
+                    "E0351",
+                    "use a subscript to update an array element",
+                ));
+            }
+            if method == "$index_write" {
+                candidate = "$core_vec.__index_write".into();
+            }
+        }
         if let Some(owner) = &self.member_owner {
             let private = class_bases::helper(owner, &self.nominals.origin(name), &method, true);
             if self.signatures.contains_key(&private)

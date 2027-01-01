@@ -1,16 +1,16 @@
 use super::*;
 
-/// All entries of a consuming function require O; borrowed storage must use a
-/// genuinely non-consuming API, never an alternate ABI for the same sink.
+/// Consumption selects the default owned entry. A live class input may
+/// select a separate entry if its field storage can be proved independently.
 pub(in super::super) fn parameter_modes(
     declaration: &a::Function,
     types: &[Type],
     consuming: &Consuming,
 ) -> Vec<Option<Access>> {
     let mut modes = methods::parameter_modes(declaration, types);
-    if let Some(flags) = consuming.borrow().get(base_name(&declaration.name)) {
+    if let Some(flags) = consuming.borrow().demands.get(base_name(&declaration.name)) {
         for (mode, consumes) in modes.iter_mut().zip(flags) {
-            if *consumes {
+            if *consumes != Demand::Borrow {
                 *mode = None;
             }
         }

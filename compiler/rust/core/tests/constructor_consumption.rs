@@ -68,20 +68,14 @@ fn only_the_stored_constructor_argument_is_consumed() {
 }
 
 #[test]
-fn a_borrow_cannot_supply_a_consumed_constructor_argument() {
+fn a_class_alias_can_supply_a_retained_constructor_argument() {
     for expr in ["Boxed.new(alias)", "wrap(alias)"] {
         let source = format!(
             "{TYPES}
             fn wrap(v:Item):Boxed{{return Boxed.new(v);}}
             fn main():i32{{let a=Item.new(2);let alias=a;let b={expr};return b.item.n;}}"
         );
-        let errors = check_verified(&program(&source))
-            .err()
-            .expect("rejected borrow");
-        assert!(
-            errors.iter().any(|d| d.code == "NMM_NO_OWNER_TOKEN"),
-            "{errors:?}"
-        );
+        run(&source, 2);
     }
 }
 

@@ -9,10 +9,10 @@ fn weight(data: Array<u8>): u64 {
     return total;
 }
 
-pub extern "C" fn copiedRecord(ctx: i64, n: usize): u64 {
+pub extern "C" fn copied_record(ctx: i64, n: usize): u64 {
     var data: Array<u8> = [];
     data.reserve(n);
-    appendZeros(data, n);
-    unsafe* { readInput(ctx, data); }
+    append_zeros(data, n);
+    unsafe* { read_input(ctx, data); }
     return weight(data);
 }

@@ -251,6 +251,7 @@ pub class Queue {
     pub scheduled: Array<String>;
     pub facts: crate.consume.Facts;
     pub ownership_errors: Array<Diagnostic>;
+    pub warnings: Array<Diagnostic>;
     pub callbacks: Array<usize>;
     pub sites: Array<Span>;
     new(types: Registry, first: usize) {
@@ -282,6 +283,8 @@ pub class Queue {
         self.facts = crate.consume.Facts.new();
         let ownership_errors: Array<Diagnostic> = [];
         self.ownership_errors = ownership_errors;
+        let warnings: Array<Diagnostic> = [];
+        self.warnings = warnings;
         let callbacks: Array<usize> = [];
         let sites: Array<Span> = [];
         self.callbacks = callbacks;
@@ -395,31 +398,35 @@ pub class Queue {
         return true;
     }
 
-    // A deferred call owns every argument. If the ordinary signature
-    // borrows, create an independent entry for the owned convention.
-    pub fn owned_entry(var self, base: Entry, items: Array<ModuleDecl>, span: Span, var errors: Array<Diagnostic>): Entry {
+    // A synchronous function used with linked inputs needs its own
+    // resumable entry. Keep the ordinary calling convention at direct calls.
+    pub fn task_entry(var self, base: Entry, linked: bool, items: Array<ModuleDecl>): Entry {
         var needs = false;
         var i: usize = 0;
         while i+1<base.types.len() {
             if base.modes[i]!=0 { needs = true; }
             i += 1;
         }
-        if !needs { return duplicate(base); }
-        var key = String.new("$owned$");
+        if !needs || (linked && (items[base.declaration].nodes[0].flags & 1)!=0) { return duplicate(base); }
+        var key = String.new(if linked {"$linked$"} else {"$owned$"});
         append_number(key,base.id);
         i = 0;
         while i<self.jobs.len() {
             if self.jobs[i].key.equals(key) { return duplicate(self.jobs[i].entry); }
             i += 1;
         }
-        let source = if base.id<self.first {copy_node(items[base.declaration].nodes[0])}
+        var source = if base.id<self.first {copy_node(items[base.declaration].nodes[0])}
             else {copy_node(self.jobs[base.id-self.first].body)};
         var entry = duplicate(base);
         entry.id = self.first+self.jobs.len();
         entry.name.append("$entry");
         append_number(entry.name,entry.id);
-        i = 0;
-        while i+1<entry.types.len() { entry.modes[i] = 0; i += 1; }
+        if linked {
+            source.flags = source.flags | 1;
+        } else {
+            i = 0;
+            while i+1<entry.types.len() { entry.modes[i] = 0; i += 1; }
+        }
         self.jobs.push(Job.new(key,duplicate(entry),source));
         return entry;
     }
@@ -441,6 +448,9 @@ pub class Queue {
             }
             key.append("@");
             append_number(key,arguments[i].layout);
+            // The same layout can have an owning entry and a retained input.
+            key.append("/");
+            append_number(key,base.modes[i] as usize);
             if !base.types[i].name.equals(arguments[i].ty) {
                 key.append(":");
                 append_number(key,arguments[i].ty.len());
@@ -532,8 +542,7 @@ pub class Queue {
                 while j < count {
                     let bound = key_of(template.children[i].children[j]);
                     if bound.equals(String.new("Plain")) { plain = true; explicit = true; implicit = true; }
-                    if bound.equals(String.new("Copy")) { explicit = true; }
-                    if bound.equals(String.new("Clone")) { implicit = true; }
+                    if bound.equals(String.new("Copy")) { explicit = true; implicit = true; }
                     j += 1;
                 }
                 var bounds = named(1,marker,template.children[i].span);

@@ -64,7 +64,7 @@ CSR. All other kernels handle incomplete trailing records as described below.
 | ClustMQ | Read a topic and length byte, then that many payload bytes. Select topics congruent to one modulo four. Stop at an incomplete frame. | Sum selected payloads and a term weighted by frame position and length. |
 | ClustLog | Count LF-separated records containing the literal `ERROR`, once per matching record. Accept a final record without LF. | Count only. The line-oriented source uses the existing [LogQuery](../logquery/main.cl) search functions. The [direct variant](direct.cl) and the external references skip to candidate bytes and skip matching rows. |
 | ClustWorld | Packed byte columns for positions and velocities. Copy positions, advance 32 ticks modulo 256 and ignore an unmatched trailing byte. | Sum each final position times its one-based entity index. Initialization and checksum are timed. |
-| Compiler | Breadth-first traversal of a CSR graph. The fixture extracts named direct calls between `clustFrontend` and `clust.fN` functions in the verified bootstrap module. Keep the first edge per caller and target. | Sum each one-based node ID times its one-based discovery rank. The queue follows [COLI reachability](../../compiler/src/coli/suspension.cl). Graph construction and validation precede timing. |
+| Compiler | Breadth-first traversal of a CSR graph. The fixture extracts named direct calls between `clust_frontend` and `clust.fN` functions in the verified bootstrap module. Keep the first edge per caller and target. | Sum each one-based node ID times its one-based discovery rank. The queue follows [COLI reachability](../../compiler/src/coli/suspension.cl). Graph construction and validation precede timing. |
 
 ## Comparison boundaries
 

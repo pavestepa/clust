@@ -21,9 +21,9 @@ def check(compiler, measured_ir=None, *, stage='f2'):
             module = measured_ir.resolve().with_suffix('.cl')
         else:
             module = work/'handlers.cl'
-            module.write_text('use core.http.{bodyLengthPrefix, findByte, decimal, responseHead};\n'
-                              + (SOURCE/'codec.cl').read_text().replace('todoCodec', 'nativePuroCodec')
-                              + (SOURCE/'http.cl').read_text().replace('todoHttp', 'nativePuroHttp')
+            module.write_text('use core.http.{body_length_prefix, find_byte, decimal, response_head};\n'
+                              + (SOURCE/'codec.cl').read_text().replace('todo_codec', 'native_puro_codec')
+                              + (SOURCE/'http.cl').read_text().replace('todo_http', 'native_puro_http')
                               + (pairs.HERE.parent/'specializations/records.cl').read_text())
         files = []
         hashes = {}

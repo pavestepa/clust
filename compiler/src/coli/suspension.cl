@@ -160,10 +160,79 @@ pub fn drop_slots(body: Builder, types: Registry, items: Array<ModuleDecl>): Arr
     return result;
 }
 
+// Class slots have stable addresses in a pinned continuation. The result
+// proof has already excluded references into the completed child frame.
+fn frame_class(key: String, layout: usize, types: Registry, items: Array<ModuleDecl>): bool {
+    let descriptor = types.referent(key);
+    if descriptor<types.descriptors.len() {
+        let target = types.find(types.descriptors[descriptor]);
+        return target<types.instances.len() && types.instances[target].handle && !types.instances[target].ty.copyable;
+    }
+    let properties = crate.cleanup_loans.properties(key,layout,types,items);
+    if properties==0 { return true; }
+    let owner = types.find(key);
+    if properties!=1 || owner>=types.instances.len() || !types.instances[owner].handle || types.instances[owner].ty.copyable { return false; }
+    var i: usize = 0;
+    while i<types.instances[owner].fields.len() {
+        if !frame_class(types.field_type(owner,layout,i),types.inner(layout,i),types,items) { return false; }
+        i += 1;
+    }
+    return true;
+}
+
+fn task_borrows(body: Builder, summary: Fact, types: Registry, items: Array<ModuleDecl>): bool {
+    if summary.origins.len()!=0 || summary.components.len()!=0 || crate.cleanup_loans.properties(body.result,body.layout,types,items)!=0 { return true; }
+    var i: usize = 0;
+    while i<body.parameters.len() {
+        let local = body.locals[body.parameters[i]];
+        if (local.flags & 3)!=0 || crate.cleanup_loans.properties(local.ty,local.layout,types,items)!=0 { return true; }
+        i += 1;
+    }
+    return false;
+}
+
+fn scoped_transfer(child: Builder, summary: Fact, types: Registry,
+                   items: Array<ModuleDecl>): bool {
+    if summary.origins.len()!=0 || summary.components.len()!=0 ||
+       crate.cleanup_loans.properties(child.result,child.layout,types,items)!=0 { return false; }
+    var count: usize = 0;
+    var writable = false;
+    var i: usize = 0;
+    while i<child.parameters.len() {
+        let local = child.locals[child.parameters[i]];
+        if (local.flags & 3)!=0 {
+            let key = types.find(local.ty);
+            if key>=types.instances.len() || !types.instances[key].handle || types.instances[key].ty.copyable ||
+               !frame_class(local.ty,local.layout,types,items) { return false; }
+            count += 1;
+            if (local.flags & 3)==2 { writable = true; }
+        } else if !crate.shared_calls.scalar(local.ty) { return false; }
+        i += 1;
+    }
+    return count!=0 && (!writable || count==1);
+}
+
+fn stable_result(f: Node, summary: Fact, types: Registry): bool {
+    if summary.origins.len()==0 { return true; }
+    let key = types.find(f.ty);
+    if f.name.equals(String.new("main")) || key>=types.instances.len() || !types.instances[key].handle || types.instances[key].ty.copyable { return false; }
+    var i: usize = 0;
+    while i<summary.origins.len() {
+        let path = summary.origins[i];
+        var j: usize = 0;
+        while j<path.children.len() {
+            if path.children[j].kind!=1 && path.children[j].kind!=2 { return false; }
+            j += 1;
+        }
+        i += 1;
+    }
+    return true;
+}
+
 pub fn capture(body: Builder, id: usize, index: usize, live: crate.live.Liveness, types: Registry, items: Array<ModuleDecl>,
                var evidence: Evidence, var errors: Array<Diagnostic>) {
     let block = body.blocks[index];
-    if block.target.children.len()!=0 || (body.locals[block.target.slot].flags & 3)!=0 {
+    if block.target.children.len()!=0 || (block.op!=8 && (body.locals[block.target.slot].flags & 3)!=0) {
         fail(block.span,"unsupported suspension destination or call contract",errors);
         return;
     }
@@ -202,6 +271,11 @@ pub fn check(functions: Array<Node>, graphs: Array<Builder>, summaries: Array<Fa
         var j: usize = 0;
         while j<body.blocks.len() {
             let block = body.blocks[j];
+            if block.kind==7 && block.op==19 && task_borrows(graphs[block.slot],summaries[block.slot],types,items) &&
+               !scoped_transfer(graphs[block.slot],summaries[block.slot],types,items) {
+                fail(block.span,"wait for this task before a conflicting access or leaving the scope",errors);
+                return;
+            }
             if block.kind==7 && block.op==20 && ((block.name.len()==0 && called[i] &&
                (block.args[0].kind!=1 || !crate.io_calls.callback(body.locals[block.args[0].slot].ty))) || (block.slot==0 && suspends(block,effects))) {
                 fail(block.span,"indirect native calls require known targets and an async callable effect for suspending targets",errors);
@@ -214,15 +288,15 @@ pub fn check(functions: Array<Node>, graphs: Array<Builder>, summaries: Array<Fa
             j += 1;
         }
         if effects[i] {
-            var borrowed = summaries[i].origins.len()!=0 || summaries[i].components.len()!=0 ||
-                crate.construction_state.method(f.name,String.new("$drop")) || crate.cleanup_loans.properties(f.ty,f.layout,types,items)!=0;
+            var unsupported = !stable_result(f,summaries[i],types) || !frame_class(f.ty,f.layout,types,items) ||
+                crate.construction_state.method(f.name,String.new("$drop"));
             j = 0;
-            while !borrowed && j<body.locals.len() {
-                borrowed = crate.cleanup_loans.properties(body.locals[j].ty,body.locals[j].layout,types,items)!=0;
+            while !unsupported && j<body.locals.len() {
+                unsupported = !frame_class(body.locals[j].ty,body.locals[j].layout,types,items);
                 j += 1;
             }
-            if borrowed {
-                fail(f.span,"suspending destructors and borrowed result/storage contracts are not supported",errors);
+            if unsupported {
+                fail(f.span,"suspension requires a stable class origin and synchronous cleanup",errors);
                 return;
             }
             var live = crate.live.Liveness.new();

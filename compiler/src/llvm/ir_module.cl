@@ -8,6 +8,23 @@ use crate.expressions.copy_name;
 use crate.source.{Source,Span};
 use crate.ir_text.{id,ir_bytes};
 
+pub class Observers {
+    pub keys: Array<String>;
+    pub layouts: Array<usize>;
+    pub done: Array<bool>;
+    pub families: bool;
+
+    new() {
+        let keys: Array<String> = [];
+        self.keys = keys;
+        let layouts: Array<usize> = [];
+        self.layouts = layouts;
+        let done: Array<bool> = [];
+        self.done = done;
+        self.families = false;
+    }
+}
+
 class Origin {
     pub file: usize;
     pub detail: usize;
@@ -104,9 +121,7 @@ pub class Module {
     pub runtime: bool;
     pub native_io: bool;
     pub text_runtime: bool;
-    pub weak_keys: Array<String>;
-    pub weak_layouts: Array<usize>;
-    pub weak_done: Array<bool>;
+    pub observers: Observers;
     pub parts: Array<crate.ir_composite.Parts>;
     pub helpers: usize;
     pub frames: crate.puro_frames.Slots;
@@ -175,12 +190,8 @@ pub class Module {
         self.text_runtime = false;
         let parts: Array<crate.ir_composite.Parts> = [];
         self.parts = parts;
-        let weak_keys: Array<String> = [];
-        let weak_layouts: Array<usize> = [];
-        let weak_done: Array<bool> = [];
-        self.weak_keys = weak_keys;
-        self.weak_layouts = weak_layouts;
-        self.weak_done = weak_done;
+
+        self.observers = Observers.new();
         self.helpers = 0;
         self.frames = crate.puro_frames.Slots.new();
         let inline: Array<bool> = [];
@@ -276,8 +287,8 @@ pub class Module {
     // Zero denotes a trivial drop. Real function indices are offset by one.
     pub fn tracked(self, key: String, layout: usize): usize {
         var i: usize = 0;
-        while i<self.weak_keys.len() {
-            if self.weak_layouts[i]==layout && self.weak_keys[i].equals(key) { return i+1; }
+        while i<self.observers.keys.len() {
+            if self.observers.layouts[i]==layout && self.observers.keys[i].equals(key) { return i+1; }
             i += 1;
         }
         return 0;

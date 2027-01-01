@@ -4,10 +4,10 @@ mod domain;
 use std::io::Write;
 
 extern "C" {
-    fn readThrough(dst: *mut u8, size: usize, delimiter: u32) -> i32;
-    fn readExact(dst: *mut u8, size: usize) -> i32;
-    fn sendBytes(src: *const u8, size: usize) -> i32;
-    fn finishReply(stop: i32) -> i32;
+    fn read_through(dst: *mut u8, size: usize, delimiter: u32) -> i32;
+    fn read_exact(dst: *mut u8, size: usize) -> i32;
+    fn send_bytes(src: *const u8, size: usize) -> i32;
+    fn finish_reply(stop: i32) -> i32;
 }
 
 fn request(head: &[u8]) -> Option<(&str, &str, usize)> {
@@ -74,7 +74,7 @@ fn main() {
     let mut reply = Vec::new();
     loop {
         // SAFETY: transport.c synchronously fills at most the supplied span.
-        let n = unsafe { readThrough(head.as_mut_ptr(), head.len(), 0x0d0a0d0a) };
+        let n = unsafe { read_through(head.as_mut_ptr(), head.len(), 0x0d0a0d0a) };
         if n == -2 {
             continue;
         }
@@ -87,7 +87,7 @@ fn main() {
         let result = match request(&head[..n as usize]) {
             Some((method, path, size)) => {
                 // SAFETY: request bounds size by the length of body.
-                if unsafe { readExact(body.as_mut_ptr(), size) } == 0 {
+                if unsafe { read_exact(body.as_mut_ptr(), size) } == 0 {
                     stop = 0;
                     route(&mut store, method, path, &body[..size], &mut out)
                 } else {
@@ -110,9 +110,9 @@ fn main() {
         write!(reply, "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n", out.len()).unwrap();
         // SAFETY: both slices stay live for the duration of synchronous copying.
         unsafe {
-            sendBytes(reply.as_ptr(), reply.len());
-            sendBytes(out.as_ptr(), out.len());
-            if finishReply(stop) != 0 {
+            send_bytes(reply.as_ptr(), reply.len());
+            send_bytes(out.as_ptr(), out.len());
+            if finish_reply(stop) != 0 {
                 std::process::exit(1);
             }
         }

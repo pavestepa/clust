@@ -2,6 +2,14 @@
 use super::*;
 
 impl Checker<'_> {
+    pub(in super::super) fn task_root(expr: &h::Expr) -> Option<usize> {
+        match &expr.kind {
+            h::ExprKind::Local(id) | h::ExprKind::View(id) => Some(*id),
+            h::ExprKind::Field(base, _) | h::ExprKind::StoredView(base) => Self::task_root(base),
+            _ => None,
+        }
+    }
+
     pub(super) fn task_builtin(
         &mut self,
         name: &str,
@@ -9,7 +17,7 @@ impl Checker<'_> {
         arguments: &[a::Expr],
         span: Span,
     ) -> Result<Option<h::Expr>> {
-        if !matches!(name, "yieldNow" | "sleepMillis" | "spawn")
+        if !matches!(name, "yield_now" | "__yield_now" | "sleep_millis" | "spawn")
             || self.lookup(name).is_some()
             || self.signatures.contains_key(name)
             || self.mono.borrow().templates.contains_key(name)
@@ -40,31 +48,20 @@ impl Checker<'_> {
             };
             let classes = self.nominals.classes();
             if !type_resolution::task_result_type(&call.ty)
-                || arguments.iter().any(|arg| {
-                    !arg.ty.task_capture(&classes)
-                        || matches!(arg.kind, h::ExprKind::ArgumentView { .. })
+                || arguments.iter().any(|arg| match &arg.kind {
+                    h::ExprKind::ArgumentView { place, .. } => {
+                        let named = Self::task_root(place).is_some();
+                        !named
+                            || !matches!(place.ty, Type::Class { copy: false, .. })
+                            || !place.ty.logical().task_capture(&classes)
+                    }
+                    _ => !arg.ty.task_capture(&classes),
                 })
             {
                 return Err(error(
                     span,
                     "E0950",
-                    "spawn requires transferable owned values and a plain-data result",
-                ));
-            }
-            let borrowed = {
-                let mono = self.mono.borrow();
-                self.signatures
-                    .values()
-                    .chain(mono.instances.values())
-                    .chain(mono.entries.values())
-                    .find(|signature| signature.id == function)
-                    .is_none_or(|signature| signature.modes.iter().any(Option::is_some))
-            };
-            if borrowed {
-                return Err(error(
-                    span,
-                    "E0950",
-                    "spawn cannot capture borrowed arguments",
+                    "spawn requires transferable values and a plain-data result",
                 ));
             }
             let entry = h::Expr {
@@ -94,7 +91,7 @@ impl Checker<'_> {
                 span,
             }));
         }
-        let sleep = name == "sleepMillis";
+        let sleep = name == "sleep_millis";
         if !types.is_empty() || arguments.len() != usize::from(sleep) {
             return Err(error(span, "E0313", "invalid task intrinsic arguments"));
         }

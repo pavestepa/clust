@@ -8,7 +8,7 @@ class Counter {
     drop() { self.value = 0; }
 }
 
-[Clone]
+[Copy]
 class Number {
     pub value: i32
     new(initial: i32) { self.value = initial; }

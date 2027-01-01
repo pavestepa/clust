@@ -28,12 +28,12 @@ fn signature(f: Builder, result: str, args: str): bool {
 }
 
 pub fn select(name: String, f: Builder, functions: Array<Node>, views: Array<bool>): u8 {
-    if name.equals(String.new("$core_bytes_matchText")) && signature(f,"bool","rnt") { return 1; }
-    if name.equals(String.new("$core_bytes_scanByte")) && signature(f,"usize","rnb") { return 2; }
-    if name.equals(String.new("$core_bytes_pushText")) && signature(f,"()","wt") { return 4; }
-    if name.equals(String.new("$core_bytes_appendZeros")) && signature(f,"()","wn") { return 5; }
-    if name.equals(String.new("$core_bytes_appendRange")) && signature(f,"()","wrnn") { return 6; }
-    if name.equals(String.new("$core_bytes_copyRange")) && signature(f,"()","wnrnn") { return 7; }
+    if name.equals(String.new("$core_bytes_match_text")) && signature(f,"bool","rnt") { return 1; }
+    if name.equals(String.new("$core_bytes_scan_byte")) && signature(f,"usize","rnb") { return 2; }
+    if name.equals(String.new("$core_bytes_push_text")) && signature(f,"()","wt") { return 4; }
+    if name.equals(String.new("$core_bytes_append_zeros")) && signature(f,"()","wn") { return 5; }
+    if name.equals(String.new("$core_bytes_append_range")) && signature(f,"()","wrnn") { return 6; }
+    if name.equals(String.new("$core_bytes_copy_range")) && signature(f,"()","wnrnn") { return 7; }
     if signature(f,"usize","rnb") { return crate.puro_scan.prove(f,functions,views); }
     return 0;
 }

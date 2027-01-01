@@ -29,7 +29,7 @@ fn propose(f: Builder, functions: Array<Node>, region: Region): u8 {
         if op==14 { set = true; }
         if op==2 && b.name.equals(String.new("+")) { add = true; }
         if op==9 && b.op==8 {
-            if functions[b.slot].name.equals(String.new("$core_bytes_appendZeros")) { fill = true; }
+            if functions[b.slot].name.equals(String.new("$core_bytes_append_zeros")) { fill = true; }
             if f.locals[b.target.slot].ty.equals(String.new("bool")) { observes = true; }
         }
         i += 1;

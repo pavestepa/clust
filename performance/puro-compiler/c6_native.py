@@ -87,7 +87,7 @@ fn main(): i32 {
 """, 7, b"1\n3\n2\n")
     execute("unwind", source.read_text().replace("return 7;", "assert(false); return 7;"),
             101, b"1\n3\n2\n", panic=True)
-    execute("suspend", """fn child(n: i32): async i32 { yieldNow(); return n+2; }
+    execute("suspend", """fn child(n: i32): async i32 { yield_now(); return n+2; }
 fn main(): async i32 { return child(40); }
 """, 42)
     execute("copy-in-out", "fn bump(var n: i32) { n += 2; }\n"
@@ -124,7 +124,7 @@ fn main(): i32 {
     execute("string-bounds", """use core.string.String;
 fn main(): i32 { var a = String.new(""); a.append("x"); return a.at(1) as i32; }
 """, 101, panic=True)
-    execute("indirect", """fn delayed(n:i32): async i32 {yieldNow();return n+1;}
+    execute("indirect", """fn delayed(n:i32): async i32 {yield_now();return n+1;}
 fn fast(n:i32): i32 {return n+2;}
 fn main(): async i32 {
     var f: var (i32) => async i32 = delayed;
@@ -133,11 +133,11 @@ fn main(): async i32 {
     return first+f(2);
 }
 """, 7)
-    execute("indirect-argument", """fn delayed(n:i32): async i32 {yieldNow();return n+1;}
+    execute("indirect-argument", """fn delayed(n:i32): async i32 {yield_now();return n+1;}
 fn apply(f:(i32)=>async i32,n:i32):async i32 {return f(n);}
 fn main():async i32 {return apply(delayed,6);}
 """, 7)
-    execute("cancel", """fn job(x:i32):async i32 {yieldNow();return x;}
+    execute("cancel", """fn job(x:i32):async i32 {yield_now();return x;}
 fn main():async i32 {let a=spawn(job(1));let b=spawn(job(2));a.cancel();return b.join();}
 """, 2)
     execute("shared", """fn job(s:shared i32):async i32 {s.edit(n=>{n+=1;});return s.read(n=>n);}
@@ -193,13 +193,13 @@ fn main():i32{return replace(1);}
     ]:
         execute(name, example(name), status, stdout)
     execute("async-partial", example("owned_buffer").replace("main(): i32 {",
-            "main(): async i32 {yieldNow();"), 7)
+            "main(): async i32 {yield_now();"), 7)
 
     # The Rust build command can fall back to Rust source. Native refusals
     # are compared at emit-llvm and must leave the Clust output untouched.
     for name, body in [
         ("mixed-export", 'pub extern "C" fn add(x:i32):i32{return x;} fn main(){}'),
-        ("async-effect", "fn slow():async i32{yieldNow();return 5;}"
+        ("async-effect", "fn slow():async i32{yield_now();return 5;}"
                          "fn main():i32{let f:()=>i32=slow;return f();}"),
         ("invalid-entry", "fn main(): bool { return true; }"),
         ("wide-output", "fn main(){let wide:u128=123;println(wide);}"),

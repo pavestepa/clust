@@ -142,20 +142,26 @@ fn main() {
         modes.extend([("nativeColi", "off"), ("nativePuro", "optimize")]);
     }
     for (name, mode) in modes {
+        // Keep artifact names stable for existing benchmark directories.
+        let symbol = match name {
+            "nativePuro" => "native_puro",
+            "nativeColi" => "native_coli",
+            other => other,
+        };
         let input = if name == "arm64" {
             PathBuf::from("codec.s")
         } else {
             let path = out.join(format!("{name}.cl"));
-            let mut program = source.replace("todoCodec", &format!("{name}Codec"));
+            let mut program = source.replace("todo_codec", &format!("{symbol}_codec"));
             if name.starts_with("native") {
                 program.insert_str(
                     0,
-                    "use core.http.{bodyLengthPrefix, findByte, decimal, responseHead};\n",
+                    "use core.http.{body_length_prefix, find_byte, decimal, response_head};\n",
                 );
                 program.push_str(
                     &fs::read_to_string("http.cl")
                         .unwrap()
-                        .replace("todoHttp", &format!("{name}Http")),
+                        .replace("todo_http", &format!("{symbol}_http")),
                 );
             }
             if name == "nativePuro" && (enabled("control") || include_records) {
@@ -189,8 +195,8 @@ fn main() {
             // this adapter when both PURO exports are direct definitions and
             // no generated resume entry or nested scheduler is present.
             if name == "nativePuro"
-                && ["Http", "Codec"].iter().all(|suffix| {
-                    let prefix = format!("define i32 @{name}{suffix}(");
+                && ["http", "codec"].iter().all(|suffix| {
+                    let prefix = format!("define i32 @{symbol}_{suffix}(");
                     text.lines().any(|line| line.starts_with(&prefix))
                 })
                 && !text.contains("@clust.resume")
@@ -199,10 +205,10 @@ fn main() {
                 println!("cargo:rustc-cfg=puro_local_handlers");
                 if text
                     .lines()
-                    .any(|line| line == "; clust.puro.resume.v1 @nativePuroHttpResume")
+                    .any(|line| line == "; clust.puro.resume.v1 @native_puro_http_resume")
                     && text
                         .lines()
-                        .any(|line| line.starts_with("define i32 @nativePuroHttpResume(i32 "))
+                        .any(|line| line.starts_with("define i32 @native_puro_http_resume(i32 "))
                 {
                     println!("cargo:rustc-cfg=puro_resume");
                 }
@@ -216,14 +222,14 @@ fn main() {
                     independent_turns: true,
                     exclusive_streams: true,
                     callbacks: &[
-                        "readInput(i64,write)->i32",
-                        "writeOutput(i64,read)->i32",
-                        "setRequest(i64,i32,i32)->i32",
+                        "read_input(i64,write)->i32",
+                        "write_output(i64,read)->i32",
+                        "set_request(i64,i32,i32)->i32",
                     ],
                 };
                 let exports = [
-                    "nativePuroHttp(i64,i32,i32,i32,i32)->i32",
-                    "nativePuroCodec(i64,i32,i32,i32,i32)->i32",
+                    "native_puro_http(i64,i32,i32,i32,i32)->i32",
+                    "native_puro_codec(i64,i32,i32,i32,i32)->i32",
                 ];
                 if owner.bind(&text, &exports) {
                     println!("cargo:rustc-cfg=service_frames");
@@ -240,8 +246,8 @@ fn main() {
                 // The scalar parser callback updates a disposable context. The
                 // input and output callbacks are total and return zero.
                 let buffers = |outputs| service_plan::Buffers {
-                    fill: "readInput",
-                    append: (outputs > 0).then_some("writeOutput"),
+                    fill: "read_input",
+                    append: (outputs > 0).then_some("write_output"),
                     outputs,
                     total_input: true,
                     private_commit: true,
@@ -259,13 +265,13 @@ fn main() {
                 let records = service_plan::Owner {
                     input_limit: 1024,
                     output_limit: 8,
-                    callbacks: &["readInput(i64,write)->i32"],
+                    callbacks: &["read_input(i64,write)->i32"],
                     ..owner
                 };
-                if include_records && records.bind(&text, &["copiedRecord(i64,usize)->u64"]) {
+                if include_records && records.bind(&text, &["copied_record(i64,usize)->u64"]) {
                     println!("cargo:rustc-cfg=service_records");
                     if let Some(limits) =
-                        records.buffer_limits(&text, "copiedRecord(i64,usize)->u64", buffers(0))
+                        records.buffer_limits(&text, "copied_record(i64,usize)->u64", buffers(0))
                     {
                         // Only two parsed machine integers cross into Rust source.
                         fs::write(out.join("record_limits.rs"), format!("{limits:?}")).unwrap();

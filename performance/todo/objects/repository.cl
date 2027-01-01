@@ -17,20 +17,20 @@ pub class TodoStore: TodoRepository {
         assert(item.id == self.items.len() + 1);
         var saved = Todo.new(item.id);
         saved.rename(item.title);
-        saved.setDone(item.done);
+        saved.set_done(item.done);
         self.items.push(saved);
     }
 
     pub fn load(self, var item: Todo) {
         let saved = self.items[item.id - 1];
         item.rename(saved.title);
-        item.setDone(saved.done);
+        item.set_done(saved.done);
     }
 
     pub fn update(var self, item: Todo) {
-        var saved = self.items.at_mut(item.id - 1);
+        var saved = self.items[item.id - 1];
         saved.rename(item.title);
-        saved.setDone(item.done);
+        saved.set_done(item.done);
     }
 
     pub fn remove(var self, id: usize) {

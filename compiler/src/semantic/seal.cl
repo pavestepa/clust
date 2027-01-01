@@ -95,7 +95,7 @@ fn private_sites(f: Builder, functions: Array<Node>, g: Graph, sites: Array<Site
             if s.kind==4 {
                 if call.args.len()!=3 { return false; }
             } else if call.args.len()!=2 || (s.kind!=1 && s.kind!=2 &&
-                      !functions[s.target].name.equals(String.new("$core_bytes_appendZeros"))) { return false; }
+                      !functions[s.target].name.equals(String.new("$core_bytes_append_zeros"))) { return false; }
         }
         i += 1;
     }

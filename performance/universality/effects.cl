@@ -55,7 +55,7 @@ fn inspect(streams: Streams): u64 {
     return total;
 }
 
-pub extern "C" fn effectStudy(data: Array<u8>): u64 {
+pub extern "C" fn effect_study(data: Array<u8>): u64 {
     var streams = Streams.new();
     var i: usize = 0;
     while i < data.len() { streams.source.push(data.at(i)); i += 1; }

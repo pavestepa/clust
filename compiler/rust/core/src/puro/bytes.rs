@@ -55,12 +55,12 @@ impl BytePlan {
         }
         use Arg::*;
         let (plan, signature): (Self, &[Arg]) = match f.name.as_str() {
-            "$core_bytes_scanByte" => (Self::Find, &[Read, Count, Byte]),
-            "$core_bytes_matchText" => (Self::Match, &[Read, Count, Text]),
-            "$core_bytes_pushText" => (Self::Text, &[Write, Text]),
-            "$core_bytes_appendZeros" => (Self::Zeros, &[Write, Count]),
-            "$core_bytes_appendRange" => (Self::Append, &[Write, Read, Count, Count]),
-            "$core_bytes_copyRange" => (Self::Copy, &[Write, Count, Read, Count, Count]),
+            "$core_bytes_scan_byte" => (Self::Find, &[Read, Count, Byte]),
+            "$core_bytes_match_text" => (Self::Match, &[Read, Count, Text]),
+            "$core_bytes_push_text" => (Self::Text, &[Write, Text]),
+            "$core_bytes_append_zeros" => (Self::Zeros, &[Write, Count]),
+            "$core_bytes_append_range" => (Self::Append, &[Write, Read, Count, Count]),
+            "$core_bytes_copy_range" => (Self::Copy, &[Write, Count, Read, Count, Count]),
             _ => return None,
         };
         let result = match plan {

@@ -56,7 +56,7 @@ fn method(name: String): bool {
     return name.equals(String.new("push")) || name.equals(String.new("pop")) ||
         name.equals(String.new("reserve")) || name.equals(String.new("capacity")) ||
         name.equals(String.new("clear")) || name.equals(String.new("drop_last")) || name.equals(String.new("at")) ||
-        name.equals(String.new("set")) || name.equals(String.new("at_mut")) || name.equals(String.new("len"));
+        name.equals(String.new("set")) || name.equals(String.new("len"));
 }
 
 class Plan {
@@ -88,7 +88,7 @@ class Plan {
         }
         if expr.kind == 15 { return self.root(expr.children[0]); }
         if expr.kind == 19 && expr.children.len() == 1 && expr.children[0].kind == 18 &&
-           expr.children[0].names[0].equals(String.new("copy")) { return self.root(expr.children[0].children[0]); }
+           (expr.children[0].names[0].equals(String.new("copy")) || expr.children[0].names[0].equals(String.new("clone"))) { return self.root(expr.children[0].children[0]); }
         return 0;
     }
 

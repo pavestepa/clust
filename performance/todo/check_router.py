@@ -32,7 +32,7 @@ static const struct call expected[] = {
 ''' + ',\n'.join(calls) + '''
 };
 static size_t index_next;
-int queryTodo(int action, int key, const void *body, size_t n, void *out, size_t cap) {
+int query_todo(int action, int key, const void *body, size_t n, void *out, size_t cap) {
     assert(index_next < sizeof expected / sizeof *expected);
     const struct call *entry = &expected[index_next++];
     assert(entry->action == action && entry->key == key);

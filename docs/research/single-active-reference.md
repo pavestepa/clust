@@ -70,7 +70,7 @@ The rule is enforced where COLI already decides conflicts, in the MIR loan check
 - **Where:** at the MIR block that accesses a place while a loan of a sibling element is live, which for calls is the evaluation of the second argument. The pass inserts `t = i != j; assert(t)` with the block's unwind edge, so a violation is an ordinary Clust panic with the source position of the argument. Both native backends trap with exit code 101.
 - **Cost:** one compare and one well-predicted branch per access site, and no memory. The index values are already in registers.
 - **Elision:** none is needed when the indices are constants (`v[0]`, `v[1]` are proven disjoint statically, as today). A real implementation would also skip the check when a range or equality fact proves `i != j`, for example `j = i + 1` with no wrap.
-- **Not covered:** references returned by container methods. `Vec<T>.at_mut(i)` has the whole `self` as its origin, so two results conflict statically. A result contract that carries the index would let the same check apply. Today such results also cannot be passed to `var` parameters, because they are temporaries.
+- **Not covered:** references returned by container methods. `v[i]` on a growable vector has the whole `self` as its origin, so two results conflict statically. A result contract that carries the index would let the same check apply. Today such results also cannot be passed to `var` parameters, because they are temporaries.
 - **Per-object flags (Swift, `RefCell`)** are needed only when the compiler cannot name the origin of a reference. In Clust every class object has one owner and every reference has a static origin, so the index check is sufficient. The flag variant was measured only to compare costs (`accounts_flag.cl`, which sets and clears a `busy` field the way the compiler would).
 
 ## Corpus breakage
@@ -174,7 +174,7 @@ To implement option (a) for real:
 1. Move the index-pair recognition from the research flag into COLI proper: a conflict whose overlapping places differ only by dynamic indices becomes a checked access instead of an error, for `var` arguments and for reads of a sibling element while a `var` borrow is live.
 2. Record the checks in MIR (a dedicated `CheckDisjoint` terminator would be clearer than the current `assert` pair) so all backends and the HIR interpreter trap the same way, with a diagnostic naming both indices.
 3. Elide checks with constant indices and with simple range facts; report remaining checks in compiler diagnostics.
-4. Give container methods an index-carrying result contract so `v.at_mut(i)` and `v.at_mut(j)` can use the same check.
+4. Give container methods an index-carrying result contract so `v[i]` and `v[j]` can use the same check.
 5. Tests: equal indices trap in both native backends and both interpreters; unequal indices run; constant distinct indices insert no check; the IR keeps `noalias`.
 
 ## Reproduction

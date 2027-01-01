@@ -13,7 +13,7 @@ impl Loader<'_> {
             }
             if tokens.iter().any(|t| matches!(&t.kind, crate::lexer::TokenKind::Word(w) if w == "Array")) ||
                 (tokens.iter().any(|t|matches!(t.kind,crate::lexer::TokenKind::Symbol("["))) &&
-                tokens.windows(2).any(|p|matches!(p[0].kind,crate::lexer::TokenKind::Symbol(".")) && matches!(&p[1].kind,crate::lexer::TokenKind::Word(w) if matches!(w.as_str(),"push"|"pop"|"reserve"|"capacity"|"clear"|"drop_last"|"at"|"set"|"at_mut"|"len")))) {
+                tokens.windows(2).any(|p|matches!(p[0].kind,crate::lexer::TokenKind::Symbol(".")) && matches!(&p[1].kind,crate::lexer::TokenKind::Word(w) if matches!(w.as_str(),"push"|"pop"|"reserve"|"capacity"|"clear"|"drop_last"|"at"|"set"|"len")))) {
                 names.insert("vec".into());
             }
             for window in tokens.windows(3) {

@@ -110,7 +110,7 @@ def variants(compiler, stage='s6', source=None, observers=None):
     recurrence = kernels[kernels.index('pub extern "C" fn world('):kernels.index('fn word(')]
     records = kernels[kernels.index('fn locate('):kernels.index('// Packed component')]
     records = records.replace('ERROR', 'EEL').replace('start, 10)', 'start, 124)').replace('logs(', 'search(')
-    program = 'use core.bytes.{appendRange,appendZeros,matchText};\n'+records
+    program = 'use core.bytes.{append_range,append_zeros,match_text};\n'+records
     if source:
         program += kernels[kernels.index('fn classify('):kernels.index('pub extern "C" fn mq(')]
     ticks = [0,1,7,128,255]

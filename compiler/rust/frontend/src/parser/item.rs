@@ -9,8 +9,8 @@ impl Parser {
             loop {
                 self.lines();
                 let attr = match self.name()?.as_str() {
-                    "Clone" => Attribute::Copy,
-                    "Copy" => Attribute::ExplicitCopy,
+                    "Clone" => Attribute::LegacyClone,
+                    "Copy" => Attribute::Copy,
                     "Eq" => Attribute::Eq,
                     _ => return Err(self.error("unsupported derived interface")),
                 };
@@ -31,11 +31,7 @@ impl Parser {
             self.expect("[")?;
             let name = self.name()?;
             let attribute = match name.as_str() {
-                "Copy" => {
-                    // Legacy fixtures granted both capabilities.
-                    attributes.push(Attribute::ExplicitCopy);
-                    Attribute::Copy
-                }
+                "Copy" => Attribute::Copy,
                 "repr" => {
                     self.expect("(")?;
                     self.expect_word("C")?;

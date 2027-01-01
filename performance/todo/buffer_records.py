@@ -52,7 +52,7 @@ def measure():
         src, = (pairs.OUT/'pairs/release/build').rglob('out/nativePuro.cl')
         assert pairs.digest(src) == ref['evidence']['records-f2']['source']
         code = src.with_suffix('.ll')
-        assert ('@copiedRecord.clust.f2(' in code.read_text()) == (stage == 'f2')
+        assert ('@copied_record.clust.f2(' in code.read_text()) == (stage == 'f2')
         result = sp.check_output([exe], env=pairs.ENV, text=True)
         assert 'weighted_record_matches_the_reference ... ok' in result
         executables[name] = exe

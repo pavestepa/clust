@@ -56,10 +56,10 @@ def build(stage, compiler):
         ir = src.with_suffix('.ll')
         assert key == pairs.digest(ir)
         offers = [s for s in ir.read_text().splitlines() if s.startswith('; clust.service.')]
-        assert not any('borrowedResponse' in line for line in offers)
-        assert any('@nativePuroHttp(' in line for line in offers)
+        assert not any('borrowed_response' in line for line in offers)
+        assert any('@native_puro_http(' in line for line in offers)
         if name == 'records':
-            assert any('@copiedRecord(' in line for line in offers)
+            assert any('@copied_record(' in line for line in offers)
         else:
             assert pairs.digest(src) == json.loads((ARCHIVE/'http.json').read_text())['build']['handlers']['a3']['source']
         result = sp.check_output([exe], env=pairs.ENV, text=True)

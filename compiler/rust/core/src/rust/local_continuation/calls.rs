@@ -27,7 +27,12 @@ pub(super) fn wait(
         out.push_str(
             "let parent_cancel=context.cancel.clone();(*data).pending=pending;drop(guard);\n",
         );
-        completion(emitter, out, id, f, destination, next, unwind, false);
+        let kind = if args.iter().any(|arg| matches!(arg, Operand::Address(_))) {
+            Completion::LinkedSpawn
+        } else {
+            Completion::Direct
+        };
+        completion(emitter, out, id, f, destination, next, unwind, kind);
         let context = if emitter.resources {
             "Context{clock:0,panicking:false,weak:std::collections::BTreeMap::new()}"
         } else {
@@ -84,7 +89,16 @@ pub(super) fn wait(
             out.push_str(&emitter.forget(&place, f));
         }
         out.push_str("(*data).pending=pending;drop(guard);\n");
-        completion(emitter, out, id, f, destination, next, unwind, true);
+        completion(
+            emitter,
+            out,
+            id,
+            f,
+            destination,
+            next,
+            unwind,
+            Completion::Wait,
+        );
         if *kind == "task_cancel" {
             out.push_str("return task.cancel(move||done(Ok(())));\n");
         } else {
@@ -131,7 +145,13 @@ pub(super) fn call(
     effects: &[bool],
 ) {
     let (args, indirect) = match operation {
-        Operation::Call(_, args) => (args, None),
+        Operation::Call(_, args)
+        | Operation::CallView {
+            arguments: args, ..
+        }
+        | Operation::CallStorage {
+            arguments: args, ..
+        } => (args, None),
         Operation::CallIndirect(callee, args, _) => (args, Some(callee)),
         _ => unreachable!(),
     };
@@ -154,11 +174,24 @@ pub(super) fn call(
     }
     writeln!(out,"Ok(({selected}{arguments}))}})();let ({selected}{arguments})=match prepared{{Ok(values)=>values,Err(e)=>{{{}pending=Some(e);pc={unwind};continue;}}}};",raise(emitter)).unwrap();
     out.push_str("(*data).pending=pending;drop(guard);let child_context=context.clone();\n");
-    completion(emitter, out, id, f, destination, next, unwind, false);
+    completion(
+        emitter,
+        out,
+        id,
+        f,
+        destination,
+        next,
+        unwind,
+        Completion::Direct,
+    );
     match operation {
-        Operation::Call(callee, _) => {
-            writeln!(out, "return start{callee}(child_context,{arguments}done);").unwrap()
+        Operation::Call(callee, _)
+        | Operation::CallView {
+            function: callee, ..
         }
+        | Operation::CallStorage {
+            function: callee, ..
+        } => writeln!(out, "return start{callee}(child_context,{arguments}done);").unwrap(),
         Operation::CallIndirect(_, _, contract) => {
             out.push_str("return match selected {\n");
             for target in &contract.targets {
@@ -187,6 +220,12 @@ pub(super) fn call(
     }
 }
 
+enum Completion {
+    Direct,
+    Wait,
+    LinkedSpawn,
+}
+
 #[allow(clippy::too_many_arguments)]
 fn completion(
     emitter: &Emitter,
@@ -196,37 +235,39 @@ fn completion(
     destination: &Place,
     next: usize,
     unwind: usize,
-    independent_failure: bool,
+    kind: Completion,
 ) {
     let slot = destination.local;
     let ty = &f.locals[slot].ty;
-    let local_ty = emitter.ty(ty);
+    let local_ty = emitter.local_ty(&f.locals[slot], false);
     writeln!(out,"let done:Box<dyn FnOnce(Result<{local_ty},Fault>)->clust_native::Step>=Box::new(move|result|{{unsafe{{let data=frame.data;match result{{Ok(mut value)=>{{").unwrap();
     out.push_str("if context.cancel.cancelled(){\n");
-    if emitter.resources {
-        out.push_str("let mut guard=context.borrow_mut();let ctx=&mut *guard;ctx.raise();\n");
-        if emitter.resource(ty) {
-            let t = emitter.type_id(ty);
-            writeln!(out,"let mut staged=S{t}::LIVE;let _=drop{t}(ctx,std::ptr::addr_of_mut!(value),std::ptr::addr_of_mut!(staged),fault);").unwrap();
+    if matches!(kind, Completion::LinkedSpawn) {
+        // Cancellation at publication happens before a local can own this handle.
+        writeln!(out,"context.borrow_mut().raise();(*data).pending=Some(fault);(*data).pc={unwind};return value.cancel(move||resume{id}(frame,context));").unwrap();
+    } else {
+        if emitter.resources {
+            out.push_str("let mut guard=context.borrow_mut();let ctx=&mut *guard;ctx.raise();\n");
+            if owned_resource(emitter, f, slot) {
+                let t = emitter.type_id(ty);
+                writeln!(out,"let mut staged=S{t}::LIVE;let _=drop{t}(ctx,std::ptr::addr_of_mut!(value),std::ptr::addr_of_mut!(staged),fault);").unwrap();
+            }
         }
+        writeln!(out, "(*data).pending=Some(fault);(*data).pc={unwind};").unwrap();
     }
-    writeln!(
-        out,
-        "(*data).pending=Some(fault);(*data).pc={unwind};}}else{{"
-    )
-    .unwrap();
+    out.push_str("}else{");
     writeln!(
         out,
         "let target=std::ptr::addr_of_mut!((*data).v{slot}).cast::<{local_ty}>();"
     )
     .unwrap();
-    if emitter.resource(ty) {
+    if owned_resource(emitter, f, slot) {
         let t = emitter.type_id(ty);
         writeln!(out,"let mut guard=context.borrow_mut();let ctx=&mut *guard;let state=std::ptr::addr_of_mut!((*data).state{slot});if let Err(e)=drop{t}(ctx,target,state,fault){{let mut staged=S{t}::LIVE;let _=drop{t}(ctx,std::ptr::addr_of_mut!(value),std::ptr::addr_of_mut!(staged),fault);(*data).pending=Some(e);(*data).pc={unwind};}}else{{target.write(value);state.write(S{t}::LIVE);(*data).stamp{slot}=ctx.stamp();(*data).pc={next};}}").unwrap();
     } else {
         writeln!(out, "target.write(value);(*data).pc={next};").unwrap();
     }
-    let raise = if independent_failure && emitter.resources {
+    let raise = if matches!(kind, Completion::Wait) && emitter.resources {
         "context.borrow_mut().raise();"
     } else {
         ""

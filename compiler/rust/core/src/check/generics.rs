@@ -45,6 +45,7 @@ pub(super) struct Monomorphization {
     pub entries: Snapshot<BTreeMap<String, Signature>>,
     pub templates: Snapshot<BTreeMap<String, Body>>,
     pub pending: Vec<(Signature, Body)>,
+    pub declared_entries: usize,
     pub next_id: usize,
     pub shared_calls: Vec<(usize, Span)>,
     pub auditing: bool,

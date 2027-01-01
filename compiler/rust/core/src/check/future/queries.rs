@@ -1,6 +1,80 @@
 use super::*;
 
 impl Checker<'_> {
+    // A result forwarded from one argument may be the only later name
+    // of a local. Select a retained entry and leave the proof to MIR.
+    pub(in super::super) fn forwarded_root(&self, value: &h::Expr, limit: usize) -> Option<usize> {
+        match &value.kind {
+            h::ExprKind::Local(id) => Some(*id),
+            h::ExprKind::View(id) if *id < limit => {
+                let [source] = self.storage_sources.get(id)?.as_slice() else {
+                    return None;
+                };
+                self.forwarded_root(source, *id)
+            }
+            h::ExprKind::ArgumentView { place, .. } | h::ExprKind::Field(place, _) => {
+                self.forwarded_root(place, limit)
+            }
+            h::ExprKind::BorrowedCall { arguments, .. } if arguments.len() == 1 => {
+                self.forwarded_root(&arguments[0], limit)
+            }
+            _ => None,
+        }
+    }
+
+    pub(in super::super) fn retained_name(&self, source: &a::Expr, value: &h::Expr) -> bool {
+        if views::view_root(value) || self.field_view_needed(source) {
+            return true;
+        }
+        let Some(root) = self.forwarded_root(value, self.locals.len()) else {
+            return false;
+        };
+        self.has_observer(root, source.span)
+    }
+
+    pub(in super::super) fn has_observer(&self, root: usize, span: Span) -> bool {
+        self.scopes
+            .iter()
+            .flat_map(|scope| scope.values())
+            .any(|&id| {
+                let alias = &self.locals[id];
+                id != root
+                    && alias.view.is_some()
+                    && self.value_uses.get(&alias.name).is_some_and(|uses| {
+                        uses.iter()
+                            .any(|s| s.source == span.source && s.start >= span.end)
+                    })
+                    && self.storage_sources.get(&id).is_some_and(|sources| {
+                        sources
+                            .iter()
+                            .any(|v| self.forwarded_root(v, id) == Some(root))
+                    })
+            })
+    }
+
+    // A loop back edge alone does not keep a binding created inside
+    // this iteration alive. The next iteration constructs a new object.
+    pub(in super::super) fn field_view_needed(&self, value: &a::Expr) -> bool {
+        let Some(place) = as_place(value) else {
+            return false;
+        };
+        if self.loops > 0
+            && self.lookup(&place.name).is_some_and(|id| {
+                let span = self.locals[id].span;
+                self.continuations.last().is_some_and(|(body, _)| {
+                    body.span.start <= span.start && span.end <= body.span.end
+                })
+            })
+            && !self.value_uses.get(&place.name).is_some_and(|uses| {
+                uses.iter()
+                    .any(|s| s.source == value.span.source && s.start >= value.span.end)
+            })
+        {
+            return false;
+        }
+        self.call_view_needed(value)
+    }
+
     pub(in super::super) fn call_view_needed(&self, value: &a::Expr) -> bool {
         if self.ownership_view_needed(value) {
             return true;

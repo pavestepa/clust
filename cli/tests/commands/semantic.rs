@@ -57,7 +57,7 @@ fn kernel(name: &str) -> String {
         .unwrap();
     let end = source[start..].find("\n}").unwrap();
     format!(
-        "use core.bytes.appendRange;\n{}",
+        "use core.bytes.append_range;\n{}",
         &source[start..start + end + 2]
     )
 }
@@ -99,10 +99,10 @@ fn record_source() -> String {
     let log = include_str!("../../../performance/logquery/main.cl");
     let a = log.find("fn locate(").unwrap();
     let b = log.find("// A value above").unwrap();
-    let c = kernels.find("fn logMatch(").unwrap();
+    let c = kernels.find("fn log_match(").unwrap();
     let d = kernels.find("// Packed component").unwrap();
     format!(
-        "use core.bytes.{{appendRange,matchText}};\n{}\n{}",
+        "use core.bytes.{{append_range,match_text}};\n{}\n{}",
         &log[a..b],
         &kernels[c..d]
     )
@@ -112,7 +112,7 @@ fn record_source() -> String {
 fn record_plan_checks_the_literal_delimiter_and_both_helpers() {
     let source = record_source()
         .replace("ERROR", "ECHO")
-        .replace("containsError", "hasWord");
+        .replace("contains_error", "has_word");
     let p = Project::new(&source);
     let explanation = plan(&p, "s2");
     assert!(
@@ -126,8 +126,8 @@ fn record_plan_checks_the_literal_delimiter_and_both_helpers() {
         source.replace("i + 1, 69", "i + 2, 69"),
         source.replace("count += 1", "count += 2"),
         source.replace(
-            "return hasWord(row);",
-            "assert(n < 5); return hasWord(row);",
+            "return has_word(row);",
+            "assert(n < 5); return has_word(row);",
         ),
     ] {
         let q = Project::new(&changed);
@@ -174,7 +174,10 @@ fn vector_suffix_keeps_the_short_input_and_checked_paths() {
 }
 
 fn table_source() -> String {
-    kernel("kv").replace("use core.bytes.appendRange;", "use core.bytes.appendZeros;")
+    kernel("kv").replace(
+        "use core.bytes.append_range;",
+        "use core.bytes.append_zeros;",
+    )
 }
 
 #[test]
@@ -188,8 +191,8 @@ fn dense_table_requires_closed_updates_and_a_proven_domain() {
         source.replace("4096", "4095"),
         source.replace("i += 4;", "rows.push(0); i += 4;"),
         source.replace(
-            "appendZeros(rows, 4096);",
-            "if data.len() > 0 { appendZeros(rows, 4096); }",
+            "append_zeros(rows, 4096);",
+            "if data.len() > 0 { append_zeros(rows, 4096); }",
         ),
     ] {
         let q = Project::new(&changed);
@@ -200,7 +203,7 @@ fn dense_table_requires_closed_updates_and_a_proven_domain() {
 #[test]
 fn incremental_plan_requires_the_complete_observer_and_known_writers() {
     let source = include_str!("../../../performance/universality/incremental.cl");
-    let p = Project::new(&source.replace("sumRows", "inspect"));
+    let p = Project::new(&source.replace("sum_rows", "inspect"));
     assert!(plan(&p, "s5").contains("incremental sum"));
     assert!(!plan(&p, "s4").contains("SEM S5"));
     for changed in [
@@ -330,7 +333,7 @@ fn infer_reduction_through_temporaries_and_reordered_operands() {
 fn infer_recurrence_from_two_independent_loop_transitions() {
     let source = include_str!("../../../performance/universality/equivalent.cl");
     let start = source.find("pub extern \"C\" fn world(").unwrap();
-    let source = format!("use core.bytes.appendRange;\n{}", &source[start..]);
+    let source = format!("use core.bytes.append_range;\n{}", &source[start..]);
     let p = Project::new(&source);
     assert!(!plan(&p, "u1").contains("SEM S1"));
     assert!(plan(&p, "u2").contains("SEM U2"));
@@ -355,11 +358,11 @@ fn infer_recurrence_from_two_independent_loop_transitions() {
 
 #[test]
 fn forward_only_exact_bounded_predicates() {
-    let source = record_source().replace("return containsError(row);", "return matches(row);");
+    let source = record_source().replace("return contains_error(row);", "return matches(row);");
     let source = format!(
         "{source}
         fn matches(a:Array<u8>):bool {{ return classify(a); }}
-        fn classify(a:Array<u8>):bool {{ return containsError(a); }}"
+        fn classify(a:Array<u8>):bool {{ return contains_error(a); }}"
     );
     let p = Project::new(&source);
     assert!(!plan(&p, "u2").contains("SEM S2"));
@@ -373,8 +376,8 @@ fn forward_only_exact_bounded_predicates() {
             "return classify(a);",
             "assert(a.len() < 5); return classify(a);",
         ),
-        source.replace("return containsError(a);", "return !containsError(a);"),
-        source.replace("return containsError(a);", "return matches(a);"),
+        source.replace("return contains_error(a);", "return !contains_error(a);"),
+        source.replace("return contains_error(a);", "return matches(a);"),
         source.replace("ERROR", "INFO"),
         four.replace("return second(a);", "return third(a);")
             + " fn third(a:Array<u8>):bool { return second(a); }",
@@ -392,9 +395,9 @@ fn forward_only_exact_bounded_predicates() {
 fn compose_sum_contract_for_repeated_observations() {
     let fixture = include_str!("../../../performance/universality/incremental.cl");
     let source = fixture.replace(
-        &fixture[fixture.find("fn sumRows(").unwrap()..fixture.find("pub extern").unwrap()],
+        &fixture[fixture.find("fn sum_rows(").unwrap()..fixture.find("pub extern").unwrap()],
         &format!(
-            "{}\nfn sumRows(a:Array<u8>):u64 {{return inspect(a);}}
+            "{}\nfn sum_rows(a:Array<u8>):u64 {{return inspect(a);}}
             fn inspect(a:Array<u8>):u64 {{return measure(a);}}\n",
             observation_source().replace("pub extern \"C\" ", "")
         ),
@@ -841,7 +844,7 @@ fn two_index_reads_require_both_live_values_on_every_path() {
 
 #[test]
 fn private_integer_writes_do_not_invalidate_unrelated_read_bounds() {
-    let source = kernel("kv").replace("core.bytes.appendRange", "core.bytes.appendZeros");
+    let source = kernel("kv").replace("core.bytes.append_range", "core.bytes.append_zeros");
     let p = Project::new(&source);
     assert!(!plan(&p, "a1").contains("SEM V0 m0::kv "));
     let log = plan(&p, "a2");
@@ -1244,7 +1247,10 @@ fn direct_buffers_need_a_matching_private_host() {
 fn seal_rejects_partial_or_observable_byte_transfers() {
     let source = PACKET_RELAY;
     for (old, new) in [
-        ("Zeros(packet, count)", "Zeros(packet, count + 1)"),
+        (
+            "append_zeros(packet, count)",
+            "append_zeros(packet, count + 1)",
+        ),
         ("packet.reserve(count)", "packet.reserve(count + 1)"),
         ("acquire(ticket, packet)", "acquire(ticket + 1, packet)"),
         (
@@ -1289,11 +1295,11 @@ fn seal_rejects_partial_or_observable_byte_transfers() {
 fn seal_recovers_the_transfer_from_reordered_names_and_without_reserve() {
     let changed = PACKET_RELAY
         .replace("relay(", "scrub(")
-        .replace("acquire(", "copyAll(")
-        .replace("publish(", "commitAll(")
+        .replace("acquire(", "copy_all(")
+        .replace("publish(", "commit_all(")
         .replace("packet.reserve(count);", "");
     let ir = service_ir(&changed, "f2", "optimize");
-    assert!(ir.contains("; clust.buffers.v1 @scrub(i64,usize)->i32 @copyAll @commitAll 1"));
+    assert!(ir.contains("; clust.buffers.v1 @scrub(i64,usize)->i32 @copy_all @commit_all 1"));
     assert!(ir.contains("define i32 @scrub.clust.f2("));
 }
 
@@ -1523,7 +1529,7 @@ fn arco_prices_dispatch_and_omits_a_second_loop_for_short_calls() {
 fn graph_worklist_source() -> String {
     let kernels = include_str!("../../../performance/universality/kernels.cl");
     format!(
-        "use core.bytes.appendZeros;\nfn word{}",
+        "use core.bytes.append_zeros;\nfn word{}",
         kernels.split_once("fn word").unwrap().1
     )
 }
@@ -2320,7 +2326,7 @@ fn reuse_tracks_transitive_helper_changes_and_rejects_broken_snapshots() {
     let hit = "m0::logs cache=hit";
     assert!(cached_plan(&p, &source, miss).contains("SEM S2 m0::logs"));
     cached_plan(&p, &source, hit);
-    let changed = source.replace("if matchText(", "assert(i != 19); if matchText(");
+    let changed = source.replace("if match_text(", "assert(i != 19); if match_text(");
     assert_ne!(source, changed);
     assert!(!cached_plan(&p, &changed, miss).contains("SEM S2 m0::logs"));
     let bytes = fs::read(&path).unwrap();

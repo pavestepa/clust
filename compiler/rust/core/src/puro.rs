@@ -424,7 +424,7 @@ mod tests {
     fn baseline_reuses_verified_graph_and_suspension_facts() {
         for (source, runtime) in [
             ("fn main(): i32 { return 42; }", false),
-            ("fn main(): async i32 { yieldNow(); return 42; }", true),
+            ("fn main(): async i32 { yield_now(); return 42; }", true),
         ] {
             let parsed = parse_application(SourceId(0), source);
             let (_, verified) = crate::check::check_verified(&parsed.module.unwrap()).unwrap();

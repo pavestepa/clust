@@ -2,7 +2,7 @@
 
 Normative sources, in order of precedence: [SPEC.md](../SPEC.md), the [language transition](language-transition.md); current plan and status: [native compiler checkpoints](native-compiler-checkpoints.md). This document refines them for its topic.
 
-The default source profile uses `.cl`, `new`, `self`, methods without `fn`, and colon result types (`: T`). The CLI rejects retired forms with `E0109`: `-> T` results, `fn(...)` closures, `core.weak` imports, `ref`/`ref var` patterns; the language server reports the same diagnostic. Only the historical `clust-legacy-test` runner still accepts them. Fields and declarations are private unless marked `pub`; constructors are always callable when their class is accessible. A private `fn main()` is a valid entry point. Every class requires one explicit constructor. Constructors cannot return early. Native raw pointer operations, [atomic operations](../SPEC.md#atomic-memory-operations) and foreign calls require `unsafe* { ... }`. The native compiler accepts synchronous `unsafe fn` declarations. Calls require an explicit unsafe block, including indirect calls. The Rust fallback and editor parser report native-only syntax for raw pointers, unsafe free functions and C callback types.
+The default source profile uses `.cl`, `new`, `self`, `fn` methods, and colon result types (`: T`). The CLI rejects retired forms with `E0109`: `-> T` results, `fn(...)` closures, `core.weak` imports, `ref`/`ref var` patterns; the language server reports the same diagnostic. Only the historical `clust-legacy-test` runner still accepts them. Fields and declarations are private unless marked `pub`; constructors are always callable when their class is accessible. A private `fn main()` is a valid entry point. Every class requires one explicit constructor. Constructors cannot return early. Native raw pointer operations, [atomic operations](../SPEC.md#atomic-memory-operations) and foreign calls require `unsafe* { ... }`. The native compiler accepts synchronous `unsafe fn` declarations. Calls require an explicit unsafe block, including indirect calls. The Rust fallback and editor parser report native-only syntax for raw pointers, unsafe free functions and C callback types.
 
 ## Commands
 
@@ -12,6 +12,8 @@ Build the toolchain from the repository root with Rust 1.88 or newer, Python 3.9
 cargo build --release --locked -p clust -p clust-runtime
 export PATH="$PWD/target/release:$PATH"
 clust check examples/clust_counter/main.cl
+clust run examples/application_semantics/main.cl
+clust run examples/linked_tasks/main.cl
 clust emit-llvm examples/clust_counter/main.cl --coli-only
 clust build examples/clust_counter/main.cl -o target/counter
 clust run examples/clust_counter/main.cl -- argument1 argument2
@@ -24,14 +26,16 @@ clust run examples/clust_counter/main.cl -- argument1 argument2
 | `--by-rust-compile` | Select the [Rust implementation](../compiler/rust/). Supported programs still use LLVM. This option selects the compiler implementation, independently of the optimizer. |
 | Both | Run the Rust compiler with PURO disabled. |
 
+The [object and task rules](semantics/behavior.md#default-application-behavior) are the same in all four modes. The examples check [assignment and field updates](../examples/application_semantics/main.cl) and [two outstanding tasks](../examples/linked_tasks/main.cl). Both exit with code `0`. `--coli-only` keeps these rules, including the checks for conflicting task access.
+
 Both flags work before the command or in its options. `clust --version` reports the selected implementation. Options after the `run` separator `--` belong to the program. `--release` selects the backend optimization level. Debug and release both check integer overflow by default. Use `--overflow-checks=off` for wrapping arithmetic.
 
-`syntax` checks the entry grammar. `check` also verifies module resolution, types, ownership and cleanup. `emit-llvm` prints LLVM IR on stdout. `build` produces an executable, an object with `--emit=object`, or a static library with `--emit=staticlib`. LLVM objects and archives can contain continuation frames. Link a matching runtime when producing the executable. `run` inherits the current directory and standard streams, forwards arguments after `--` and returns the program exit code. File runs remove temporary build products.
+`syntax` checks the entry grammar. `check` also verifies module resolution, types, ownership and cleanup. Native `check` also validates target lowering without invoking the assembler or linker. `emit-llvm` prints LLVM IR on stdout. `build` produces an executable, an object with `--emit=object`, or a static library with `--emit=staticlib`. LLVM objects and archives can contain continuation frames. Link a matching runtime when producing the executable. `run` inherits the current directory and standard streams, forwards arguments after `--` and returns the program exit code. File runs remove temporary build products.
 
 The Clust compiler reports an unsupported LLVM operation directly. It can discard an invalid PURO plan and retry baseline LLVM. The Rust implementation can also generate Rust during `build` or `run` when LLVM emission fails. Use `emit-llvm` to require LLVM on either implementation. `eval` and `emit-rust` always use the Rust reference implementation, even without the flag. Evaluation reports `ForeignFunction` for external calls.
 
 ```sh
-clust run examples/clust_weak_identity/main.cl --by-rust-compile
+clust run examples/clust_weak_identity/main.cl
 clust eval examples/clust_counter/main.cl --by-rust-compile
 clust emit-rust examples/clust_counter/main.cl --by-rust-compile
 ```
@@ -114,12 +118,12 @@ Interfaces support default method bodies and static shorthand parameters such as
 
 Use `use core.vec.Vec;` and `use core.string.String;` to access the bundled collection and text APIs. Weak references use the built-in `weak T` type qualifier and need no import.
 
-- `Vec<T>`: `new`, `len`, `capacity`, `reserve`, `push`, `pop` (Option), `at`, `at_mut`, `set` and `clear`. Index reads use `at`; indexed assignment uses `set` and destroys the replaced element. Growth moves elements without cloning. Live element borrows prevent invalidating growth/replacement.
-- `String`: `new(str)`, byte `len`, `char_count`, `byte_at`/`at`, `append(str)`, `append_string(String)`, `push(char)`, `equals(String)`, `is_empty`, `clear` and `write`. The byte buffer remains private to preserve valid UTF-8.
+- `Vec<T>`: `new`, `len`, `capacity`, `reserve`, `push`, `pop` (Option), `at`, `clone`, `set` and `clear`. Writable indices support calls such as `items[i].finish()`. Index reads use `at`; indexed assignment uses `set` and destroys the replaced element. Growth moves elements without cloning. Live element borrows prevent invalidating growth/replacement.
+- `String`: `new(str)`, `clone`, byte `len`, `char_count`, `byte_at`/`at`, `append(str)`, `append_string(String)`, `push(char)`, `equals(String)`, `is_empty`, `clear` and `write`. The byte buffer remains private to preserve valid UTF-8.
 - `for value in collection` performs read-only iteration with `len` and `at`. String elements are bytes.
 - `weak T`: created implicitly from an owner where `weak T` is expected; supports `is_alive` and `with<R>(callback)`. The `core.weak` import and the `Weak<T>.new(target)` form are retired in application source. See [weak semantics](semantics/closures-and-weak.md).
 
-Runnable fixtures include `clust_animals`, `clust_dynamic`, `clust_generic_inheritance`, `clust_generic_dynamic`, `clust_string`, `clust_iteration`, `clust_closures`, `clust_captures`, `clust_weak`, `clust_weak_identity` and `clust_weak_backedge`. Use `--by-rust-compile` for `clust_weak_identity` and the [three I/O examples](../examples/README.md#compiler-coverage). Several examples return a nonzero result as the process exit code.
+Runnable fixtures include `clust_animals`, `clust_dynamic`, `clust_generic_inheritance`, `clust_generic_dynamic`, `clust_string`, `clust_iteration`, `clust_closures`, `clust_captures`, `clust_weak`, `clust_weak_identity` and `clust_weak_backedge`. Use `CLUST_RUNTIME=clust` or `--by-rust-compile` for the [three I/O examples](../examples/README.md#compiler-coverage). Several examples return a nonzero result as the process exit code.
 
 ## Native async applications
 
@@ -216,7 +220,7 @@ Use `CLUST_SEMANTIC=f3` in the same command to enable [buffer pricing](semantic-
 
 ## PURO
 
-Native `build`, `run` and `emit-llvm` use A8.4 with PURO and U13 model plans by default for standalone files and manifest projects. The choice applies to debug and release builds, including supported object and archive outputs. COLI checks ownership before physical planning in every mode.
+Native `check`, `build`, `run` and `emit-llvm` use A8.4 with PURO and U13 model plans by default for standalone files and manifest projects. The choice applies to debug and release builds, including supported object and archive outputs. COLI checks ownership before physical planning in every mode.
 
 | `CLUST_PURO` | Native behavior |
 | --- | --- |
@@ -290,7 +294,7 @@ cmp target/analysis.ll target/baseline.ll
 
 With `--by-rust-compile`, `CLUST_COMPILER_TIMINGS=1` prints per-pass times to stderr. Contract passes include body checks and generic audits. COLI separates loan conflicts from definite initialization. MIR verification separates structure, contracts and ownership. LLVM reports whether verification evidence was reused. PURO timing includes physical MIR validation. See the [timing measurements](../performance/results/2026-12-16/puro-backend/README.md#where-compilation-time-went).
 
-`syntax`, `check`, reference `eval` and `emit-rust` do not run the physical optimizer. The explicit Rust fallback also bypasses PURO if native emission is unavailable during `build` or `run`. Use `emit-llvm` to require LLVM coverage.
+Native `check` plans and validates lowering without writing artifacts. Use matching runtime and optimizer selections for `check` and `build`. The grammar check, Rust reference checker, `eval` and `emit-rust` skip physical planning. The explicit Rust fallback also bypasses PURO if native emission is unavailable during `build` or `run`. Use `emit-llvm` to require LLVM coverage.
 
 ### Related arrays, helper effects and storage selection
 

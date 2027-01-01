@@ -23,7 +23,7 @@ fn copy_prefix(var w: Walk, f: Builder, functions: Array<Node>, bytes: Array<u8>
     let count = w.dst+0;
     if !w.take(f,8,4) { return false; }
     let b = f.blocks[w.last];
-    let range = if bytes.len()==0 {functions[b.slot].name.equals(String.new("$core_bytes_appendRange"))} else {bytes[b.slot]==6};
+    let range = if bytes.len()==0 {functions[b.slot].name.equals(String.new("$core_bytes_append_range"))} else {bytes[b.slot]==6};
     return range && direct(b.args[0],dst) && direct(b.args[1],src) &&
            value(b.args[2],start) && value(b.args[3],count);
 }

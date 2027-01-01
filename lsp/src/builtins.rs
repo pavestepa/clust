@@ -5,8 +5,7 @@ pub const KEYWORDS:&str="class struct type interface enum extend fn pub new self
 pub const TYPES: &str =
     "string Array bool char i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64";
 pub const DERIVES: &[(&str, &str)] = &[
-    ("Clone", "Copy implicitly on assignment."),
-    ("Copy", "Enable explicit copying with copy()."),
+    ("Copy", "Clone automatically on assignment."),
     (
         "Eq",
         "Compare fields or the active enum payload for equality.",
@@ -33,7 +32,6 @@ pub fn members(ty: &str) -> Vec<String> {
             "push(value: T)",
             "pop(): Option<T>",
             "at(index: usize): T",
-            "at_mut(index: usize): T",
             "set(index: usize, value: T)",
             "clear()",
             "copy(): Array<T>",
@@ -44,7 +42,9 @@ pub fn members(ty: &str) -> Vec<String> {
         .strip_prefix("Array<")
         .and_then(|t| t.strip_suffix('>'))
         .unwrap_or("T");
-    list.iter().map(|s| s.replace('T', element)).collect()
+    let mut methods: Vec<_> = list.iter().map(|s| s.replace('T', element)).collect();
+    methods.push(format!("clone(): {ty}"));
+    methods
 }
 pub fn completion(signature: &str) -> Value {
     let name = signature.split('(').next().unwrap();
@@ -53,6 +53,7 @@ pub fn completion(signature: &str) -> Value {
         "edit" => "Publish the whole draft atomically. No I/O, suspension or nested shared access.",
         "slice" => "Byte offsets must lie on UTF-8 boundaries.",
         "copy" if signature.ends_with("string") => "Return the immutable string value.",
+        "clone" => "Create an independent value. Copy types already clone on assignment.",
         "copy" => "Array elements must support Copy.",
         _ => "",
     };

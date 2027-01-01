@@ -55,7 +55,7 @@ fn dispatch(var b: Body, f: Builder, index: usize) {
 
 pub fn header(var b: Body, var m: Module, f: Builder, index: usize, root: bool, ret: String,
               types: Registry, items: Array<ModuleDecl>) {
-    if (root && f.parameters.len()!=0) || m.views[index] { m.fail("unsupported root frame ABI"); return; }
+    if root && (f.parameters.len()!=0 || m.views[index]) { m.fail("unsupported root frame ABI"); return; }
     m.runtime = true;
     let runtime = if m.native_io {String.new("clust_runtime_root_v3")} else if m.frames.shared {String.new("clust_runtime_root_v2")} else {String.new("clust_runtime_root_v1")};
     m.declare(fmt1("declare void @~(ptr, ptr, ptr, ptr)",runtime));
@@ -109,7 +109,7 @@ pub fn header(var b: Body, var m: Module, f: Builder, index: usize, root: bool, 
         }
         b.out.append_string(fmt2("  %child.slot = getelementptr %frame~, ptr %frame, i32 0, i32 ~\n",number(index),number(field)));
     }
-    crate.ir_weak.receiver(b,f);
+    crate.ir_weak.receiver(b,m,f,types,items);
     crate.ir_shared.scratch(b,m,f);
     i = 0;
     while i<b.moved.len() {
@@ -245,6 +245,55 @@ fn child(var b: Body, var m: Module, f: Builder, callee: Builder, block: Block, 
     pause(b,next,unwind,if spawn {4} else if embedded {8} else {3});
 }
 
+// Follow the task through staging moves. At most one of its owner stamps
+// is live at a time. On failure cancel and wait for every such child before
+// entering the original cleanup order. A consumed stamp stays clear when
+// the scheduler resumes the same cleanup block.
+pub fn drain_linked(var b: Body, f: Builder, pc: usize) {
+    var slots: Array<usize> = [];
+    var i: usize = 0;
+    while i<f.blocks.len() {
+        let block = f.blocks[i];
+        if block.kind==7 && block.op==19 {
+            var j: usize = 0;
+            while j<block.args.len() {
+                if block.args[j].kind==2 { slots.push(block.target.slot); break; }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+    var previous: usize = 0;
+    while previous<slots.len() {
+        previous = slots.len();
+        i = 0;
+        while i<f.blocks.len() {
+            let block = f.blocks[i];
+            if block.kind==7 && block.target.children.len()==0 && block.args.len()==1 &&
+               ((block.op==1 && block.args[0].kind==1) ||
+                (block.op==3 && block.args[0].kind==2 && block.args[0].children.len()==0)) &&
+               crate.provenance.contains(slots,block.args[0].slot) &&
+               !crate.provenance.contains(slots,block.target.slot) { slots.push(block.target.slot); }
+            i += 1;
+        }
+    }
+    i = 0;
+    while i<slots.len() {
+        let local = number(slots[i]);
+        let stamp = b.tmp(fmt1("load i64, ptr %stamp~",local));
+        let live = b.tmp(fmt1("icmp ne i64 ~, 0",stamp));
+        let n = number(b.serial);
+        b.out.append_string(fmt3("  br i1 ~, label %drain~, label %drained~\n",live,n,n));
+        b.out.append_string(fmt2("drain~:\n  store i64 0, ptr %stamp~\n",n,local));
+        let handle = b.tmp(fmt1("load ptr, ptr %l~",local));
+        request(b,1,handle);
+        b.out.append("  store i1 true, ptr %fault\n");
+        pause(b,pc,pc,6);
+        b.out.append_string(fmt1("drained~:\n",n));
+        i += 1;
+    }
+}
+
 // A v3 operation is an owned, resumable child. The runtime snapshots both
 // arguments before the current resume returns, including write payloads.
 // Only the destination is retained and it lives in the pinned caller frame.
@@ -299,7 +348,7 @@ pub fn suspend_call(var b: Body, var m: Module, graphs: Array<Builder>, effects:
             m.fail("unsupported native spawn signature");
             return true;
         }
-        if m.views[target] { m.fail("suspending view return needs a verified frame origin"); return true; }
+        if block.op==19 && m.views[target] { m.fail("a spawned task cannot return a caller reference"); return true; }
         child(b,m,f,graphs[target],block,dest,pc,unwind,types,items);
         return true;
     }

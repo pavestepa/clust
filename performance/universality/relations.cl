@@ -23,7 +23,7 @@ fn zip(left: Array<u8>, right: Array<u8>): u64 {
     return total;
 }
 
-pub extern "C" fn relationStudy(data: Array<u8>): u64 {
+pub extern "C" fn relation_study(data: Array<u8>): u64 {
     var mirror: Array<u8> = [];
     var i: usize = 0;
     while i < data.len() {

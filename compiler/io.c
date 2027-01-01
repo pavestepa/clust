@@ -14,7 +14,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-extern int32_t clustFrontend(void);
+extern int32_t clust_frontend(void);
 
 static int count;
 static const char *const *args;
@@ -26,7 +26,7 @@ int clust_native_main(int argc, const char *const *argv, int off) {
     args = argv;
     coli_only = off;
     last_error = 0;
-    int code = clustFrontend();
+    int code = clust_frontend();
     args = NULL;
     count = 0;
     return code;

@@ -98,7 +98,7 @@ pub(in super::super) fn compatible(
                 constraints
                     .iter()
                     .map(|constraint| {
-                        if automatic(constraint) {
+                        if clone_bound(constraint) {
                             Ok("Clone".into())
                         } else if copy(constraint) {
                             Ok("Copy".into())

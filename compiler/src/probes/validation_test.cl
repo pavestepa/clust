@@ -1,3 +1,8 @@
+mod puro_models;
+mod puro_lifetimes;
+mod puro_text;
+mod puro_digits;
+mod puro_slots;
 mod puro_demand;
 mod puro_frames;
 mod puro_search;
@@ -78,6 +83,7 @@ mod initialize;
 mod validation;
 mod adapters;
 mod suspension;
+mod linked_tasks;
 mod decimal;
 mod construction_state;
 mod live;
@@ -476,13 +482,19 @@ fn suspension_case(index: usize, slot: usize): bool {
     while graph.locals.len()<=slot {
         var local = Node.new(2,span);
         local.ty = if index==1 || index==2 {String.new("*falsei32")} else {String.new("i32")};
-        if index==4 { local.flags = 1; }
+        if index==4 || index==5 { local.flags = 1; }
         graph.locals.push(local);
         drops.push(false);
     }
     var call = Block.new(span);
     call.kind = 7;
     call.op = 8;
+    // A direct call can return a proven view into its caller. A task
+    // result cannot install a view into the completed child's storage.
+    if index==4 {
+        call.op = 5;
+        call.name = String.new("task_join");
+    }
     call.target = Node.new(2,span);
     call.target.slot = slot;
     if index==3 { call.target.children.push(Node.new(2,span)); }
@@ -506,11 +518,11 @@ fn suspension_case(index: usize, slot: usize): bool {
     let types = crate.nominals.Registry.new(crate.constants.Values.new());
     let items: Array<crate.modules.ModuleDecl> = [];
     crate.suspension.capture(graph,7,0,live,types,items,evidence,errors);
-    if index>=2 { return errors.len()==1 && errors[0].code=="E0950" && evidence.frames.len()==0; }
+    if index>=2 && index<=4 { return errors.len()==1 && errors[0].code=="E0950" && evidence.frames.len()==0; }
     if errors.len()!=0 || evidence.frames.len()!=1 { return false; }
     let frame = evidence.frames[0];
     return frame.function==7 && frame.block==0 && frame.retained.len()==slot/64+1 &&
-        ((frame.retained[slot/64] >> (slot%64)) & 1)==(if index==0 {1} else {0});
+        ((frame.retained[slot/64] >> (slot%64)) & 1)==(if index==1 {0} else {1});
 }
 
 fn metadata(index: usize): bool {
@@ -646,6 +658,7 @@ fn main(): i32 {
             if !suspension_case(j,roots[i]) { return (145+5*i+j) as i32; }
             j += 1;
         }
+        if !suspension_case(5,roots[i]) { return 196; }
         i += 1;
     }
     i = 0;

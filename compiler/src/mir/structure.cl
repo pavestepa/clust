@@ -292,7 +292,9 @@ pub fn convention(body: Builder, block: Block, target: Builder): str {
         if index>=target.locals.len() { return "invalid MIR callee parameter"; }
         let mode = target.locals[index].flags & 3;
         let arg = block.args[i+offset];
-        if block.op==19 && (mode!=0 || arg.kind==2 || (arg.kind==1 && (body.locals[arg.slot].flags & 3)!=0)) {
+        if block.op==19 && ((mode!=0 && (arg.kind!=2 || arg.children.len()!=1 || arg.children[0].kind!=1 ||
+           (body.locals[arg.slot].flags & 3)!=mode)) || (mode==0 && arg.kind==2) ||
+           (arg.kind==1 && (body.locals[arg.slot].flags & 3)!=0)) {
             return "invalid MIR spawn ownership or signature";
         }
         if (mode!=0)!=(arg.kind==2) { return "MIR call changes ownership/borrow ABI"; }

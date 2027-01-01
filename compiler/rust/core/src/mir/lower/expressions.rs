@@ -122,6 +122,27 @@ impl Builder {
                 }
             }
             ExprKind::Block(body) => return self.block_mode(body, borrowed),
+            // Stage all fields first. Allocation, liveness and weak identity
+            // then follow the same path as an ordinary class construction.
+            ExprKind::Tuple(values) if matches!(expr.ty, Type::Class { .. }) => {
+                let fields = self.aggregate_fields(values);
+                let object = self.evaluate(
+                    Operation::AllocateClass(expr.ty.class_key()),
+                    &expr.ty,
+                    expr.span,
+                );
+                let Operand::Local(local) = object else {
+                    unreachable!()
+                };
+                for (index, field) in fields.into_iter().enumerate() {
+                    let destination = Place {
+                        local,
+                        projections: vec![Projection::Field(index)],
+                    };
+                    self.evaluate_into(Operation::Use(field), destination, expr.span);
+                }
+                Operation::CompleteClass(Operand::Local(local))
+            }
             ExprKind::Tuple(values) | ExprKind::Array(values) => {
                 Operation::Aggregate(self.aggregate_fields(values))
             }

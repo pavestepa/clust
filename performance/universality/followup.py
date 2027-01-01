@@ -40,7 +40,7 @@ def variants(info):
     if digest(OUT / 'puro.cl') != digest(OUT / 'off.cl'):
         raise ValueError('Baseline sources differ')
     source = (OUT / 'puro.cl').read_text()
-    call = 'appendRange(x, data, 0, n);'
+    call = 'append_range(x, data, 0, n);'
     assert source.count(call) == 1
     reserve = source.replace(call, 'x.reserve(n);\n    ' + call)
     # The validated CSR always contains the entire word. Test whether reading

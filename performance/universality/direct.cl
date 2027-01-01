@@ -6,7 +6,7 @@ pub extern "C" fn logs(data: Array<u8>): u64 {
     while start < data.len() {
         let i = locate(data, start, 69);
         if i == data.len() { break; }
-        if matchText(data, i, "ERROR") {
+        if match_text(data, i, "ERROR") {
             count += 1;
             start = locate(data, i + 5, 10) + 1;
         } else {

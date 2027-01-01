@@ -1,7 +1,7 @@
 pub fn sleep(milliseconds: u64): async {
-    sleepMillis(milliseconds);
+    sleep_millis(milliseconds);
 }
 
 pub fn yield_now(): async {
-    yieldNow();
+    __yield_now();
 }

@@ -69,7 +69,7 @@ pub class Diagnostic {
         let origin = self.span.source_origin();
         if origin.source < sources.len() {
             append_location(rendered, sources[origin.source], origin.start);
-            rendered.append(": error[");
+            rendered.append(if self.code=="W0001" {": warning["} else {": error["});
             rendered.append(self.code);
             rendered.append("]: ");
         } else {

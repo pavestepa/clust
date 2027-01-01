@@ -26,11 +26,18 @@ pub(super) fn source_key(declaration: &a::Function, signature: &Signature) -> St
 }
 impl Checker<'_> {
     pub(super) fn consuming_parameter(&self, declaration: &a::Function, index: usize) -> bool {
+        self.parameter_demand(declaration, index) != consume::Demand::Borrow
+    }
+
+    fn parameter_demand(&self, declaration: &a::Function, index: usize) -> consume::Demand {
         let mono = self.mono.borrow();
         let table = mono.consuming.borrow();
         table
+            .demands
             .get(consume::base_name(&declaration.name))
-            .is_some_and(|flags| flags.get(index) == Some(&true))
+            .and_then(|flags| flags.get(index))
+            .copied()
+            .unwrap_or_default()
     }
     /// Pass `argument` as a view of its place; a value without a place gets a
     /// temporary that lives for the whole call.
@@ -41,7 +48,9 @@ impl Checker<'_> {
         prelude: &mut Vec<h::Statement>,
         storage: &mut Vec<usize>,
     ) -> Result<()> {
-        if !views::place(argument) {
+        if !views::place(argument)
+            && !(access == Access::Mutable && self.pending_result_place(argument))
+        {
             if access == Access::Mutable {
                 return Err(error(
                     argument.span,

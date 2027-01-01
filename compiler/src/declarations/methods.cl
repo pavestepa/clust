@@ -89,7 +89,7 @@ fn collect(item: ModuleDecl, var functions: Array<ModuleDecl>, var errors: Array
     var empty = class_type(item.node_tag);
     var i: usize = 0;
     while i < item.attrs.len() {
-        if item.attrs[i].flags==1 || item.attrs[i].flags==2 { copied = true; }
+        if item.attrs[i].flags==2 { copied = true; }
         i += 1;
     }
     var nodes: Array<SyntaxNode> = [];

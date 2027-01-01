@@ -30,7 +30,7 @@ def build():
   store i1 %p10.failed, ptr %fault""")
     # Make the exported C boundary observable only after frame cleanup.
     # All internal double-fault and allocator aborts remain fatal.
-    ir=adapt(ir,b"define i32 @clustFrontend()",b"  call void @abort()\n  unreachable",
+    ir=adapt(ir,b"define i32 @clust_frontend()",b"  call void @abort()\n  unreachable",
              b"  ret i32 119")
     path=ROOT/"fault.ll"
     path.write_bytes(ir.replace(b"@realloc(",b"@probe_realloc(").replace(b"@free(",b"@probe_free(")

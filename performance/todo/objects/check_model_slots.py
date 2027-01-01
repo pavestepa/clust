@@ -11,15 +11,15 @@ sys.path.insert(0, str(ROOT / "runtime/clust"))
 from check_sanitizers import instrument
 
 EXPORTS = """
-define ptr @takeBytes(i64 %n) {
+define ptr @take_bytes(i64 %n) {
   %p = call ptr @clust.slots.take(i64 %n)
   ret ptr %p
 }
-define void @dropBytes(ptr %p) {
+define void @drop_bytes(ptr %p) {
   call void @clust.slots.drop(ptr %p)
   ret void
 }
-define i64 @freeBits() {
+define i64 @free_bits() {
   %mask = load atomic i64, ptr @clust.slots.free acquire, align 8
   ret i64 %mask
 }

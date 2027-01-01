@@ -541,7 +541,7 @@ impl Graph<'_> {
                     mask |= read;
                     snapshots.insert(slot, read);
                 }
-            } else if name.starts_with("$core_vec.at_mut$") {
+            } else if name.starts_with("$core_vec.__index_write$") {
                 if !matches!(op, Op::CallView { .. })
                     || callee.result_view.as_ref()?.access != Access::Mutable
                     || self.single(slot)? != site.call

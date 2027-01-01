@@ -39,7 +39,7 @@ pub(crate) mod weak;
 
 type Result<T> = std::result::Result<T, Diagnostic>;
 /// Parameters inferred as consuming, by declaration name (without entry suffix).
-type Consuming = std::rc::Rc<std::cell::RefCell<BTreeMap<String, Vec<bool>>>>;
+type Consuming = std::rc::Rc<std::cell::RefCell<consume::Facts>>;
 #[derive(Clone)]
 struct Signature {
     modes: Vec<Option<crate::mir::loans::Access>>,
@@ -198,6 +198,12 @@ struct Checker<'a> {
     storage_requests: storage::Modes,
     storage_roots: std::collections::BTreeSet<usize>,
     storage_sources: BTreeMap<usize, Vec<h::Expr>>,
+    // Compiler-created aliases map to the original source binding. Keep
+    // these separate from user-declared aliases and parameter views.
+    installations: BTreeMap<usize, usize>,
+    retained_inputs: Vec<(usize, usize)>,
+    // Each conditional owner is cleaned up in the scope of its binding.
+    lifted: BTreeMap<usize, usize>,
     storage_parameters: std::collections::BTreeSet<usize>,
     signatures: &'a BTreeMap<String, Signature>,
     mono: &'a std::cell::RefCell<generics::Monomorphization>,
@@ -215,7 +221,7 @@ struct Checker<'a> {
     result: Type,
     actual_result: Option<Type>,
     loops: usize,
-    value_uses: BTreeMap<String, Vec<Span>>,
+    value_uses: uses::Uses,
     pattern_views: bool,
     continuations: Vec<(a::Block, usize)>,
 }

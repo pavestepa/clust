@@ -21,7 +21,7 @@ fn run(source: &str, expected: i128) {
 
 #[test]
 fn aggregate_assignment() {
-    for (attr, expected) in [("", 9), ("[Copy]", 9), ("[Clone]", 1), ("[Clone, Copy]", 1)] {
+    for (attr, expected) in [("", 9), ("[Copy]", 1), ("[Clone]", 9), ("[Clone, Copy]", 1)] {
         run(
             &format!(
                 "{attr} struct Row {{
@@ -86,7 +86,7 @@ fn independent_generic_capabilities() {
             );
             let parsed = parse_application(SourceId(0), &text);
             let result = check(&parsed.module.unwrap());
-            if attr.contains(bound) {
+            if bound == "Clone" || attr.contains(bound) {
                 result.unwrap();
             } else {
                 let errors = result.unwrap_err();
@@ -138,11 +138,16 @@ fn arrays_alias_and_explicit_copies_are_independent() {
 fn array_assignment_and_copy_require_different_capabilities() {
     for text in [
         "fn accept<T: Clone>(x: T) {} fn main() { accept([1, 2]); }",
-        "[Clone] struct Row { new() {} }
-         fn main() { let rows = [Row.new()]; let other = rows.copy(); }",
         "fn accept<T: Clone>(x: T) {}
          fn forward<U: Copy>(x: U) { accept(x); }
          fn main() { forward(1); }",
+    ] {
+        let p = parse_application(SourceId(0), text);
+        check(&p.module.unwrap()).unwrap();
+    }
+    for text in [
+        "[Clone] struct Row { new() {} }
+         fn main() { let rows = [Row.new()]; let other = rows.copy(); }",
         "fn accept<T: Copy>(x: T) {}
          fn forward<U: Clone>(x: U) { accept(x); }
          fn main() { forward(1); }",
@@ -209,7 +214,7 @@ fn never_requires_divergence() {
         let p = parse_application(SourceId(0), text);
         assert!(check(&p.module.unwrap()).is_err(), "{text}");
     }
-    run("fn stop(): ! { loop {} } fn serve(): async ! { loop { yieldNow(); } } fn main(): i32 { return 7; }",7);
+    run("fn stop(): ! { loop {} } fn serve(): async ! { loop { yield_now(); } } fn main(): i32 { return 7; }",7);
 }
 
 #[test]
@@ -393,4 +398,29 @@ fn shared_checks_the_entire_callback_call_graph() {
             "{errors:?}"
         );
     }
+}
+
+#[test]
+fn structural_cloning_preserves_the_original() {
+    run(
+        "class Row { pub id:i32; new(id:i32) { self.id=id; } }
+        fn duplicate<T>(value:T):T { return value.clone(); }
+        fn main():i32 {
+            var a=Row.new(3);
+            var b=duplicate(a);
+            b.id=7;
+            return a.id*10+b.id;
+        }",
+        37,
+    );
+    run(
+        "struct Row { pub id:i32; new(id:i32) { self.id=id; } }
+        fn main():i32 {
+            var a=[Row.new(3)];
+            var b=a.clone();
+            b[0].id=7;
+            return a[0].id*10+b[0].id;
+        }",
+        37,
+    );
 }

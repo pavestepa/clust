@@ -18,7 +18,7 @@ class Counter {
     }
 }
 
-[Clone]
+[Copy]
 class Number {
     pub value: i32
 

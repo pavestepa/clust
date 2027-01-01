@@ -21,7 +21,7 @@ fn suspension_propagates_to_callers_but_not_pure_callees() {
         SourceId(0),
         r#"
 fn direct(n:i32) -> i32 {return n+1;}
-fn first(n:i32): async i32 {if n==0 {yieldNow();return direct(n);} return second(n-1);}
+fn first(n:i32): async i32 {if n==0 {yield_now();return direct(n);} return second(n-1);}
 fn second(n:i32): async i32 {return first(n);}
 fn main(): async i32 {return second(2);}
 "#,

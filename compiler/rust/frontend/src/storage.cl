@@ -34,7 +34,7 @@ pub class OwnedBuffer<T> {
         let valid=checked_index(index,self.length);
         read_slot();
     }
-    pub at_mut(var self,index:usize): T {
+    pub write_slot(var self,index:usize): T {
         let valid=checked_index(index,self.length);
         write_view();
     }

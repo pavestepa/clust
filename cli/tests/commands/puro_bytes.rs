@@ -15,29 +15,29 @@ fn invoke(project: &Project, mode: &str, action: &str) -> Output {
 fn byte_plans_preserve_growth_empty_ranges_and_utf8() {
     let project = Project::new(
         r#"
-        use core.bytes.{pushText,matchText,appendRange,appendZeros,copyRange};
+        use core.bytes.{push_text,match_text,append_range,append_zeros,copy_range};
         fn main(): i32 {
             var a: Array<u8> = [];
             var b: Array<u8> = [];
-            assert(matchText(a, 0, ""));
-            assert(!matchText(a, 1, ""));
-            appendRange(b, a, 0, 0);
-            appendZeros(b, 0);
-            copyRange(a, 0, b, 0, 0);
-            pushText(a, "abcdefg");
+            assert(match_text(a, 0, ""));
+            assert(!match_text(a, 1, ""));
+            append_range(b, a, 0, 0);
+            append_zeros(b, 0);
+            copy_range(a, 0, b, 0, 0);
+            push_text(a, "abcdefg");
             assert(a.capacity() == 8);
-            appendRange(b, a, 1, 5);
+            append_range(b, a, 1, 5);
             assert(b.capacity() == 8);
-            appendRange(b, a, 0, 1);
-            assert(matchText(b, 0, "bcdefa"));
-            appendZeros(b, 2);
+            append_range(b, a, 0, 1);
+            assert(match_text(b, 0, "bcdefa"));
+            append_zeros(b, 2);
             assert(b.at(7) == 0);
-            copyRange(b, 6, a, 4, 2);
-            assert(matchText(b, 6, "ef"));
-            assert(!matchText(b, 7, "ef"));
+            copy_range(b, 6, a, 4, 2);
+            assert(match_text(b, 6, "ef"));
+            assert(!match_text(b, 7, "ef"));
             b.reserve(64);
-            pushText(b, "é");
-            assert(matchText(b, 8, "é"));
+            push_text(b, "é");
+            assert(match_text(b, 8, "é"));
             assert(b.len() == 10);
             return 0;
         }"#,
@@ -64,10 +64,10 @@ fn byte_plans_preserve_growth_empty_ranges_and_utf8() {
 
 #[test]
 fn invalid_byte_ranges_keep_the_original_fault() {
-    for call in ["copyRange(b, 1, a, 0, 1)", "appendRange(b, a, 2, 0)"] {
+    for call in ["copy_range(b, 1, a, 0, 1)", "append_range(b, a, 2, 0)"] {
         let project = Project::new(&format!(
             r#"
-            use core.bytes.{{copyRange,appendRange}};
+            use core.bytes.{{copy_range,append_range}};
             fn main(): i32 {{
                 var a: Array<u8> = [];
                 var b: Array<u8> = [];
@@ -152,8 +152,8 @@ fn direct_async_leaves_share_one_slot_and_keep_fault_unwind() {
     for stop in ["false", "true"] {
         let project = Project::new(&format!(
             "class Guard {{new(){{}} drop(){{print(9);}}}}
-            fn pause(n:i32):async i32 {{yieldNow();return n+1;}}
-            fn check(n:i32):async i32 {{sleepMillis(1);assert(!{stop});return n;}}
+            fn pause(n:i32):async i32 {{yield_now();return n+1;}}
+            fn check(n:i32):async i32 {{sleep_millis(1);assert(!{stop});return n;}}
             fn main():async i32 {{let g=Guard.new();var n=0;while n<1000 {{n=pause(n);}}
                 assert(n==1000);return check(7);}}"
         ));
@@ -183,7 +183,7 @@ fn direct_async_leaves_share_one_slot_and_keep_fault_unwind() {
 #[test]
 fn spawn_and_recursive_activation_stay_heap_owned() {
     let project = Project::new(
-        "fn leaf():async i32 {yieldNow();return 3;}
+        "fn leaf():async i32 {yield_now();return 3;}
         fn recurse(n:i32):async i32 {if n==0 {return leaf();}return recurse(n-1);}
         fn main():async i32 {let h=spawn(leaf());return recurse(3)+h.join();}",
     );
@@ -208,9 +208,9 @@ fn spawn_and_recursive_activation_stay_heap_owned() {
 fn cancellation_unwinds_a_parent_with_a_borrowed_child_slot() {
     let project = Project::new(
         "class Guard {new(){} drop(){print(9);}}
-         fn timer():async i32 {sleepMillis(30000);return 1;}
+         fn timer():async i32 {sleep_millis(30000);return 1;}
          fn parent():async i32 {let guard=Guard.new();return timer();}
-         fn main():async i32 {let task=spawn(parent());yieldNow();task.cancel();print(3);return 7;}",
+         fn main():async i32 {let task=spawn(parent());yield_now();task.cancel();print(3);return 7;}",
     );
     let ir = invoke(&project, "optimize", "emit-llvm");
     assert!(String::from_utf8_lossy(&ir.stdout).contains("ret i32 8"));
@@ -229,19 +229,19 @@ fn cancellation_unwinds_a_parent_with_a_borrowed_child_slot() {
 #[test]
 fn http_byte_scan_preserves_suffix_and_absent_sentinel() {
     let project = Project::new(
-        r#"use core.http.{findByte};
+        r#"use core.http.{find_byte};
         fn main(): i32 {
             var data: Array<u8> = [];
-            assert(findByte(data, 0, 0) == 0);
+            assert(find_byte(data, 0, 0) == 0);
             data.push(255);
             data.push(0);
             data.push(255);
-            assert(findByte(data, 0, 255) == 0);
-            assert(findByte(data, 1, 255) == 2);
-            assert(findByte(data, 0, 0) == 1);
-            assert(findByte(data, 3, 255) == 3);
-            assert(findByte(data, 99, 255) == 3);
-            assert(findByte(data, 1, 13) == 3);
+            assert(find_byte(data, 0, 255) == 0);
+            assert(find_byte(data, 1, 255) == 2);
+            assert(find_byte(data, 0, 0) == 1);
+            assert(find_byte(data, 3, 255) == 3);
+            assert(find_byte(data, 99, 255) == 3);
+            assert(find_byte(data, 1, 13) == 3);
             return 0;
         }"#,
     );

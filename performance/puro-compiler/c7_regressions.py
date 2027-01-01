@@ -67,7 +67,7 @@ fn main(): i32 {
     var nodes: Array<Node> = [];
     var i: usize = 0;
     while i<10 { nodes.push(Node.new((i+1)%10,i as u64)); i+=1; }
-    var first=nodes.at_mut(1);
+    var first=nodes[1];
     edit(first);
     var total: u64 = 0;
     var j: usize = 0;
@@ -81,7 +81,7 @@ fn main(): i32 {
     yield "direct", ring.replace("edit(first);", "first.data.cost+=1;"), 0, b"132\n"
     yield "fault", ring.replace("cost+=1;", "cost+=1; assert(false);"), 101, b""
     yield "two", ring.replace("edit(first);", "edit(first); edit(first);"), 0, b"134\n"
-    yield "read", ring.replace("var first=nodes.at_mut(1);", "").replace("edit(first);", ""), 0, b"130\n"
+    yield "read", ring.replace("var first=nodes[1];", "").replace("edit(first);", ""), 0, b"130\n"
 
 
 def compare(drivers):

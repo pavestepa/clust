@@ -223,15 +223,19 @@ fn main(): i32 {
 }
 
 #[test]
-fn inherited_weak_identity_requires_the_concrete_payload() {
+fn inherited_weak_identity_uses_the_concrete_payload() {
     let p = Project::new(include_str!(
         "../../../examples/clust_weak_identity/main.cl"
     ));
     for mode in ["off", "optimize"] {
-        let result = native(&p, mode, "emit-llvm");
-        assert!(!result.status.success());
-        assert!(result.stdout.is_empty());
-        assert!(String::from_utf8_lossy(&result.stderr).contains("concrete class target"));
+        let result = native(&p, mode, "run");
+        assert_eq!(
+            result.status.code(),
+            Some(14),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert_eq!(result.stdout, b"1\n9\n");
     }
 }
 

@@ -30,7 +30,7 @@ pub fn call(var out: String, target: usize, ptr: String, n: usize, first: usize)
 pub fn adapter(var m: Module, drop_id: usize): usize {
     // A weak target owns a synthetic drop function directly after the
     // user functions. It too must report through a fresh fault flag.
-    let first = m.may_fault.len()+m.weak_keys.len();
+    let first = m.may_fault.len()+m.observers.keys.len();
     if drop_id==0 || drop_id>first { return drop_id; }
     let key = id("$element$",drop_id);
     let known = m.drop_for(key);

@@ -73,7 +73,7 @@ def invalidations():
         'control':(word,word.replace('if left == 17','if left != 17'),'both','miss',{}),
         'type':(word,word.replace('u16','u32'),'both','miss',{}),
         'abi':(word,word.replace('fn folded(', 'fn renamed('),'both','miss',{}),
-        'helper':(record,record.replace('if matchText(', 'assert(i != 19); if matchText('),'combined','miss',{}),
+        'helper':(record,record.replace('if match_text(', 'assert(i != 19); if match_text('),'combined','miss',{}),
         'target':(checks.source('world-world'), checks.source('world-world'),'combined','miss',
                   {'CLUST_SEMANTIC_PORTABLE':'1'}),
         'policy':(word,word,'both','miss',{'CLUST_PURO_TRIALS':''}),

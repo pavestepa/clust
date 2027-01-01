@@ -49,7 +49,7 @@ pub fn method(name: String): u8 {
     if starts(name,"$core_vec.len$") { return 3; }
     if starts(name,"$core_vec.set$") { return 4; }
     if starts(name,"$core_vec.at$") { return 5; }
-    if starts(name,"$core_vec.at_mut$") { return 6; }
+    if starts(name,"$core_vec.__index_write$") { return 6; }
     if starts(name,"$core_vec.capacity$") { return 7; }
     return 0;
 }

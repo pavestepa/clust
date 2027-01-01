@@ -149,7 +149,7 @@ pub fn resolve(var m: Module, key: String, layout: usize, types: Registry, items
     if !any { return own; }
     if mask && drops.len()>64 { m.fail("a class with more than 64 fields needs a wider liveness mask"); return 0; }
     let ty = physical(key,layout,types,items,m);
-    let first = m.may_fault.len()+m.weak_keys.len();
+    let first = m.may_fault.len()+m.observers.keys.len();
     let index = m.may_fault.len()+m.helpers;
     m.helpers += 1;
     var out = begin(index,false);

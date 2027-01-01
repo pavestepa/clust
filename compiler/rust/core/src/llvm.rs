@@ -732,7 +732,10 @@ done:\n\
         }
 
         let f = &program.functions[id];
-        if f.name.starts_with("$core_vec.") && !f.name.starts_with("$core_vec.copy$") {
+        if f.name.starts_with("$core_vec.")
+            && !f.name.starts_with("$core_vec.copy$")
+            && !f.name.starts_with("$core_vec.clone$")
+        {
             let element = vector::element_type(f).ok_or("invalid vector storage")?;
             layout::plain_nested(
                 element,
@@ -808,7 +811,10 @@ done:\n\
         if f.name.starts_with("$core_string.")
             && !matches!(
                 f.name.as_str(),
-                "$core_string.char_count" | "$core_string.equals" | "$core_string.write"
+                "$core_string.clone"
+                    | "$core_string.char_count"
+                    | "$core_string.equals"
+                    | "$core_string.write"
             )
         {
             return Err("reachable String operations require owned storage".into());
@@ -822,8 +828,7 @@ done:\n\
         }
         let resumable = effects[id];
         if resumable {
-            if (program.main == Some(id) && !f.parameters.is_empty())
-                || f.result_view.is_some()
+            if (program.main == Some(id) && (!f.parameters.is_empty() || f.result_view.is_some()))
                 || f.c_export.is_some()
             {
                 return Err("unsupported root frame ABI".into());
@@ -1520,8 +1525,20 @@ done:\n\
                             writeln!(b.out,"  store i8 0, ptr {ptr}\n  store i32 {next}, ptr %frame\n  store i32 {unwind}, ptr %error_pc\n  ret i32 {}",if sleeping {2} else {1}).unwrap();
                             continue;
                         }
-                        if let Operation::Call(callee, args) = operation {
-                            if worker_phases[*callee]
+                        if let Operation::Call(callee, args)
+                        | Operation::CallView {
+                            function: callee,
+                            arguments: args,
+                            ..
+                        }
+                        | Operation::CallStorage {
+                            function: callee,
+                            arguments: args,
+                            ..
+                        } = operation
+                        {
+                            if matches!(operation, Operation::Call(..))
+                                && worker_phases[*callee]
                                 && destination.projections.is_empty()
                                 && frame::worker(&mut b, *callee, args, &ptr, *next, *unwind)?
                             {
@@ -1529,12 +1546,8 @@ done:\n\
                             }
                             if effects[*callee] {
                                 let child = &program.functions[*callee];
-                                if child.result_view.is_some() {
-                                    return Err(
-                                        "suspending view return needs a verified frame origin"
-                                            .into(),
-                                    );
-                                }
+                                // A validated view result writes the caller's address into
+                                // its dedicated pointer slot, with no owner to commit.
                                 let (result_ptr, success) = if destination.projections.is_empty() {
                                     match owners
                                         .iter()
@@ -1884,6 +1897,9 @@ done:\n\
                     writeln!(b.out, "  br label %b{next}").unwrap()
                 }
                 Terminator::EndStorage { locals, next } => {
+                    if resumable && matches!(f.blocks[*next].terminator, Terminator::ResumePanic) {
+                        frame::drain_linked(&mut b, n);
+                    }
                     if let Some(extra) = release.get(&n) {
                         let mut shortened = locals.clone();
                         shortened.extend(extra);

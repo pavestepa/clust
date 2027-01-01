@@ -12,7 +12,7 @@ type Users = Array<User>;
 type MaybeValue<T> = Option<T>;
 
 interface Named {
-    fn getName(self): string;
+    fn get_name(self): string;
 }
 
 class Animal {
@@ -27,7 +27,7 @@ class Cat: Animal {
         self.name = name;
     }
 
-    pub fn getName(self): string {
+    pub fn get_name(self): string {
         return self.name;
     }
 }
@@ -35,7 +35,7 @@ class Cat: Animal {
 struct Label: Named {
     name: string
     new(name: string) { self.name = name; }
-    pub fn getName(self): string { return self.name; }
+    pub fn get_name(self): string { return self.name; }
 }
 ```
 
@@ -56,7 +56,7 @@ Open decisions include whether a bare generic payload such as Option lifts its p
 
 ## Representation and observable identity
 
-Apply the [Clone assignment contract](behavior.md) first. Preserve the same logical aliasing and transfer rules for class and struct. If a legal mutation through one alias is later read through another, both must observe the same state. Assignment cannot silently switch between aliasing and independent copies based on optimization. Identity requires no dedicated storage when no operation can distinguish instances. Even when observable, a logical identity may use a token independent of the payload address. Preserve weak invalidation, dynamic dispatch, cleanup order and foreign retention.
+Apply the [Copy assignment contract](behavior.md) first. Preserve the same logical aliasing and transfer rules for class and struct. If a legal mutation through one alias is later read through another, both must observe the same state. Assignment cannot silently switch between aliasing and independent copies based on optimization. Identity requires no dedicated storage when no operation can distinguish instances. Even when observable, a logical identity may use a token independent of the payload address. Preserve weak invalidation, dynamic dispatch, cleanup order and foreign retention.
 
 For a sequence of users observed only through age comparisons, COLI may use a column of ages, predicate bits or a running count if the producer and every consumer permit it. Preserve validation of unused fields and observable construction effects. Requiring a later name lookup invalidates a count-only plan unless reconstruction is proven.
 

@@ -141,7 +141,7 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>, Vec<exclusi
                 } else {
                     function.locals[place.local].mutable
                 };
-                if !mutable {
+                if !mutable && !writable_field(function, place, &resolved, bindings, &origins) {
                     errors.push(Error {
                         loan: None,
                         block: id,
@@ -222,6 +222,20 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>, Vec<exclusi
                     }
                 }
                 if exclusive && !overlapping.is_empty() {
+                    if !single_active
+                        && sequential(
+                            function,
+                            id,
+                            *loan,
+                            sites[*loan],
+                            bindings,
+                            &origins[*loan],
+                            &resolved,
+                            false,
+                        )
+                    {
+                        continue;
+                    }
                     if std::env::var_os("CLUST_EXCLUSIVITY_TRACE").is_some() {
                         eprintln!(
                             "exclusivity: {} block {id} {:?} kind={kind:?} loan {loan} {:?} locals {:?}",
@@ -253,6 +267,18 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>, Vec<exclusi
                 }
                 Operation::StoreView(source) => access(source, Access::Readonly, false),
                 Operation::LoadView(source) => access(source, Access::Readonly, false),
+                Operation::CapturePlace(source)
+                    if function.locals[source.local].view == Some(Access::Readonly) =>
+                {
+                    let target = resolve(source, bindings, &origins);
+                    if !writable_field(function, source, &target, bindings, &origins) {
+                        errors.push(Error {
+                            loan: None,
+                            block: id,
+                            message: "field refers to a readonly object",
+                        });
+                    }
+                }
                 Operation::Borrow(source) => access(
                     source,
                     function.locals[destination.local]
@@ -303,6 +329,22 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>, Vec<exclusi
                     message: "cannot transfer a borrowed result into owning storage",
                 });
             }
+            if let Operation::Call(_, args)
+            | Operation::CallStorage {
+                arguments: args, ..
+            }
+            | Operation::CallView {
+                arguments: args, ..
+            } = operation
+            {
+                if let Some(loan) = stored_argument_overlap(function, args, bindings, &origins) {
+                    errors.push(Error {
+                        loan: Some(loan),
+                        block: id,
+                        message: "a mutable argument also occurs in another argument's fields",
+                    });
+                }
+            }
             // Root writes initialize/rebind a slot, not necessarily a mutable binding.
             // They still end the previous owner's lifetime and conflict with live loans.
             if !matches!(
@@ -332,6 +374,20 @@ fn analyze(function: &Function) -> (Vec<Error>, Vec<disjoint::Pair>, Vec<exclusi
                             .iter()
                             .any(|a| origins[*loan].places.iter().any(|b| overlaps(a, b)))
                     {
+                        if !single_active
+                            && sequential(
+                                function,
+                                id,
+                                *loan,
+                                sites[*loan],
+                                bindings,
+                                &origins[*loan],
+                                &resolved,
+                                true,
+                            )
+                        {
+                            continue;
+                        }
                         errors.push(Error {
                             loan: Some(*loan),
                             block: id,
@@ -377,4 +433,274 @@ fn loan_exempt(
         }
     };
     ty.is_some_and(|ty| exclusivity::exempt(function, &ty))
+}
+
+/// Match validation.cl only after the normal loan check finds an overlap.
+/// The alias keeps its target alive but does not reserve access between uses.
+/// A separate temporary loan protects each call argument for the whole call.
+fn sequential(
+    f: &Function,
+    id: BlockId,
+    loan: BlockId,
+    site: Option<BlockId>,
+    bindings: &Bindings,
+    origin: &Origin,
+    access: &Origin,
+    replacement: bool,
+) -> bool {
+    // A branch or a returned parameter can select more than one place.
+    // Prove the operation for every possible collision. This grants no
+    // extra access through an argument temporary or a pending move.
+    if origin.places.is_empty() || access.places.is_empty() {
+        return false;
+    }
+    for owner in &origin.places {
+        for path in &access.places {
+            if overlaps(owner, path)
+                && !sequential_path(f, id, loan, site, bindings, owner, path, replacement)
+            {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn sequential_path(
+    f: &Function,
+    id: BlockId,
+    loan: BlockId,
+    site: Option<BlockId>,
+    bindings: &Bindings,
+    owner: &Place,
+    path: &Place,
+    replacement: bool,
+) -> bool {
+    let Some(site) = site else {
+        return false;
+    };
+    let Terminator::Evaluate {
+        operation: prior,
+        destination: alias,
+        ..
+    } = &f.blocks[site].terminator
+    else {
+        return false;
+    };
+    let stored = (loan >= f.blocks.len()
+        && matches!(prior, Operation::Call(..) | Operation::CallStorage { .. })
+        || matches!(prior, Operation::StoreView(_)))
+        && bindings.iter().any(|(slot, ids)| {
+            ids.contains(&loan)
+                && !slot.projections.is_empty()
+                && slot
+                    .projections
+                    .iter()
+                    .all(|p| matches!(p, Projection::Field(_)))
+                && matches!(f.locals[slot.local].ty, Type::Class { .. })
+                && !f.locals[slot.local].name.starts_with('<')
+                && matches!(verify::place_type(f, slot), Some(Type::StoredView(_)))
+        });
+    let root = &f.locals[owner.local];
+    let local = &f.locals[alias.local];
+    // A read of a parent can recover its child, but a mutable parent
+    // could replace the child. Never extend this proof to dynamic indices.
+    let parent_read = !replacement
+        && owner.projections.starts_with(&path.projections)
+        && matches!(&f.blocks[id].terminator, Terminator::Evaluate {
+            operation: Operation::Borrow(_), destination, ..
+        } if f.locals[destination.local].view == Some(Access::Readonly));
+    if owner.local != path.local
+        || (!parent_read && !path.projections.starts_with(&owner.projections))
+        || !owner
+            .projections
+            .iter()
+            .all(|p| matches!(p, Projection::Field(_)))
+        || !path
+            .projections
+            .iter()
+            .all(|p| matches!(p, Projection::Field(_)))
+        || (f.parameters.contains(&owner.local)
+            && !(root.view == Some(Access::Mutable)
+                && matches!(root.ty, Type::Class { copy: false, .. })))
+        || (!f.parameters.contains(&owner.local) && root.view.is_some())
+    {
+        return false;
+    }
+    let ty = verify::place_type(f, owner);
+    // Class handles stay in the pinned task frame across a direct wait.
+    // Frame validation independently verifies the continuation contract.
+    if f.async_effect && !matches!(ty, Some(Type::Class { copy: false, .. })) {
+        return false;
+    }
+    if stored {
+        if !matches!(ty, Some(Type::Class { copy: false, .. })) {
+            return false;
+        }
+    } else if !matches!(prior, Operation::Borrow(_))
+        || !alias.projections.is_empty()
+        || local.name.is_empty()
+        || local.name.starts_with('<')
+        || local.view.is_none()
+        || !matches!(
+            local.ty,
+            Type::Class { copy: false, .. } | Type::Record { copy: false, .. }
+        )
+        || ty.as_ref() != Some(&local.ty)
+    {
+        return false;
+    }
+    let Terminator::Evaluate {
+        operation,
+        destination,
+        ..
+    } = &f.blocks[id].terminator
+    else {
+        return false;
+    };
+    match (replacement, operation) {
+        // Comparing two handles observes identity without retaining either.
+        (false, Operation::Identity(..)) => {
+            if !matches!(
+                verify::place_type(f, path),
+                Some(Type::Class { copy: false, .. })
+            ) {
+                return false;
+            }
+        }
+        (false, Operation::Borrow(_)) => {
+            let name = f.locals[destination.local].name.as_str();
+            if !matches!(
+                verify::place_type(f, path),
+                Some(Type::Class { copy: false, .. } | Type::Record { copy: false, .. })
+            ) || name.is_empty()
+                || (name.starts_with('<') && !matches!(name, "<pattern view>" | "<temporary>"))
+            {
+                return false;
+            }
+        }
+        (true, Operation::Use(_) | Operation::Binary(..)) | (false, Operation::Copy(_)) => {
+            if path.projections.len() <= owner.projections.len()
+                || !matches!(
+                    verify::place_type(f, path),
+                    Some(Type::Integer(_) | Type::Bool | Type::Char | Type::F32 | Type::F64)
+                )
+            {
+                return false;
+            }
+        }
+        _ => return false,
+    }
+    // Require explicit reborrows for calls, including after MIR transforms.
+    f.blocks.iter().all(|block| {
+        let Terminator::Evaluate { operation, .. } = &block.terminator else {
+            return true;
+        };
+        if matches!(operation, Operation::CallIndirect(..)) {
+            return false;
+        }
+        stored
+            || matches!(
+                operation,
+                Operation::Borrow(_) | Operation::Copy(_) | Operation::CapturePlace(_)
+            )
+            || !dataflow::uses(&block.terminator).contains(&alias.local)
+    })
+}
+
+/// Reborrowing an entire holder does not explicitly load its fields. Follow
+/// component loans at the call itself, independent of argument order.
+fn stored_argument_overlap(
+    f: &Function,
+    args: &[Operand],
+    bindings: &Bindings,
+    origins: &[Origin],
+) -> Option<BlockId> {
+    if args.len() < 2 || !bindings.keys().any(|slot| !slot.projections.is_empty()) {
+        return None;
+    }
+    for (i, arg) in args.iter().enumerate() {
+        let Operand::Address(place) = arg else {
+            continue;
+        };
+        if f.locals[place.local].view != Some(Access::Mutable) {
+            continue;
+        }
+        let exclusive = resolve(place, bindings, origins);
+        for (j, other) in args.iter().enumerate() {
+            if i == j {
+                continue;
+            }
+            let holder = match other {
+                Operand::Address(p) => p.clone(),
+                Operand::Local(id) => Place::local(*id),
+                _ => continue,
+            };
+            let mut work = resolve(&holder, bindings, origins).places;
+            let mut seen = BTreeSet::new();
+            while let Some(path) = work.pop_first() {
+                for (field, loans) in bindings {
+                    if field.projections.len() <= path.projections.len()
+                        || !compatible_prefix(&path, field)
+                    {
+                        continue;
+                    }
+                    for &loan in loans {
+                        if !seen.insert(loan) {
+                            continue;
+                        }
+                        for target in &origins[loan].places {
+                            if exclusive.places.iter().any(|p| overlaps(p, target)) {
+                                return Some(loan);
+                            }
+                            work.insert(target.clone());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+/// A loaded class descriptor can be used for a write only when it leads
+/// back to a single writable local. Named readonly aliases and returned
+/// readonly views cannot be used to acquire write permission.
+fn writable_field(
+    f: &Function,
+    place: &Place,
+    target: &Origin,
+    bindings: &Bindings,
+    origins: &[Origin],
+) -> bool {
+    let source = &f.locals[place.local];
+    if source.view != Some(Access::Readonly)
+        || source.name != "<temporary>"
+        || !matches!(source.ty, Type::Class { copy: false, .. })
+        || target.places.len() != 1
+    {
+        return false;
+    }
+    let owner = target.places.first().unwrap();
+    if !f.locals[owner.local].mutable
+        || f.locals[owner.local].view.is_some()
+        || f.parameters.contains(&owner.local)
+        || !owner
+            .projections
+            .iter()
+            .all(|p| matches!(p, Projection::Field(_)))
+    {
+        return false;
+    }
+    let Some(loans) = bindings.get(&Place::local(place.local)) else {
+        return false;
+    };
+    loans.len()==1 && loans.iter().all(|loan| {
+        (*loan >= f.blocks.len() || matches!(f.blocks[*loan].terminator, Terminator::Evaluate{operation:Operation::StoreView(_),..}))
+        && origins[*loan].parents.iter().all(|parent| {
+            matches!(f.blocks.get(*parent).map(|b| &b.terminator),
+                Some(Terminator::Evaluate{operation:Operation::Borrow(_),destination,..})
+                if f.locals[destination.local].name=="<temporary>" || f.locals[destination.local].view==Some(Access::Mutable))
+        })
+    })
 }

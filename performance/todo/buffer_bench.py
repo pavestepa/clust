@@ -42,7 +42,7 @@ def build(compiler):
         assert pairs.digest(ir) == key
         code = ir.read_text()
         offers = [s for s in code.splitlines() if s.startswith('; clust.buffers.v1')]
-        assert 'borrowedResponse' not in code
+        assert 'borrowed_response' not in code
         assert len(offers) == (0 if stage == 'f1' else 2+int(binary))
         result = sp.check_output([exe],env=pairs.ENV,text=True)
         for test in ('typed_pipeline_and_bad_suffix','sparse_and_dense_replies_match_the_original_store',

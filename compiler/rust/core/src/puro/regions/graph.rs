@@ -175,7 +175,7 @@ impl<'a> Graph<'a> {
     pub(super) fn plain_accesses(&self, sites: &[Site]) -> bool {
         sites.iter().all(|site| {
             let name = &self.functions[site.target].name;
-            if name.starts_with("$core_vec.at_mut$") {
+            if name.starts_with("$core_vec.__index_write$") {
                 return false;
             }
             if !name.starts_with("$core_vec.at$") {

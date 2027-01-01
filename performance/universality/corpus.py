@@ -89,7 +89,7 @@ def compiler_graph():
     with path.open('rb') as f:
         for line in f:
             if line.startswith(b'define '):
-                match = re.search(rb'@(clustFrontend|clust\.f\d+)\(', line)
+                match = re.search(rb'@(clust_frontend|clust\.f\d+)\(', line)
                 function = match[1] if match else None
                 if function:
                     calls[function] = {}
@@ -100,14 +100,14 @@ def compiler_graph():
                     calls[function][target] = None
     names = {name: i for i, name in enumerate(calls)}
     graph = [[names[t] for t in group] for group in calls.values()]
-    root = names[b'clustFrontend']
+    root = names[b'clust_frontend']
     seen, pending = {root}, [root]
     while pending:
         for v in graph[pending.pop()]:
             if v not in seen:
                 pending.append(v)
                 seen.add(v)
-    assert len(seen) > 100 and len(calls[b'clustFrontend']) == 1
+    assert len(seen) > 100 and len(calls[b'clust_frontend']) == 1
     return csr(graph, root), dict(module=expected, nodes=len(names), reachable=len(seen),
                                   direct_edges=sum(map(len, graph)),
                                   visited_edges=sum(len(graph[i]) for i in seen))

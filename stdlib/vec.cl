@@ -47,12 +47,23 @@ pub class Vec<T> {
         return self.buffer.at(index);
     }
 
-    pub at_mut(var self, index: usize): T {
-        return self.buffer.at_mut(index);
+    pub __index_write(var self, index: usize): T {
+        return self.buffer.write_slot(index);
     }
 
     pub set(var self, index: usize, value: T) {
         self.buffer.set(index, value);
+    }
+
+    pub fn clone(self): Vec<T> {
+        var result = Vec<T>.new();
+        result.reserve(self.len());
+        var index: usize = 0;
+        while index < self.len() {
+            result.push(self.at(index).__clone_element());
+            index += 1;
+        }
+        return result;
     }
 
     pub fn copy(self): Vec<T> {

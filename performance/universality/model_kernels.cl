@@ -1,6 +1,6 @@
 // Same five exports, input layouts and result oracles as kernels.cl.
 // These versions keep the data behind owning classes and methods.
-use core.bytes.{appendRange, appendZeros, matchText};
+use core.bytes.{append_range, append_zeros, match_text};
 
 class Table {
     cells: Array<u8>
@@ -9,7 +9,7 @@ class Table {
     new(mask: u16) {
         var cells: Array<u8> = [];
         cells.reserve((mask as usize) + 1);
-        appendZeros(cells, (mask as usize) + 1);
+        append_zeros(cells, (mask as usize) + 1);
         self.cells = cells;
         self.mask = mask;
     }
@@ -32,7 +32,7 @@ class Table {
     }
 }
 
-fn kvBatch(data: Array<u8>): u64 {
+fn kv_batch(data: Array<u8>): u64 {
     var table = Table.new(4095);
     return table.apply(data);
 }
@@ -50,7 +50,7 @@ class Message {
     pub fn selected(self): bool { return (self.topic & 3) == 1; }
 
     pub fn receive(var self, data: Array<u8>, start: usize, n: usize) {
-        appendRange(self.body, data, start, n);
+        append_range(self.body, data, start, n);
     }
 
     pub fn sum(self): u64 {
@@ -64,7 +64,7 @@ class Message {
     }
 }
 
-fn mqBatch(data: Array<u8>): u64 {
+fn mq_batch(data: Array<u8>): u64 {
     var i: usize = 0;
     var total: u64 = 0;
     while i + 2 <= data.len() {
@@ -97,27 +97,27 @@ class LogRecord {
     }
 
     pub fn read(var self, data: Array<u8>, start: usize, n: usize) {
-        appendRange(self.bytes, data, start, n);
+        append_range(self.bytes, data, start, n);
     }
 
-    pub fn containsError(self): bool {
+    pub fn contains_error(self): bool {
         var i = locate(self.bytes, 0, 69);
         while i < self.bytes.len() {
-            if matchText(self.bytes, i, "ERROR") { return true; }
+            if match_text(self.bytes, i, "ERROR") { return true; }
             i = locate(self.bytes, i + 1, 69);
         }
         return false;
     }
 }
 
-fn logsBatch(data: Array<u8>): u64 {
+fn logs_batch(data: Array<u8>): u64 {
     var start: usize = 0;
     var count: u64 = 0;
     while start < data.len() {
         let end = locate(data, start, 10);
         var row = LogRecord.new();
         row.read(data, start, end - start);
-        if row.containsError() { count += 1; }
+        if row.contains_error() { count += 1; }
         start = end + 1;
     }
     return count;
@@ -135,8 +135,8 @@ class World {
 
     pub fn load(var self, data: Array<u8>) {
         let n = data.len() / 2;
-        appendRange(self.position, data, 0, n);
-        appendRange(self.velocity, data, n, n);
+        append_range(self.position, data, 0, n);
+        append_range(self.velocity, data, n, n);
     }
 
     pub fn step(var self) {
@@ -159,7 +159,7 @@ class World {
     }
 }
 
-fn worldBatch(data: Array<u8>): u64 {
+fn world_batch(data: Array<u8>): u64 {
     var state = World.new();
     state.load(data);
     var tick: usize = 0;
@@ -183,7 +183,7 @@ class Search {
     new(n: usize) {
         var seen: Array<u8> = [];
         seen.reserve(n);
-        appendZeros(seen, n);
+        append_zeros(seen, n);
         var work: Array<usize> = [];
         work.reserve(n);
         self.seen = seen;
@@ -200,7 +200,7 @@ class Search {
     pub fn node(self, i: usize): usize { return self.work.at(i); }
 }
 
-fn graphBatch(data: Array<u8>): u64 {
+fn graph_batch(data: Array<u8>): u64 {
     let n = word(data, 0);
     var search = Search.new(n);
     search.visit(word(data, 1));
@@ -220,12 +220,12 @@ fn graphBatch(data: Array<u8>): u64 {
     return total;
 }
 
-pub extern "C" fn kv(data: Array<u8>): u64 { return kvBatch(data); }
+pub extern "C" fn kv(data: Array<u8>): u64 { return kv_batch(data); }
 
-pub extern "C" fn logs(data: Array<u8>): u64 { return logsBatch(data); }
+pub extern "C" fn logs(data: Array<u8>): u64 { return logs_batch(data); }
 
-pub extern "C" fn mq(data: Array<u8>): u64 { return mqBatch(data); }
+pub extern "C" fn mq(data: Array<u8>): u64 { return mq_batch(data); }
 
-pub extern "C" fn world(data: Array<u8>): u64 { return worldBatch(data); }
+pub extern "C" fn world(data: Array<u8>): u64 { return world_batch(data); }
 
-pub extern "C" fn graph(data: Array<u8>): u64 { return graphBatch(data); }
+pub extern "C" fn graph(data: Array<u8>): u64 { return graph_batch(data); }

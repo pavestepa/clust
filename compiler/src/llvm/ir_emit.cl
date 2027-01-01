@@ -109,6 +109,7 @@ fn instruction(var b: Body, var m: Module, plan: Plan, graphs: Array<Builder>, e
         b.branch(test.text,id("b",block.next),id("b",block.other));
     } else if kind==5 {
         if scoped { crate.ir_regions.end_scope(b,m,block.ends); }
+        if b.frame!=0 && f.blocks[block.next].kind==1 { crate.ir_frames.drain_linked(b,f,pc); }
         crate.ir_cleanup.end_storage(b,f,block);
     }
     else if kind==6 || kind==7 {
@@ -180,7 +181,7 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
     let f = graphs[index];
     var b = Body.new();
     b.index = index;
-    b.glue_start = m.may_fault.len()+m.weak_keys.len();
+    b.glue_start = m.may_fault.len()+m.observers.keys.len();
     var i: usize = 0;
     while i<f.locals.len() {
         let key = f.locals[i].ty;
@@ -284,7 +285,7 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
                 return;
             }
         }
-        crate.ir_weak.receiver(b,f);
+        crate.ir_weak.receiver(b,m,f,types,items);
         crate.ir_shared.scratch(b,m,f);
         crate.ir_partial.allocate(b);
         crate.ir_fields.allocate(b);
@@ -376,7 +377,7 @@ pub fn emit(var m: Module, functions: Array<Node>, graphs: Array<Builder>, facts
 
         i += 1;
     }
-    crate.ir_weak.discover(m,graphs);
+    crate.ir_weak.discover(m,graphs,types);
     crate.puro.prepare(m,entry,functions,graphs,effects,foreign,views,facts,writes,types,items);
     if entry<count {
         if m.pending.len()!=0 { m.fail("combined executable and C exports require separate fault conventions"); return; }
@@ -468,17 +469,13 @@ fn generate(var m: Module, entry: usize, functions: Array<Node>, graphs: Array<B
         let body = graphs[target];
         var local: usize = 0;
         while local<body.locals.len() {
-            if starts(body.locals[local].ty,"$core_weak<$poly$") {
-                m.fail("native weak identity requires a concrete class target");
-                return;
-            }
             if effects[target] {
                 declare(body.locals[local].ty,body.locals[local].layout,types,items,m);
                 if m.error.len()!=0 { return; }
             }
             local += 1;
         }
-        if starts(functions[target].name,"$core_vec.") && !starts(functions[target].name,"$core_vec.copy$") {
+        if starts(functions[target].name,"$core_vec.") && !starts(functions[target].name,"$core_vec.copy$") && !starts(functions[target].name,"$core_vec.clone$") {
             crate.ir_collections.vector(m,target,functions[target].name,graphs[target],types,items);
             continue;
         }

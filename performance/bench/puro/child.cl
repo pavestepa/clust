@@ -1,6 +1,6 @@
 // Each call suspends once. Parent and child retain separate program counters.
 fn pause(n: i32): async i32 {
-    yieldNow();
+    yield_now();
     return n + 1;
 }
 

@@ -40,7 +40,7 @@ void count_free(void *p) {
     }
     free(p);
 }
-int32_t readInput(int64_t ctx, uint8_t *p, size_t n) {
+int32_t read_input(int64_t ctx, uint8_t *p, size_t n) {
     Context *c = (Context *)(intptr_t)ctx;
     assert(c->len == n);
     ++counts.reads;
@@ -48,7 +48,7 @@ int32_t readInput(int64_t ctx, uint8_t *p, size_t n) {
     if (n) memcpy(p, c->input, n);
     return 0;
 }
-int32_t writeOutput(int64_t ctx, const uint8_t *p, size_t n) {
+int32_t write_output(int64_t ctx, const uint8_t *p, size_t n) {
     Context *c = (Context *)(intptr_t)ctx;
     assert(n <= sizeof(c->output) - c->used);
     ++counts.writes;
@@ -57,27 +57,27 @@ int32_t writeOutput(int64_t ctx, const uint8_t *p, size_t n) {
     c->used += n;
     return 0;
 }
-int32_t setRequest(int64_t ctx, int32_t id, int32_t size) {
+int32_t set_request(int64_t ctx, int32_t id, int32_t size) {
     Context *c = (Context *)(intptr_t)ctx;
     c->id = id;
     c->size = size;
     return 0;
 }
 int32_t acquire(int64_t ctx, uint8_t *p, size_t n) {
-    return readInput(ctx, p, n);
+    return read_input(ctx, p, n);
 }
 int32_t publish(int64_t ctx, const uint8_t *p, size_t n) {
-    return writeOutput(ctx, p, n);
+    return write_output(ctx, p, n);
 }
 extern int32_t relay(int64_t, size_t);
 extern int32_t relay_direct(int64_t, size_t, Frame *) __asm__("_relay.clust.f2");
 typedef int32_t Plain(int64_t, int32_t, int32_t, int32_t, int32_t);
 typedef int32_t Direct(int64_t, int32_t, int32_t, int32_t, int32_t, Frame *);
-extern Plain nativePuroHttp, nativePuroCodec;
-extern Direct http_direct __asm__("_nativePuroHttp.clust.f2");
-extern Direct codec_direct __asm__("_nativePuroCodec.clust.f2");
-extern uint64_t copiedRecord(int64_t, size_t);
-extern uint64_t record_direct(int64_t, size_t, Frame *) __asm__("_copiedRecord.clust.f2");
+extern Plain native_puro_http, native_puro_codec;
+extern Direct http_direct __asm__("_native_puro_http.clust.f2");
+extern Direct codec_direct __asm__("_native_puro_codec.clust.f2");
+extern uint64_t copied_record(int64_t, size_t);
+extern uint64_t record_direct(int64_t, size_t, Frame *) __asm__("_copied_record.clust.f2");
 
 static void report(const char *test, const char *path) {
     assert(!counts.live);
@@ -153,15 +153,15 @@ int main(void) {
     const uint8_t query[] = "{\"title\":\"a\\\\b\\nc\"}";
     const uint8_t title[] = "a\\b\nc";
     puts("case,abi,vector_allocations,read_calls,write_calls,input_bytes,output_bytes");
-    check("header", nativePuroHttp, http_direct, 0, header, sizeof(header)-1);
-    check("decode", nativePuroCodec, codec_direct, 0, query, sizeof(query)-1);
-    check("response", nativePuroHttp, http_direct, 201, title, sizeof(title)-1);
+    check("header", native_puro_http, http_direct, 0, header, sizeof(header)-1);
+    check("decode", native_puro_codec, codec_direct, 0, query, sizeof(query)-1);
+    check("response", native_puro_http, http_direct, 201, title, sizeof(title)-1);
     uint8_t data[1025];
     for (size_t i=0;i<sizeof(data);i++) data[i] = (uint8_t)(i*17);
     for (size_t n=0;n<=1024;n++) {
         check_packet(data+1, n);
         Context c = {.input=data+1, .len=n};
-        uint64_t expected = copiedRecord((intptr_t)&c, n);
+        uint64_t expected = copied_record((intptr_t)&c, n);
         assert(!counts.live);
         if (n==1024) report("record", "ordinary");
         else counts = (Counts){0};
@@ -172,8 +172,8 @@ int main(void) {
     }
     for (size_t n=0;n<=256;n++) {
         for (size_t i=0;i<n;i++) data[i] = (uint8_t)"a\"\\\n"[i%4];
-        check(NULL,nativePuroHttp,http_direct,200,data,n);
-        check(NULL,nativePuroCodec,codec_direct,1,data,n);
+        check(NULL,native_puro_http,http_direct,200,data,n);
+        check(NULL,native_puro_codec,codec_direct,1,data,n);
     }
     return 0;
 }

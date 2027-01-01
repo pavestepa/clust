@@ -49,7 +49,7 @@ def splice():
     WORK.mkdir(exist_ok=True,parents=True)
     with IR.open("rb") as stream:
         exports=[line for line in stream if line.startswith(b"define ") and b" internal " not in line]
-    assert len(exports)==1 and b"@clustFrontend(" in exports[0]
+    assert len(exports)==1 and b"@clust_frontend(" in exports[0]
     with IR.open("rb") as stream:
         for line in stream:
             if line==exports[0]:

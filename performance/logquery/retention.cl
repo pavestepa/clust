@@ -1,4 +1,4 @@
-use core.bytes.{appendRange, appendZeros};
+use core.bytes.{append_range, append_zeros};
 extern "C" fn getchar(): i32;
 extern "C" fn snapshot(): i32;
 
@@ -11,12 +11,12 @@ fn main(): async i32 {
     let length: usize = if control % 2 == 0 { 20 } else { 1024 };
     var original: Array<u8> = [];
     original.reserve(bytes);
-    appendZeros(original, bytes);
+    append_zeros(original, bytes);
     original.set(97, 77);
     var field: Array<u8> = [];
-    appendRange(field, original, 97, length);
+    append_range(field, original, 97, length);
     unsafe* { snapshot(); }
-    if control >= 6 { sleepMillis(1); } else { yieldNow(); }
+    if control >= 6 { sleep_millis(1); } else { yield_now(); }
     unsafe* { snapshot(); }
     assert(field.len() == length && field.at(0) == 77);
     // SECOND_USE

@@ -47,6 +47,9 @@ fn n01_n02_aliases_and_sequential_reborrows() {
     for (body, expected) in [
         // N01: several readonly aliases of one object; parent restored afterwards.
         ("pub fn main() -> i32 {var a=Cell {value: 1};let b=a;let c=b;let t=inspect(b)+inspect(c);modify(a);return t+a.value;}", 4),
+        // A whole local object remains alive while each call borrows it separately.
+        ("pub fn main() -> i32 {var o=Cell {value: 1};let r=o;modify(o);return inspect(r);}", 2),
+        ("pub fn main() -> i32 {var o=Cell {value: 1};var w=o;modify(o);modify(w);return o.value;}", 3),
         // N02: each child ends before its parent is used again.
         ("pub fn main() -> i32 {var a=Cell {value: 1};var b=a;b.value+=1;var c=b;modify(c);b.value+=1;a.value+=1;return a.value;}", 5),
         // Mutable alias of an alias chain through calls.
@@ -93,9 +96,6 @@ fn n03_n09_access_and_ownership_violations_are_rejected() {
         ("pub fn f(u:Cell) -> () {modify(u);} pub fn main() -> i32 {return 0;}", "E0317"),
         ("pub fn f(u:Cell) -> () {var e=u;}  pub fn main() -> i32 {return 0;}", "E0317"),
         ("pub fn relay(u:Cell) -> Cell {return u;} pub fn relay2(u:Cell) -> Cell {return relay(u);} pub fn main() -> i32 {var o=Cell {value: 1};var e=relay2(o);return 0;}", "E0317"),
-        // Loans: a live readonly view blocks writes, a live mutable view blocks all access.
-        ("pub fn main() -> i32 {var o=Cell {value: 1};let r=o;modify(o);return inspect(r);}", "E0381"),
-        ("pub fn main() -> i32 {var o=Cell {value: 1};var w=o;modify(o);modify(w);return 0;}", "E0381"),
         // N07: a view of a local object cannot leave the function.
         ("pub fn bad() -> Cell {let o=Cell {value: 1};let r=o;return r;}  pub fn main() -> i32 {return 0;}", "E0395"),
         // N08: use after the owner was consumed, or consumption under a live view.

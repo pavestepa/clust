@@ -148,8 +148,10 @@ pub class Reads {
         var i: usize = 0;
         while i<node.children.len() {
             let child = node.children[i];
-            if (node.kind==16 || node.kind==17 || (node.kind==14 && i==1) ||
-                (node.kind==19 && i>0) || (node.kind==32 && i+1==node.children.len())) && root(child) &&
+            // An if expression can supply the owner of a field from
+            // either arm. Its final name is an expression statement.
+            if (node.kind==16 || node.kind==17 || node.kind==31 || (node.kind==14 && i==1) ||
+                ((node.kind==19 || node.kind==56) && i>0) || (node.kind==32 && i+1==node.children.len())) && root(child) &&
                (resume(body,child) & 2)!=0 { self.spans.push(site(child.span)); }
             self.collect(child,body);
             i += 1;

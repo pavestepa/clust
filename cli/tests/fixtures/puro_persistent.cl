@@ -17,7 +17,7 @@ fn persist() {
         rows.push(row);
         i += 1;
     }
-    var first = rows.at_mut(0);
+    var first = rows[0];
     first.data.reserve(512);
     assert(first.data[0] == 7 && first.data[1] == 9);
     assert(rows[79].data.capacity() == 2);

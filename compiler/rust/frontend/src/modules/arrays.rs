@@ -54,7 +54,7 @@ impl Rewrite<'_> {
                 callee, arguments, ..
             } if arguments.is_empty() => {
                 if let ExprKind::Member { value, name } = &callee.kind {
-                    if name == "copy" {
+                    if name == "copy" || name == "clone" {
                         return self.array_root(value);
                     }
                 }
@@ -103,16 +103,7 @@ impl Rewrite<'_> {
         };
         if !matches!(
             name.as_str(),
-            "push"
-                | "pop"
-                | "reserve"
-                | "capacity"
-                | "clear"
-                | "drop_last"
-                | "at"
-                | "set"
-                | "at_mut"
-                | "len"
+            "push" | "pop" | "reserve" | "capacity" | "clear" | "drop_last" | "at" | "set" | "len"
         ) {
             return;
         }

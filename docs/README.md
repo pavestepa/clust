@@ -11,7 +11,7 @@ The [compiler in Clust](../compiler/README.md) uses [A8.4](cli.md#semantic-plann
 
 ## Current documents
 
-See the [behavior revision](semantics/behavior.md) for target changes and open design proposals.
+Start with [default application behavior](semantics/behavior.md#default-application-behavior) and try the examples for [objects](../examples/application_semantics/main.cl) and [linked tasks](../examples/linked_tasks/main.cl). The [COLI checkpoint record](native-compiler-checkpoints.md#default-coli-application-semantics) covers adoption, test results, measurements and remaining limits.
 
 | Document | Purpose |
 | --- | --- |

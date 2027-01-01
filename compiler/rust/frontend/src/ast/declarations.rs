@@ -54,7 +54,7 @@ pub struct Item {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Attribute {
     Struct,
-    ExplicitCopy,
+    LegacyClone,
     Eq,
     // Internal automatic copy capability, also used by legacy fixtures.
     Copy,

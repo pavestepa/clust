@@ -1,6 +1,6 @@
 // The benchmark builds a second binary with this predicate set to true.
-fn searchOnly(): bool { return false; }
-use core.bytes.{appendRange, appendZeros, matchText};
+fn search_only(): bool { return false; }
+use core.bytes.{append_range, append_zeros, match_text};
 extern "C" fn read(fd: i32, var buf: Array<u8>): isize;
 
 fn locate(data: Array<u8>, start: usize, byte: u8): usize {
@@ -12,10 +12,10 @@ fn locate(data: Array<u8>, start: usize, byte: u8): usize {
     return data.len();
 }
 
-fn containsError(data: Array<u8>): bool {
+fn contains_error(data: Array<u8>): bool {
     var i = locate(data, 0, 69);
     while i < data.len() {
-        if matchText(data, i, "ERROR") { return true; }
+        if match_text(data, i, "ERROR") { return true; }
         i = locate(data, i + 1, 69);
     }
     return false;
@@ -37,9 +37,9 @@ fn decimal(data: Array<u8>, start: usize, end: usize, limit: usize): usize {
 }
 
 fn service(data: Array<u8>): usize {
-    if matchText(data, 0, "api\t") { return 0; }
-    if matchText(data, 0, "web\t") { return 1; }
-    if matchText(data, 0, "job\t") { return 2; }
+    if match_text(data, 0, "api\t") { return 0; }
+    if match_text(data, 0, "web\t") { return 1; }
+    if match_text(data, 0, "job\t") { return 2; }
     return 3;
 }
 
@@ -57,9 +57,9 @@ fn invalid(var totals: Array<u64>): u64 {
 // Return one plus the latency for alerts, preserving zero as the rejection tag.
 fn record(data: Array<u8>, offset: usize, n: usize, var totals: Array<u64>): u64 {
     var row: Array<u8> = [];
-    appendRange(row, data, offset, n);
-    if searchOnly() {
-        if containsError(row) { return 1; }
+    append_range(row, data, offset, n);
+    if search_only() {
+        if contains_error(row) { return 1; }
         return 0;
     }
     let id = service(row);
@@ -110,14 +110,14 @@ fn batch(data: Array<u8>, used: usize, var pending: Array<u8>, var totals: Array
     while start < used {
         let end = locate(data, start, 10);
         if end >= used {
-            appendRange(pending, data, start, used - start);
+            append_range(pending, data, start, used - start);
             start = used;
         } else {
             var code: u64 = 0;
             if pending.len() == 0 {
                 code = record(data, start, end - start, totals);
             } else {
-                appendRange(pending, data, start, end - start);
+                append_range(pending, data, start, end - start);
                 code = record(pending, 0, pending.len(), totals);
                 pending.clear();
             }
@@ -134,7 +134,7 @@ fn batch(data: Array<u8>, used: usize, var pending: Array<u8>, var totals: Array
 fn main(): i32 {
     var data: Array<u8> = [];
     data.reserve(262144);
-    appendZeros(data, 262144);
+    append_zeros(data, 262144);
     var pending: Array<u8> = [];
     var totals: Array<u64> = [];
     while totals.len() < 28 { totals.push(0); }
@@ -155,7 +155,7 @@ fn main(): i32 {
             totals.set(27, bits);
         }
     }
-    if searchOnly() { println(totals.at(25) + 0); }
+    if search_only() { println(totals.at(25) + 0); }
     else {
         var i: usize = 0;
         while i < totals.len() { println(totals.at(i) + 0); i += 1; }

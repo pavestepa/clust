@@ -43,6 +43,7 @@ pub(super) fn check_pass(
             .collect::<BTreeMap<_, _>>()
             .into(),
         result_contracts: contracts.clone().into(),
+        declared_entries: declarations.len(),
         next_id: declarations.len(),
         consuming: consuming.clone(),
         ..Default::default()
@@ -101,14 +102,18 @@ pub(super) fn check_pass(
     report("function bodies");
     // Newly inferred consuming parameters change entry modes: errors of this
     // pass may be artifacts of the provisional borrowed entries.
+    let edge_count = forwarding.len();
+    // A newly checked caller can forward a store discovered on an earlier pass.
+    if *consuming.borrow() != consuming_before || !consuming_before.stores.is_empty() {
+        consume::propagate(consuming, forwarding);
+    }
     if *consuming.borrow() != consuming_before {
         if timings {
             eprintln!(
                 "Clust compiler:   ownership retry with {} forwarding edges",
-                forwarding.len()
+                edge_count
             );
         }
-        consume::propagate(consuming, forwarding);
         return Ok(Pass::Retry(contracts.clone()));
     }
     errors.extend(mono.borrow().ownership_errors.clone());
@@ -159,6 +164,7 @@ pub(super) fn check_pass(
             result_contracts: mono.borrow().result_contracts.clone(),
             consuming: consuming.clone(),
             bodies: mono.borrow().bodies.clone(),
+            declared_entries: mono.borrow().declared_entries,
             next_id: mono.borrow().next_id,
             auditing: true,
             ..Default::default()
@@ -241,6 +247,7 @@ pub(super) fn check_pass(
         function.c_export = foreign.exports.get(name).cloned();
     }
     let program = h::Program {
+        warnings: nominals.warnings.borrow().clone(),
         explicit_copies: nominals.explicit_copies.borrow().clone(),
         classes: nominals.classes(),
         functions,

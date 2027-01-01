@@ -14,22 +14,22 @@ fn measure(input: Array<u8>): u64 {
 
 fn deliver(data: Array<u8>, start: usize, n: usize): u64 {
     var body: Array<u8> = [];
-    appendRange(body, data, start, n);
+    append_range(body, data, start, n);
     return measure(body);
 }
 
 fn classify(line: Array<u8>): bool {
-    return containsError(line);
+    return contains_error(line);
 }
 
-fn isMatch(line: Array<u8>): bool {
+fn is_match(line: Array<u8>): bool {
     return classify(line);
 }
 
 pub extern "C" fn world(data: Array<u8>): u64 {
     let n = data.len() / 2;
     var x: Array<u8> = [];
-    appendRange(x, data, 0, n);
+    append_range(x, data, 0, n);
     var tick: usize = 0;
     while tick < 32 {
         var i: usize = 0;

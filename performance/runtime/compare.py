@@ -97,7 +97,7 @@ def prepare(work, report, rounds, pg):
     # explicit scheduling point per request so both providers execute.
     src = (TODO / "clust/main.cl").read_text()
     src = src.replace("fn main(): i32", "fn main(): async i32").replace(
-        "        out.clear();", "        yieldNow();\n        out.clear();")
+        "        out.clear();", "        yield_now();\n        out.clear();")
     (work / "todo.cl").write_text(src)
     cc("-c", TODO / "transport.c", "-o", work / "transport.o")
     source, expected = todo.corpus(4096)
@@ -112,8 +112,8 @@ def prepare(work, report, rounds, pg):
         if i >= 0:
             report["build"].append(build)
     if pg:
-        pgsrc = src[:src.index("fn emitTodo")] + (TODO / "clust/postgres.cl").read_text()
-        pgsrc += "\n" + src[src.index("fn readHeader"):]
+        pgsrc = src[:src.index("fn emit_todo")] + (TODO / "clust/postgres.cl").read_text()
+        pgsrc += "\n" + src[src.index("fn read_header"):]
         (work / "pg.cl").write_text(pgsrc)
         obj(work / "pg.cl", work / "pg.o")
         include = sp.check_output(["pg_config", "--includedir"], text=True).strip()

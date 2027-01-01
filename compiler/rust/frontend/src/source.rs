@@ -141,8 +141,15 @@ impl Source {
             .location(diagnostic.span.source_origin().start)
             .unwrap_or((1, 1));
         format!(
-            "{}:{line}:{column}: error[{}]: {}",
-            self.name, diagnostic.code, diagnostic.message
+            "{}:{line}:{column}: {}[{}]: {}",
+            self.name,
+            if diagnostic.code.starts_with('W') {
+                "warning"
+            } else {
+                "error"
+            },
+            diagnostic.code,
+            diagnostic.message
         )
     }
 }

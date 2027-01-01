@@ -26,7 +26,7 @@ fn hex4(data: Array<u8>, start: usize): usize {
     return n;
 }
 
-pub fn stringEnd(data: Array<u8>, start: usize): usize {
+pub fn string_end(data: Array<u8>, start: usize): usize {
     if start >= data.len() || data.at(start) != 34 { return 0; }
     var i = start + 1;
     while i < data.len() {
@@ -71,7 +71,7 @@ pub fn member(data: Array<u8>, key: str): usize {
     let start = space(data, 0);
     if start >= data.len() || data.at(start) != 123 { return 0; }
     let quote = space(data, start + 1);
-    let end = stringEnd(data, quote);
+    let end = string_end(data, quote);
     if end == 0 || end - quote != str_byte_len(key) + 2 { return 0; }
     var j: usize = 0;
     while j < str_byte_len(key) {
@@ -83,7 +83,7 @@ pub fn member(data: Array<u8>, key: str): usize {
     return space(data, colon + 1);
 }
 
-pub fn objectEnd(data: Array<u8>, after: usize): bool {
+pub fn object_end(data: Array<u8>, after: usize): bool {
     let i = space(data, after);
     return i < data.len() && data.at(i) == 125 && space(data, i + 1) == data.len();
 }

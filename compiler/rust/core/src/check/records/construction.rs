@@ -58,7 +58,7 @@ impl Nominals {
                         source: span.source,
                     });
                 }
-                if item.attributes.contains(&a::Attribute::ExplicitCopy)
+                if item.attributes.contains(&a::Attribute::Copy)
                     && fields.iter().any(|field| !self.explicit_copy(&field.ty))
                 {
                     return Err(error(item.span, "E0373", "Copy requires Copy fields"));
@@ -130,7 +130,7 @@ impl Nominals {
                         shape,
                     });
                 }
-                if item.attributes.contains(&a::Attribute::ExplicitCopy)
+                if item.attributes.contains(&a::Attribute::Copy)
                     && checked
                         .iter()
                         .flat_map(|v| &v.fields)

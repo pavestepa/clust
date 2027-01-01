@@ -156,12 +156,12 @@ pub fn emit(var b: Body, var m: Module, head: usize, index: usize, acc: usize,
     b.out.append_string(fmt3("  store i64 %sum.r, ptr %l~\n  store i64 %sum.n, ptr %l~\n  br label %b~\n",number(acc),number(index),number(head)));
 }
 
-// T2. At the trusted appendRange boundary the complete source range has
+// T2. At the trusted append_range boundary the complete source range has
 // already passed the ordinary bounds and distinct-descriptor guards. Only
 // allocate for a pristine destination. A failed speculative allocation
 // commits nothing and falls back to the original per-element pushes.
 pub fn grow(var out: String, var m: Module, dst: String, count: String) {
-    if m.explain { m.explanation.append("PURO appendRange T2 initial geometric capacity\n"); }
+    if m.explain { m.explanation.append("PURO append_range T2 initial geometric capacity\n"); }
     m.declare(String.new("declare ptr @realloc(ptr, i64)"));
     m.declare(String.new("declare i64 @llvm.ctlz.i64(i64, i1 immarg)"));
     // An empty stack-backed vector can bypass scalar spill on its first

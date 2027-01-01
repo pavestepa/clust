@@ -175,9 +175,9 @@ extern "C" fn lsp_inspect(op: i32, params: i32) -> i32 {
     })
 }
 unsafe extern "C" {
-    fn clustServer() -> i32;
+    fn clust_server() -> i32;
 }
 fn main() -> std::process::ExitCode {
     // SAFETY: the linked server has no arguments and returns a process status.
-    std::process::ExitCode::from(unsafe { clustServer() } as u8)
+    std::process::ExitCode::from(unsafe { clust_server() } as u8)
 }

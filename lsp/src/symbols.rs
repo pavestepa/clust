@@ -676,7 +676,7 @@ mod tests {
     }
     #[test]
     fn generic_chain_uses_the_receivers_type_argument() {
-        check("struct Box<T> { pub fn get(self): T {} } fn useBox(v:Box<string>){ v.get().slice(0,1); }",|index,d|{
+        check("struct Box<T> { pub fn get(self): T {} } fn use_box(v:Box<string>){ v.get().slice(0,1); }",|index,d|{
             let i=(0..d.words.len()).find(|&i|d.word(i)=="slice").unwrap();
             assert_eq!(index.receiver("test",i-2),"string");
         });

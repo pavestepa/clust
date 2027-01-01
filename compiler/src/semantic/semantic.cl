@@ -39,7 +39,7 @@ fn classify(b: Block, functions: Array<Node>, effects: Array<bool>, foreign: Arr
         if method==5 { return 13; }
         if method==4 { return 14; }
         if method==1 || method==2 { return 15; }
-        if name.equals(String.new("$core_bytes_appendRange")) { return 16; }
+        if name.equals(String.new("$core_bytes_append_range")) { return 16; }
         return 9;
     }
     if b.target.children.len()!=0 { return 8; }

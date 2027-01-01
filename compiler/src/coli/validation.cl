@@ -2,6 +2,7 @@
 // A binding can survive its original holder via a stored descriptor.
 use crate.provenance.{Flow,Origin,contains};
 use core.string.String;
+use core.option.Option;
 use crate.hir.Node;
 use crate.loader.site;
 use crate.flow.{Block,Builder};
@@ -195,7 +196,7 @@ fn conflict(body: Builder, definitions: Array<usize>, definition: usize, id: usi
 
 class Loans {
     pub definitions: Array<usize>;
-    flow: Flow;
+    pub flow: Flow;
     new(body: Builder, summaries: Array<Fact>, writes: Array<Fact>,
         types: crate.nominals.Registry, items: Array<crate.modules.ModuleDecl>) {
         var definitions: Array<usize> = [];
@@ -219,7 +220,7 @@ class Loans {
         self.flow = Flow.new(body,summaries,writes,types,items);
     }
 
-    fn access(self, body: Builder, id: usize, place: Node,
+    fn access(self, body: Builder, types: crate.nominals.Registry, synchronous: bool, id: usize, place: Node,
               exclusive: bool, replacement: bool, function: usize, var evidence: crate.suspension.Evidence, var errors: Array<Diagnostic>) {
         var i = self.flow.incoming.starts[id];
         let end = self.flow.incoming.starts[id+1];
@@ -232,6 +233,11 @@ class Loans {
             if (definition<body.blocks.len() && body.blocks[definition].op==12) || contains(access.ancestors,loan) ||
                (!exclusive && !self.flow.defs[loan].exclusive) { continue; }
             if conflict(body,self.definitions,definition,id,self.flow.origins[loan],access,replacement,function,evidence) {
+                // Keep the original proof on its success path. A discharged conflict
+                // cannot hide another loan at this same instruction.
+                if sequential(body,types,id,definition,self.flow,loan,access,replacement,synchronous) {
+                    continue;
+                }
                 let text = if replacement {"replacement conflicts with a borrow that is used later"}
                            else {"access conflicts with a borrow that is used later"};
                 report(body,self.flow,id,loan,text,errors);
@@ -266,7 +272,7 @@ class Loans {
         }
     }
 
-    pub fn check(self, body: Builder, function: usize, var evidence: crate.suspension.Evidence, var errors: Array<Diagnostic>) {
+    pub fn check(self, body: Builder, types: crate.nominals.Registry, synchronous: bool, function: usize, var evidence: crate.suspension.Evidence, var errors: Array<Diagnostic>) {
         if self.flow.defs.len()==0 { return; }
         var i: usize = 0;
         while i<body.blocks.len() {
@@ -281,13 +287,27 @@ class Loans {
                    (op==5 && (block.name.equals(String.new("raw_addr")) || block.name.equals(String.new("raw_addr_mut")))) {
                     let exclusive = op==3 || (op==4 && (body.locals[block.target.slot].flags & 3)==2) ||
                                     (op==5 && block.name.equals(String.new("raw_addr_mut")));
-                    self.access(body,i,block.args[0],exclusive,false,function,evidence,errors);
-                    if op==13 { self.access(body,i,block.args[1],false,false,function,evidence,errors); }
+                    self.access(body,types,synchronous,i,block.args[0],exclusive,false,function,evidence,errors);
+                    if op==13 { self.access(body,types,synchronous,i,block.args[1],false,false,function,evidence,errors); }
+                }
+                if op==12 || (op==4 && (body.locals[block.target.slot].flags & 3)==2) {
+                    let source = block.args[0];
+                    let def = self.definitions[source.slot];
+                    if def!=0 && def<=body.blocks.len() && body.blocks[def-1].op==18 &&
+                       !writable_field(body,types,self.flow,i,source) {
+                        errors.push(Diagnostic.new("E0381",String.new("field refers to a readonly object"),site(block.span)));
+                    }
+                }
+                if op==8 && block.args.len()>1 && self.flow.rows[i].paths.len()!=0 {
+                    let loan = stored_overlap(body,self.flow,i,block.args);
+                    if loan<self.flow.defs.len() {
+                        report(body,self.flow,i,loan,"a mutable argument also occurs in another argument's fields",errors);
+                    }
                 }
                 // A captured assignment target is reserved, not written,
                 // until the right-hand side has finished evaluating.
                 if op!=4 && op!=12 && op!=17 && op!=18 && !((op==8 || op==20) && (body.locals[block.target.slot].flags & 3)!=0) {
-                    self.access(body,i,block.target,true,true,function,evidence,errors);
+                    self.access(body,types,synchronous,i,block.target,true,true,function,evidence,errors);
                 }
             }
             i += 1;
@@ -295,10 +315,17 @@ class Loans {
     }
 }
 
-fn conflicts(functions: Array<Node>, body: Builder, summaries: Array<Fact>, writes: Array<Fact>, types: crate.nominals.Registry,
-             items: Array<crate.modules.ModuleDecl>, function: usize, effects: Array<bool>, exposes: Array<bool>, var evidence: crate.suspension.Evidence, var errors: Array<Diagnostic>) {
+fn conflicts(functions: Array<Node>, body: Builder, graphs: Array<Builder>, summaries: Array<Fact>, writes: Array<Fact>, types: crate.nominals.Registry,
+             items: Array<crate.modules.ModuleDecl>, function: usize, effects: Array<bool>, exposes: Array<bool>, var evidence: crate.suspension.Evidence,
+             var task_errors: Array<Diagnostic>, var errors: Array<Diagnostic>) {
     let loans = Loans.new(body,summaries,writes,types,items);
-    loans.check(body,function,evidence,errors);
+    loans.check(body,types,functions[function].flags==0,function,evidence,errors);
+    if effects[function] && errors.len()==0 && task_errors.len()==0 {
+        let pc = crate.linked_tasks.violation(body,loans.flow,graphs,types);
+        if pc<body.blocks.len() {
+            task_errors.push(Diagnostic.new("E0950",String.new("wait for this task before a conflicting access or leaving the scope"),site(body.blocks[pc].span)));
+        }
+    }
     if errors.len()==0 { local_addresses(functions,body,loans.definitions,effects,exposes,types,items,errors); }
 }
 
@@ -637,7 +664,9 @@ pub fn check(functions: Array<Node>, graphs: Array<Builder>, summaries: Array<Fa
     let callers = edges.reverse();
     callers.propagate(effects);
     callers.propagate(exposes);
-    while i<graphs.len() { conflicts(functions,graphs[i],summaries,writes,types,items,i,effects,exposes,evidence,errors); i += 1; }
+    // Preserve the usual precedence of ownership and initialization errors.
+    var task_errors: Array<Diagnostic> = [];
+    while i<graphs.len() { conflicts(functions,graphs[i],graphs,summaries,writes,types,items,i,effects,exposes,evidence,task_errors,errors); i += 1; }
     i = 0;
     while i<graphs.len() {
         let body = graphs[i];
@@ -669,6 +698,10 @@ pub fn check(functions: Array<Node>, graphs: Array<Builder>, summaries: Array<Fa
         i += 1;
     }
     if errors.len()!=0 { return; }
+    match task_errors.pop() {
+        Option.Some(problem)=>{ errors.push(problem); return; },
+        Option.None=>{}
+    };
     crate.suspension.check(functions,graphs,summaries,effects,types,items,evidence,errors);
     if errors.len()!=0 { return; }
     i = 0;
@@ -781,4 +814,216 @@ pub class Checked {
         return self.complete && self.graphs.len()==self.effects.len() &&
             self.graphs.len()==self.summaries.len() && self.graphs.len()==self.writes.len();
     }
+}
+
+// A named alias retains a particular object. A sequential operation can
+// update that object or one of its fields. A read of an ancestor may
+// recover the child. A mutable ancestor could replace it. Call arguments
+// still reserve their targets for the complete call.
+fn sequential(body: Builder, types: crate.nominals.Registry, id: usize, definition: usize,
+              flow: Flow, loan: usize, access: Origin, replacement: bool, synchronous: bool): bool {
+    if definition>=body.blocks.len() { return false; }
+    let origin = flow.origins[loan];
+    if origin.places.len()==0 || access.places.len()==0 { return false; }
+    // A selector can return any of its inputs. Prove every possible
+    // collision without weakening temporary argument exclusivity.
+    var i: usize = 0;
+    while i<origin.places.len() {
+        var j: usize = 0;
+        while j<access.places.len() {
+            if overlaps(origin.places[i],access.places[j]) &&
+               !sequential_path(body,types,id,definition,flow,loan,origin.places[i],access.places[j],replacement,synchronous) { return false; }
+            j += 1;
+        }
+        i += 1;
+    }
+    return true;
+}
+
+fn sequential_path(body: Builder, types: crate.nominals.Registry, id: usize, definition: usize,
+                   flow: Flow, loan: usize, owner: Node, path: Node, replacement: bool, synchronous: bool): bool {
+    let prior = body.blocks[definition];
+    let current = body.blocks[id];
+    let parent_read = owner.children.len()>path.children.len() && !replacement && current.op==4 && (body.locals[current.target.slot].flags & 3)==1 &&
+        crate.returns.prefix(path,owner);
+    if !parent_read && !crate.returns.prefix(owner,path) { return false; }
+    let alias = prior.target.slot;
+    let local = body.locals[alias];
+    let root = body.locals[owner.slot];
+    if contains(body.parameters,owner.slot) {
+        let key = types.find(root.ty);
+        if (root.flags & 3)!=2 || key>=types.instances.len() || !types.instances[key].handle { return false; }
+    } else if (root.flags & 3)!=0 { return false; }
+    let stored = (prior.op==8 || prior.op==17) && stored_field(body,types,flow.rows[id],loan);
+    if !stored && (prior.op!=4 || prior.target.children.len()!=0 || local.name.len()==0 ||
+       local.name.at(0)==60 || (local.flags & 3)==0) { return false; }
+    // Follow the physical layout. An index, variant or descriptor cannot
+    // establish a stable inline path from this owner.
+    var ty = crate.expressions.copy_name(root.ty);
+    var layout = root.layout;
+    var depth: usize = 0;
+    while true {
+        let key = types.find(ty);
+        if depth==owner.children.len() {
+            if key>=types.instances.len() || types.instances[key].ty.copyable { return false; }
+            // A direct suspension pins class storage in this task.
+            if !synchronous && !types.instances[key].handle { return false; }
+            if stored {
+                if !types.instances[key].handle { return false; }
+            } else if !ty.equals(local.ty) || layout!=local.layout { return false; }
+        }
+        if depth==path.children.len() {
+            if !parent_read { break; }
+            if key>=types.instances.len() || types.instances[key].ty.copyable { return false; }
+        }
+        if parent_read && depth==owner.children.len() { break; }
+        let step = if parent_read {crate.hir.copy_place(owner.children[depth])} else {crate.hir.copy_place(path.children[depth])};
+        if step.kind!=2 || key>=types.instances.len() || step.slot>=types.instances[key].fields.len() { return false; }
+        ty = types.field_type(key,layout,step.slot);
+        layout = types.inner(layout,step.slot);
+        depth += 1;
+    }
+    if !replacement && current.op==13 {
+        // Identity observes both handles without retaining them.
+        let key = types.find(ty);
+        if key>=types.instances.len() || !types.instances[key].handle || types.instances[key].ty.copyable { return false; }
+    } else if !replacement && current.op==4 {
+        let key = types.find(ty);
+        if key>=types.instances.len() || types.instances[key].ty.copyable { return false; }
+        let name = body.locals[current.target.slot].name;
+        if name.len()==0 || (name.at(0)==60 && !name.equals(String.new("<pattern view>")) &&
+            !name.equals(String.new("<temporary>"))) { return false; }
+    } else {
+        if (replacement && current.op!=1 && current.op!=6) || (!replacement && current.op!=2) ||
+           depth<=owner.children.len() { return false; }
+        if crate.hir.integer(ty)>=12 && !ty.equals(String.new("bool")) && !ty.equals(String.new("char")) &&
+           !ty.equals(String.new("f32")) && !ty.equals(String.new("f64")) { return false; }
+    }
+    // Check the use shape too. A transformed MIR may pass a descriptor
+    // directly to a call without creating the usual argument temporary.
+    var i: usize = 0;
+    while i<body.blocks.len() {
+        let block = body.blocks[i];
+        if block.kind==7 && block.op==20 { return false; }
+        if !stored && block.kind==7 && block.op!=2 && block.op!=4 && block.op!=12 {
+            var j: usize = 0;
+            while j<block.args.len() {
+                if reads(block.args[j],alias) { return false; }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+    return true;
+}
+
+// Only a component of a named local class can hold a persistent identity.
+// A call argument temporary must still reserve its source until the call.
+fn stored_field(body: Builder, types: crate.nominals.Registry, row: crate.provenance.Bindings, loan: usize): bool {
+    var i: usize = 0;
+    while i<row.paths.len() {
+        let path = row.paths[i];
+        if row.loans[i]==loan && path.children.len()!=0 {
+            let holder = body.locals[path.slot];
+            let key = types.find(holder.ty);
+            if holder.name.len()>0 && holder.name.at(0)!=60 && key<types.instances.len() && types.instances[key].handle {
+                var j: usize = 0;
+                while j<path.children.len() && path.children[j].kind==2 { j += 1; }
+                if j==path.children.len() { return true; }
+            }
+        }
+        i += 1;
+    }
+    return false;
+}
+
+// Borrowing an entire holder does not load its fields. Check their origins
+// at the call itself, when all argument reservations are simultaneously live.
+fn stored_overlap(body: Builder, flow: Flow, id: usize, args: Array<Node>): usize {
+    let row = flow.rows[id];
+    var k: usize = 0;
+    while k<row.paths.len() && row.paths[k].children.len()==0 { k += 1; }
+    if k==row.paths.len() { return flow.defs.len(); }
+    var i: usize = 0;
+    while i<args.len() {
+        let arg = args[i];
+        if arg.kind==2 && (body.locals[arg.slot].flags & 3)==2 {
+            let exclusive = flow.resolve(id,arg);
+            var j: usize = 0;
+            while j<args.len() {
+                if i!=j && args[j].kind!=3 {
+                    let holder = flow.resolve(id,args[j]);
+                    var work: Array<Node> = [];
+                    var n: usize = 0;
+                    while n<holder.places.len() { work.push(crate.hir.copy_place(holder.places[n])); n += 1; }
+                    var seen: Array<usize> = [];
+                    n = 0;
+                    while n<work.len() {
+                        k = 0;
+                        while k<row.paths.len() {
+                            let loan = row.loans[k];
+                            if work[n].children.len()<row.paths[k].children.len() &&
+                               crate.provenance.compatible(work[n],row.paths[k]) && !contains(seen,loan) {
+                                seen.push(loan);
+                                let targets = flow.origins[loan].places;
+                                var t: usize = 0;
+                                while t<targets.len() {
+                                    var p: usize = 0;
+                                    while p<exclusive.places.len() {
+                                        if overlaps(exclusive.places[p],targets[t]) { return loan; }
+                                        p += 1;
+                                    }
+                                    work.push(crate.hir.copy_place(targets[t]));
+                                    t += 1;
+                                }
+                            }
+                            k += 1;
+                        }
+                        n += 1;
+                    }
+                }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+    return flow.defs.len();
+}
+
+// A mutable wrapper alone cannot grant write access to the object it
+// references. Require a single writable source and no readonly aliases.
+fn writable_field(body: Builder, types: crate.nominals.Registry, flow: Flow, id: usize, source: Node): bool {
+    let key = types.find(body.locals[source.slot].ty);
+    if key>=types.instances.len() || !types.instances[key].handle || types.instances[key].ty.copyable { return false; }
+    let target = flow.resolve(id,source);
+    if target.places.len()!=1 { return false; }
+    let owner = target.places[0];
+    if (body.locals[owner.slot].flags & 7)!=4 || contains(body.parameters,owner.slot) { return false; }
+    var i: usize = 0;
+    while i<owner.children.len() {
+        if owner.children[i].kind!=2 { return false; }
+        i += 1;
+    }
+    let row = flow.rows[id];
+    var found = false;
+    i = 0;
+    while i<row.paths.len() {
+        if row.paths[i].slot==source.slot {
+            let loan = row.loans[i];
+            let site = flow.defs[loan].site;
+            if found || site>=body.blocks.len() || (body.blocks[site].op!=8 && body.blocks[site].op!=17) { return false; }
+            found = true;
+            let parents = flow.origins[loan].parents;
+            var j: usize = 0;
+            while j<parents.len() {
+                let prior = flow.defs[parents[j]].site;
+                if prior>=body.blocks.len() || body.blocks[prior].op!=4 { return false; }
+                let local = body.locals[body.blocks[prior].target.slot];
+                if !local.name.equals(String.new("<temporary>")) && (local.flags & 3)!=2 { return false; }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+    return found;
 }

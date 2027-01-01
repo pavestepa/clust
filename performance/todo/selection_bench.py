@@ -53,7 +53,7 @@ def build():
             offers = [s for s in code.splitlines() if s.startswith('; clust.buffers.')]
             direct = stage != 'f1'
             assert len(offers) == (2+int(binary) if direct else 0)
-            assert 'borrowedResponse' not in code
+            assert 'borrowed_response' not in code
             if stage == 'f3':
                 assert all('clust.buffers.v2' in s for s in offers)
                 assert any(s.startswith('ARCO F3 ') for s in plans)

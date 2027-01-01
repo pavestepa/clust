@@ -39,7 +39,7 @@ pub(crate) struct Storage {
     pub initial: BTreeMap<usize, usize>,
     // Block -> (result slot of at, packed byte offset).
     pub loads: BTreeMap<usize, (usize, usize)>,
-    // Result slot of at or at_mut -> leaf mask needed by a checked loan.
+    // Result slot of at or __index_write -> leaf mask needed by a checked loan.
     pub snapshots: BTreeMap<usize, usize>,
     // Calls with a dedicated readonly entry for this exact physical layout.
     pub readers: BTreeMap<usize, Reader>,
@@ -82,7 +82,7 @@ impl Reservation {
                 if push.replace(site).is_some() {
                     return None;
                 }
-            } else if !["len", "set", "at", "at_mut"]
+            } else if !["len", "set", "at", "__index_write"]
                 .iter()
                 .any(|op| name.starts_with(&format!("$core_vec.{op}$")))
             {

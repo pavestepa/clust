@@ -4,7 +4,7 @@ use super::*;
 fn colon_signatures_and_typed_lambda_expressions() {
     module("interface I {read(self): i32;} class C: I {new() {} pub read(self): i32 {return 1;}} fn main(): i32 {let f=(value: i32) => i32 {return value + 1;}; let g=() => i32 {return 2;}; return f(g());}");
     module("fn main(): i32 {let f=fn(value: i32): i32 {return value;}; return f((7));}");
-    let parsed=module("fn bytes(): async {u8;2} {return {3,4};} fn unit(): async {yieldNow();} fn main(): async {let f: () => async {u8;2} = () => async {u8;2} {return {1,2};};}");
+    let parsed=module("fn bytes(): async {u8;2} {return {3,4};} fn unit(): async {yield_now();} fn main(): async {let f: () => async {u8;2} = () => async {u8;2} {return {1,2};};}");
     assert!(
         matches!(&parsed.items[0].kind, ItemKind::Function(function) if function.async_effect && matches!(function.result.kind, TypeKind::Array{..}))
     );

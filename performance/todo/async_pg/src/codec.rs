@@ -20,10 +20,10 @@ pub enum Codec {
 
 type Native = unsafe extern "C" fn(i64, i32, i32, i32, i32) -> i32;
 extern "C" {
-    fn coliCodec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
-    fn puroCodec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
+    fn coli_codec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
+    fn puro_codec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
     #[cfg(target_os = "macos")]
-    fn arm64Codec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
+    fn arm64_codec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
 }
 
 // Call-scoped borrowed input and owned output. No pointer crosses an await.
@@ -33,7 +33,7 @@ struct Context<'a> {
 }
 
 #[no_mangle]
-unsafe extern "C" fn readInput(ctx: i64, dest: *mut u8, len: usize) -> i32 {
+unsafe extern "C" fn read_input(ctx: i64, dest: *mut u8, len: usize) -> i32 {
     let cx = &*(ctx as *const Context);
     assert_eq!(cx.input.len(), len);
     if len != 0 {
@@ -43,7 +43,7 @@ unsafe extern "C" fn readInput(ctx: i64, dest: *mut u8, len: usize) -> i32 {
 }
 
 #[no_mangle]
-unsafe extern "C" fn writeOutput(ctx: i64, src: *const u8, len: usize) -> i32 {
+unsafe extern "C" fn write_output(ctx: i64, src: *const u8, len: usize) -> i32 {
     let cx = &mut *(ctx as *mut Context);
     if len != 0 {
         cx.output.extend_from_slice(slice::from_raw_parts(src, len));
@@ -54,10 +54,10 @@ unsafe extern "C" fn writeOutput(ctx: i64, src: *const u8, len: usize) -> i32 {
 impl Codec {
     fn call(self, kind: i32, id: i32, done: bool, input: &[u8]) -> (i32, Vec<u8>) {
         let f: Native = match self {
-            Self::Coli => coliCodec,
-            Self::Puro => puroCodec,
+            Self::Coli => coli_codec,
+            Self::Puro => puro_codec,
             #[cfg(target_os = "macos")]
-            Self::Arm64 => arm64Codec,
+            Self::Arm64 => arm64_codec,
             Self::Rust => unreachable!(),
         };
         assert!(input.len() <= 1024);

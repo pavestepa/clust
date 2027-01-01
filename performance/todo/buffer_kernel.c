@@ -23,22 +23,22 @@ typedef struct {
     size_t n;
 } Source;
 
-extern uint64_t copiedRecord(int64_t, size_t);
-extern uint64_t direct(int64_t, size_t, Frame *) __asm__("_copiedRecord.clust.f2");
+extern uint64_t copied_record(int64_t, size_t);
+extern uint64_t direct(int64_t, size_t, Frame *) __asm__("_copied_record.clust.f2");
 
-int32_t readInput(int64_t ctx, uint8_t *p, size_t n) {
+int32_t read_input(int64_t ctx, uint8_t *p, size_t n) {
     const Source *src = (const Source *)(intptr_t)ctx;
     assert(src->n == n);
     if (n) memcpy(p, src->data, n);
     return 0;
 }
-int32_t writeOutput(int64_t ctx, const uint8_t *p, size_t n) {
+int32_t write_output(int64_t ctx, const uint8_t *p, size_t n) {
     (void)ctx;
     (void)p;
     (void)n;
     abort();
 }
-int32_t setRequest(int64_t ctx, int32_t id, int32_t size) {
+int32_t set_request(int64_t ctx, int32_t id, int32_t size) {
     (void)ctx;
     (void)id;
     (void)size;
@@ -67,7 +67,7 @@ static void batch(const uint8_t *data, size_t n, unsigned round, unsigned positi
     } else {
         for (unsigned i = 0; i < count; ++i) {
             Source source = {data, n};
-            sum += copiedRecord((intptr_t)&source, n);
+            sum += copied_record((intptr_t)&source, n);
         }
     }
     uint64_t ns = now() - start;

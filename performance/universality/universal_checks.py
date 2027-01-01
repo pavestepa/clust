@@ -75,10 +75,10 @@ def observers(compiler):
             count += 1
     print(count,'independent byte sums',flush=True)
     fixture = (HERE/'incremental.cl').read_text()
-    wrappers = ('fn sumRows(a:Array<u8>):u64 { return inspect(a); }\n'
+    wrappers = ('fn sum_rows(a:Array<u8>):u64 { return inspect(a); }\n'
                 'fn inspect(a:Array<u8>):u64 { return measure(a); }\n')
     src = OUT/'forwarded.cl'
-    src.write_text(fixture[:fixture.index('fn sumRows(')]+helper+wrappers+fixture[fixture.index('pub extern'):])
+    src.write_text(fixture[:fixture.index('fn sum_rows(')]+helper+wrappers+fixture[fixture.index('pub extern'):])
     return src,dict(examples=count,ir=sha256(ir).hexdigest())
 
 

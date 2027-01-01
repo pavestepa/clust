@@ -308,7 +308,7 @@ The specific syntax for conflict resolution is defined by a separate specificati
 
 ## 5.5. Methods
 
-Clust method declarations do not require the `fn` keyword.
+Use `fn` for ordinary class and struct methods. The parser also accepts the earlier spelling without `fn`.
 
 The instance receiver is denoted by `self`.
 
@@ -461,7 +461,7 @@ listen(cat) // Calls Cat.speak.
 
 A return type of `Animal` MAY return either a `Dog` or a `Cat` on different execution paths. An `Animal` field MAY retain either subclass, and a `Vec<Animal>` MAY contain both at the same time. The representation MUST retain each element's complete concrete object and class dispatch behavior.
 
-Subtype conversion MUST NOT copy only base fields, detach the base subobject, implicitly clone a non-Clone value, or discard derived state. Borrowed representations MUST NOT outlive their complete owner. Owning representations MUST retain ownership of the complete concrete object and run its full destructor chain when ownership ends.
+Subtype conversion MUST NOT copy only base fields, detach the base subobject, implicitly clone a non-Copy value, or discard derived state. Borrowed representations MUST NOT outlive their complete owner. Owning representations MUST retain ownership of the complete concrete object and run its full destructor chain when ownership ends.
 
 Passing a `Dog` through a mutable `Animal` view permits mutations supported by the `Animal` contract, but MUST NOT permit replacing a storage slot declared as `Dog` with a `Cat`. A slot declared as `Animal` may be assigned either subtype according to its ordinary mutability and ownership rules.
 
@@ -732,13 +732,21 @@ Application source has no view bindings. The CLI and the language server reject 
 
 ## 9.4. Semantics of T
 
+The [application rules](docs/semantics/behavior.md#assignment-and-authority) in this section and Sections 9.5, 9.18 and 15.6 apply by default. Compiler selection, optimization level and physical placement must preserve the same observable results. COLI must prove the lifetime and access requirements of the source program without requiring ownership annotations.
+
 Ordinary access to a value of type `T` provides read access.
 
-Ordinary assignment follows the complete concrete type's Clone contract, including through base classes and interfaces. Without Clone, COLI infers a borrow or transfer. Copy alone never authorizes implicit copying. See Section 9.18.
+Ordinary assignment follows the complete concrete type's `Copy` contract, including through base classes and interfaces. An ordinary local binding preserves identity unless the type is a value type or declares `[Copy]`. COLI infers lifetimes and storage under these rules. See Section 9.18.
 
-Use ordinary non-Clone aggregates for task-local aliases and shared T for synchronized access.
+A completed write to a live local object is visible through its other local names, including a name returned by a function that forwards that object. The later use of such a name does not make the entire interval read-only. Check the duration of each actual access. Preserve read-only parameters, reject simultaneous conflicting arguments and never keep an alias past owner replacement or destruction.
 
-At the same time, the compiler may store the value as a fully owned inline value.
+Storing a non-Copy class object in a field preserves its identity. When the original name and a path through the field remain usable, both observe the same completed updates. This rule also applies across constructors, factories, getters and setters. A conditional store changes the field only on paths that execute the store. A choice between existing objects keeps the identity of the selected object. Evaluate the condition once. Preserve all effects of the selected path in source order, including cleanup of the displaced field. A writable holder alone cannot grant permission to mutate a read-only object. Every execution path must preserve a single cleanup of each owned object.
+
+Rebinding a mutable local to a fresh object leaves existing references to the previous object intact. This holds across nested scopes and loop iterations. A skipped assignment keeps the previous binding. When an outer binding receives an object from an inner scope, only the object's lifetime extends. Names declared inside the scope remain local. A failed construction never publishes a replacement. Replacing an owning field still requires proof that no later access needs the displaced object. When several objects could supply a result, every possible origin must permit the next access.
+
+A direct async call runs in the current task. Suspension preserves the identity of live class objects. A returned reference must have an origin that outlives the completed call. A spawned task must independently satisfy its transfer contract under Section 15.6.
+
+Use ordinary non-Copy aggregates for local aliases and for the scoped child access in Section 15.6. Synchronized shared state has a separate contract. The compiler may store an object inline when that representation preserves its identity and lifetime.
 
 The concept of a logical reference in Clust does not have to correspond to a physical pointer in machine memory.
 
@@ -756,7 +764,7 @@ The compiler may represent such access through a unique internal reference.
 
 For an ordinary local variable, `var` also denotes permission to change the corresponding value or binding within the language's rules. Assigning another class value to a `var` local that refers to a class object rebinds the local: it then refers to the other object, and the object it referred to before is neither changed nor replaced.
 
-A read-only parameter of a value type is the callee's own copy. It may be made mutable inside the callee with `var x;` or shadowed with `var x = x;`; the change never reaches the caller. A read-only class parameter MUST NOT be promoted, because the caller keeps read access to the object; the diagnostic points to declaring the parameter as `var c: C`. How a parameter is passed (by value, by address, or copied in and out for a `var` parameter) is a compiler decision that MUST NOT change these results.
+A read-only parameter remains read-only, including a scalar. Neither `var x;` nor `var x = x;` may turn that parameter into a mutable binding. A different local may hold a mutable independent value, for example `var next = x;` for an integer. To update the caller's object, declare a `var` parameter. An initialized local owner may still be promoted in place when COLI proves exclusive access.
 
 `var` must not mean automatic ownership transfer.
 
@@ -833,7 +841,7 @@ The compiler may internally use equivalents of Rust move, borrow, mutable borrow
 
 However, user code is not required to specify these operations explicitly.
 
-The compiler must not silently clone arbitrary non-Clone objects to repair invalid ownership.
+The compiler must not silently clone arbitrary non-Copy objects to repair invalid ownership.
 
 ## 9.9. Lifetimes
 
@@ -970,9 +978,11 @@ For an inherited class, COLI MUST retain ownership of the complete derived value
 
 ## 9.18. Copy and Clone
 
-[Clone] enables automatic independent copying on assignment. [Copy] enables explicit copying. Neither implies the other. The [behavior contract](docs/semantics/behavior.md#independent-capabilities) defines derivation and dispatch. COLI may elide physical copies only when all observations agree.
+Use `.clone()` to request an independent value without a declaration attribute or generic bound. Evaluate the receiver exactly once. Clone the active enum payload, tuple members, aggregate fields and array elements recursively. Cloning a class creates a fresh identity. Each owner is destroyed exactly once. A handle such as a weak observer retains the identity of its target. A resource with a unique external owner requires an explicit duplication operation before its owner can be cloned.
 
-The application text type is `string`. The only application array type is `Array<T>`. Its assignment always preserves reference semantics. Its explicit copy operation requires T to implement Copy.
+`[Copy]` requests automatic independent assignment and requires copyable state. A redundant `.clone()` on a type marked `[Copy]` is valid and produces warning `W0001`. The legacy `[Clone]` spelling is accepted for migration and has no effect on assignment. Migrate old automatic copies to `[Copy]` or an explicit `.clone()`. See the [behavior contract](docs/semantics/behavior.md#independent-capabilities). COLI may elide physical copies only when all observations agree.
+
+The application text type is `string`. The application array type is `Array<T>`. Binding an array preserves the sequence identity. `items.clone()` creates an independent sequence. The older `items.copy()` requires `T: Copy`. A writable index is a place for both field updates and mutable calls. In `items[index()].finish()`, evaluate the receiver and index once, check the bounds, then invoke the method on the element in storage. Read-only receivers retain their access restrictions.
 
 ## 9.19. Optimizer Restrictions
 
@@ -995,7 +1005,7 @@ COLI must not perform an optimization if it violates:
 
 ## 10.1. Functions
 
-Free function declarations require the `fn` keyword. Class methods omit `fn`. Result types use `: T` (`: async T` for a suspending function); an omitted result means unit, and ordinary value returns use explicit `return`. The former `-> T` spelling is deprecated.
+Free function declarations require the `fn` keyword. Use `fn` for ordinary methods as described in Section 5.5. Result types use `: T` (`: async T` for a suspending function); an omitted result means unit, and ordinary value returns use explicit `return`. The former `-> T` spelling is deprecated.
 
 Clust functions have statically determined argument and result types.
 
@@ -1279,6 +1289,12 @@ The native scheduler must use verified task mobility and ownership transfer when
 The compiler must check whether values may be transferred between threads.
 
 COLI must establish equivalent transfer and shared-access guarantees independently of backend representation.
+
+A child may use linked class objects from its parent when COLI proves that the owners stay live, access permissions hold, and no conflicting operation can run before the child finishes. The child sees the original identities. Completed mutations are visible after the wait. The proof must cover cancellation and failure as well as normal return. A scoped transfer grants no permission to share mutable state concurrently or migrate the frame to another thread.
+
+A parent may work, suspend and start additional linked children before waiting. Several tasks may read the same object. A write requires exclusive access to every path it can affect. Different fields of one object may be updated concurrently when the compiler proves the paths independent, including through stored references. Different field names alone do not prove independence.
+
+Each linked child must have a matching `join()` or `cancel()` on every normal path from publication to scope exit. A wait releases only that child's access. Check each new access against all remaining children and all possible origins. On failure or cancellation, finish cleanup of all live linked children before releasing their owners.
 
 A spawned task owns a child cancellation scope. Its result MUST NOT become observable through `join()` before all of its descendants have terminated and performed their cleanup. Completing a task requests cancellation of its remaining unjoined descendants. Explicit cancellation consumes the task handle and waits for termination; destroying an unjoined handle requests cancellation without blocking the current phase. The root must drain all remaining owned work before process completion.
 
@@ -1591,9 +1607,9 @@ The following invariants take priority over the convenience of a particular impl
 
 17. **Ordinary Clust code does not require explicit move, &T, &mut T, or lifetime annotations.**
 
-18. **Var denotes mutable access with the corresponding uniqueness requirements. An initialized owner may be promoted in place with var owner; subject to COLI. A read-only value-type parameter is an owner; a read-only class parameter is not.**
+18. **`var` requires exclusive access during mutation. COLI may allow promotion of an initialized local owner. Read-only parameters cannot be promoted.**
 
-19. **The compiler must not implicitly clone arbitrary non-Clone values.**
+19. **The compiler must not implicitly clone arbitrary non-Copy values.**
 
 20. **Weak references do not own objects.**
 
@@ -1633,7 +1649,7 @@ The following invariants take priority over the convenience of a particular impl
 
 38. **Raw memory operations require explicit `unsafe*` scopes. Safe APIs must encapsulate their validity obligations.**
 
-39. **Application source has no explicit COLI views. Clone governs assignment across all aggregate kinds.**
+39. **Application source has no explicit COLI views. Copy governs assignment across all aggregate kinds.**
 
 ---
 

@@ -1,4 +1,4 @@
-use core.bytes.appendRange;
+use core.bytes.append_range;
 
 class Packet {
     pub id: usize
@@ -16,7 +16,7 @@ class Packet {
         self.payload = bytes.copy();
     }
 
-    pub fn replaceAndMark(var self, bytes: Array<u8>) {
+    pub fn replace_and_mark(var self, bytes: Array<u8>) {
         self.payload = bytes.copy();
         self.ready = true;
     }
@@ -27,10 +27,10 @@ class Packet {
 }
 
 fn write(input: Array<u8>, var out: Array<u8>) {
-    appendRange(out, input.copy(), 0, input.len());
+    append_range(out, input.copy(), 0, input.len());
 }
 
-unsafe fn importBytes(src: *u8, count: usize, var out: Array<u8>) {
+unsafe fn import_bytes(src: *u8, count: usize, var out: Array<u8>) {
     assert(count <= 8);
     out.clear();
     out.reserve(count);
@@ -41,7 +41,7 @@ unsafe fn importBytes(src: *u8, count: usize, var out: Array<u8>) {
     }
 }
 
-unsafe fn repeatByte(src: *u8, count: usize, var out: Array<u8>) {
+unsafe fn repeat_byte(src: *u8, count: usize, var out: Array<u8>) {
     out.clear();
     out.reserve(count);
     var i: usize = 0;
@@ -55,11 +55,11 @@ fn main(): i32 {
     let byte: u8 = 5;
     var buffer: Array<u8> = [];
     unsafe* {
-        importBytes(&byte, 1, buffer);
+        import_bytes(&byte, 1, buffer);
         assert(buffer.len() == 1 && buffer[0] == 5);
-        importBytes(&byte, 0, buffer);
+        import_bytes(&byte, 0, buffer);
         assert(buffer.len() == 0);
-        repeatByte(&byte, 2, buffer);
+        repeat_byte(&byte, 2, buffer);
         assert(buffer.len() == 2 && buffer[1] == 5);
     }
     var p = Packet.new(1);
@@ -82,7 +82,7 @@ fn main(): i32 {
     p.replace(a);
     assert(p.payload.capacity() == 1);
     a.push(4);
-    p.replaceAndMark(a);
+    p.replace_and_mark(a);
     assert(p.ready);
     var out: Array<u8> = [];
     write(p.payload, out);
@@ -93,7 +93,7 @@ fn main(): i32 {
     var rows: Array<Packet> = [];
     rows.push(p);
     rows.push(Packet.new(2));
-    var second = rows.at_mut(1);
+    var second = rows[1];
     second.replace(out);
     assert(rows[1].first() == 3 && rows[0].ready);
     return 0;

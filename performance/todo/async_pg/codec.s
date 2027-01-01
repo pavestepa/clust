@@ -10,8 +10,8 @@
 .endmacro
 .text
 .p2align 2
-.globl _arm64Codec
-_arm64Codec:
+.globl _arm64_codec
+_arm64_codec:
     stp x29, x30, [sp, #-80]!
     mov x29, sp
     stp x19, x20, [sp, #16]
@@ -29,7 +29,7 @@ _arm64Codec:
     mov x25, x26
     mov x1, x24
     mov w2, w4
-    bl _readInput
+    bl _read_input
     cbz w20, Ldecode
     cmp w20, #1
     b.eq Lrow
@@ -156,7 +156,7 @@ Lsuccess:
     mov x0, x19
     mov x1, x26
     sub x2, x25, x26
-    bl _writeOutput
+    bl _write_output
     mov w20, #1
     b Lreturn
 Lbad:

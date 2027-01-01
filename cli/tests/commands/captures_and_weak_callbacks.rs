@@ -5,6 +5,18 @@ fn owner_promotion_requires_live_ownership_and_respects_loans() {
     let project = Project::new("fn main(): i32 {let value=2;var value;value+=5;return value;}");
     let result = project.run(&["run", "main.cl"]);
     assert_eq!(result.status.code(), Some(7), "{:?}", result.stderr);
+    // Promotion permits rebinding the local while an earlier observer
+    // continues to refer to its original object.
+    fs::write(project.0.join("main.cl"),
+        "class C {pub v:i32;new(v:i32){self.v=v;}} fn main(): i32 {let a=C.new(1);let alias=a;var a;a=C.new(2);return alias.v*10+a.v;}",
+    ).unwrap();
+    let result = project.run(&["run", "main.cl"]);
+    assert_eq!(result.status.code(), Some(12), "{:?}", result.stderr);
+    fs::write(project.0.join("main.cl"),
+        "class C {pub v:i32;new(v:i32){self.v=v;}} fn main(): i32 {let a=C.new(1);let alias=a;var a;if a.v==1 {a=C.new(2);}return alias.v*10+a.v;}",
+    ).unwrap();
+    let result = project.run(&["run", "main.cl"]);
+    assert_eq!(result.status.code(), Some(12), "{:?}", result.stderr);
     for (source, code) in [
         (
             "class C {pub v:i32;new(v:i32){self.v=v;}} fn main(): i32 {let a=C.new(1);let alias=a;var alias;return alias.v;}",
@@ -12,10 +24,6 @@ fn owner_promotion_requires_live_ownership_and_respects_loans() {
         ),
         (
             "class C {pub v:i32;new(v:i32){self.v=v;}} fn main(): i32 {let a=C.new(1);var a;var alias=a;var a;return alias.v;}",
-            "E0381",
-        ),
-        (
-            "class C {pub v:i32;new(v:i32){self.v=v;}} fn main(): i32 {let a=C.new(1);let alias=a;var a;a=C.new(2);return alias.v;}",
             "E0381",
         ),
         ("fn main(): i32 {let a=1;a=2;var a;return a;}", "E0317"),

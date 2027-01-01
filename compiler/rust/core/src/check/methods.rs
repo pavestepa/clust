@@ -1,4 +1,5 @@
 use super::*;
+mod cloning;
 /// Methods become named functions; receiver flags force borrowed entries.
 pub(super) fn collect(module: &a::Module) -> a::Module {
     let mut module = module.clone();

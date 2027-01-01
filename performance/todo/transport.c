@@ -15,7 +15,7 @@ static unsigned char in[16384], out[16384];
 static size_t cursor, available, used;
 static int failed, batch;
 static int flush(void);
-static void finishBatch(void) {
+static void finish_batch(void) {
     if (flush()) _Exit(2);
 }
 
@@ -24,7 +24,7 @@ static void start(void) {
     const char *port = getenv("TODO_PORT");
     if (!port) {
         batch = getenv("TODO_BATCH") != NULL;
-        if (batch) atexit(finishBatch);
+        if (batch) atexit(finish_batch);
         return;
     }
     long n = strtol(port, NULL, 10);
@@ -81,7 +81,7 @@ static int flush(void) {
 
 // Copy through the first four-byte delimiter, or fill the caller's span.
 // A delimiter split across reads is recognized before consuming more input.
-int readThrough(unsigned char *dst, size_t size, uint32_t delimiter) {
+int read_through(unsigned char *dst, size_t size, uint32_t delimiter) {
     if (size > INT_MAX) return -1;
     unsigned char key[4] = {delimiter >> 24, delimiter >> 16, delimiter >> 8, delimiter};
     size_t n = 0;
@@ -118,7 +118,7 @@ int readThrough(unsigned char *dst, size_t size, uint32_t delimiter) {
     return (int)n;
 }
 
-int readExact(unsigned char *dst, size_t size) {
+int read_exact(unsigned char *dst, size_t size) {
     while (size) {
         int status = refill();
         if (status) return status;
@@ -132,7 +132,7 @@ int readExact(unsigned char *dst, size_t size) {
     return 0;
 }
 
-int sendBytes(const unsigned char *src, size_t size) {
+int send_bytes(const unsigned char *src, size_t size) {
     while (size && !failed) {
         size_t n = sizeof out - used;
         if (n > size) n = size;
@@ -145,7 +145,7 @@ int sendBytes(const unsigned char *src, size_t size) {
     return failed;
 }
 
-int finishReply(int stop) {
+int finish_reply(int stop) {
     if (batch && !failed && !stop) return 0;
     int end = failed || flush() || stop;
     failed = 0;

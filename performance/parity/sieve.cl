@@ -1,4 +1,4 @@
-use core.bytes.appendZeros;
+use core.bytes.append_zeros;
 extern "C" fn getchar(): i32;
 
 fn occurrences(data: Array<u8>, start: usize, needle: u8): usize {
@@ -19,7 +19,7 @@ fn main(): i32 {
     let length = (limit + 1) / 2;
     var marked: Array<u8> = [];
     marked.reserve(length);
-    appendZeros(marked, length);
+    append_zeros(marked, length);
     var p: usize = 3;
     while p * p <= limit {
         if marked.at(p / 2) == 0 {

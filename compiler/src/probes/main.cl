@@ -76,6 +76,7 @@ mod ir_types;
 mod ir_values;
 mod contract_text;
 mod suspension;
+mod linked_tasks;
 mod decimal;
 mod construction_state;
 mod validation;

@@ -106,9 +106,9 @@ fn raw_operations_require_local_permission_and_a_valid_scalar_type() {
         ("fn main() { var x = 1; unsafe* { let p = &var x; *p = false; } }", "E0320"),
         ("fn main() { var x = 1; unsafe* { let p = &var x; *p += 1; } }", "simple assignment"),
         ("fn main() { let x = 1; unsafe* { let p = &x; let y = p + p; } }", "E0320"),
-        ("fn main(): async i32 { let x = 1; unsafe* { let p = &x; yieldNow(); return *p; } }", "E0950"),
-        ("fn main(): async i32 { let x = 1; unsafe* { let t = (&x, 1); yieldNow(); return *t.0; } }", "E0950"),
-        ("class Box { pub p: *i32; new(p: *i32) { self.p = p; } } fn main(): async i32 { let x = 1; unsafe* { let b = Box.new(&x); yieldNow(); return *b.p; } }", "E0950"),
+        ("fn main(): async i32 { let x = 1; unsafe* { let p = &x; yield_now(); return *p; } }", "E0950"),
+        ("fn main(): async i32 { let x = 1; unsafe* { let t = (&x, 1); yield_now(); return *t.0; } }", "E0950"),
+        ("class Box { pub p: *i32; new(p: *i32) { self.p = p; } } fn main(): async i32 { let x = 1; unsafe* { let b = Box.new(&x); yield_now(); return *b.p; } }", "E0950"),
     ] {
         let project = Project::new(source);
         let output = project.run(&["check", "main.cl"]);
@@ -381,10 +381,10 @@ fn unsafe_contracts_and_plain_memory_reject_invalid_uses() {
         ("fn leak(): *i32 { let n = 1; unsafe* { let a = &n; let p = &a; return *p; } } fn main() {}", "E0506"),
         ("fn leak(): *i32 { let n = 1; unsafe* { var a = (0 as usize) as *i32; let p = &var a; *p = &n; return a; } } fn main() {}", "E0506"),
         ("fn passthrough(p: *i32): *i32 { return p; } fn f():*i32 { let x = 2; unsafe* { return passthrough(&x); } } fn main() {}", "E0506"),
-        ("fn main():async i32 { let x = 7; unsafe* { let p = &x as usize; yieldNow(); return *(p as *i32); } }", "E0950"),
-        ("fn main():async i32 { let x = 7; unsafe* { let p = &x; let f = () => i32 { unsafe* { return *p; } }; yieldNow(); return f(); } }", "E0950"),
-        ("#[repr(C)] struct R { pub p: *i32 } fn main():async i32 { let x = 1; unsafe* { let r = R { p: &x }; yieldNow(); return *r.p; } }", "E0950"),
-        ("fn main():async i32 { let x = 1; unsafe* { let a: {*i32;2} = {&x, &x}; yieldNow(); return *a[0]; } }", "E0950"),
+        ("fn main():async i32 { let x = 7; unsafe* { let p = &x as usize; yield_now(); return *(p as *i32); } }", "E0950"),
+        ("fn main():async i32 { let x = 7; unsafe* { let p = &x; let f = () => i32 { unsafe* { return *p; } }; yield_now(); return f(); } }", "E0950"),
+        ("#[repr(C)] struct R { pub p: *i32 } fn main():async i32 { let x = 1; unsafe* { let r = R { p: &x }; yield_now(); return *r.p; } }", "E0950"),
+        ("fn main():async i32 { let x = 1; unsafe* { let a: {*i32;2} = {&x, &x}; yield_now(); return *a[0]; } }", "E0950"),
         ("#[repr(C)] struct R { pub p: *i32 } fn take(r: R):i32 { return 1; } fn main():async i32 { let x = 1; unsafe* { let r = R { p: &x }; let t = spawn(take(r)); return 1; } }", "E0950"),
         ("#[repr(C)] struct R { pub x: R } fn main() { let n = size_of<R>(); }", "E0350"),
         ("#[repr(C)] struct R { pub x: u32; pub y: u32 } fn main() { let r = R { x: 1 }; }", "every struct field"),
@@ -710,7 +710,7 @@ fn suspension_accounts_for_pending_destructors_and_container_payloads() {
         "var ps: Array<*i32> = []; ps.push(&n);",
     ] {
         let project = Project::new(&format!(
-            "{owner} fn main(): async i32 {{ let n = 7; unsafe* {{ {setup} yieldNow(); }} return 0; }}"
+            "{owner} fn main(): async i32 {{ let n = 7; unsafe* {{ {setup} yield_now(); }} return 0; }}"
         ));
         let output = project.run(&["check", "main.cl"]);
         let error = String::from_utf8_lossy(&output.stderr);
@@ -725,7 +725,7 @@ fn suspension_accounts_for_pending_destructors_and_container_payloads() {
         fn main(): async i32 {{
             let n = 7;
             unsafe* {{ let r = ReadOnDrop.new(&n); }}
-            yieldNow();
+            yield_now();
             unsafe* {{ let next = ReadOnDrop.new(&n); }}
             return 42;
         }}"#
@@ -997,7 +997,7 @@ fn c_callback_signatures_and_scopes_are_checked() {
             "E0200",
         ),
         (
-            r#"fn main():async i32{let g:extern "C" (i32)=>i32 = null;yieldNow();unsafe*{return g(2);}}"#,
+            r#"fn main():async i32{let g:extern "C" (i32)=>i32 = null;yield_now();unsafe*{return g(2);}}"#,
             "E0950",
         ),
     ]);

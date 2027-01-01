@@ -36,7 +36,7 @@ static void initialize(void) {
 
 // Both clients validate input before calling. The response is the exact JSON
 // returned by the same SQL statement. Zero indicates an absent row.
-int32_t queryTodo(int32_t action, int32_t id, const unsigned char *body, size_t length,
+int32_t query_todo(int32_t action, int32_t id, const unsigned char *body, size_t length,
                   unsigned char *output, size_t capacity) {
     static const char *sql[] = {
         NULL,

@@ -74,7 +74,7 @@ def inputs():
         yield "invoice/"+("edit" if changed else "clean"), files, (0,0,0), answer
 
     src=(lab.OUT/"assembled/postgres.cl").read_text()
-    renamed=src.replace("route(", "dispatchRequest(").replace("readHeader(", "receiveHead(")
+    renamed=src.replace("route(", "dispatch_request(").replace("read_header(", "receive_head(")
     alternate=renamed.replace("if post { return 201; }\n    return 200;",
                               "if !post { return 200; }\n    return 201;")
     assert src!=renamed!=alternate

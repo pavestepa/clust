@@ -11,10 +11,10 @@ using std::string;
 using View = std::string_view;
 
 extern "C" {
-int readThrough(unsigned char *, size_t, uint32_t);
-int readExact(unsigned char *, size_t);
-int sendBytes(const unsigned char *, size_t);
-int finishReply(int);
+int read_through(unsigned char *, size_t, uint32_t);
+int read_exact(unsigned char *, size_t);
+int send_bytes(const unsigned char *, size_t);
+int finish_reply(int);
 }
 
 static bool decimal(View text, unsigned limit, unsigned &number) {
@@ -187,14 +187,14 @@ int main() {
     std::vector<Item> rows;
     string out, reply;
     for (;;) {
-        int n = readThrough(head, sizeof head, 0x0d0a0d0a);
+        int n = read_through(head, sizeof head, 0x0d0a0d0a);
         if (n == -2) continue;
         if (n <= 0) return 0;
         out.clear();
         View line;
         unsigned length;
         bool valid = header(View(reinterpret_cast<char *>(head), n), line, length)
-                     && readExact(body, length) == 0;
+                     && read_exact(body, length) == 0;
         int code = valid ? route(rows, line, View(reinterpret_cast<char *>(body), length), out) : 400;
         if (code >= 400) out = "{\"error\":true}";
         reply = code == 200 ? "HTTP/1.1 200 OK" : code == 201 ? "HTTP/1.1 201 Created" :
@@ -204,7 +204,7 @@ int main() {
         number(reply, out.size());
         reply += "\r\n\r\n";
         for (const auto *part : {&reply, &out})
-            sendBytes(reinterpret_cast<const unsigned char *>(part->data()), part->size());
-        if (finishReply(!valid)) return 1;
+            send_bytes(reinterpret_cast<const unsigned char *>(part->data()), part->size());
+        if (finish_reply(!valid)) return 1;
     }
 }

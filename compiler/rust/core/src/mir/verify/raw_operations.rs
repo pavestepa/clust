@@ -17,7 +17,7 @@ pub(super) fn verify_raw(
             let Some(Type::Record { fields, .. }) = place_type(f, storage) else {
                 return Err("storage view requires a storage capability");
             };
-            (matches!(&result, Some(Type::Class { copy: false, .. }))
+            (matches!(&result, Some(ty @ Type::Class { .. }) if !ty.contains_views())
                 || result.as_ref().is_some_and(Type::raw_copy_value))
                 && fields.len() == 2
                 && fields[0].name == "data"

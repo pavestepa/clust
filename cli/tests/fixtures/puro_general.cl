@@ -1,4 +1,4 @@
-use core.bytes.{pushText, appendZeros, matchText};
+use core.bytes.{push_text, append_zeros, match_text};
 
 class Samples {
     pub data: Array<u32>
@@ -41,7 +41,7 @@ fn independent(bytes: Array<u8>) {
 
 fn visible(p: Pair): usize { return p.b.capacity(); }
 
-fn rejectSibling(bytes: Array<u8>): usize {
+fn reject_sibling(bytes: Array<u8>): usize {
     var p = Pair.new();
     p.left(bytes);
     p.right(bytes);
@@ -55,12 +55,12 @@ fn verify(input: Array<u8>, count: usize) {
 
 fn builder(n: usize) {
     var buffer: Array<u8> = [];
-    pushText(buffer, "abc");
-    appendZeros(buffer, n);
+    push_text(buffer, "abc");
+    append_zeros(buffer, n);
     verify(buffer, n);
 }
 
-fn inner(var dst: Array<u8>, label: str) { pushText(dst, label); }
+fn inner(var dst: Array<u8>, label: str) { push_text(dst, label); }
 fn outer(var dst: Array<u8>, label: str) { inner(dst, label); }
 fn digits32(var out: Array<u8>, n: u32) {
     if n >= 10 { digits32(out, n / 10); }
@@ -100,7 +100,7 @@ fn main(): i32 {
     independent(bytes);
     while bytes.len() < 513 { bytes.push(7); }
     independent(bytes);
-    assert(rejectSibling(bytes) == 513);
+    assert(reject_sibling(bytes) == 513);
     builder(0);
     builder(253);
     builder(254);
@@ -111,7 +111,7 @@ fn main(): i32 {
     digits32(out, 9999);
     digits32(out, 4294967295);
     alternate(out, 1);
-    assert(matchText(out, 0, "text999942949672952"));
+    assert(match_text(out, 0, "text999942949672952"));
     var flags = Flags.new();
     let options: Array<bool> = [true, false];
     flags.replace(options);

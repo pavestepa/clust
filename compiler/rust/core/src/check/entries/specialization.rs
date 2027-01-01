@@ -1,6 +1,29 @@
 use super::*;
 
 impl Checker<'_> {
+    pub(in super::super) fn class_parameter(&self, id: usize) -> bool {
+        matches!(self.storage_sources.get(&id).map(Vec::as_slice),
+          Some([h::Expr{kind:h::ExprKind::View(p),..}]) if self.storage_parameters.contains(p))
+    }
+
+    // Preserve the owned handoff for an unobserved forwarded input when
+    // another task operation comes first. Live observers still require
+    // a linked entry and MIR proves its wait on every normal path.
+    fn forwarded_wait(&self) -> bool {
+        let Some((block, index)) = self.continuations.last() else {
+            return false;
+        };
+        let binding = &block.statements[*index];
+        let a::StatementKind::Binding { pattern, .. } = &binding.kind else {
+            return false;
+        };
+        let a::PatternKind::Binding { name, .. } = &pattern.kind else {
+            return false;
+        };
+        self.value_uses
+            .forwarded_wait(name, binding.span, block.span.end)
+    }
+
     pub(in super::super) fn call_entry_modes(
         &mut self,
         signature: Signature,
@@ -16,6 +39,11 @@ impl Checker<'_> {
         }
         let declaration = self.mono.borrow().bodies.get(&signature.id).cloned();
         for (index, argument) in arguments.iter_mut().enumerate() {
+            if signature.modes[index] == Some(Access::Mutable) {
+                if let Some(write) = self.indexed_write(&source[index])? {
+                    *argument = self.expr(&write, Some(&signature.parameters[index]), true)?;
+                }
+            }
             if self.class_subtype(&signature.parameters[index], &argument.ty)
                 && (!views::place(argument)
                     || declaration
@@ -33,7 +61,44 @@ impl Checker<'_> {
                 "calling an unsafe function requires an explicit unsafe block",
             ));
         }
-        let spawning = self.spawn_site == Some(span);
+        // Preserve the ordinary class entry for linked owners. The MIR
+        // suspension proof must bound its use by a join or cancellation.
+        let spawning = self.spawn_site == Some(span)
+            && !arguments.iter().any(|arg| {
+                if !matches!(arg.ty, Type::Class { copy: false, .. }) {
+                    return false;
+                }
+                match arg.kind {
+                    h::ExprKind::Local(id) => {
+                        arg.ty.contains_views()
+                            || self.observed_owner(id, span)
+                            || self
+                                .value_uses
+                                .get(&self.locals[id].name)
+                                .is_some_and(|uses| {
+                                    uses.iter()
+                                        .any(|s| s.source == span.source && s.start >= span.end)
+                                })
+                    }
+                    h::ExprKind::View(id) => {
+                        !self.class_parameter(id)
+                            || arg.ty.contains_views()
+                            || self.forwarded_wait()
+                            || self.observed_owner(id, span)
+                            || self
+                                .value_uses
+                                .get(&self.locals[id].name)
+                                .is_some_and(|uses| {
+                                    uses.iter()
+                                        .any(|s| s.source == span.source && s.start >= span.end)
+                                })
+                    }
+                    h::ExprKind::Field(..) | h::ExprKind::StoredView(_) => {
+                        Self::task_root(arg).is_some()
+                    }
+                    _ => false,
+                }
+            });
         let mut modes = if spawning {
             vec![None; signature.parameters.len()]
         } else {
@@ -46,7 +111,21 @@ impl Checker<'_> {
                 if !argument.ty.copyable()
                     && (spawning || self.consuming_parameter(declaration, index))
                 {
-                    if views::view_root(argument) {
+                    // Recheck the body with a retained class input. Its normal
+                    // storage and result contracts must still converge, and
+                    // every nested sink must support that representation.
+                    if !spawning
+                        && forced.is_none()
+                        && !declaration.unsafe_
+                        && self.parameter_demand(declaration, index) == consume::Demand::Field
+                        && (consume::base_name(&declaration.name).ends_with(".$init")
+                            || matches!(signature.result, Type::Class { .. }))
+                        && matches!(&argument.ty, Type::Class { name, copy: false, .. } if !name.starts_with('$'))
+                        && views::place(argument)
+                        && self.retained_name(&source[index], argument)
+                    {
+                        modes[index] = Some(Access::Readonly);
+                    } else if views::view_root(argument) {
                         // Keep inference running: the caller parameter may itself
                         // become consuming in the next whole-program pass.
                         self.mono.borrow_mut().ownership_errors.push(error(
@@ -70,35 +149,45 @@ impl Checker<'_> {
                 }
             }
         }
-        let selected = if modes != signature.modes || parameters != signature.parameters {
-            let key = format!("{}:{modes:?}:{parameters:?}", signature.id);
-            let mut mono = self.mono.borrow_mut();
-            if let Some(entry) = mono.entries.get(&key) {
-                entry.clone()
-            } else {
-                if mono.entry_counts.get(&signature.id).copied().unwrap_or(0) >= 256 {
-                    return Err(error(span, "E0372", "entry specialization limit exceeded"));
+        // Linked synchronous jobs need a resumable entry without changing
+        // the ABI of an ordinary direct call to the same declaration.
+        let linked_job = self.spawn_site == Some(span)
+            && !spawning
+            && modes.iter().any(Option::is_some)
+            && declaration.as_ref().is_some_and(|d| !d.async_effect);
+        let selected =
+            if linked_job || modes != signature.modes || parameters != signature.parameters {
+                let key = format!("{}:{modes:?}:{parameters:?}:{linked_job}", signature.id);
+                let mut mono = self.mono.borrow_mut();
+                if let Some(entry) = mono.entries.get(&key) {
+                    entry.clone()
+                } else {
+                    if mono.entry_counts.get(&signature.id).copied().unwrap_or(0) >= 256 {
+                        return Err(error(span, "E0372", "entry specialization limit exceeded"));
+                    }
+                    let mut declaration = declaration.unwrap();
+                    let id = mono.next_id;
+                    mono.next_id += 1;
+                    if linked_job {
+                        std::rc::Rc::make_mut(&mut declaration).async_effect = true;
+                    }
+                    std::rc::Rc::make_mut(&mut declaration).name =
+                        format!("{}$entry{id}", declaration.name);
+                    let entry = Signature {
+                        id,
+                        modes,
+                        parameters,
+                        result: signature.result.clone(),
+                    };
+                    *mono.entry_counts.entry(signature.id).or_default() += 1;
+                    mono.entries.insert(key, entry.clone());
+                    mono.bodies.insert(id, declaration.clone());
+                    mono.pending.push((entry.clone(), declaration));
+                    entry
                 }
-                let mut declaration = declaration.unwrap();
-                let id = mono.next_id;
-                mono.next_id += 1;
-                std::rc::Rc::make_mut(&mut declaration).name =
-                    format!("{}$entry{id}", declaration.name);
-                let entry = Signature {
-                    id,
-                    modes,
-                    parameters,
-                    result: signature.result.clone(),
-                };
-                *mono.entry_counts.entry(signature.id).or_default() += 1;
-                mono.entries.insert(key, entry.clone());
-                mono.bodies.insert(id, declaration.clone());
-                mono.pending.push((entry.clone(), declaration));
-                entry
-            }
-        } else {
-            signature
-        };
+            } else {
+                signature
+            };
         let info = {
             let mut mono = self.mono.borrow_mut();
             let known = mono

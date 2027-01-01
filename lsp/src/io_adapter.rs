@@ -8,7 +8,7 @@ thread_local! {
 }
 
 unsafe extern "C" {
-    fn clustReadLength() -> i64;
+    fn clust_read_length() -> i64;
 }
 
 #[no_mangle]
@@ -19,7 +19,7 @@ extern "C" fn lsp_byte() -> i32 {
 
 pub fn read() -> Option<Value> {
     // SAFETY: the linked reader only calls lsp_byte on the current thread.
-    let len = usize::try_from(unsafe { clustReadLength() }).ok()?;
+    let len = usize::try_from(unsafe { clust_read_length() }).ok()?;
     let mut bytes = vec![0; len];
     INPUT.with_borrow_mut(|r| r.read_exact(&mut bytes)).ok()?;
     serde_json::from_slice(&bytes).ok()

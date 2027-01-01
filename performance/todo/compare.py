@@ -45,7 +45,7 @@ def build_clust(directory, postgres):
     run([*CLANG, "-c", "transport.c", "-o", objects[0]])
     if postgres:
         router = (HERE / "clust/postgres.cl").read_text()
-        text = text[:text.index("// A record holds")] + router + "\n" + text[text.index("fn readHeader"):]
+        text = text[:text.index("// A record holds")] + router + "\n" + text[text.index("fn read_header"):]
         adapter = directory / "postgres.o"
         run([*CLANG, "-I", pg_path("--includedir"), "-c", "postgres.c", "-o", adapter])
         objects += [adapter, "-L", pg_path("--libdir"), "-lpq"]
@@ -61,7 +61,7 @@ def build_clust(directory, postgres):
                 env=dict(ENV, CLUST_PURO=mode), stdout=out)
         run([*CLANG, ir, *objects, "-o", exe])
         variants[name] = (exe, (time.perf_counter_ns() - start) / 1e6)
-        assert ("@queryTodo(" in ir.read_text()) == postgres
+        assert ("@query_todo(" in ir.read_text()) == postgres
         assert ("bytes.fast:" in ir.read_text()) == (mode == "optimize")
     return variants
 

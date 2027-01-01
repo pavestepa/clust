@@ -214,7 +214,7 @@ fn incoming(var plan: Transfer, f: Builder, g: Graph, graphs: Array<Builder>, fu
     let zero = sites[begin];
     let fill = sites[begin+1];
     if fill.target!=plan.read || fill.arg!=1 || zero.arg!=0 ||
-       !functions[zero.target].name.equals(String.new("$core_bytes_appendZeros")) { return false; }
+       !functions[zero.target].name.equals(String.new("$core_bytes_append_zeros")) { return false; }
     let call = f.blocks[zero.call];
     if call.args.len()!=2 || !source(f,g,call.args[1],count,true) { return false; }
     let producer = f.blocks[fill.call];

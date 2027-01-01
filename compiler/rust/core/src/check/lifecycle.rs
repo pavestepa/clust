@@ -17,9 +17,7 @@ pub(super) fn prepare(module: &a::Module) -> Result<a::Module> {
                 return Err(error(body.span, "E0390", "duplicate destructor"));
             }
             seen = true;
-            if item.attributes.contains(&a::Attribute::Copy)
-                || item.attributes.contains(&a::Attribute::ExplicitCopy)
-            {
+            if item.attributes.contains(&a::Attribute::Copy) {
                 return Err(error(
                     body.span,
                     "E0390",

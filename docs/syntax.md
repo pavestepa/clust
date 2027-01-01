@@ -16,6 +16,8 @@ Clust infers access to an owner from its use. Raw pointers have types `*T` and `
 
 ## Lexical Forms
 
+Use `snake_case` for modules, functions, methods, parameters, locals and fields. Use `UpperCamelCase` for types and variants. These are naming conventions. See [migration examples](language-transition.md#owners-and-ffi).
+
 Source files use `.cl`, ASCII identifiers and UTF-8 string/character literals. Comments use `//` or nested `/* ... */`. Strings use double quotes; characters use single quotes. Numeric types are `i8` through `i128`, `u8` through `u128`, `isize`, `usize`, `f32` and `f64`. Other primitive types are `bool`, `char`, `str` and unit `()`.
 
 Integer literals use contextual types, otherwise i32. Different numeric types require explicit `as Type` conversion. Integer overflow is checked by default in debug and release. Arithmetic, bounds and assertion failures unwind initialized resources. A borrowed `str` is currently a static string value; owned text uses the library `String` class.
@@ -28,8 +30,8 @@ Executable statements end with semicolons. Control-flow blocks need no trailing 
 class Animal {
     pub age: u32
     new() { self.age = 0; }
-    pub read(self): u32 { return self.age; }
-    pub advance(var self) { self.age += 1; }
+    pub fn read(self): u32 { return self.age; }
+    pub fn advance(var self) { self.age += 1; }
 }
 
 class Cat: Animal {
@@ -38,7 +40,7 @@ class Cat: Animal {
         super.new();
         self.color = color;
     }
-    pub read(self): u32 { return super.read() + 1; }
+    pub fn read(self): u32 { return super.read() + 1; }
     drop() { println(self.age); }
 }
 
@@ -49,7 +51,7 @@ fn main(): i32 {
 }
 ```
 
-Free functions require `fn`; methods omit it. Results use `: T`; omitted results mean unit. The former `-> T` spelling is retired: the CLI and the language server reject it with `E0109`, and only internal compiler tests still parse it. Declare the suspension effect with `: async T` or `: async` for unit. Ordinary calls propagate the effect without an await operator. Value returns are explicit. A read-only receiver is `self`, a mutable receiver is `var self`. Associated methods omit the receiver and are called through the class name. A mutable ordinary parameter is `var value: T`; call sites have no mutation marker.
+Use `fn` for free functions and ordinary methods. Constructors and destructors keep the special forms `new` and `drop`. Results use `: T`; omitted results mean unit. The former `-> T` spelling is retired: the CLI and the language server reject it with `E0109`, and only internal compiler tests still parse it. Declare the suspension effect with `: async T` or `: async` for unit. Ordinary calls propagate the effect without an await operator. Value returns are explicit. A read-only receiver is `self`, a mutable receiver is `var self`. Associated methods omit the receiver and are called through the class name. A mutable ordinary parameter is `var value: T`; call sites have no mutation marker.
 
 Every class requires exactly one explicit `new`. It is always public, including when `pub` is omitted. Constructors have implicit initialization receivers/results and cannot declare a receiver, result annotation or early return. `super.new` initializes the direct base exactly once before accessing the derived receiver. Constructor overloads, synthesized constructors and field defaults are excluded. `drop()` is a special implicit-receiver hook, not a manually callable method.
 
@@ -64,7 +66,11 @@ while total < 3 { total += 1; }
 if answer > total { println(answer); } else { println(total); }
 ```
 
-`let` provides read access; `var` additionally requires write permission and exclusivity. Local mutable bindings can be reassigned. Tuple values use `(a, b)`, fixed arrays use `{a, b}` and array types use `{T; N}`. Indexing uses `value[index]`. Value types (numbers, `bool`, `char`, and tuples, fixed arrays and plain-data enums of value types) are copied on assignment and argument passing; class values are reference-like and never copied implicitly. A `var x: T` parameter updates the caller's value without a call-site marker; its argument must be a mutable place, so `bump(4)` and `bump(compute())` are rejected with `E0317` (write `var t = compute(); bump(t);`). Inside a function, a read-only value-type parameter may be made mutable with `var x;` or `var x = x;`, which changes only the callee's copy; a read-only class parameter cannot be promoted. Assigning another object to a `var` local that refers to a class object rebinds the local. The CLI and the language server reject `ref name` and `ref var name` patterns with `E0109`. A view cannot be declared or rebound. Update array elements directly, as in `numbers[0] += numbers[1];`, and hold shared mutable state in a class. See the [value and class semantics decision](decisions/value-and-class-semantics.md).
+`let` provides read access. `var` permits rebinding and requires permission for each write. An initialized local owner can be promoted with `var name;` when COLI proves it safe. A parameter without `var` remains read-only. A `var x: T` parameter updates the caller’s value without a marker at the call site. Its argument must be a mutable place. Passing `4` or `compute()` to `bump` produces `E0317`. Use `var t = compute(); bump(t);` instead.
+
+Ordinary classes and structs preserve identity on assignment. Rebinding a `var` local changes which object it names. Use `[Copy]` for automatic independent assignment and `.clone()` to request a snapshot. The CLI and language server reject `ref name` and `ref var name` patterns with `E0109`. See [assignment and access](semantics/behavior.md#assignment-and-authority).
+
+Tuple values use `(a, b)`. Fixed arrays use `{a, b}` and `{T; N}`. A growable array can start empty with `var items: Array<Todo> = [];`. On a writable array, both `items[i].done = true;` and `items[i].finish();` operate on the stored element.
 
 Supported control flow includes if/else, while, loop, break, continue, return and exhaustive match. Conditions are bool. `&&` and `||` short-circuit. `for item in collection { ... }` evaluates its source once and iterates read-only through `len()` and `at(index)`. Vec and String provide this protocol; String iteration yields UTF-8 bytes. The element binding has iteration scope. `continue` advances to the next element; `break` leaves the loop. Mutable iteration and ranges are not implemented.
 
@@ -74,13 +80,13 @@ Operator precedence, from low to high: assignment; `||`; `&&`; comparisons/equal
 
 ```clust
 interface Read<T: Copy> {
-    read(self): T;
+    fn read(self): T;
 }
 
 class Box<T: Copy>: Read<T> {
     value: T
     new(value: T) { self.value = value; }
-    pub read(self): T { return self.value; }
+    pub fn read(self): T { return self.value; }
 }
 
 fn identity<T>(value: T): T { return value; }

@@ -1,6 +1,43 @@
 use super::*;
 
 #[test]
+fn application_semantics_examples_run_with_default_settings() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+    for name in ["application_semantics", "linked_tasks"] {
+        let source = fs::read_to_string(root.join(format!("examples/{name}/main.cl"))).unwrap();
+        let documented = root.join(format!("docs/target-examples/{name}.cl"));
+        assert_eq!(source, fs::read_to_string(documented).unwrap(), "{name}");
+        let project = Project::new(&source);
+        for operation in ["check", "emit-llvm", "build", "run"] {
+            let mut command = Command::new(env!("CARGO_BIN_EXE_clust"));
+            command
+                .current_dir(&project.0)
+                .env_remove("CLUST_PURO")
+                .env_remove("CLUST_PURO_MODELS")
+                .env_remove("CLUST_SEMANTIC")
+                .env_remove("CLUST_RUNTIME")
+                .args([operation, "main.cl"]);
+            if operation == "build" {
+                command.args(["-o", "app"]);
+            }
+            let result = command.output().unwrap();
+            assert!(
+                result.status.success(),
+                "{name}: {operation}: {}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            if operation == "emit-llvm" {
+                assert!(!result.stdout.is_empty());
+            }
+        }
+        assert!(Command::new(project.0.join("app"))
+            .status()
+            .unwrap()
+            .success());
+    }
+}
+
+#[test]
 fn published_examples_and_benchmarks_use_current_clust_syntax() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
     let examples = fs::read_dir(root.join("examples"))
@@ -12,11 +49,19 @@ fn published_examples_and_benchmarks_use_current_clust_syntax() {
         .map(|entry| entry.unwrap().path())
         .filter(|path| path.extension().is_some_and(|ext| ext == "cl"));
     for source in examples.chain(benches) {
-        let output = Command::new(env!("CARGO_BIN_EXE_clust"))
-            .arg("check")
-            .arg(&source)
-            .output()
-            .unwrap();
+        let mut command = Command::new(env!("CARGO_BIN_EXE_clust"));
+        // Check the three asynchronous I/O examples with the runtime that
+        // supports their nested continuation frames.
+        if matches!(
+            source
+                .parent()
+                .and_then(|p| p.file_name())
+                .and_then(|p| p.to_str()),
+            Some("file_read" | "file_write" | "tcp_echo")
+        ) {
+            command.env("CLUST_RUNTIME", "clust");
+        }
+        let output = command.arg("check").arg(&source).output().unwrap();
         assert!(
             output.status.success(),
             "{}: {}",
@@ -664,7 +709,7 @@ fn llvm_objects_defer_runtime_selection_until_link() {
         assert!(String::from_utf8_lossy(&result.stderr).contains("missing prebuilt"));
         fs::write(
             project.0.join("main.cl"),
-            "fn main():async i32 {yieldNow();return 0;}",
+            "fn main():async i32 {yield_now();return 0;}",
         )
         .unwrap();
         for kind in ["--emit=object", "--emit=staticlib"] {

@@ -175,12 +175,6 @@ fn require(items: Array<ModuleDecl>, source: SyntaxNode, ty: crate.value_types.V
         return;
     }
     if bound.children.len()==0 && bound.names[0].equals(String.new("Clone")) {
-        // Inference can supply a canonical name in place of the
-        // original array syntax. The resolved shape is authoritative.
-        let product = registry.shape(ty.name);
-        if !ty.copyable || (product<registry.products.len() && registry.products[product].array) {
-            errors.push(Diagnostic.new("E0373",String.new("generic argument does not satisfy Clone"),site(bound.span)));
-        }
         return;
     }
     if lookup(items,13,bound.names[0])==items.len() {

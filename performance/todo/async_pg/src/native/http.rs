@@ -5,11 +5,11 @@ use crate::pg::{Query, Row};
 type Handler = unsafe extern "C" fn(i64, i32, i32, i32, i32) -> i32;
 extern "C" {
     #[cfg(puro_resume)]
-    fn nativePuroHttpResume(pending: i32, status: i32) -> i32;
-    fn nativeColiHttp(ctx: i64, status: i32, id: i32, done: i32, len: i32) -> i32;
-    fn nativePuroHttp(ctx: i64, status: i32, id: i32, done: i32, len: i32) -> i32;
-    fn nativeColiCodec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
-    fn nativePuroCodec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
+    fn native_puro_http_resume(pending: i32, status: i32) -> i32;
+    fn native_coli_http(ctx: i64, status: i32, id: i32, done: i32, len: i32) -> i32;
+    fn native_puro_http(ctx: i64, status: i32, id: i32, done: i32, len: i32) -> i32;
+    fn native_coli_codec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
+    fn native_puro_codec(ctx: i64, kind: i32, id: i32, done: i32, len: i32) -> i32;
 }
 
 #[derive(Clone, Copy)]
@@ -48,7 +48,7 @@ impl Context<'_> {
 }
 
 #[no_mangle]
-unsafe extern "C" fn setRequest(ctx: i64, id: i32, size: i32) -> i32 {
+unsafe extern "C" fn set_request(ctx: i64, id: i32, size: i32) -> i32 {
     let cx = &mut *(ctx as *mut Context);
     cx.head.id = id;
     cx.head.size = size as usize;
@@ -56,7 +56,7 @@ unsafe extern "C" fn setRequest(ctx: i64, id: i32, size: i32) -> i32 {
 }
 
 #[no_mangle]
-unsafe extern "C" fn readInput(ctx: i64, ptr: *mut u8, len: usize) -> i32 {
+unsafe extern "C" fn read_input(ctx: i64, ptr: *mut u8, len: usize) -> i32 {
     let cx = &*(ctx as *const Context);
     assert_eq!(cx.input.len(), len);
     if len != 0 {
@@ -66,7 +66,7 @@ unsafe extern "C" fn readInput(ctx: i64, ptr: *mut u8, len: usize) -> i32 {
 }
 
 #[no_mangle]
-unsafe extern "C" fn writeOutput(ctx: i64, ptr: *const u8, len: usize) -> i32 {
+unsafe extern "C" fn write_output(ctx: i64, ptr: *const u8, len: usize) -> i32 {
     let cx = &mut *(ctx as *mut Context);
     if len != 0 {
         cx.output[cx.used..cx.used + len].copy_from_slice(std::slice::from_raw_parts(ptr, len));
@@ -77,9 +77,9 @@ unsafe extern "C" fn writeOutput(ctx: i64, ptr: *const u8, len: usize) -> i32 {
 
 #[cfg(trial_r7)]
 extern "C" {
-    fn borrowedHead(ctx: i64, data: *const u8, len: usize) -> i32;
-    fn borrowedQuery(ctx: i64, data: *const u8, len: usize) -> i32;
-    fn borrowedResponse(
+    fn borrowed_head(ctx: i64, data: *const u8, len: usize) -> i32;
+    fn borrowed_query(ctx: i64, data: *const u8, len: usize) -> i32;
+    fn borrowed_response(
         ctx: i64,
         status: i32,
         id: i32,
@@ -91,7 +91,7 @@ extern "C" {
 
 #[cfg(trial_r7)]
 #[no_mangle]
-unsafe extern "C" fn putWord(ctx: i64, word: u64, size: usize) -> i32 {
+unsafe extern "C" fn put_word(ctx: i64, word: u64, size: usize) -> i32 {
     let cx = &mut *(ctx as *mut Context);
     cx.output[cx.used..cx.used + size].copy_from_slice(&word.to_le_bytes()[..size]);
     cx.used += size;
@@ -100,7 +100,7 @@ unsafe extern "C" fn putWord(ctx: i64, word: u64, size: usize) -> i32 {
 
 #[cfg(trial_r7)]
 #[no_mangle]
-unsafe extern "C" fn putRange(
+unsafe extern "C" fn put_range(
     ctx: i64,
     data: *const u8,
     len: usize,
@@ -122,12 +122,12 @@ const RECORD_LIMITS: (usize, usize) = include!(concat!(env!("OUT_DIR"), "/record
 pub(super) fn checksum(input: &[u8], _buffered: bool) -> u64 {
     extern "C" {
         #[cfg(not(trial_r7))]
-        fn copiedRecord(ctx: i64, size: usize) -> u64;
+        fn copied_record(ctx: i64, size: usize) -> u64;
         #[cfg(record_buffers)]
-        #[link_name = "copiedRecord.clust.f2"]
+        #[link_name = "copied_record.clust.f2"]
         fn direct_record(ctx: i64, size: usize, buffers: *mut clust_service::BufferFrame) -> u64;
         #[cfg(trial_r7)]
-        fn borrowedRecord(data: *const u8, len: usize) -> u64;
+        fn borrowed_record(data: *const u8, len: usize) -> u64;
     }
     #[cfg(record_buffers)]
     if clust_service::BufferFrame::prefer_direct(RECORD_LIMITS, input.len(), _buffered) {
@@ -142,7 +142,7 @@ pub(super) fn checksum(input: &[u8], _buffered: bool) -> u64 {
     }
     #[cfg(trial_r7)]
     unsafe {
-        borrowedRecord(input.as_ptr(), input.len())
+        borrowed_record(input.as_ptr(), input.len())
     }
     #[cfg(not(trial_r7))]
     {
@@ -152,13 +152,13 @@ pub(super) fn checksum(input: &[u8], _buffered: bool) -> u64 {
             used: 0,
             head: Head::default(),
         };
-        unsafe { copiedRecord(&mut cx as *mut _ as i64, input.len()) }
+        unsafe { copied_record(&mut cx as *mut _ as i64, input.len()) }
     }
 }
 
 #[cfg(all(test, service_buffers))]
 extern "C" {
-    #[link_name = "nativePuroHttp.clust.f2"]
+    #[link_name = "native_puro_http.clust.f2"]
     fn direct_http(
         ctx: i64,
         status: i32,
@@ -167,7 +167,7 @@ extern "C" {
         len: i32,
         buffers: *mut clust_service::BufferFrame,
     ) -> i32;
-    #[link_name = "nativePuroCodec.clust.f2"]
+    #[link_name = "native_puro_codec.clust.f2"]
     fn direct_codec(
         ctx: i64,
         kind: i32,
@@ -224,7 +224,7 @@ impl HandlerSet {
         #[cfg(puro_resume)]
         {
             // The ABI takes two values and cannot borrow the socket.
-            self.puro && unsafe { nativePuroHttpResume(pending as i32, status) == 1 }
+            self.puro && unsafe { native_puro_http_resume(pending as i32, status) == 1 }
         }
         #[cfg(not(puro_resume))]
         {
@@ -239,15 +239,15 @@ impl HandlerSet {
                 #[cfg(all(test, service_buffers))]
                 direct: false,
                 puro: false,
-                http: nativeColiHttp,
-                codec: nativeColiCodec,
+                http: native_coli_http,
+                codec: native_coli_codec,
             },
             "native-puro" => Self {
                 #[cfg(all(test, service_buffers))]
                 direct: false,
                 puro: true,
-                http: nativePuroHttp,
-                codec: nativePuroCodec,
+                http: native_puro_http,
+                codec: native_puro_codec,
             },
             _ => panic!("Unknown native handler"),
         }
@@ -275,7 +275,7 @@ impl HandlerSet {
         let ctx = &mut cx as *mut _ as i64;
         #[cfg(trial_r7)]
         if self.puro {
-            cx.head.method = unsafe { borrowedHead(ctx, input.as_ptr(), input.len()) };
+            cx.head.method = unsafe { borrowed_head(ctx, input.as_ptr(), input.len()) };
             return (cx.head.method != 0 && cx.head.size <= super::BODY_LIMIT).then_some(cx.head);
         }
         cx.head.method = unsafe { (self.http)(ctx, 0, 0, 0, input.len() as i32) };
@@ -310,7 +310,7 @@ impl HandlerSet {
         let decode = || unsafe { (self.codec)(ctx, 0, 0, 0, input.len() as i32) };
         #[cfg(trial_r7)]
         let code = if self.puro {
-            unsafe { borrowedQuery(ctx, input.as_ptr(), input.len()) }
+            unsafe { borrowed_query(ctx, input.as_ptr(), input.len()) }
         } else {
             decode()
         };
@@ -346,7 +346,7 @@ impl HandlerSet {
         #[cfg(trial_r7)]
         if self.puro {
             unsafe {
-                borrowedResponse(
+                borrowed_response(
                     &mut cx as *mut _ as i64,
                     status,
                     id,
@@ -467,13 +467,13 @@ mod buffer_tests {
 #[inline(always)]
 pub(super) fn ordinary_checksum(input: &[u8]) -> u64 {
     extern "C" {
-        fn copiedRecord(ctx: i64, size: usize) -> u64;
+        fn copied_record(ctx: i64, size: usize) -> u64;
     }
     let mut cx = Context {
         input,
         ..Context::scratch()
     };
-    unsafe { copiedRecord(&mut cx as *mut _ as i64, input.len()) }
+    unsafe { copied_record(&mut cx as *mut _ as i64, input.len()) }
 }
 
 #[cfg(all(test, record_buffers, not(feature = "profile")))]

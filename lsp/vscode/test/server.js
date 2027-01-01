@@ -83,7 +83,7 @@ async function run(){
     await wait(()=>diagnostics.get(uri)?.version===7);
     assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
     const keywords=await query('completion',0,0);
-    for(const word of ['shared','struct','type','Array','string','Copy','Clone','Eq']){
+    for(const word of ['shared','struct','type','Array','string','Copy','Eq']){
         assert(keywords.some(item=>item.label===word),word);
     }
     for(const [line,method] of [[2,'read'],[2,'edit'],[4,'slice'],[6,'push']]){
@@ -216,6 +216,40 @@ fn main():i32 {
     assert.deepEqual(diagnostics.get(uri).diagnostics,[]);
     const indexedHints=await query('inlayHint',0,0,{range:all});
     assert.deepEqual(indexedHints.filter(h=>h.kind===2).map(h=>[h.label,h.position.line,h.position.character]),[['var',3,9]],JSON.stringify(indexedHints));
+    const copy = `[Copy] class Item { pub n:i32; new(n:i32){self.n=n;} }
+fn main(): i32 {
+    let item = Item.new(1);
+    let other = item.clone();
+    return other.n;
+}`;
+    await change(uri,copy,++version);
+    await wait(()=>diagnostics.get(uri)?.version===version);
+    const warnings=diagnostics.get(uri).diagnostics;
+    assert.deepEqual(warnings.map(w=>[w.code,w.severity,w.range.start.line]),[['W0001',2,3]]);
+    const alias = `class C { pub x: i32; new(v: i32) { self.x = v; } }
+fn relay(c: C): C { return c; }
+fn twice(var c: C) { c.x = c.x + c.x; }
+fn main(): i32 {
+    var c = C.new(4);
+    let view = relay(c);
+    twice(c);
+    return view.x;
+}`;
+    for (const [body, code] of [
+        [alias, null],
+        [alias.replace('twice(c);','c = C.new(8);'), null],
+        [alias.replace('let view = relay(c);','var d = C.new(1); let view = if c.x == 4 { c } else { d };'), null],
+        [alias.replace('main(): i32','main(): async i32').replace('twice(c);','yield_now(); twice(c);'), null],
+        [alias.replace('twice(c);','if c.x == 4 { c = C.new(8); }'), null],
+        [alias.replace('twice(c);','twice(view);'), 'E0317'],
+        [alias, null]
+    ]) {
+        await change(uri,body,++version);
+        await wait(()=>diagnostics.get(uri)?.version===version);
+        const issues = diagnostics.get(uri).diagnostics;
+        if (code) assert(issues.some(d=>d.code===code && d.range.start.line===6),JSON.stringify(issues));
+        else assert.deepEqual(issues,[]);
+    }
     await change(uri,source,++version);
     await wait(()=>diagnostics.get(uri)?.version===version);
     assert.deepEqual(diagnostics.get(uri).diagnostics,[]);

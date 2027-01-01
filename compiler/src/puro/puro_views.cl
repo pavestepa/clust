@@ -50,7 +50,7 @@ pub fn readers(graphs: Array<Builder>, functions: Array<Node>, effects: Array<bo
     var i: usize = 0;
     while i<graphs.len() {
         let name = functions[i].name;
-        safe.push(!effects[i] && (bytes[i]==1 || (bytes[i]==2 && name.equals(String.new("$core_bytes_scanByte"))) ||
+        safe.push(!effects[i] && (bytes[i]==1 || (bytes[i]==2 && name.equals(String.new("$core_bytes_scan_byte"))) ||
                   starts(name,"$core_vec.len$") || starts(name,"$core_vec.at$")));
         i += 1;
     }

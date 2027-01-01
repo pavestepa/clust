@@ -58,7 +58,6 @@ fn class_copy_and_view_contracts_are_checked() {
         "pub class C {new() {} pub value:i32} pub fn main() -> () {let c=C.new();}",
         "pub class C {pub value:i32;new(n:i32) {value=n;}} pub fn main() -> () {var a=C.new(1);let ref var v=a;*v=C.new(2);}",
         "pub class C {pub value:i32;new(n:i32) {value=n;};pub bad(self) -> () {value=2;}}",
-        "pub class C {pub value:i32;new(n:i32) {value=n;}} pub fn main() -> i32 {var a=C.new(1);let ref v=a;a=C.new(2);return v.value;}",
         "use compiler_fixtures.record_31.{R}; use compiler_fixtures.record_118.{W}; pub class C {pub r:R;new() {r=R {value: 1};};drop() {}} pub fn main() -> i32 {let c=C.new();let w=W {r: c.r};return w.r.value;}",
         "pub class R {new() {} } #[Copy] pub class C {new() {} pub r:R}",
         "use compiler_fixtures.record_31.{R}; pub fn main() -> () {let r=R.new();}",
@@ -73,6 +72,38 @@ fn class_copy_and_view_contracts_are_checked() {
         assert!(checked(source).is_err(),"accepted {source}");
     }
 }
+#[test]
+fn local_and_nested_rebinding_preserve_the_original_class_view() {
+    // Internal view syntax makes the inferred observer explicit in this fixture.
+    let source = "pub class C {pub value:i32;new(n:i32) {value=n;}} pub fn main() -> i32 {var a=C.new(1);let ref v=a;a=C.new(2);return v.value*10+a.value;}";
+    for text in [
+        source.to_string(),
+        source.replace("a=C.new(2);", "if a.value==1 {a=C.new(2);}"),
+    ] {
+        let program = checked(&text).unwrap();
+        let lowered = mir::lower(&program);
+        mir::verify::verify(&lowered).unwrap();
+        let result = interpret::execute(
+            &program,
+            program.main.unwrap(),
+            vec![],
+            OverflowChecks::Checked,
+            10_000,
+        );
+        assert_eq!(
+            result,
+            mir::interpret::execute(
+                &lowered,
+                lowered.main.unwrap(),
+                vec![],
+                OverflowChecks::Checked,
+                10_000
+            )
+        );
+        assert!(matches!(result, Ok(hir::Value::Integer(n)) if n.bits() == 12));
+    }
+}
+
 #[test]
 fn generic_class_arguments_infer_and_const_payloads_are_separate() {
     let source="pub class Cell<T> {pub value:T;new(v:T) {value=v;}} pub fn read<T:Copy>(x:Cell<T>) -> T {return x.value;} pub class Array<const N:usize> {pub values:{i32;N};new(v:{i32;N}) {values=v;}} pub fn main() -> i32 {let c=Cell<i32>.new(3);let a=Array<2>.new({4,5});return read(c)+a.values[1];}";

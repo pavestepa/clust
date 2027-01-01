@@ -36,7 +36,7 @@ mod __clust_standard {
             {
                 self.0[i]
             }
-            pub fn at_mut(&mut self, i: usize) -> &mut T {
+            pub fn __index_write(&mut self, i: usize) -> &mut T {
                 &mut self.0[i]
             }
             pub fn set(&mut self, i: usize, v: T) {

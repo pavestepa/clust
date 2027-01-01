@@ -325,9 +325,13 @@ pub class Uses {
     }
 
     pub fn later(self, name: String, source: Span): bool {
+        return self.later_in(name,source,18446744073709551615);
+    }
+    pub fn later_in(self, name: String, source: Span, end: usize): bool {
         var i: usize = 0;
         while i < self.names.len() {
-            if self.sites[i].source==source.source && self.sites[i].start>=source.end && self.names[i].equals(name) { return true; }
+            if self.sites[i].source==source.source && self.sites[i].start>=source.end &&
+               self.sites[i].start<end && self.names[i].equals(name) { return true; }
             i += 1;
         }
         return false;

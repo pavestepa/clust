@@ -61,7 +61,7 @@ pub fn payload(name: String, span: Span, var types: Registry, var errors: Array<
     return crate.expressions.copy_name(ty.name);
 }
 
-fn scalar(name: String): bool {
+pub fn scalar(name: String): bool {
     return crate.hir.integer(name)<12 || name.equals(String.new("()")) || name.equals(String.new("bool")) ||
         name.equals(String.new("str")) || name.equals(String.new("char")) || name.equals(String.new("f32")) ||
         name.equals(String.new("f64"));

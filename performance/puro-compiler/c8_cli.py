@@ -110,7 +110,7 @@ int answer(void) { return 41; }
         manifest.write_text("[package]\nname='demo'\nentry='src/main.cl'\n")
         entry.write_text("fn main(): i32 { assert(false); return 0; }\n")
         probe(["run", "--release"], 101)
-        entry.write_text("fn main(): async i32 { yieldNow(); return 23; }\n")
+        entry.write_text("fn main(): async i32 { yield_now(); return 23; }\n")
         probe(["run"], 23)
         probe(["build", "--emit=object"], 1)
         entry.write_text("extern \"C\" fn getchar(): i32;\n"

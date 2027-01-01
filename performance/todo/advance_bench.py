@@ -54,7 +54,7 @@ def build(compiler, stage):
         old, _ = handler(compiler, src, 'f3')
         code = ir.read_text()
         offers = [s for s in code.splitlines() if s.startswith('; clust.buffers.')]
-        assert offers == control['offers'] and 'borrowedResponse' not in code
+        assert offers == control['offers'] and 'borrowed_response' not in code
         assert any(s.startswith('ARCO F3 ') for s in plans)
         test = sp.check_output([exe], env=pairs.ENV, text=True)
         checks = [s.split()[1] for s in test.splitlines() if s.endswith(' ... ok')]

@@ -168,18 +168,18 @@ fn deferred_checked_overflow_cannot_overtake_a_producer_fault() {
 }
 
 const VIEW: &str = r#"
-use core.bytes.{pushText,matchText,appendRange,scanByte};
-fn reader(data:Array<u8>):usize {return scanByte(data,0,98);}
+use core.bytes.{push_text,match_text,append_range,scan_byte};
+fn reader(data:Array<u8>):usize {return scan_byte(data,0,98);}
 fn section(src:Array<u8>, start:usize, n:usize):usize {
     var temp:Array<u8>=[];
-    appendRange(temp,src,start,n);
-    if matchText(temp,0,"bc") {return reader(temp);}
+    append_range(temp,src,start,n);
+    if match_text(temp,0,"bc") {return reader(temp);}
     return temp.len()+reader(temp);
 }
 fn main():i32{
     var a:Array<u8>=[];
     println(section(a,0,0));
-    pushText(a,"abcd");
+    push_text(a,"abcd");
     var i:usize=0;
     while i<=4 {
         var j:usize=0;
@@ -209,11 +209,11 @@ fn mutation_capacity_and_repeated_append_require_ownership() {
     for extra in [
         "temp.push(7);",
         "println(temp.capacity());",
-        "appendRange(temp,src,start,n);",
+        "append_range(temp,src,start,n);",
         "if n>0 {temp.set(0,7);}",
     ] {
         let (ir, _) = compare(
-            &VIEW.replace("if matchText", &format!("{extra} if matchText")),
+            &VIEW.replace("if match_text", &format!("{extra} if match_text")),
             false,
             0,
         );
@@ -221,7 +221,7 @@ fn mutation_capacity_and_repeated_append_require_ownership() {
     }
     let source = VIEW
         .replace("fn section(src:", "fn section(var src:")
-        .replace("if matchText", "if n>0 {src.set(start,42);} if matchText");
+        .replace("if match_text", "if n>0 {src.set(start,42);} if match_text");
     let (ir, _) = compare(&source, true, 0);
     assert!(!ir.contains("%puro.view"));
 }
@@ -231,7 +231,7 @@ fn nested_slots_reuse_and_unwind() {
     for bad in [false, true] {
         let code = format!(
             "class Guard {{new(){{}} drop(){{print(6);}}}}
-            fn leaf(n:i32):async i32 {{yieldNow();assert(!{bad});return n+1;}}
+            fn leaf(n:i32):async i32 {{yield_now();assert(!{bad});return n+1;}}
             fn middle(n:i32):async i32 {{return leaf(n);}}
             fn outer(n:i32):async i32 {{return middle(n);}}
             fn main():async i32 {{let g=Guard.new();var n=0;while n<99 {{n=outer(n);}}return n;}}"
@@ -303,7 +303,7 @@ fn suspension_pins_ranges_but_a_synchronous_consumer_can_borrow() {
             "section(src:Array<u8>, start:usize, n:usize):usize",
             "section(src:Array<u8>, start:usize, n:usize):async usize",
         )
-        .replace("if matchText", "yieldNow(); if matchText")
+        .replace("if match_text", "yield_now(); if match_text")
         .replace("main():i32", "main():async i32");
     let (ir, _) = compare(&source, true, 0);
     assert!(!ir.contains("%puro.view"));
@@ -904,10 +904,7 @@ fn closed_mutable_loans_scatter_only_the_verified_writes() {
             "fn main()",
             "fn update(var n:Node) {n.data.cost+=1;} fn edit(var n:Node) {update(n);} fn main()",
         )
-        .replace(
-            "var total",
-            "var first=nodes.at_mut(1);edit(first);var total",
-        );
+        .replace("var total", "var first=nodes[1];edit(first);var total");
     let trace = checked_plan(&source);
     assert!(trace.contains("edit parameter 0: field effects {(Read, [1, 0]), (Write, [1, 0])}"));
     assert!(trace.contains("field mask 0x3, stride 16 bytes"));
@@ -1151,7 +1148,7 @@ fn stack_identity_obeys_generation_cleanup_and_strong_escape() {
 
 #[test]
 fn packed_element_updates_work_across_calls_and_preserve_checked_failures() {
-    let source = ROW_NETWORK.replace("v.set(i,Row.new(20));", "var r=v.at_mut(i);r.price+=7;");
+    let source = ROW_NETWORK.replace("v.set(i,Row.new(20));", "var r=v[i];r.price+=7;");
     let plan = checked_plan(&source);
     assert!(plan.contains("connected field mask 0x6"));
     assert!(plan.contains("write back field mask 0x2"));
@@ -1294,7 +1291,7 @@ fn late_owner_competes_with_more_than_one_mask_of_alternatives() {
 
 #[test]
 fn last_copy_proof_counts_observers_after_many_appends() {
-    let append = "appendRange(field, original, 97, length);";
+    let append = "append_range(field, original, 97, length);";
     let source = include_str!("../../../performance/logquery/retention.cl")
         .replace("extern \"C\" fn snapshot(): i32;", "")
         .replace("extern \"C\" fn getchar(): i32;", "")
@@ -1320,7 +1317,7 @@ fn shared_record_is_packed_only_when_the_whole_snapshot_fits() {
                 var i=0;
                 while i<4096 {{
                     stats.edit(s=>{{s.a+=1;s.b+=2;}});
-                    if i%64==0 {{ assert(stats.read(s=>s.b==s.a*2)); yieldNow(); }}
+                    if i%64==0 {{ assert(stats.read(s=>s.b==s.a*2)); yield_now(); }}
                     i+=1;
                 }}
                 return 0;
@@ -1472,7 +1469,7 @@ fn branch_writes_commit_on_each_path_without_releasing_the_row_early() {
         )
         .replace(
             "let op:(Row)=>u64=if i%2==0 {left} else {right};",
-            "var r=rows.at_mut(i); if i%2==0 {bump(r);} else {add(r);}",
+            "var r=rows[i]; if i%2==0 {bump(r);} else {add(r);}",
         )
         .replace(
             "total+=apply(op,rows.at(i));",
@@ -1490,7 +1487,7 @@ fn branch_writes_commit_on_each_path_without_releasing_the_row_early() {
 fn embedded_scalar_frames_use_aligned_bytes_and_preserve_the_word_limit() {
     for (n, bytes) in [(56, 504), (57, 512), (58, 0)] {
         let code = format!(
-            "fn child(x:i32):async i32 {{var v=x;{} yieldNow();return v;}}
+            "fn child(x:i32):async i32 {{var v=x;{} yield_now();return v;}}
             fn main():async i32 {{println(child(1));return 0;}}",
             "v+=1;".repeat(n)
         );

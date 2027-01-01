@@ -6,9 +6,9 @@
 #include <string.h>
 
 extern int fixture(void);
-extern unsigned char *takeBytes(uint64_t);
-extern void dropBytes(unsigned char *);
-extern uint64_t freeBits(void);
+extern unsigned char *take_bytes(uint64_t);
+extern void drop_bytes(unsigned char *);
+extern uint64_t free_bits(void);
 
 enum { WORKERS = 4, COUNT = 21, ROUNDS = 256 };
 static unsigned char *rows[WORKERS][COUNT];
@@ -35,7 +35,7 @@ static void *worker(void *arg) {
     for (unsigned r = 0; r < ROUNDS; r++) {
         for (unsigned i = 0; i < COUNT; i++) {
             size_t n = i == COUNT - 1 ? 129 : 128;
-            rows[id][i] = takeBytes(n);
+            rows[id][i] = take_bytes(n);
             assert(rows[id][i]);
             memset(rows[id][i], (unsigned char)(r + id * COUNT + i), n);
         }
@@ -45,7 +45,7 @@ static void *worker(void *arg) {
             unsigned char *data = rows[other][i];
             for (size_t j = 0; j < n; j++)
                 assert(data[j] == (unsigned char)(r + other * COUNT + i));
-            dropBytes(data);
+            drop_bytes(data);
         }
         barrier();
     }
@@ -53,7 +53,7 @@ static void *worker(void *arg) {
 }
 
 int main(void) {
-    assert(fixture() == 0 && freeBits() == UINT64_MAX);
+    assert(fixture() == 0 && free_bits() == UINT64_MAX);
     pthread_t threads[WORKERS];
     unsigned ids[WORKERS];
     for (unsigned i = 0; i < WORKERS; i++) {
@@ -61,6 +61,6 @@ int main(void) {
         assert(pthread_create(&threads[i], NULL, worker, &ids[i]) == 0);
     }
     for (unsigned i = 0; i < WORKERS; i++) assert(pthread_join(threads[i], NULL) == 0);
-    assert(freeBits() == UINT64_MAX);
+    assert(free_bits() == UINT64_MAX);
     return 0;
 }

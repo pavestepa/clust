@@ -27,13 +27,19 @@ The [compiler written in Clust](compiler/README.md) handles `syntax`, `check`, `
 | `clust build app.cl --by-rust-compile` | Rust | PURO on the LLVM path |
 | `clust build app.cl --by-rust-compile --coli-only` | Rust | COLI without PURO |
 
-The native path reports unsupported programs directly. Use the [Rust fallback](compiler/rust/) for inherited weak identity. The [file and TCP examples](examples/README.md#compiler-coverage) also support native LLVM with the Clust runtime. The [checkpoint record](docs/native-compiler-checkpoints.md#native-default-28-december-2026) covers the bootstrap, performance limits and [open tasks and research questions](docs/todo/README.md).
+The native path reports unsupported programs directly. Inherited weak identity is supported by the native compiler. The [file and TCP examples](examples/README.md#compiler-coverage) also support native LLVM with the Clust runtime. The [checkpoint record](docs/native-compiler-checkpoints.md#native-default-28-december-2026) covers the bootstrap, performance limits and [open tasks and research questions](docs/todo/README.md).
 
 The [U13 model pipeline](docs/native-compiler-checkpoints.md#puro-model-default-31-december-2026) runs in native debug and release builds. It can reuse field allocations, borrow immutable data, compact record metadata and lend temporary buffers across synchronous calls. It keeps checked fallback paths when a proof or a runtime guard fails. See [measurements on Todo and five workloads](performance/results/2026-12-31/model-study/README.md).
 
 PURO can fuse reductions, borrow byte ranges, pack nested rows across calls, reserve exact capacities, share backing storage between disjoint lifetimes and keep local weak targets on the stack. It can also reuse child continuation slots. See the [database and graph experiments](performance/results/2026-12-16/puro-db/README.md) for measured cases and limits. These choices require no source annotations. LIRA reuses conditional summaries only when `CLUST_SEMANTIC_CACHE` names an existing directory. Set `CLUST_PURO_EXPLAIN=1` to see the decisions or `CLUST_PURO=off` to compare against the same compiler without planning. See the [CLI guide](docs/cli.md#puro), [compiler design](docs/architecture.md#puro-planner-design), [current checkpoints](docs/native-compiler-checkpoints.md#puro-research-and-implementation) and [examples](examples/README.md).
 
-## A counter with the target syntax
+## How objects behave
+
+Both compilers use the same [COLI rules](docs/semantics/behavior.md#default-application-behavior) by default. A second name for an ordinary class object sees updates through the first, even when a getter or an async call returned the object. Use `.clone()` for an independent value or declare a copyable type with `[Copy]` for independent assignment. Call a mutating method on an array element directly, as in `items[0].finish()`.
+
+A parent can keep working while its children run. Several tasks may read the same object. Writes can overlap only on paths that COLI proves independent. Waiting for one child leaves the others active. In the [linked tasks example](examples/linked_tasks/main.cl), the parent finishes its own notes before either wait and uses the first draft while the second task is still outstanding.
+
+## A counter in Clust
 
 ```clust
 class Counter {
@@ -41,32 +47,34 @@ class Counter {
     new(value: i32) {
         self.value = value;
     }
-    pub read(self): i32 {
+    pub fn read(self): i32 {
         return self.value;
     }
-    pub add(var self, amount: i32): () {
+    pub fn add(var self, amount: i32): () {
         self.value += amount;
     }
 }
 fn main(): i32 {
-    let counter = Counter.new(2);
-    var counter;
+    var counter = Counter.new(2);
+    let observed = counter;
     counter.add(3);
-    return counter.read();
+    return observed.read();
 }
 ```
 
-Read `i32` as a 32-bit integer and `self` as the current object. The difference between the two methods is visible at the call boundary. `read(self)` can inspect the counter. `add(var self, ...)` can change it. The compiler checks who may change a value and infers when a call can borrow it. When the counter's owner goes out of scope, cleanup happens automatically, without a garbage collector or a manual call to free memory.
+Read `i32` as a 32-bit integer and `self` as the current object. The difference between the two methods is visible at the call boundary. `read(self)` can inspect the counter. `add(var self, ...)` can change it. The read through `observed` returns `5` because both names refer to the same counter. COLI checks who may change it and how long it must stay alive. When the counter's owner goes out of scope, cleanup happens automatically, without a garbage collector or a manual call to free memory.
 
-The commands below use the current-compiler version of the example. From this checkout, build the compiler and its continuation runtime together. Bootstrap requires Rust 1.88 or newer, Python 3.9 or newer, Clang and `ar`. The primary development target is Apple Silicon macOS.
+From this checkout, build the compiler and its continuation runtime together. Bootstrap requires Rust 1.88 or newer, Python 3.9 or newer, Clang and `ar`. The primary development target is Apple Silicon macOS.
 
 ```sh
 cargo build --release --locked -p clust -p clust-runtime
 export PATH="$PWD/target/release:$PATH"
 clust check examples/clust_counter/main.cl
+clust run examples/application_semantics/main.cl
+clust run examples/linked_tasks/main.cl
 ```
 
-To build and execute the native version, use `clust run examples/clust_counter/main.cl`. The example communicates its result through process exit code `5`. Use `clust emit-llvm examples/clust_counter/main.cl` to inspect the generated LLVM IR. [CLI guide](docs/cli.md)
+Both [application semantics](examples/application_semantics/main.cl) and [linked tasks](examples/linked_tasks/main.cl) run assertions and exit with code `0`. The shorter `clust run examples/clust_counter/main.cl` returns `5` through the process exit code. Use `clust emit-llvm examples/clust_counter/main.cl` to inspect the generated LLVM IR. [CLI guide](docs/cli.md)
 
 ## What does native performance look like?
 
@@ -91,7 +99,7 @@ The [checked application and algorithm suite](performance/results/2026-12-16/pur
 
 ## What works today?
 
-Clust is a working prototype with inheritance, interfaces, generics, result matching, strings and vectors. Ordinary calls can suspend through the `: async T` effect and resume on a native continuation scheduler. Native tasks support owned captures, plain-data results, descendant draining, cooperative cancellation and verified scalar work stealing. The bundled file library supports bounded reads and writes. The TCP library supports cancellable IPv4 connections. The linked file and TCP examples currently require `--by-rust-compile`. General lexical task groups, channels and full scheduler mobility remain planned. [Classes](examples/clust_animals) · [Collections](examples/clust_iteration) · [Async tasks](examples/clust_async/main.cl) · [Files](examples/file_write/main.cl) · [TCP](examples/tcp_echo/main.cl)
+Clust is a working prototype with inheritance, interfaces, generics, result matching, strings and vectors. Ordinary calls can suspend through the `: async T` effect and resume on a native continuation scheduler. Native tasks support owned inputs, [linked objects](docs/semantics/behavior.md#several-children-in-one-parent), plain-data results, descendant draining, cooperative cancellation and verified scalar work stealing. The bundled file library supports bounded reads and writes. The TCP library supports cancellable IPv4 connections. The [file and TCP examples](examples/README.md#compiler-coverage) run with the Clust runtime or the Rust fallback. General lexical task groups, channels and full scheduler mobility remain planned. [Classes](examples/clust_animals) · [Collections](examples/clust_iteration) · [Async tasks](examples/clust_async/main.cl) · [Files](examples/file_write/main.cl) · [TCP](examples/tcp_echo/main.cl)
 
 ## Where you can contribute
 

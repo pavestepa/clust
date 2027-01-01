@@ -158,15 +158,15 @@ fn trials_require_optimize_mode_and_a_valid_list() {
 #[test]
 fn initial_capacity_matches_push_and_invalid_slices_keep_the_fault() {
     let source = r#"
-        use core.bytes.appendRange;
+        use core.bytes.append_range;
         fn main():i32 {
             var a:Array<u8> = [2,3,4,5,6,7,8,9,10];
             var b:Array<u8> = [];
-            appendRange(b,a,9,0);
+            append_range(b,a,9,0);
             assert(b.capacity() == 0);
-            appendRange(b,a,1,7);
+            append_range(b,a,1,7);
             assert(b.capacity() == 8);
-            appendRange(b,a,0,2);
+            append_range(b,a,0,2);
             assert(b.capacity() == 16);
             assert(b.at(0) == 3 && b.at(8) == 3);
             return 0;
@@ -214,10 +214,10 @@ fn packed_read_proves_every_lane_and_preserves_a_truncated_field_fault() {
 #[test]
 fn scoped_region_requires_one_bounded_fill_and_no_capacity_observation() {
     let source = r#"
-        use core.bytes.appendZeros;
+        use core.bytes.append_zeros;
         fn lookup(i:usize):u8 {
             var buf:Array<u8> = [];
-            appendZeros(buf,128);
+            append_zeros(buf,128);
             buf.set(7,4);
             return buf.at(i) + 0;
         }
@@ -237,11 +237,11 @@ fn scoped_region_requires_one_bounded_fill_and_no_capacity_observation() {
     for rejected in [
         source.replace("128", "4097"),
         source.replace("buf.set", "let cap = buf.capacity(); buf.set"),
-        source.replace("buf.set", "appendZeros(buf,1); buf.set"),
-        source.replace("buf.set", "while i > 0 { appendZeros(buf,1); } buf.set"),
+        source.replace("buf.set", "append_zeros(buf,1); buf.set"),
+        source.replace("buf.set", "while i > 0 { append_zeros(buf,1); } buf.set"),
         source.replace(
-            "appendZeros(buf,128);",
-            "while i > 0 { appendZeros(buf,128); }",
+            "append_zeros(buf,128);",
+            "while i > 0 { append_zeros(buf,128); }",
         ),
     ] {
         assert!(!ir(&Project::new(&rejected), "optimize", "t5").contains("@llvm.lifetime.start"));
@@ -252,11 +252,11 @@ fn scoped_region_requires_one_bounded_fill_and_no_capacity_observation() {
 fn failed_speculative_growth_retries_the_unmodified_push_loop() {
     let p = Project::new(
         r#"
-        use core.bytes.appendRange;
+        use core.bytes.append_range;
         fn main():i32 {
             var a:Array<u8> = [2,3,4,5,6,7,8,9];
             var b:Array<u8> = [];
-            appendRange(b,a,1,7);
+            append_range(b,a,1,7);
             assert(b.len() == 7 && b.capacity() == 8);
             assert(b.at(0) == 3 && b.at(6) == 9);
             return 0;

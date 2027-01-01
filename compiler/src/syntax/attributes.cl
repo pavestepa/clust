@@ -50,10 +50,7 @@ pub fn attributes(var c: Cursor, var attrs: Array<SyntaxNode>, var errors: Array
         if !valid_name(c, errors) { return false; }
         var attr = SyntaxNode.new(57, Span.new(0,0,0));
         if c.eat_word("Copy") {
-            var explicit = SyntaxNode.new(57, Span.new(0,0,0));
-            explicit.flags = 2;
-            attrs.push(explicit);
-            attr.flags = 1;
+            attr.flags = 2;
         } else {
             if c.word("link") { attr.flags = 5; }
             else if c.word("repr") { attr.flags = 6; }

@@ -7,7 +7,7 @@ use crate.ir_module.Module;
 use crate.construction_state.method;
 
 pub fn define(var m: Module, index: usize, name: String): bool {
-    if method(name,String.new("char_count")) || method(name,String.new("equals")) || method(name,String.new("write")) {
+    if method(name,String.new("clone")) || method(name,String.new("char_count")) || method(name,String.new("equals")) || method(name,String.new("write")) {
         return false;
     }
     let len = method(name,String.new("len"));

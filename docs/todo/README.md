@@ -96,7 +96,7 @@ The [checkpoint record](../native-compiler-checkpoints.md#research-backlog) owns
 | Task | Scope |
 | --- | --- |
 | [Align declaration syntax across the toolchain](declaration-revision.md) | Audit aliases, methods, aggregates and literal syntax together. |
-| [Allow sequential mutation through local aliases in COLI](coli-local-aliases.md) | Keep existing COLI proofs and analyze sequential access only when a local alias conflict blocks acceptance. |
+| [Extend COLI coverage](coli-local-aliases.md) | Preserve the [default application rules](../native-compiler-checkpoints.md#default-coli-application-semantics) and prove more cases involving conditional stores, loop reuse and field access. |
 | [Verify array aliasing and explicit copies](array-assignment.md) | Protect reference semantics and the Copy requirement. |
 | [Complete erased capability dispatch](capability-dispatch.md) | Preserve independent capabilities at generic and erased boundaries. |
 | [Extend shared state to named payloads](shared-state.md) | Choose synchronization from proven publication and update behavior. |

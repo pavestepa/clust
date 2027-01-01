@@ -110,16 +110,8 @@ impl Registry {
         constants: &crate::constants::Constants,
         nominals: &records::Nominals,
     ) -> Result<()> {
-        if automatic(source) {
-            return if ty.copyable() && !matches!(ty, Type::Array(..)) {
-                Ok(())
-            } else {
-                Err(error(
-                    source.span,
-                    "E0373",
-                    "generic argument does not satisfy Clone",
-                ))
-            };
+        if clone_bound(source) {
+            return Ok(());
         }
         if copy(source) {
             return if nominals.explicit_copy(ty) {

@@ -95,27 +95,27 @@ fn capabilities(): i32 {
 
 // The index reports checked types and mutable argument positions. Keep
 // implementation details out of both the label and the tooltip.
-fn inlayHints(params: i32): i32 {
+fn inlay_hints(params: i32): i32 {
     let facts = query("hints", params);
     if get(facts, "failure") != 0 { return facts; }
     let result = json("[]");
-    let typeKey = text("type");
-    let positionKey = text("position");
-    let typeHint = text("{\"kind\":1}");
-    let argumentHint = text("{\"kind\":2,\"label\":\"var\",\"paddingRight\":true}");
+    let type_key = text("type");
+    let position_key = text("position");
+    let type_hint = text("{\"kind\":1}");
+    let argument_hint = text("{\"kind\":2,\"label\":\"var\",\"paddingRight\":true}");
     var i = 0;
     unsafe* {
         while i < lsp_size(facts) {
             let mark = lsp_mark();
             let fact = lsp_item(facts, i);
-            let ty = lsp_field(fact, typeKey);
+            let ty = lsp_field(fact, type_key);
             var hint = 0;
-            if ty == 0 { hint = lsp_parse(argumentHint); }
+            if ty == 0 { hint = lsp_parse(argument_hint); }
             else {
-                hint = lsp_parse(typeHint);
+                hint = lsp_parse(type_hint);
                 set(hint, "label", ty);
             }
-            lsp_put(hint, positionKey, lsp_field(fact, positionKey));
+            lsp_put(hint, position_key, lsp_field(fact, position_key));
             lsp_push(result, hint);
             lsp_release(mark);
             i += 1;
@@ -126,7 +126,7 @@ fn inlayHints(params: i32): i32 {
 
 // The source index emits absolute UTF-16 positions and symbol categories.
 // The wire format uses deltas and indices into the advertised legend.
-fn semanticTokens(params: i32): i32 {
+fn semantic_tokens(params: i32): i32 {
     let rows = query("tokens", params);
     if get(rows, "failure") != 0 { return rows; }
     let result = json("{}");
@@ -139,16 +139,16 @@ fn semanticTokens(params: i32): i32 {
         while i < lsp_size(rows) {
             let mark = lsp_mark();
             let row = lsp_item(rows, i);
-            let nextLine = lsp_int(lsp_item(row, 0));
-            let nextColumn = lsp_int(lsp_item(row, 1));
-            if nextLine != line { column = 0; }
-            lsp_push(data, lsp_number((nextLine - line) as i64));
-            lsp_push(data, lsp_number((nextColumn - column) as i64));
+            let next_line = lsp_int(lsp_item(row, 0));
+            let next_column = lsp_int(lsp_item(row, 1));
+            if next_line != line { column = 0; }
+            lsp_push(data, lsp_number((next_line - line) as i64));
+            lsp_push(data, lsp_number((next_column - column) as i64));
             lsp_push(data, lsp_item(row, 2));
             lsp_push(data, lsp_field(kinds, lsp_item(row, 3)));
             lsp_push(data, lsp_item(row, 4));
-            line = nextLine;
-            column = nextColumn;
+            line = next_line;
+            column = next_column;
             lsp_release(mark);
             i += 1;
         }
@@ -157,7 +157,7 @@ fn semanticTokens(params: i32): i32 {
     return result;
 }
 
-fn signatureHelp(params: i32): i32 {
+fn signature_help(params: i32): i32 {
     let call = query("signature", params);
     if call == 0 || get(call, "failure") != 0 { return call; }
     let result = json("{\"activeSignature\":0}");
@@ -184,7 +184,7 @@ fn signatureHelp(params: i32): i32 {
     return result;
 }
 
-fn quickFixes(params: i32): i32 {
+fn quick_fixes(params: i32): i32 {
     let fixes = query("fixes", params);
     if get(fixes, "failure") != 0 { return fixes; }
     let uri = get(get(params, "textDocument"), "uri");
@@ -296,7 +296,7 @@ fn definition(params: i32): i32 {
     unsafe* { return location(lsp_item(row, 0), lsp_item(row, 1)); }
 }
 
-fn canRename(name: i32): bool {
+fn can_rename(name: i32): bool {
     return name != 0 && !is(name, "main") && !is(name, "new") && !is(name, "drop");
 }
 
@@ -307,7 +307,7 @@ fn occurrences(params: i32, rename: bool): i32 {
     if rename { snapshot = query("edits", params); }
     else { snapshot = query("uses", params); }
     if snapshot == 0 || get(snapshot, "failure") != 0 { return snapshot; }
-    if rename && !canRename(get(snapshot, "name")) {
+    if rename && !can_rename(get(snapshot, "name")) {
         return json("{\"failure\":\"Cannot rename a reserved declaration\"}");
     }
     let name = get(params, "newName");
@@ -360,12 +360,12 @@ fn occurrences(params: i32, rename: bool): i32 {
 
 fn request(method: i32, params: i32, reply: i32) {
     var result = 0;
-    if is(method, "textDocument/semanticTokens/full") { result = semanticTokens(params); }
+    if is(method, "textDocument/semanticTokens/full") { result = semantic_tokens(params); }
     else if is(method, "textDocument/completion") { result = completion(params); }
-    else if is(method, "textDocument/inlayHint") { result = inlayHints(params); }
+    else if is(method, "textDocument/inlayHint") { result = inlay_hints(params); }
     else if is(method, "textDocument/formatting") { result = formatting(params); }
-    else if is(method, "textDocument/codeAction") { result = quickFixes(params); }
-    else if is(method, "textDocument/signatureHelp") { result = signatureHelp(params); }
+    else if is(method, "textDocument/codeAction") { result = quick_fixes(params); }
+    else if is(method, "textDocument/signatureHelp") { result = signature_help(params); }
     else if is(method, "textDocument/references") { result = occurrences(params, false); }
     else if is(method, "textDocument/rename") { result = occurrences(params, true); }
     else if is(method, "textDocument/definition") { result = definition(params); }
@@ -379,7 +379,7 @@ fn request(method: i32, params: i32, reply: i32) {
                 let contents = json("{\"kind\":\"plaintext\"}");
                 set(contents, "value", get(symbol, "signature"));
                 set(result, "contents", contents);
-            } else if canRename(name) {
+            } else if can_rename(name) {
                 result = json("{}");
                 set(result, "placeholder", name);
             }
@@ -411,7 +411,7 @@ fn edit(method: i32, params: i32): bool {
     }
 }
 
-pub extern "C" fn clustServer(): i32 {
+pub extern "C" fn clust_server(): i32 {
     var revision: i64 = 0;
     var delay = -1;
     var shutdown = false;

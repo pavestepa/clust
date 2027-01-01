@@ -185,14 +185,14 @@ impl Checker<'_> {
                     "storage view requires storage and index",
                 ));
             }
-            if !matches!(ty, Type::Class { copy: false, .. })
+            if !matches!(ty, Type::Class { .. } if !ty.contains_views())
                 && !ty.raw_copy_value()
                 && !self.mono.borrow().auditing
             {
                 return Err(error(
                     span,
                     "E0900",
-                    "storage views currently require a non-Copy class or a plain Copy value",
+                    "storage views require an owned class or a plain Copy value",
                 ));
             }
             let storage = self.expr(&args[0], None, true)?;

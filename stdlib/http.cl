@@ -1,15 +1,15 @@
-use core.bytes.{matchText, pushText, scanByte};
+use core.bytes.{match_text, push_text, scan_byte};
 
-pub fn matchesAt(data: Array<u8>, start: usize, token: str): bool {
-    return matchText(data, start, token);
+pub fn matches_at(data: Array<u8>, start: usize, token: str): bool {
+    return match_text(data, start, token);
 }
 
-pub fn appendText(var out: Array<u8>, text: str) {
-    pushText(out, text);
+pub fn append_text(var out: Array<u8>, text: str) {
+    push_text(out, text);
 }
 
-pub fn appendNumber(var out: Array<u8>, n: usize) {
-    if n >= 10 { appendNumber(out, n / 10); }
+pub fn append_number(var out: Array<u8>, n: usize) {
+    if n >= 10 { append_number(out, n / 10); }
     out.push(((n % 10) + 48) as u8);
 }
 
@@ -29,8 +29,8 @@ pub fn decimal(data: Array<u8>, start: usize, end: usize, limit: usize): usize {
     return n;
 }
 
-pub fn findByte(data: Array<u8>, start: usize, byte: u8): usize {
-    return scanByte(data, start, byte);
+pub fn find_byte(data: Array<u8>, start: usize, byte: u8): usize {
+    return scan_byte(data, start, byte);
 }
 
 fn field(data: Array<u8>, start: usize, end: usize, key: str): bool {
@@ -47,16 +47,16 @@ fn field(data: Array<u8>, start: usize, end: usize, key: str): bool {
 
 // The input must contain exactly the header, including the final empty line.
 // Reject ambiguous framing. Chunked transfer coding is outside this profile.
-pub fn bodyLength(data: Array<u8>, limit: usize): usize {
-    return bodyLengthPrefix(data, data.len(), limit);
+pub fn body_length(data: Array<u8>, limit: usize): usize {
+    return body_length_prefix(data, data.len(), limit);
 }
 
 // A reusable input buffer can contain stale capacity after the header.
-pub fn bodyLengthPrefix(data: Array<u8>, used: usize, limit: usize): usize {
+pub fn body_length_prefix(data: Array<u8>, used: usize, limit: usize): usize {
     let bad = limit + 1;
-    if used > data.len() || used < 4 || !matchesAt(data, used - 4, "\r\n\r\n") { return bad; }
-    let first = findByte(data, 0, 13);
-    if first < 11 || !matchesAt(data, first - 9, " HTTP/1.1\r\n") { return bad; }
+    if used > data.len() || used < 4 || !matches_at(data, used - 4, "\r\n\r\n") { return bad; }
+    let first = find_byte(data, 0, 13);
+    if first < 11 || !matches_at(data, first - 9, " HTTP/1.1\r\n") { return bad; }
     var cursor: usize = 0;
     while cursor < first {
         let c = data.at(cursor) + 0;
@@ -68,12 +68,12 @@ pub fn bodyLengthPrefix(data: Array<u8>, used: usize, limit: usize): usize {
     var seen = false;
     var host = false;
     while i < used {
-        if matchesAt(data, i, "\r\n") {
+        if matches_at(data, i, "\r\n") {
             if host && i + 2 == used { return length; }
             return bad;
         }
-        let end = findByte(data, i, 13);
-        if !matchesAt(data, end, "\r\n") { return bad; }
+        let end = find_byte(data, i, 13);
+        if !matches_at(data, end, "\r\n") { return bad; }
         var colon = i;
         while colon < end && data.at(colon) != 58 {
             let c = data.at(colon) + 0;
@@ -107,15 +107,15 @@ pub fn bodyLengthPrefix(data: Array<u8>, used: usize, limit: usize): usize {
     return bad;
 }
 
-pub fn responseHead(var out: Array<u8>, status: usize, size: usize) {
-    appendText(out, "HTTP/1.1 ");
-    appendNumber(out, status);
-    if status == 200 { appendText(out, " OK"); }
-    else if status == 201 { appendText(out, " Created"); }
-    else if status == 404 { appendText(out, " Not Found"); }
-    else if status == 409 { appendText(out, " Conflict"); }
-    else { appendText(out, " Bad Request"); }
-    appendText(out, "\r\nContent-Type: application/json\r\nContent-Length: ");
-    appendNumber(out, size);
-    appendText(out, "\r\n\r\n");
+pub fn response_head(var out: Array<u8>, status: usize, size: usize) {
+    append_text(out, "HTTP/1.1 ");
+    append_number(out, status);
+    if status == 200 { append_text(out, " OK"); }
+    else if status == 201 { append_text(out, " Created"); }
+    else if status == 404 { append_text(out, " Not Found"); }
+    else if status == 409 { append_text(out, " Conflict"); }
+    else { append_text(out, " Bad Request"); }
+    append_text(out, "\r\nContent-Type: application/json\r\nContent-Length: ");
+    append_number(out, size);
+    append_text(out, "\r\n\r\n");
 }

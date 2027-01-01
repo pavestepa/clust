@@ -1,6 +1,10 @@
-# Allow sequential mutation through local aliases in COLI
+# Extend COLI coverage for object aliases
 
-[Task index](README.md#language-work-and-open-proposals) · [Plan and status](../native-compiler-checkpoints.md#research-backlog)
+[Task index](README.md#language-work-and-open-proposals) · [Plan and status](../native-compiler-checkpoints.md#default-coli-application-semantics)
+
+## Remaining work
+
+Sequential updates, field aliases, rebinding and linked child tasks are [default language behavior](../semantics/behavior.md#default-application-behavior). Extend the analysis to more conditional setters, displaced field owners, loop-carried observers and helper calls whose effects can be limited to individual fields. Preserve evaluation order, identity and cleanup. See [current limits and measurements](../native-compiler-checkpoints.md#concurrent-linked-children-in-one-parent-frame).
 
 ## Goal
 
@@ -43,21 +47,23 @@ fn main(): i32 {
 }
 ```
 
-Today `relay` returns a borrow of `counter`. The later read keeps that borrow live, so `foo(counter)` triggers `E0381`. The owner has not moved. The proposed result is **8**. Adding the independent `[Clone]` values 5 and 9 from the [classes example](../../examples/classes/main.cl) should give **22**. Reading the scalar before the write should still yield **4**.
+COLI follows the forwarded identity to `counter`. The write in `foo` completes before the final read. Both compilers return `8` for this example.
 
-## Proposed rules
+## Regression contract
 
 | Case | Required behavior |
 | --- | --- |
-| `var b = a` from a writable, non-Clone object | Either name may mutate the same object in separate operations. Rebinding an alias redirects only that name. |
+| `var b = a` from a writable, non-Copy object | Either name may mutate the same object in separate operations. Rebinding an alias redirects only that name. |
 | `let c = b` or a read-only result of `relay(b)` | Reads observe later writes. Writing through `c` or deriving write permission from it remains illegal. |
-| Ordinary assignment of a `[Clone]` value | Copies stay logically independent. Preserve the separate `[Copy]` rules. |
+| Ordinary assignment of a `[Copy]` value | Copies stay logically independent. Explicit `.clone()` creates an independent value for ordinary classes. |
 | A call with a `var` argument or receiver | Hold exclusive access for the entire call, including callbacks and write-back. Reject overlapping read/write or write/write arguments even through different names. |
 | Move, replacement or end of scope | Keep the object alive for every valid observer. Reject invalidation of a live alias and destroy each owner exactly once, including on unwind. |
 
-Start with whole local objects whose origin and lifetime are known. Preserve existing restrictions for interior borrows, escaping captures, opaque calls, suspension and cross-task access. Independent [strong owners](strong-owners.md), [mutable graph links](mutable-links.md) and [cross-task lifetimes](cross-task-lifetimes.md) have separate investigations.
+Follow the [current task and alias rules](../semantics/ownership.md#4-aliasing-and-places) when expanding the proof. Independent [strong owners](strong-owners.md), [mutable graph links](mutable-links.md) and [buffer lifetimes across tasks](cross-task-lifetimes.md) have separate investigations.
 
 ## Implementation plan
+
+The original plan below records how the local proof was introduced. Use the [checkpoint record](../native-compiler-checkpoints.md#default-coli-application-semantics) for the adoption decision and subsequent extensions.
 
 1. **Record the baseline and define the contract.** Capture the example, direct assignment and two writable aliases as regression cases. Record diagnostics before changing them. On adoption, align [SPEC sections 9.4–9.9](../../SPEC.md), the [transition](../language-transition.md) and [assignment rules](../semantics/behavior.md#assignment-and-authority). Specify that a local name can keep an owner alive between accesses without reserving a continuous read or write.
 2. **Add a local proof at the conflict site.** In [validation](../../compiler/src/coli/validation.cl), classify the conflict before reporting it. Only for eligible cases, follow existing [provenance](../../compiler/src/coli/provenance.cl) through assignments, rebinding, branches and loops. Distinguish idle names from active accesses. Require safe access for every possible origin at a join. Check all overlapping loans at the site, including those hidden by an earlier conflict. Test alternating writes through two names followed by reads through both.
@@ -84,4 +90,4 @@ Report previously accepted programs separately. Require no extra analysis on the
 | Clean and edited compilation time | At most +15% each |
 | Compiler peak RSS | At most +20% |
 
-Measure direct and forwarded aliases, [point updates](../../performance/bench/point_step.cl), [disjoint array updates](../../performance/bench/array_axpy.cl), the [Todo backend](../../performance/todo/README.md) and compiler builds. Inspect optimized IR and assembly for redundant loads, lost vectorization and unexpected allocation. Report paired 95% intervals per workload. Mark a threshold crossing as inconclusive and investigate confirmed regressions before rollout. Retain the separate [C9 and application build requirements](compiler-performance.md#acceptance).
+Measure direct and forwarded aliases, [point updates](../../performance/bench/point_step.cl), [disjoint array updates](../../performance/bench/array_axpy.cl), the [Todo backend](../../performance/todo/README.md) and compiler builds. Inspect optimized IR and assembly for redundant loads, lost vectorization and unexpected allocation. Report paired 95% intervals per workload. Mark a threshold crossing as inconclusive and investigate confirmed regressions before expanding the proof. Retain the separate [C9 and application build requirements](compiler-performance.md#acceptance).

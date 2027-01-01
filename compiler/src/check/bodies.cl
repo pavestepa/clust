@@ -12,6 +12,139 @@ use crate.hir.{Node,drain,storage,use_local,initialize,integer,integer_name,same
 use crate.entries.{Entry,Sources};
 use crate.specialize.{Queue,Arguments,duplicate};
 
+// A forwarded owner can move to an independent child. Prefer that
+// convention if another task operation or an early exit comes first.
+// Return 0 for ordinary work, 1 for the candidate wait and 2 for a handoff.
+// MIR must still prove the actual wait on every path.
+fn task_boundary(node: SyntaxNode, handle: String): usize {
+    if node.kind==19 {
+        let callee = node.children[0];
+        if callee.kind==11 && callee.names[0].equals(String.new("spawn")) { return 2; }
+        if callee.kind==18 && (callee.names[0].equals(String.new("join")) || callee.names[0].equals(String.new("cancel"))) {
+            let value = callee.children[0];
+            if value.kind==11 && value.names[0].equals(handle) { return 1; }
+            return 2;
+        }
+    }
+    var i: usize = 0;
+    while i<node.children.len() {
+        let result = task_boundary(node.children[i],handle);
+        if result!=0 { return result; }
+        i += 1;
+    }
+    if node.kind==33 || node.kind==34 || node.kind==35 { return 2; }
+    return 0;
+}
+
+fn forwarded_wait(source: SyntaxNode, index: usize): bool {
+    if index+1>=source.children.len() { return false; }
+    let binding = source.children[index];
+    let init = binding.children[binding.children.len()-1];
+    if binding.children[0].kind!=28 || init.kind!=19 || init.children[0].kind!=11 ||
+       !init.children[0].names[0].equals(String.new("spawn")) { return false; }
+    var i = index+1;
+    while i<source.children.len() {
+        let result = task_boundary(source.children[i],binding.children[0].names[0]);
+        if result!=0 { return result==1; }
+        i += 1;
+    }
+    return false;
+}
+
+fn task_place(value: Node): bool {
+    if value.kind==11 || value.kind==12 { return true; }
+    return (value.kind==25 || value.kind==31) && task_place(value.children[0]);
+}
+
+fn bind_effect(var node: Node, args: Array<Node>) {
+    if node.kind==11 || node.kind==12 {
+        let actual = args[node.slot-1].children[0];
+        node.slot = actual.slot;
+        node.kind = actual.kind;
+        node.layout = actual.layout;
+    }
+    var i: usize = 0;
+    while i<node.children.len() {
+        bind_effect(node.children[i],args);
+        i += 1;
+    }
+}
+
+fn add_effects(var block: Node, effects: Array<Node>, section: usize, args: Array<Node>) {
+    if effects.len()==0 { return; }
+    // Storage declarations must precede every executable statement.
+    var before: Array<Node> = [];
+    var first: usize = 0;
+    while first<block.children.len() && block.children[first].kind==4 {
+        before.push(crate.hir.copy_place(block.children[first]));
+        first += 1;
+    }
+    var i: usize = 0;
+    while i<effects.len() {
+        let part = effects[i].slot;
+        if part==0 || part==section || part==section+1 || part==5 {
+            var item = crate.hir.copy_place(effects[i]);
+            item.slot = 0;
+            bind_effect(item,args);
+            if part<=section { before.push(item); }
+            else { block.children.push(item); }
+        }
+        i += 1;
+    }
+    while first<block.children.len() {
+        before.push(crate.hir.copy_place(block.children[first]));
+        first += 1;
+    }
+    block.children = before;
+}
+
+fn field_root(value: Node): usize {
+    if value.kind==11 { return value.slot; }
+    if value.kind==25 { return field_root(value.children[0]); }
+    return 18446744073709551615;
+}
+
+// A forwarded name can keep its source live even when the source name
+// never appears again. This only selects an entry. MIR proves the origin.
+fn forwarded_root(value: Node): usize {
+    if value.kind==18 || (value.kind==15 && value.flags!=0 && value.children.len()==1) {
+        return forwarded_root(value.children[0]);
+    }
+    return crate.hir.root(value);
+}
+
+// A guard must not reach back into either object while arguments
+// would be reserved. Scalar arguments can still have ordered effects.
+fn independent(value: Node): bool {
+    if !crate.io_calls.scalar(value.ty) { return false; }
+    if value.kind==10 || value.kind==11 || value.kind==12 { return true; }
+    if value.kind!=13 && value.kind!=14 && value.kind!=18 && value.kind!=15 { return false; }
+    var i: usize = 0;
+    while i<value.children.len() {
+        if !independent(value.children[i]) { return false; }
+        i += 1;
+    }
+    return true;
+}
+
+// Only distribute choices whose arms are existing names. Any extra
+// statement, cleanup or layout conversion stays in the original branch.
+fn named_choice(expr: Node, types: crate.nominals.Registry): bool {
+    if expr.kind!=19 || expr.children.len()!=3 { return false; }
+    let id = types.find(expr.ty);
+    if id>=types.instances.len() || !types.instances[id].handle || types.instances[id].ty.copyable ||
+       expr.ty.at(0)==36 { return false; }
+    var arm: usize = 1;
+    while arm<=2 {
+        let block = expr.children[arm];
+        if block.flags!=0 || block.children.len()!=1 || block.children[0].kind!=6 { return false; }
+        let value = block.children[0].children[0];
+        if (value.kind!=11 && value.kind!=12) || value.layout!=expr.layout || !value.ty.equals(expr.ty) { return false; }
+        arm += 1;
+    }
+    return true;
+}
+
 fn lookup(entries: Array<Entry>, name: String): usize {
     var i: usize = 0;
     while i < entries.len() && !entries[i].name.equals(name) { i += 1; }
@@ -22,6 +155,13 @@ fn unit(source: Span, kind: u8): Node {
     var result = Node.new(kind,source);
     result.ty = String.new("()");
     return result;
+}
+
+// Only revisit receiver syntax when an indexed place needs write access.
+// The read probe is discarded. The selected place evaluates the index once.
+fn indexed(expr: SyntaxNode): bool {
+    if expr.kind==18 || expr.kind==15 { return indexed(expr.children[0]); }
+    return expr.kind==24;
 }
 
 fn numeric(name: String): bool {
@@ -90,6 +230,12 @@ class Checker {
     pub requests: Array<usize>;
     pub hints: Array<Node>;
     constructed: Array<Node>;
+    alias_roots: Array<usize>;
+    // Original binding for each compiler-generated field alias.
+    installations: Array<usize>;
+    retained_inputs: Array<Node>;
+    // Each conditional owner lives in the scope of its binding.
+    lifted: Array<usize>;
     pub lexical: String;
     bound: Array<usize>;
     promotions: Array<usize>;
@@ -97,6 +243,7 @@ class Checker {
     readonly: Array<bool>;
     unsafe_depth: usize;
     deferred: Span;
+    waits_for_input: bool;
     loops: usize;
     pub result: String;
     pub result_layout: usize;
@@ -118,6 +265,14 @@ class Checker {
         let constructed: Array<Node> = [];
         self.hints = hints;
         self.constructed = constructed;
+        let alias_roots: Array<usize> = [];
+        self.alias_roots = alias_roots;
+        let installations: Array<usize> = [];
+        self.installations = installations;
+        let lifted: Array<usize> = [];
+        self.lifted = lifted;
+        let inputs: Array<Node> = [];
+        self.retained_inputs = inputs;
         self.lexical = String.new("");
         self.bound = bound;
         let promotions: Array<usize> = [];
@@ -127,6 +282,7 @@ class Checker {
         self.readonly = readonly;
         self.unsafe_depth = 0;
         self.deferred = Span.new(18446744073709551615,0,0);
+        self.waits_for_input = false;
         self.loops = 0;
         self.result = copy_name(result);
         self.result_layout = 0;
@@ -142,8 +298,27 @@ class Checker {
         self.locals.push(local);
         self.targets.push(Sources.new());
         self.readonly.push(readonly);
+        self.alias_roots.push(id);
+        self.installations.push(id);
+        self.lifted.push(id);
         if bind { self.bound.push(id); }
         return id;
+    }
+
+    fn field_needed(self, local: usize, span: Span): bool {
+        if local>=self.locals.len() { return false; }
+        if self.future.needed(span) && (self.loops==0 || self.uses.later(self.locals[local].name,span)) { return true; }
+        return self.observed(local,span);
+    }
+
+    fn observed(self, local: usize, span: Span): bool {
+        var i: usize = 0;
+        while i<self.bound.len() {
+            let id = self.bound[i];
+            if id!=local && self.alias_roots[id]==local && self.uses.later(self.locals[id].name,span) { return true; }
+            i += 1;
+        }
+        return false;
     }
 
     fn find(self, name: String): usize {
@@ -636,12 +811,19 @@ class Checker {
                 let value = call.children[i];
                 let field = table.types.canonical(value.ty,value.span,errors);
                 var seen: Array<usize> = [];
-                if value.kind==18 || !crate.shared_calls.transferable(value.ty,table.types,seen) { valid = false; }
+                if value.kind==18 {
+                    let owner = table.types.find(value.ty);
+                    let place = value.children[0];
+                    let named = task_place(place);
+                    if !named || owner>=table.types.instances.len() ||
+                       !table.types.instances[owner].handle || field.copyable { valid = false; }
+                }
+                if !crate.shared_calls.transferable(value.ty,table.types,seen) { valid = false; }
                 fields.push(field);
                 arguments.children.push(crate.hir.copy_place(value));
                 i += 1;
             }
-            if !valid { return fail(expr.span,"E0950","spawn requires transferable owned values and a plain-data result",errors); }
+            if !valid { return fail(expr.span,"E0950","spawn requires transferable values and a plain-data result",errors); }
             if fields.len()!=0 {
                 let tuple = table.types.tuple(fields,expr.span,errors);
                 arguments.ty = copy_name(tuple.name);
@@ -657,7 +839,7 @@ class Checker {
             result.children.push(arguments);
             return result;
         }
-        let delay = name.equals(String.new("sleepMillis"));
+        let delay = name.equals(String.new("sleep_millis"));
         let required: usize = if delay {2} else {1};
         if expr.kind==50 || expr.children.len()!=required { return fail(expr.span,"E0313","invalid task intrinsic arguments",errors); }
         var result = unit(expr.span,13);
@@ -757,7 +939,7 @@ class Checker {
     fn builtin(var self, expr: SyntaxNode, callee: SyntaxNode, items: Array<ModuleDecl>, entries: Array<Entry>,
                var table: Queue, var errors: Array<Diagnostic>): Node {
         let name = copy_name(callee.names[0]);
-        if (name.equals(String.new("spawn")) || name.equals(String.new("yieldNow")) || name.equals(String.new("sleepMillis"))) &&
+        if (name.equals(String.new("spawn")) || name.equals(String.new("yield_now")) || name.equals(String.new("__yield_now")) || name.equals(String.new("sleep_millis"))) &&
            self.find(name)==self.locals.len() { return self.suspend(expr,name,items,entries,table,errors); }
         let operand_count = crate.atomics.operands(name);
         if operand_count<=3 { return self.atomic_call(expr,name,operand_count,items,entries,table,errors); }
@@ -1146,6 +1328,161 @@ class Checker {
         return result;
     }
 
+    // Snapshot one receiver. A call or an index with side effects must run
+    // once, before any field is inspected. A loan never owns the result.
+    fn clone_value(var self, value: Node, span: Span, user: bool, depth: usize,
+                   items: Array<ModuleDecl>, entries: Array<Entry>, var table: Queue, var errors: Array<Diagnostic>): Node {
+        if errors.len()!=0 { return Node.new(0,span); }
+        if depth>64 { return fail(span,"E0373","recursive clone requires a custom clone method",errors); }
+        let ty = table.types.canonical(value.ty,span,errors);
+        let id = table.types.find(value.ty);
+        let shape = table.types.shape(value.ty);
+        if errors.len()!=0 { return Node.new(0,span); }
+        if ty.copyable || table.auditing {
+            if user && !table.auditing && id<table.types.instances.len() && ty.copyable {
+                var i: usize = 0;
+                while i<table.warnings.len() {
+                    let prior = table.warnings[i].span;
+                    if prior.source==span.source && prior.start==span.start && prior.end==span.end { break; }
+                    i += 1;
+                }
+                if i==table.warnings.len() {
+                    table.warnings.push(Diagnostic.new("W0001",String.new("redundant clone() on a [Copy] type, assignment already creates an independent value"),site(span)));
+                }
+            }
+            var result = Node.new(13,span);
+            result.ty = copy_name(value.ty);
+            result.name = String.new("explicit_copy");
+            result.children.push(value);
+            return result;
+        }
+        if table.types.task_index(value.ty)<table.types.tasks.len() {
+            return fail(span,"E0373","a running task has a single join handle",errors);
+        }
+        let name = String.new("<clone input>");
+        let borrowed = crate.hir.root(value)<self.locals.len() || crate.modes.returned(value)!=0 || crate.modes.borrowed(value);
+        let local = self.local(name,copy_name(value.ty),if borrowed {1} else {0},span,0,true,true);
+        self.locals[local].layout = value.layout;
+        var block = Node.new(3,span);
+        block.ty = copy_name(value.ty);
+        storage(block,local,local+1);
+        if borrowed {
+            var view = unit(span,17);
+            view.slot = local;
+            view.children.push(value);
+            var statement = Node.new(6,span);
+            statement.children.push(view);
+            block.children.push(statement);
+        } else { block.children.push(initialize(local,value,span)); }
+        let base = use_local(self.locals,local,span);
+        let child = self.clone_fields(base,id,shape,depth+1,items,entries,table,errors);
+        self.bound.pop();
+        var last = Node.new(6,span);
+        last.children.push(child);
+        block.children.push(last);
+        var result = Node.new(16,span);
+        result.ty = copy_name(block.ty);
+        result.children.push(block);
+        return result;
+    }
+
+    fn clone_fields(var self, base: Node, id: usize, shape: usize, depth: usize,
+                    items: Array<ModuleDecl>, entries: Array<Entry>, var table: Queue, var errors: Array<Diagnostic>): Node {
+        let span = site(base.span);
+        var result = Node.new(23,span);
+        result.ty = copy_name(base.ty);
+        var count: usize = 0;
+        if id<table.types.instances.len() {
+            let item = table.types.instances[id].declaration;
+            let name = crate.environment.qualified(items[item].name,String.new("clone"));
+            if lookup(entries,name)<entries.len() {
+                let receiver = crate.captures.named(11,String.new("<clone input>"),span);
+                var call = SyntaxNode.new(19,site(span));
+                call.children.push(crate.captures.named(11,name,span));
+                call.children.push(receiver);
+                return self.call(call,base.ty,false,items,entries,table,errors);
+            }
+            if items[item].name.equals(String.new("$core_raw_storage")) ||
+               items[item].name.equals(String.new("$core_socket")) ||
+               items[item].name.equals(String.new("$core_file")) {
+                return fail(span,"E0373","this resource requires an explicit duplication operation",errors);
+            }
+            count = table.types.instances[id].fields.len();
+            if items[item].node_tag==10 {
+                result.kind = 35;
+                var index: usize = 0;
+                while index<count && errors.len()==0 {
+                    var arm = Node.new(36,span);
+                    var tag = Node.new(33,span);
+                    tag.ty = String.new("u32");
+                    tag.children.push(crate.hir.copy_place(base));
+                    var number = Node.new(10,span);
+                    number.ty = String.new("u32");
+                    number.bits = index as u128;
+                    var equal = Node.new(14,span);
+                    equal.ty = String.new("bool");
+                    equal.name = String.new("==");
+                    equal.children.push(tag);
+                    equal.children.push(number);
+                    arm.children.push(equal);
+                    var variant = Node.new(28,span);
+                    variant.ty = copy_name(base.ty);
+                    variant.slot = index;
+                    let payload = table.types.field_type(id,base.layout,index);
+                    let product = table.types.shape(payload);
+                    var j: usize = 0;
+                    while j<table.types.products[product].length && errors.len()==0 {
+                        var data = Node.new(32,span);
+                        data.ty = copy_name(payload);
+                        data.slot = index;
+                        data.children.push(crate.hir.copy_place(base));
+                        var part = Node.new(25,span);
+                        part.ty = copy_name(table.types.products[product].fields[j].name);
+                        part.slot = j;
+                        part.children.push(data);
+                        let field = crate.modes.load(part,table.types);
+                        variant.children.push(self.clone_value(field,span,false,depth,items,entries,table,errors));
+                        j += 1;
+                    }
+                    var body = Node.new(3,span);
+                    body.ty = copy_name(base.ty);
+                    var end = Node.new(6,span);
+                    end.children.push(variant);
+                    body.children.push(end);
+                    arm.children.push(body);
+                    result.children.push(arm);
+                    index += 1;
+                }
+                return result;
+            }
+        } else if shape<table.types.products.len() {
+            count = table.types.products[shape].length;
+            if table.types.products[shape].array { result.kind = 24; }
+        } else { return fail(span,"E0373","type requires a custom clone method",errors); }
+        var i: usize = 0;
+        while i<count && errors.len()==0 {
+            var part = Node.new(25,span);
+            part.children.push(crate.hir.copy_place(base));
+            part.slot = i;
+            if result.kind==24 {
+                part.kind = 26;
+                part.slot = 0;
+                var index = Node.new(10,span);
+                index.ty = String.new("usize");
+                index.bits = i as u128;
+                part.children.push(index);
+            }
+            if id<table.types.instances.len() {
+                part.ty = table.types.field_type(id,base.layout,i);
+                part.layout = table.types.inner(base.layout,i);
+            } else { part.ty = copy_name(table.types.products[shape].fields[part.slot].name); }
+            let field = crate.modes.load(part,table.types);
+            result.children.push(self.clone_value(field,span,false,depth,items,entries,table,errors));
+            i += 1;
+        }
+        return result;
+    }
+
     fn copied(var self, expr: SyntaxNode, item: Node, var table: Queue, var errors: Array<Diagnostic>): Node {
         let ty = table.types.canonical(item.ty,expr.span,errors);
         if expr.children.len()!=1 || (!ty.explicit && !table.auditing) {
@@ -1246,6 +1583,12 @@ class Checker {
             return self.copied(expr,item,table,errors);
         }
         let instance = owner==items.len();
+        let clone = member.names[0].equals(String.new("clone"));
+        if instance && (clone || (member.names[0].equals(String.new("__clone_element")) && self.lexical.equals(String.new("$core_vec")))) {
+            if expr.kind==50 || expr.children.len()!=1 { return fail(expr.span,"E0313","clone() takes no arguments",errors); }
+            let receiver = self.expression(member.children[0],String.new(""),true,items,entries,table,errors);
+            return self.clone_value(receiver,expr.span,clone,0,items,entries,table,errors);
+        }
         if instance {
             let known = self.known(member.children[0],items,entries,table.types);
             if known.equals(String.new("str")) { return self.text_method(expr,member,items,entries,table,errors); }
@@ -1305,6 +1648,12 @@ class Checker {
         if !instance && items[owner].node_tag==10 { return self.variant(expr,member,true,owner,hint,items,entries,table,errors); }
         if owner==items.len() { return fail(member.span,"E0900","method requires a known receiver",errors); }
         var name = crate.environment.qualified(items[owner].name,member.names[0]);
+        if items[owner].name.equals(String.new("$core_vec")) {
+            if member.names[0].equals(String.new("__index_write")) {
+                return fail(member.span,"E0351","use a subscript to update an array element",errors);
+            }
+            if member.names[0].equals(String.new("$index_write")) { name = String.new("$core_vec.__index_write"); }
+        }
         if instance && self.lexical.len()!=0 {
             let private_name = crate.base_calls.helper(self.lexical,items[owner].name,member.names[0],true);
             if lookup(entries,private_name)!=entries.len() { name = copy_name(private_name); }
@@ -1843,8 +2192,25 @@ class Checker {
             if deferred { return fail(expr.span,"E0950","spawn cannot defer an unsafe call",errors); }
         }
         if deferred {
-            let owned = table.owned_entry(target,items,expr.span,errors);
-            target = owned;
+            // Keep the ordinary entry for linked owners. The suspension
+            // verifier checks the entire path from publication to the wait.
+            var linked = false;
+            i = 0;
+            while i<arguments.len() {
+                let arg = arguments[i];
+                let pinned = ((arg.kind==25 || arg.kind==31) && task_place(arg)) ||
+                    (arg.kind==12 && (self.locals[arg.slot].parameter==0 || arg.layout!=0 || self.waits_for_input ||
+                     self.observed_owner(arg.slot,expr.span) || self.uses.later(self.locals[arg.slot].name,expr.span))) ||
+                    (arg.kind==11 && (arg.layout!=0 || self.observed_owner(arg.slot,expr.span) ||
+                     self.uses.later(self.locals[arg.slot].name,expr.span)));
+                if pinned && !target.types[i].copyable {
+                    let key = table.types.find(arg.ty);
+                    if key<table.types.instances.len() && table.types.instances[key].handle { linked = true; }
+                }
+                i += 1;
+            }
+            let job = table.task_entry(target,linked,items);
+            target = job;
         }
         if !table.auditing && n!=0 {
             var targets: Array<Sources> = [];
@@ -1858,6 +2224,24 @@ class Checker {
                     if source.ids.len()!=0 { specialized = true; }
                 }
                 targets.push(source);
+                // A live class input can remain with its caller. Check a
+                // distinct entry so the normal storage feedback proves the
+                // result layout, including through intermediate functions.
+                let local = crate.hir.root(arguments[i]);
+                if !deferred && target.modes[i]==0 && !target.types[i].copyable && table.facts.field_input(target,i) &&
+                   (items[target.declaration].nodes[0].flags & 32)==0 &&
+                   (crate.modes.borrowed(arguments[i]) || crate.modes.returned(arguments[i])!=0 ||
+                    self.field_needed(local,expr.children[i+offset].span)) {
+                    let owner = table.types.find(arguments[i].ty);
+                    let output = table.types.find(target.types[n].name);
+                    if owner<table.types.instances.len() && table.types.instances[owner].handle &&
+                       items[table.types.instances[owner].declaration].name.at(0)!=36 &&
+                       (crate.construction_state.method(target.name,String.new("$init")) ||
+                        (output<table.types.instances.len() && table.types.instances[output].handle)) {
+                        target.modes[i] = 1;
+                        specialized = true;
+                    }
+                }
                 let physical = !arguments[i].ty.equals(target.types[i].name) && crate.modes.compatible(target.types[i].name,arguments[i].ty,table.types);
                 if physical || arguments[i].layout!=0 || (target.modes[i]!=0 && crate.hir.root(arguments[i])<self.locals.len() &&
                    table.types.subtype(target.types[i].name,arguments[i].ty)) { specialized = true; }
@@ -1934,6 +2318,10 @@ class Checker {
                 Option.Some(value)=>{arg = value;},
                 Option.None=>{assert(false);},
             };
+            if target.modes[i]==2 && indexed(expr.children[i+offset]) {
+                arg = self.assignment_place(expr.children[i+offset],items,entries,table,errors);
+                if errors.len()!=0 { return result; }
+            }
             if crate.poly_types.polymorphic(target.types[i].name) && !target.types[i].name.equals(arg.ty) {
                 arg = self.coerce_class(expr.children[i+offset],target.types[i].name,items,entries,table,errors);
             }
@@ -1956,7 +2344,7 @@ class Checker {
                 let root = crate.hir.root(arg);
                 let place = root<self.locals.len();
                 let returned = crate.modes.returned(arg);
-                if mode==2 && returned!=2 && (!place || (self.locals[root].flags & 4)==0) {
+                if mode==2 && returned!=2 && !crate.hir.mutable_result(arg) && (!place || (self.locals[root].flags & 4)==0) {
                     var d = Diagnostic.new("E0317",String.new("a `var` parameter needs a mutable argument"),site(arg.span));
                     if place && (self.locals[root].flags & 3)==1 {
                         d.notes.push(DiagnosticNote.new(site(self.locals[root].span),String.new("this binding only grants readonly access")));
@@ -1967,7 +2355,9 @@ class Checker {
                     errors.push(d);
                     return result;
                 }
-                if !place && returned==0 {
+                // A writable index is already a place during inference. Keeping
+                // the inner call intact lets nested indices share the same owner.
+                if !place && returned==0 && !(mode==2 && crate.hir.mutable_result(arg)) {
                     let temp = self.local(String.new("<receiver temporary>"),copy_name(arg.ty),4,arg.span,0,false,false);
                     self.locals[temp].layout = arg.layout;
                     var marker = Node.new(4,expr.span);
@@ -2153,6 +2543,7 @@ class Checker {
 
     fn assignment_place(var self, expr: SyntaxNode, items: Array<ModuleDecl>, entries: Array<Entry>,
                         var table: Queue, var errors: Array<Diagnostic>): Node {
+        if expr.kind==15 { return self.assignment_place(expr.children[0],items,entries,table,errors); }
         if expr.kind==18 {
             let base = self.assignment_place(expr.children[0],items,entries,table,errors);
             if errors.len()!=0 { return base; }
@@ -2164,7 +2555,7 @@ class Checker {
             let key = self.known(expr.children[0],items,entries,table.types);
             let owner = table.types.find(key);
             if owner<table.types.instances.len() && items[table.types.instances[owner].declaration].name.equals(String.new("$core_vec")) {
-                var member = crate.captures.named(18,String.new("at_mut"),expr.span);
+                var member = crate.captures.named(18,String.new("$index_write"),expr.span);
                 member.children.push(crate.expressions.copy_node(expr.children[0]));
                 var place = self.method(expr,member,String.new(""),items,entries,table,errors);
                 place.parameter = 1;
@@ -2703,6 +3094,53 @@ class Checker {
         return result;
     }
 
+    // These edges select a new slot only when a possible observer is
+    // still used. MIR remains responsible for proving the actual origins.
+    fn track_inputs(var self, value: Node, local: usize) {
+        var j: usize = 0;
+        while j<value.children.len() {
+            let arg = value.children[j];
+            if arg.kind==18 && arg.children[0].kind==11 {
+                var input = Node.new(0,value.span);
+                input.slot = local;
+                input.parameter = arg.children[0].slot;
+                self.retained_inputs.push(input);
+            }
+            j += 1;
+        }
+    }
+
+    // The handle observes its inputs and their retained owners. A sibling
+    // can still need the same object at its last named use in a nested block.
+    fn track_task_inputs(var self, args: Node, handle: usize) {
+        var owners: Array<usize> = [];
+        var i: usize = 0;
+        while i<args.children.len() {
+            let arg = args.children[i];
+            if arg.kind==18 {
+                let root = crate.hir.root(arg.children[0]);
+                if root<self.alias_roots.len() { owners.push(self.alias_roots[root]); }
+            }
+            i += 1;
+        }
+        i = 0;
+        let count = self.retained_inputs.len();
+        while i<owners.len() {
+            let owner = owners[i]+0;
+            var j: usize = 0;
+            while j<count {
+                let edge = self.retained_inputs[j];
+                if edge.slot==owner && !crate.provenance.contains(owners,edge.parameter) { owners.push(edge.parameter); }
+                j += 1;
+            }
+            var input = Node.new(0,args.span);
+            input.slot = handle;
+            input.parameter = owner;
+            self.retained_inputs.push(input);
+            i += 1;
+        }
+    }
+
     fn binding(var self, source: SyntaxNode, parent: Span, items: Array<ModuleDecl>, entries: Array<Entry>,
                var table: Queue, var errors: Array<Diagnostic>): Node {
         let pattern = crate.expressions.copy_node(source.children[0]);
@@ -2719,8 +3157,13 @@ class Checker {
             let resolved = table.types.resolve(items,source.children[1],0,errors);
             hint = copy_name(resolved.name);
         }
-        let value = self.expression(source.children[source.children.len()-1],hint,true,items,entries,table,errors);
+        let rhs = source.children[source.children.len()-1];
+        var value = self.expression(rhs,hint,true,items,entries,table,errors);
         if errors.len()!=0 { return Node.new(0,parent); }
+        if change && indexed(rhs) && !table.types.canonical(value.ty,rhs.span,errors).copyable {
+            value = self.assignment_place(rhs,items,entries,table,errors);
+            if errors.len()!=0 { return Node.new(0,parent); }
+        }
         var block = unit(pattern.span,3);
         if value.diverges() { block.flags = 1; }
         let shape = table.types.shape(value.ty);
@@ -2732,6 +3175,32 @@ class Checker {
         let destructured = (pattern.kind==40 || pattern.kind==41) && source_root < self.locals.len() &&
             (self.loops>0 || (self.locals[source_root].flags & 3)!=0 || self.uses.later(self.locals[source_root].name,value.span));
         let explicit = pattern.kind==28 && (pattern.flags & 2)!=0;
+        if pattern.kind==28 && !explicit && named_choice(value,table.types) {
+            let slot = self.local(pattern.names[0],value.ty,if change {6} else {1},pattern.span,0,true,!change);
+            self.locals[slot].layout = value.layout;
+            var arm: usize = 1;
+            while arm<=2 {
+                let input = value.children[arm].children[0].children[0];
+                if change && (self.locals[input.slot].flags & 4)==0 { return crate.hir.immutable(self.locals,input,errors); }
+                if input.kind==11 {
+                    var origin = Node.new(0,input.span);
+                    origin.slot = slot;
+                    origin.parameter = input.slot;
+                    self.retained_inputs.push(origin);
+                }
+                var borrow = unit(input.span,17);
+                borrow.slot = slot;
+                borrow.children.push(crate.hir.copy_place(input));
+                value.children[arm].children[0].children[0] = borrow;
+                value.children[arm].ty = String.new("()");
+                arm += 1;
+            }
+            value.ty = String.new("()");
+            value.layout = 0;
+            var choice = Node.new(6,pattern.span);
+            choice.children.push(value);
+            return choice;
+        }
         if explicit && source_root>=self.locals.len() && value.kind!=15 && !crate.modes.borrowed(value) {
             return fail(value.span,"E0382","explicit ref requires an existing local place",errors);
         }
@@ -2743,6 +3212,12 @@ class Checker {
                 return crate.hir.immutable(self.locals,value,errors);
             }
             let mode: u8 = if change {2} else {1};
+            let original = forwarded_root(value);
+            let binding = self.locals.len()+1;
+            if pattern.kind==28 && value.kind==15 && returned!=0 && value.children.len()>1 &&
+               id<table.types.instances.len() && table.types.instances[id].handle {
+                self.track_inputs(value,binding);
+            }
             let temp = self.local(String.new("<pattern view>"),value.ty,mode,value.span,0,false,false);
             self.locals[temp].layout = value.layout;
             let place = use_local(self.locals,temp,value.span);
@@ -2753,6 +3228,10 @@ class Checker {
             evaluation.children.push(view);
             block.children.push(evaluation);
             self.pattern(pattern,place,mode,change,false,scope,pattern.span,table.types,block.children,errors);
+            if pattern.kind==28 && original<temp && self.locals.len()==temp+2 {
+                let root = self.alias_roots[original]+0;
+                self.alias_roots[temp+1] = root;
+            }
         } else {
             let temp = self.local(String.new("<binding value>"),value.ty,0,pattern.span,0,false,false);
             self.locals[temp].layout = value.layout;
@@ -2764,6 +3243,13 @@ class Checker {
                 var created = Node.new(0,value.span);
                 created.slot = self.locals.len();
                 self.constructed.push(created);
+            }
+            if pattern.kind==28 && value.layout!=0 && (value.kind==15 || value.kind==27) &&
+               id<table.types.instances.len() && table.types.instances[id].handle {
+                self.track_inputs(value,temp+1);
+            }
+            if pattern.kind==28 && value.kind==14 && value.name.equals(String.new("task_spawn")) {
+                self.track_task_inputs(value.children[1],temp+1);
             }
             block.children.push(initialize(temp,value,pattern.span));
             let place = use_local(self.locals,temp,pattern.span);
@@ -2822,6 +3308,313 @@ class Checker {
         return nested;
     }
 
+    // A write into an owning field keeps the destination layout. Install
+    // the local alias only after the old value has been cleaned up and the
+    // store has succeeded. Normal loan liveness protects the field.
+    fn field_binding(var self, expr: Node, table: Queue, var statements: Array<Node>) {
+        if expr.kind==21 && expr.name.equals(String.new("=")) {
+            self.installed(expr.children[0],expr.children[1],table.types,statements);
+        } else if expr.kind==15 && expr.declaration<table.facts.stores.len() {
+            let effect = table.facts.stores[expr.declaration];
+            if effect.input==0 || effect.guard!=0 || effect.input>expr.children.len() || effect.receiver>expr.children.len() { return; }
+            let argument = expr.children[effect.receiver-1];
+            if argument.kind!=18 || argument.flags!=2 { return; }
+            let holder = argument.children[0];
+            let key = table.types.find(holder.ty);
+            if key>=table.types.instances.len() || effect.field>=table.types.instances[key].fields.len() { return; }
+            var place = Node.new(25,holder.span);
+            place.ty = table.types.field_type(key,holder.layout,effect.field);
+            place.slot = effect.field;
+            place.layout = table.types.inner(holder.layout,effect.field);
+            place.children.push(crate.hir.copy_place(holder));
+            self.installed(place,expr.children[effect.input-1],table.types,statements);
+        }
+    }
+
+    fn installed(var self, place: Node, value: Node, types: crate.nominals.Registry, var statements: Array<Node>) {
+        if place.kind!=25 || value.kind!=11 || !place.ty.equals(value.ty) ||
+           place.layout!=value.layout || !self.future.needed(value.span) { return; }
+        let key = types.find(value.ty);
+        let parent = types.find(place.children[0].ty);
+        if key>=types.instances.len() || !types.instances[key].handle || types.instances[key].ty.copyable ||
+           types.instances[key].ty.name.at(0)==36 ||
+           (self.loops!=0 && !self.uses.later(self.locals[value.slot].name,value.span)) ||
+           parent>=types.instances.len() || !types.instances[parent].handle { return; }
+        let holder = field_root(place);
+        if holder>=self.locals.len() || holder==value.slot || self.locals[holder].parameter!=0 { return; }
+        let owner = self.locals[value.slot];
+        if owner.parameter!=0 || owner.name.len()==0 || owner.name.at(0)==60 || self.find(owner.name)!=value.slot { return; }
+        let mutable = (owner.flags & 4)!=0;
+        let binding = copy_name(owner.name);
+        let alias = self.local(binding,value.ty,if mutable {6} else {1},value.span,0,true,!mutable);
+        self.locals[alias].layout = value.layout;
+        self.installations[alias] = value.slot;
+        self.alias_roots[alias] = holder;
+        var view = unit(value.span,17);
+        view.slot = alias;
+        view.children.push(crate.hir.copy_place(place));
+        var statement = Node.new(6,value.span);
+        statement.children.push(view);
+        statements.push(statement);
+    }
+
+    fn store_arm(var self, span: Span, place: Node, value: Node, types: crate.nominals.Registry): Node {
+        var block = unit(span,3);
+        let scope = self.bound.len();
+        let start = self.locals.len();
+        var extra: Array<Node> = [];
+        self.installed(place,value,types,extra);
+        while self.bound.len()>scope { self.bound.pop(); }
+        storage(block,start,self.locals.len());
+        var assignment = unit(span,21);
+        assignment.name = String.new("=");
+        assignment.children.push(crate.hir.copy_place(place));
+        assignment.children.push(crate.hir.copy_place(value));
+        var statement = Node.new(6,span);
+        statement.children.push(assignment);
+        block.children.push(statement);
+        drain(extra,block.children);
+        return block;
+    }
+
+    // Expand only a conditional store with a complete effect summary. Ordinary calls
+    // still execute their own body. The condition runs exactly once.
+    fn guarded_store(var self, expr: Node, table: Queue): Node {
+        if expr.kind==21 {
+            let place = expr.children[0];
+            let choice = expr.children[1];
+            if !expr.name.equals(String.new("=")) || place.kind!=25 || place.children[0].kind!=11 ||
+               !named_choice(choice,table.types) || choice.children[1].children[0].children[0].kind!=11 ||
+               choice.children[2].children[0].children[0].kind!=11 { return Node.new(0,expr.span); }
+            var split = unit(expr.span,19);
+            split.children.push(crate.hir.copy_place(choice.children[0]));
+            var arm: usize = 1;
+            while arm<=2 {
+                let value = choice.children[arm].children[0].children[0];
+                let block = self.store_arm(expr.span,place,value,table.types);
+                split.children.push(block);
+                arm += 1;
+            }
+            return split;
+        }
+        if expr.declaration>=table.facts.stores.len() { return Node.new(0,expr.span); }
+        let effect = table.facts.stores[expr.declaration];
+        let n = expr.children.len();
+        if effect.guard==0 || effect.guard>n || effect.receiver>n || effect.input>n || effect.other>n {
+            return Node.new(0,expr.span);
+        }
+        let argument = expr.children[effect.receiver-1];
+        if argument.kind!=18 || argument.flags!=2 || argument.children[0].kind!=11 { return Node.new(0,expr.span); }
+        let holder = argument.children[0];
+        let key = table.types.find(holder.ty);
+        if key>=table.types.instances.len() || effect.field>=table.types.instances[key].fields.len() { return Node.new(0,expr.span); }
+        let guard = expr.children[effect.guard-1];
+        if !guard.ty.equals(String.new("bool")) || !independent(guard) { return Node.new(0,expr.span); }
+        var place = Node.new(25,holder.span);
+        place.ty = table.types.field_type(key,holder.layout,effect.field);
+        place.slot = effect.field;
+        place.layout = table.types.inner(holder.layout,effect.field);
+        place.children.push(crate.hir.copy_place(holder));
+        var needed = false;
+        var i: usize = 0;
+        while i<n {
+            if i+1==effect.input || i+1==effect.other {
+                let value = expr.children[i];
+                if value.kind!=11 || holder.slot==value.slot || self.locals[value.slot].parameter!=0 ||
+                   value.layout!=place.layout || !value.ty.equals(place.ty) { return Node.new(0,expr.span); }
+                if self.future.needed(value.span) { needed = true; }
+            } else if i+1!=effect.guard && i+1!=effect.receiver {
+                let arg = expr.children[i];
+                if arg.kind!=18 || arg.flags!=2 || arg.children[0].kind!=11 ||
+                   !crate.consume.effect_scalar(arg.children[0].ty) { return Node.new(0,expr.span); }
+                var j: usize = 0;
+                while j<i {
+                    if expr.children[j].kind==18 && expr.children[j].children[0].slot==arg.children[0].slot {
+                        return Node.new(0,expr.span);
+                    }
+                    j += 1;
+                }
+            }
+            i += 1;
+        }
+        if !needed { return Node.new(0,expr.span); }
+        var result = unit(expr.span,19);
+        result.children.push(crate.hir.copy_place(guard));
+        var yes = self.store_arm(expr.span,place,expr.children[effect.input-1],table.types);
+        var no = if effect.other==0 { unit(expr.span,3) } else {
+            self.store_arm(expr.span,place,expr.children[effect.other-1],table.types)
+        };
+        add_effects(yes,effect.effects,1,expr.children);
+        add_effects(no,effect.effects,3,expr.children);
+        result.children.push(yes);
+        result.children.push(no);
+        return result;
+    }
+
+    fn collect_exit(self, stmt: Node, arm: usize, var sources: Array<Node>) {
+        if stmt.kind!=6 || stmt.children[0].kind!=17 { return; }
+        let id = stmt.children[0].slot;
+        let root = self.installations[id];
+        if root==id || self.find(self.locals[root].name)!=root { return; }
+        var j: usize = 0;
+        while j<sources.len() && sources[j].slot!=root { j += 1; }
+        if j==sources.len() {
+            var pair = Node.new(0,stmt.span);
+            pair.slot = root;
+            pair.parameter = root;
+            pair.declaration = root;
+            sources.push(pair);
+        }
+        if arm==1 { sources[j].parameter = id; }
+        else { sources[j].declaration = id; }
+    }
+
+    fn observed_owner(self, id: usize, span: Span): bool {
+        if self.observed(id,span) { return true; }
+        var i: usize = 0;
+        while i<self.retained_inputs.len() {
+            let input = self.retained_inputs[i];
+            if input.parameter==id && input.slot<self.locals.len() {
+                let name = self.locals[input.slot].name;
+                if self.find(name)==input.slot && (self.uses.later(name,span) || self.observed(input.slot,span)) { return true; }
+            }
+            i += 1;
+        }
+        return false;
+    }
+
+    fn versionable(self, id: usize, types: crate.nominals.Registry): bool {
+        if id>=self.locals.len() || (self.locals[id].flags & 4)==0 ||
+           self.locals[id].slot!=0 || self.locals[id].parameter!=0 { return false; }
+        let key = types.find(self.locals[id].ty);
+        return key<types.instances.len() && types.instances[key].handle && !types.instances[key].ty.copyable &&
+            self.locals[id].ty.at(0)!=36;
+    }
+
+    // Only descend into statement bodies. A binding hides its outer
+    // namesake for the rest of the block, including nested branches.
+    fn redirects(var self, expr: SyntaxNode, start: usize, types: crate.nominals.Registry,
+                 var hidden: Array<Node>, var output: Array<Node>) {
+        if expr.kind==14 && expr.names[0].equals(String.new("=")) && expr.children[0].kind==11 {
+            let name = expr.children[0].names[0];
+            let id = self.find(name);
+            if id<start || !self.versionable(id,types) || (self.locals[id].flags & 3)!=0 { return; }
+            let rhs = expr.children[1];
+            var inner = false;
+            var i: usize = 0;
+            while i<hidden.len() {
+                if hidden[i].name.equals(name) { return; }
+                // A loop back edge alone never keeps an iteration-local
+                // owner alive. Require a later read in its declaring block.
+                if rhs.kind==11 && hidden[i].name.equals(rhs.names[0]) {
+                    inner = self.uses.later_in(rhs.names[0],rhs.span,hidden[i].span.end);
+                }
+                i += 1;
+            }
+            if !self.observed_owner(id,expr.children[0].span) && !(inner && self.future.needed(rhs.span)) { return; }
+            let original = use_local(self.locals,id,expr.span);
+            let slot = self.local(name,original.ty,6,expr.span,0,true,false);
+            self.locals[slot].layout = original.layout;
+            self.alias_roots[slot] = id;
+            var view = unit(expr.span,17);
+            view.slot = slot;
+            view.children.push(original);
+            var statement = Node.new(6,expr.span);
+            statement.children.push(view);
+            output.push(statement);
+        } else if expr.kind==37 || expr.kind==38 || expr.kind==39 || expr.kind==30 || expr.kind==31 {
+            let scope = hidden.len();
+            var j: usize = if expr.kind==37 || expr.kind==38 {1} else {0};
+            while j<expr.children.len() {
+                let child = expr.children[j];
+                if child.kind==32 && child.children[0].kind==28 {
+                    var binding = Node.new(0,expr.span);
+                    binding.name = copy_name(child.children[0].names[0]);
+                    hidden.push(binding);
+                } else { self.redirects(child,start,types,hidden,output); }
+                j += 1;
+            }
+            while hidden.len()>scope { hidden.pop(); }
+        }
+    }
+
+    fn version(self, expr: SyntaxNode, start: usize, types: crate.nominals.Registry): usize {
+        let missing = self.locals.len();
+        if expr.kind!=14 || !expr.names[0].equals(String.new("=")) || expr.children[0].kind!=11 ||
+           (expr.children[1].kind!=56 && !(expr.children[1].kind==19 && expr.children[1].children.len()==1 &&
+           expr.children[1].children[0].kind==11)) { return missing; }
+        let id = self.find(expr.children[0].names[0]);
+        if !self.versionable(id,types) { return missing; }
+        if (self.locals[id].flags & 3)==2 || (id>=start && self.observed_owner(id,expr.span)) { return id; }
+        return missing;
+    }
+
+    // Merge the view of each source at normal exits. When an arm
+    // skipped the store it still has the original owner in its slot.
+    fn join_installations(var self, var expr: Node) {
+        if expr.kind!=19 || !expr.ty.equals(String.new("()")) { return; }
+        var sources: Array<Node> = [];
+        var arm: usize = 1;
+        while arm<expr.children.len() {
+            let block = expr.children[arm];
+            var i: usize = 0;
+            while block.flags==0 && i<block.children.len() {
+                let stmt = block.children[i];
+                if stmt.kind==6 && stmt.children[0].kind==19 && stmt.children[0].children.len()==3 {
+                    // Nested joins define their common slots on each normal exit.
+                    let inner = stmt.children[0];
+                    let side: usize = if inner.children[1].flags==0 {1} else {2};
+                    let steps = inner.children[side].children;
+                    var j: usize = 0;
+                    while j<steps.len() {
+                        if steps[j].kind==6 && steps[j].children[0].kind==17 {
+                            let local = self.locals[steps[j].children[0].slot];
+                            if local.span.source==inner.span.source && local.span.start==inner.span.start && local.span.end==inner.span.end {
+                                self.collect_exit(steps[j],arm,sources);
+                            }
+                        }
+                        j += 1;
+                    }
+                } else { self.collect_exit(stmt,arm,sources); }
+                i += 1;
+            }
+            arm += 1;
+        }
+        if sources.len()==0 { return; }
+        if expr.children.len()==2 { expr.children.push(unit(expr.span,3)); }
+        var i: usize = 0;
+        while i<sources.len() {
+            let root = sources[i].slot;
+            let name = copy_name(self.locals[root].name);
+            let ty = copy_name(self.locals[root].ty);
+            let mutable = (self.locals[root].flags & 4)!=0;
+            let layout = self.locals[root].layout+0;
+            let local = self.local(name,ty,if mutable {6} else {1},expr.span,0,true,!mutable);
+            self.locals[local].layout = layout;
+            self.installations[local] = root;
+            arm = 1;
+            while arm<3 {
+                if expr.children[arm].flags==0 {
+                    let input_slot = if arm==1 {sources[i].parameter} else {sources[i].declaration};
+                    if input_slot!=root {
+                        var origin = Node.new(0,expr.span);
+                        origin.parameter = self.alias_roots[input_slot];
+                        origin.slot = local;
+                        self.retained_inputs.push(origin);
+                    }
+                    var borrow = unit(expr.span,17);
+                    borrow.slot = local;
+                    borrow.children.push(use_local(self.locals,input_slot,expr.span));
+                    var statement = Node.new(6,expr.span);
+                    statement.children.push(borrow);
+                    expr.children[arm].children.push(statement);
+                }
+                arm += 1;
+            }
+            i += 1;
+        }
+    }
+
     pub fn block(var self, source: SyntaxNode, hint: String, context: bool, root: bool, var prelude: Array<Node>,
                  items: Array<ModuleDecl>, entries: Array<Entry>, var table: Queue, var errors: Array<Diagnostic>): Node {
         let scope = self.bound.len();
@@ -2835,6 +3628,36 @@ class Checker {
             var statement = Node.new(6,source.span);
             if k==31 {
                 let tail = context && i+1==source.children.len();
+                let expr = source.children[i].children[0];
+                if expr.kind==37 || expr.kind==38 || expr.kind==39 {
+                    var hidden: Array<Node> = [];
+                    self.redirects(expr,start,table.types,hidden,statements);
+                }
+                let version = self.version(expr,start,table.types);
+                if version<self.locals.len() {
+                    let ty = copy_name(self.locals[version].ty);
+                    let init = self.expression(expr.children[1],ty,true,items,entries,table,errors);
+                    if errors.len()!=0 { break; }
+                    if self.locals[version].layout!=init.layout {
+                        return fail(expr.span,"E0396","incompatible field storage on reassignment",errors);
+                    }
+                    let outer = version<start;
+                    let name = if outer {String.new("<rebound owner>")} else {copy_name(expr.children[0].names[0])};
+                    let slot = self.local(name,ty,4,expr.span,0,!outer,false);
+                    self.locals[slot].layout = init.layout;
+                    statements.push(initialize(slot,init,expr.span));
+                    if outer {
+                        self.lifted[slot] = version;
+                        var view = unit(expr.span,17);
+                        view.slot = version;
+                        view.children.push(use_local(self.locals,slot,expr.span));
+                        var redirect = Node.new(6,expr.span);
+                        redirect.children.push(view);
+                        statements.push(redirect);
+                    }
+                    i += 1;
+                    continue;
+                }
                 let expected = if tail { copy_name(hint) } else { String.new("") };
                 let value = self.expression(source.children[i].children[0],expected,tail,items,entries,table,errors);
                 if errors.len()!=0 { break; }
@@ -2842,7 +3665,10 @@ class Checker {
                 if value.diverges() { body.flags = 1; }
                 statement.children.push(value);
             } else if k==32 {
+                let previous = self.waits_for_input;
+                self.waits_for_input = forwarded_wait(source,i);
                 statement = self.binding(source.children[i],source.span,items,entries,table,errors);
+                self.waits_for_input = previous;
                 if errors.len()==0 && statement.children[0].diverges() { body.flags = 1; }
             } else if k==33 {
                 statement.kind = 7;
@@ -2882,7 +3708,30 @@ class Checker {
             } else {
                 errors.push(Diagnostic.new("E0900",String.new("unsupported statement in provisional HIR"),site(source.children[i].span)));
             }
-            statements.push(statement);
+            // The name stays local, but its storage can be anchored at an
+            // enclosing binding that still refers to this object on exit.
+            if k==31 && errors.len()==0 && statement.children[0].kind==17 {
+                let redirect = statement.children[0];
+                let value = redirect.children[0];
+                if redirect.slot<start && (value.kind==11 || value.kind==12) && self.versionable(redirect.slot,table.types) {
+                    let owner = self.alias_roots[value.slot]+0;
+                    if redirect.slot<self.lifted[owner] && (self.locals[owner].flags & 3)==0 &&
+                       self.locals[owner].ty.equals(value.ty) { self.lifted[owner] = redirect.slot; }
+                }
+            }
+            if k==31 && errors.len()==0 && (statement.children[0].kind==15 || statement.children[0].kind==21) {
+                let guarded = self.guarded_store(statement.children[0],table);
+                if guarded.kind==19 { statement.children[0] = guarded; }
+            }
+            if k==31 && errors.len()==0 && statement.children[0].kind==19 {
+                self.join_installations(statement.children[0]);
+            }
+            if k==31 && errors.len()==0 && (statement.children[0].kind==21 || statement.children[0].kind==15) {
+                var extra: Array<Node> = [];
+                self.field_binding(statement.children[0],table,extra);
+                statements.push(statement);
+                drain(extra,statements);
+            } else { statements.push(statement); }
             i += 1;
         }
         while self.bound.len()>scope { self.bound.pop(); }
@@ -2893,7 +3742,11 @@ class Checker {
             self.promotions.pop();
         }
         if context && body.flags==0 { same(hint,body.ty,body.span,errors); }
-        storage(body,start,self.locals.len());
+        var slot = start;
+        while slot<self.locals.len() {
+            if self.lifted[slot]>=start { storage(body,slot,slot+1); }
+            slot += 1;
+        }
         drain(prelude,body.children);
         drain(statements,body.children);
         return body;
@@ -2910,6 +3763,7 @@ fn declaration(f: SyntaxNode, initial: Entry, items: Array<ModuleDecl>, entries:
     let constraints = table.constraints.len();
     let scheduled = table.scheduled.len();
     let deferred = table.ownership_errors.len();
+    let warnings = table.warnings.len();
     let callbacks = table.callbacks.len();
     let instances = table.types.instances.len();
     let products = table.types.products.len();
@@ -2938,6 +3792,7 @@ fn declaration(f: SyntaxNode, initial: Entry, items: Array<ModuleDecl>, entries:
         while table.audits.len()>audits { table.audits.pop(); }
         while table.scheduled.len()>scheduled { table.scheduled.pop(); }
         while table.callbacks.len()>callbacks { table.callbacks.pop(); table.sites.pop(); }
+        while table.warnings.len()>warnings { table.warnings.pop(); }
         while table.ownership_errors.len()>deferred { table.ownership_errors.pop(); }
         while table.types.instances.len()>instances { table.types.instances.pop(); }
         while table.types.layouts.len()>layouts { table.types.layouts.pop(); }
@@ -3011,7 +3866,8 @@ fn check_modes(f: SyntaxNode, entry: Entry, items: Array<ModuleDecl>, entries: A
     drain(checker.locals,result.children);
     result.children.push(body);
     if !table.auditing {
-        table.facts.record(result,entry,f,errors);
+        let generic = crate.signatures.generic_count(items[entry.declaration].nodes[0].children)!=0;
+        table.facts.record(result,entry,f,generic,table.first,errors);
         if table.feedback { table.outputs.push(checker.outputs.duplicate()); }
     }
     return result;
@@ -3065,6 +3921,7 @@ fn pass(items: Array<ModuleDecl>, entries: Array<Entry>, var table: Queue, var f
     var first: usize = 0;
     while first < entries.len() && !entries[first].template { first += 1; }
     table.first = first;
+    table.warnings.clear();
     table.outputs.clear();
     table.pending_calls.clear();
     table.defaults(items,entries,errors);

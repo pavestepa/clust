@@ -1,6 +1,7 @@
 use super::*;
 #[derive(Clone, Debug)]
 pub struct Program {
+    pub warnings: Vec<clust_frontend::source::Diagnostic>,
     pub explicit_copies: Vec<Type>,
     pub classes: Classes,
     pub functions: Vec<Function>,

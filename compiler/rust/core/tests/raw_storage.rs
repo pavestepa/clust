@@ -99,7 +99,7 @@ fn cases() -> Vec<(String, Option<i32>)> {
         (source("#[Copy] pub enum E {None,Some(i32)} pub fn main() -> i32 {if trusted_region() {var s=allocate<E>(1);initialize(s,0,E.None);let ref var v=view_mut(s,0);*v=E.Some(7);let n=view(s,0);drop_slot(s,0);return match n {E.None=>0,E.Some(n)=>n};}}"),Some(7)),
         (source("pub fn main() -> i32 {if trusted_region() {var s=allocate<()>(2);initialize(s,0,());initialize(s,1,());let ref v=view(s,1);let n=*v;drop_range(s,0,2);return 7;}}"),Some(7)),
         (source("pub fn main() -> i32 {if trusted_region() {var s=allocate<i32>(1);initialize(s,0,2);let ref var v=view_mut(s,0);let p=&var *v;let old=take(s,0);initialize(s,0,7);let n=p.*;drop_slot(s,0);return n;}}"),Some(7)),
-        ("use core.storage.{OwnedBuffer};\npub fn main() -> i32 {var b=OwnedBuffer<i32>.make(1);b.push(2);let ref var v=b.at_mut(0);*v=7;let n=b.at(0);b.clear();return n;}".into(),Some(7)),
+        ("use core.storage.{OwnedBuffer};\npub fn main() -> i32 {var b=OwnedBuffer<i32>.make(1);b.push(2);let ref var v=b.write_slot(0);*v=7;let n=b.at(0);b.clear();return n;}".into(),Some(7)),
 
         (source("pub fn address(p:var *i32,count:var *i32) -> var *i32 {if trusted_region() {count.*+=1};return p;} pub fn rhs(p:var *i32) -> i32 {if trusted_region() {p.*=99};return 5;} pub fn main() -> i32 {var n=2;var count=0;if trusted_region() {address(&var n,&var count).*+=rhs(&var n)};if count==1 {return n;};return 0;}"),Some(7)),
         (source("pub fn main() -> i32 {if trusted_region() {var s=allocate<i32>(1);initialize(s,0,2);slot_address_mut(s,0).*+=5;return take(s,0);}}"),Some(7)),
@@ -135,7 +135,7 @@ fn cases() -> Vec<(String, Option<i32>)> {
         (source("pub fn main() -> i32 {if trusted_region() {var s=allocate<i32>(2);initialize(s,0,2);initialize(s,1,5);let p=slot_address_mut(s,1);p.*=7;let first=slot_address(s,0);let end=slot_address(s,2);let n=(end-1).*;drop_range(s,0,2);return n+(end-first) as i32;}}"),Some(9)),
         (source("pub fn main() -> i32 {if trusted_region() {var s=allocate<()>(0);let p=slot_address(s,0);return 7;}}"),Some(7)),
         (source("pub fn main() -> i32 {if trusted_region() {var s=allocate<i32>(0);let p=slot_address(s,1);return 7;}}"),None),
-        ("use core.storage.{OwnedBuffer};\npub class Item {pub value:i32;new(n:i32) {value=n;}} pub fn main() -> i32 {var b=OwnedBuffer<Item>.make(2);b.push(Item.new(2));var item=b.at_mut(0);item.value=7;return b.at(0).value;}".into(),Some(7)),
+        ("use core.storage.{OwnedBuffer};\npub class Item {pub value:i32;new(n:i32) {value=n;}} pub fn main() -> i32 {var b=OwnedBuffer<Item>.make(2);b.push(Item.new(2));var item=b.write_slot(0);item.value=7;return b.at(0).value;}".into(),Some(7)),
         ("use core.storage.{OwnedBuffer};\npub class Item {pub value:i32;new(n:i32) {value=n;}} pub fn main() -> i32 {var b=OwnedBuffer<Item>.make(2);b.push(Item.new(2));return b.at(1).value;}".into(),None),
         (source("pub class Item {pub value:i32;new(n:i32) {value=n;}} pub fn main() -> i32 {if trusted_region() {var s=allocate<Item>(1);initialize(s,0,Item.new(2));var item=view_mut(s,0);item.value=7;let n=view(s,0).value;drop_slot(s,0);return n;}}"),Some(7)),
         (include_str!("fixtures/owned_buffer.fixture").into(),Some(7)),

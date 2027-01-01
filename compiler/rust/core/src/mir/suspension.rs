@@ -83,6 +83,80 @@ pub fn retained(
     values
 }
 
+// A resumed child can return a pointer into its still-pinned caller.
+// COLI has already checked each origin against the callee's parameters.
+// Keep task boundaries and arbitrary aggregate storage out of this ABI.
+fn frame_class(ty: &Type) -> bool {
+    match ty {
+        Type::StoredView(target) => {
+            matches!(**target, Type::Class { copy: false, .. }) && frame_class(target)
+        }
+        Type::Class {
+            copy: false,
+            storage: Some(fields),
+            ..
+        } => fields.iter().all(|field| frame_class(&field.ty)),
+        _ => !ty.contains_views(),
+    }
+}
+
+fn task_borrows(function: &Function) -> bool {
+    function.result_view.is_some()
+        || function.result.contains_views()
+        || function.parameters.iter().any(|&p| {
+            let local = &function.locals[p];
+            local.view.is_some() || local.ty.contains_views()
+        })
+}
+
+/// Slots that can own a linked child on a failure edge. The ownership
+/// state of each slot distinguishes publication, transfer and consumption.
+pub(crate) fn linked_handle_slots(f: &Function) -> std::collections::BTreeSet<usize> {
+    let mut slots = std::collections::BTreeSet::new();
+    for block in &f.blocks {
+        if let Terminator::Evaluate {
+            operation: Operation::Spawn(_, args),
+            destination,
+            ..
+        } = &block.terminator
+        {
+            if args.iter().any(|v| matches!(v, Operand::Address(_))) {
+                slots.insert(destination.local);
+            }
+        }
+    }
+    if slots.is_empty() {
+        return slots;
+    }
+    loop {
+        let size = slots.len();
+        for block in &f.blocks {
+            let Terminator::Evaluate {
+                operation,
+                destination,
+                ..
+            } = &block.terminator
+            else {
+                continue;
+            };
+            let from = match operation {
+                Operation::Use(Operand::Local(i)) => *i,
+                Operation::Move(p) if p.projections.is_empty() => p.local,
+                _ => continue,
+            };
+            if slots.contains(&from) && destination.projections.is_empty() {
+                slots.insert(destination.local);
+            }
+        }
+        if size == slots.len() {
+            break;
+        }
+    }
+    slots
+}
+
+mod linked;
+
 fn scalar(ty: &Type) -> bool {
     matches!(
         ty,
@@ -252,6 +326,13 @@ pub fn validate(program: &Program, effects: &[bool]) -> Result<(), Diagnostic> {
                 function.span,
             ));
         }
+        if let Some(site) = linked::violation(program, function) {
+            return Err(Diagnostic::new(
+                "E0950",
+                "wait for this task before a conflicting access or leaving the scope",
+                function.blocks[site].span,
+            ));
+        }
         for block in &function.blocks {
             if let Terminator::Evaluate { operation, .. } = &block.terminator {
                 match operation {
@@ -277,13 +358,25 @@ pub fn validate(program: &Program, effects: &[bool]) -> Result<(), Diagnostic> {
             continue;
         }
         if function.name.contains(".$drop")
-            || function.result_view.is_some()
-            || function.result.contains_views()
-            || function.locals.iter().any(|l| l.ty.contains_views())
+            || function.result_view.as_ref().is_some_and(|view| {
+                program.main == Some(id)
+                    || !matches!(function.result, Type::Class { copy: false, .. })
+                    || view.origins.is_empty()
+                    || view.origins.iter().any(|o| {
+                        !o.path
+                            .iter()
+                            .all(|p| matches!(p, Projection::Field(_) | Projection::Dereference))
+                    })
+            })
+            || !frame_class(&function.result)
+            || function.locals.iter().enumerate().any(|(slot, l)| {
+                !frame_class(&l.ty)
+                    || (l.ty.contains_views() && function.drop_reads.contains(&slot))
+            })
         {
             return Err(Diagnostic::new(
                 "E0950",
-                "suspending destructors and borrowed result/storage contracts are not supported",
+                "suspension requires a stable class origin and synchronous cleanup",
                 function.span,
             ));
         }
@@ -311,10 +404,16 @@ pub fn validate(program: &Program, effects: &[bool]) -> Result<(), Diagnostic> {
                 continue;
             }
             let supported = wait(operation)
-                || matches!(operation, Operation::Call(..))
+                || matches!(
+                    operation,
+                    Operation::Call(..)
+                        | Operation::CallView { .. }
+                        | Operation::CallStorage { .. }
+                )
                 || matches!(operation, Operation::CallIndirect(_, _, h::CallContract { view: None, storage, .. }) if storage.is_empty());
             if !destination.projections.is_empty()
-                || function.locals[destination.local].view.is_some()
+                || (function.locals[destination.local].view.is_some()
+                    && !matches!(operation, Operation::CallView { .. }))
                 || !supported
             {
                 return Err(Diagnostic::new(

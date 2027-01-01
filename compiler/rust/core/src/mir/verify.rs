@@ -197,11 +197,20 @@ fn verify_inner(program: &Program, check_ownership: bool) -> Result<bool, Diagno
                             != Some(Type::Task(Box::new(target.result.clone())))
                         || target.parameters.iter().zip(args).any(|(id, arg)| {
                             target.locals.get(*id).is_none_or(|parameter| {
-                                parameter.view.is_some()
-                                    || !parameter.ty.task_capture(&program.classes)
-                                    || (weak_registry && parameter.ty.owns_storage())
-                                    || matches!(arg,Operand::Local(local) if f.locals[*local].view.is_some())
-                                    || operands::operand_type(f, arg) != Some(parameter.ty.clone())
+                                if weak_registry && parameter.ty.owns_storage(){return true}
+                                match (parameter.view,arg) {
+                                    (Some(access),Operand::Address(place))=>{
+                                        place.projections.as_slice()!=[Projection::Dereference] || f.locals[place.local].view!=Some(access)
+                                        || !matches!(parameter.ty,Type::Class{copy:false,..})
+                                        || !parameter.ty.logical().task_capture(&program.classes)
+                                        || (access==loans::Access::Mutable && !writable(f,place))
+                                        || place_type(f,place)!=Some(parameter.ty.clone())
+                                    }
+                                    (Some(_),_) | (None,Operand::Address(_))=>true,
+                                    (None,_)=>!parameter.ty.task_capture(&program.classes)
+                                        || matches!(arg,Operand::Local(local) if f.locals[*local].view.is_some())
+                                        || operands::operand_type(f,arg)!=Some(parameter.ty.clone()),
+                                }
                             })
                         })
                     {

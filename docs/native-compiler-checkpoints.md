@@ -2,6 +2,184 @@
 
 **This is the single current delivery plan and status record.** SPEC.md and the [language transition](language-transition.md) define the target language; the earlier [native compiler plan](native-compiler-plan.md) and the phase tables in the language transition are historical.
 
+## Default COLI application semantics
+
+**Adopted on 2 January 2027.** Both compilers apply steps 1–13 by default. [Assignment and lifetime rules](../SPEC.md#94-semantics-of-t), [copying](../SPEC.md#918-copy-and-clone) and [task access](../SPEC.md#156-threads-and-tasks) are language requirements. They apply in debug and release. `--by-rust-compile` selects the fallback compiler. `--coli-only` skips application planning. Neither changes these rules. Native builds still use A8.4 and PURO with U13 by default.
+
+- Ordinary class bindings preserve identity through fields, forwarding, conditional stores, rebinding and direct suspension. A completed write is visible through every live name. Overlapping conflicting arguments and invalidation remain errors.
+- Use `[Copy]` for automatic independent assignment and `.clone()` for an explicit snapshot. See the [migration notes](semantics/behavior.md#independent-capabilities) for legacy `[Clone]`, warning `W0001` and direct indexed mutation.
+- A parent may run independent work and start several linked children. COLI checks all possible targets against each active child. Each `join()` or `cancel()` releases only its own access. See [concurrent children](#concurrent-linked-children-in-one-parent-frame) for cleanup, limits and [measurements](../performance/results/2027-01-02/coli-multi/results.md).
+
+The [CLI regression](../cli/tests/commands/published_examples_and_benchmarks.rs) checks the [object](../examples/application_semantics/main.cl) and [task](../examples/linked_tasks/main.cl) examples against their published sources. It checks, emits LLVM, builds and runs both with default settings. The [COLI suite](../cli/tests/local_aliases.rs) tests accepted and rejected cases across both compilers and both planning modes.
+
+```sh
+clust run examples/application_semantics/main.cl
+clust run examples/linked_tasks/main.cl
+cargo test --locked -p clust --test commands application_semantics_examples_run_with_default_settings
+cargo test --locked -p clust --test local_aliases
+```
+
+**Default behavior verification on Darwin arm64.** All 67 COLI tests passed. Both examples passed `check`, `emit-llvm`, `build` and `run` in all eight combinations of compiler, debug or release profile and PURO on or off. Each built executable exited with code `0`. Adding `assert(drafts.second.done);` immediately before `second.join();` produced `E0950` for every command in every configuration. The synchronous example also passed both reference interpreters. The linked example runs through the CLI because the interpreters do not schedule children.
+
+### Object fields and call chains
+
+| Step | Scope | Evidence |
+| --- | --- | --- |
+| 1. Follow fields | Trace a unique path of named fields through method and function results. Separate sequential updates from overlapping access. | An earlier result observes a later write. Reject replacing its owner before the final read. |
+| 2. Choose storage | Keep the local owner when another access needs it. Transfer last uses directly. For assignment to an existing owning field, follow the installed object through the original name. | Verify identity, mutation through both writable paths, cleanup order, one destruction per object and cleanup on failure. |
+| 3. Compose calls | Propagate field requirements through factories, nested holders and forwarded parameters. Keep stronger ownership requirements for other uses. | Exercise generic construction, repeated calls with different storage, a pre-existing observer, and nested aliases. Reject escaping locals and overlapping arguments in either order. |
+| 4. Follow setters | Infer which input occupies a field on normal return from a single unconditional store or a chain of direct forwarding calls. Map receiver and input positions at each call. | Exercise a method, a chain with reordered arguments and a replacement after the last read. |
+| 5. Conditional stores | Join the original owner or the installed field on every continuing branch. Recognize transparent setters with a boolean parameter and direct forwarding calls. | Exercise skipped stores, both possible inputs, nested conditions, early exits and a guard with a counted side effect. Compare direct assignment, an `if` expression and a setter. |
+| 6. Multiple origins | Check every overlapping pair of possible origins for the current access. Only stable named paths qualify. | Mutate either candidate after selection. Reject overlapping arguments for both candidates and any gain of write permission. |
+| 7. Rebinding | Allocate a fresh local slot after a successful construction or a zero-argument factory call in the same lexical block. Preserve previously observed objects. | Check a saved field, getter, forwarded result and two rebound candidates. Verify cleanup order and identity on both outcomes. |
+| 8. Async chains | Keep class handles in pinned frames across direct calls in the current task. Verify each returned origin against the caller's lifetime and store the result in its frame slot. | Exercise nested calls, class and holder results, a setter after suspension, parameter mutation, rebinding and panic cleanup. Reject escaping locals and cross-task retention. |
+| 9. Nested scopes | Prepare a common writable binding before a branch or loop. Anchor replacement storage in the scope that needs the object. | Exercise shadowing, inner owners, zero iterations, repeated assignment, early exits and failed construction. |
+| 10. Setter effects | Summarize the guard, field, inputs and ordered scalar effects around a conditional write. Map parameter positions through direct forwarding calls. | Check output order around cleanup, skipped writes, counters, calls, failure and two possible sources. |
+| 11. Linked task inputs | Select an ordinary class entry when an owner remains live. Verify the wait in MIR and preserve it on cancellation at publication. | Check identity, exclusive mutation, nested delegation, failure, cancellation and parent access after the wait. |
+| 12. Independent parent work | Follow the live task handle and its input graph through branches, loops, calls and suspension. Wait before any conflicting access or owner cleanup. | Check compatible reads, disjoint writes, mixed joins and cancellations, parent failure and cancellation during work. |
+| 13. Concurrent linked children | Track each handle separately. Compare the reachable paths at publication and at every later parent access. | Share reads, update separate objects and fields, vary wait order and drain remaining children during failure or cancellation. |
+
+Both checkers propagate proven stores along reverse call edges. A checked field assignment or a verified conditional setter seeds a chain. A cycle of calls alone proves nothing. Before this change, 96 forwarders exhausted the 64-pass limit in both compilers. The same test now returns 5 and drops the displaced object (2) before the installed object (5). The pass limit is unchanged.
+
+A second test combines 24 forwarding calls for each of construction, reading and replacement. Both compilers return 13 and drop values 2, 8 and 5 in order. A three-module project also checks that a weak handle to the previous field expires on replacement. Return layout inference still has a separate convergence budget.
+
+The branch proof uses a common local slot filled by each reachable predecessor. It adds no runtime tag or implicit clone. A setter that always stores the same input retains its ordinary call. A transparent conditional setter can lower to a guarded store at the caller when a source remains live. This preserves the skipped input and evaluates the guard once. An incomplete effect summary or an early return prevents this expansion. Overlapping call arguments, invalidated fields and task transfer still have independent checks.
+
+**Verification for steps 5–8, Darwin arm64.** The previous compiler at `1ce9224` rejected all 50 positive programs in a focused comparison. Both updated checkers accepted the 16 conditional stores, eight selections, 12 rebindings and 14 async cases. All 100 executions matched the expected exit codes. The two compilers produced identical standard output for each input, including destructor traces. Both rejected 12 additional cases with matching diagnostic codes. The sample targets these specific changes and does not measure general program acceptance.
+
+The combined [frame cleanup test](../cli/tests/local_aliases.rs) selects alternating objects, suspends, mutates both candidates and rebinds both names. It checks the entire trace of 5,120 destructor calls over 1,024 iterations. A separate 48-hop chain returns the caller's object. Additional checks cover a promoted owner, weak expiry, cancellation and factory failure. The [editor test](../lsp/vscode/test/server.js) switches the same document between accepted updates and rejected accesses.
+
+AddressSanitizer checked ten emitted application modules from each compiler, including the combined loop, the deep chain and both failure paths. All 20 runs passed. The linked runtime archive was uninstrumented. The self-built compiler repeated all 62 decisions and emitted identical LLVM IR for 11 application modules.
+
+The regression run passed 670 distinct tests after rerunning updated expectations. The total includes 321 core and frontend tests with the opt-in arithmetic comparison, 297 CLI command tests, 14 compiler mode tests and 38 application semantics tests. Two additional TCP tests failed at listener setup. An independent bind to `127.0.0.1` returned `Operation not permitted`. The LSP integration and the runnable example passed. The example ran with both compilers, each with and without PURO.
+
+### Nested scopes, setter effects and linked task inputs
+
+The checker evaluates each right-hand side at the original assignment. A branch can redirect an outer name to a constructor result, a zero-argument factory result or an existing writable object. Storage for a named inner owner can move to an enclosing scope. The name itself remains local. The normal initialization and cleanup checks still apply to skipped paths, repeated visits to a slot and exceptional exits. COLI rejects reuse of a loop slot while an observer still needs its previous occupant.
+
+The setter summary records a prefix, the effects before and after each possible write, and a suffix. The caller evaluates the boolean argument once. Only the selected branch executes its effects. The normal field assignment retains responsibility for the old object's cleanup. Checked integer and boolean operations, updates of scalar fields and mutable scalar parameters, printing, assertions and direct scalar helper calls with stable declaration IDs are supported. Computed owner paths, extra ownership operations, early returns, generic setters, indirect calls and suspension keep the ordinary call and its ownership requirements.
+
+A linked spawn starts a real child on the owner-local scheduler. The child may read several named class inputs or update one writable object exclusively. At step 11, the proof allowed only staging moves and storage ends before an immediate join or cancellation. On cancellation after publication, both LLVM emitters resumed at that wait. Step 12 extends this rule and replaces that failure path.
+
+**Verification for steps 9–11, Darwin arm64.** In a focused sample, both compilers at `c3b7bc6` accepted only the shadowing control out of 48 positive programs. Both updated compilers accepted all 21 scope cases, 12 setters, 14 task cases and one combined workload. Each pair of executions agreed on exit status and output, including three intentional failures. Both checkers rejected the same 11 negative cases with matching codes.
+
+The [combined regression](../cli/tests/local_aliases.rs) checks the selected field, scalar updates, child result and all 2,560 destructor calls over 1,024 iterations. Separate tests check the order of child and parent destruction on cancellation and the transfer of a fully owned parameter to an independent child. AddressSanitizer reported no errors in 20 generated application modules per compiler. The runtime archive was uninstrumented.
+
+The release compiler checked its own source. The MIR probe passed with and without PURO, including the distinction between a direct call returning a proven view and a task wait trying to install a view. The language server integration passed. The application example ran under both compilers with PURO enabled and disabled.
+
+Across the regression runs, 681 distinct tests passed. These include 321 core and frontend tests with the opt-in performance test, 297 CLI commands, 14 compiler mode tests and 49 application semantics tests. The two remaining TCP tests failed at listener setup. A separate bind to `127.0.0.1` failed with `Operation not permitted`. The offline test of forwarding an owned object to a child passed even when the parent suspended before joining.
+
+**Performance.** The [comparison script](../performance/var-rebinding/linked_objects.py) uses a separate control for each workload. The previous native compiler rejected the three new programs with `E0381`, `E0384` and `E0950` respectively. The two control columns use identical source. The last column compares the new source form to the control on the current compiler. The task control computes the same numeric result from the child's return value. The new form also updates the original object after the wait.
+
+The [raw results](../performance/results/2026-12-31/coli-scopes/) contain 18 timed rounds after two warm-ups, with rotating order and an independently calculated checksum for every run. The table shows median process time including startup. Scope ran 30 million iterations, setter ran 20 million and task ran 200,000. The `i32` loop takes a remainder each iteration. The `i64` loop takes the same remainder once at the end.
+
+| Mode | Sum | Workload | Previous control (ms) | Current control (ms) | New form (ms) | Time change |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| PURO | i32 | Scope | 77.20 | 76.94 | 84.42 | +9.73% |
+| PURO | i32 | Setter | 62.20 | 62.14 | 62.04 | -0.16% |
+| PURO | i32 | Task | 71.64 | 71.94 | 70.29 | -2.29% |
+| PURO | i64 | Scope | 34.83 | 35.00 | 31.15 | -11.02% |
+| PURO | i64 | Setter | 24.83 | 25.02 | 24.88 | -0.56% |
+| PURO | i64 | Task | 74.86 | 76.40 | 76.20 | -0.26% |
+| COLI only | i32 | Scope | 76.91 | 76.85 | 84.09 | +9.42% |
+| COLI only | i32 | Setter | 61.86 | 61.94 | 61.90 | -0.07% |
+| COLI only | i32 | Task | 71.18 | 72.37 | 71.76 | -0.84% |
+| COLI only | i64 | Scope | 34.42 | 34.40 | 30.17 | -12.28% |
+| COLI only | i64 | Setter | 25.49 | 25.37 | 25.44 | +0.30% |
+| COLI only | i64 | Task | 71.23 | 71.42 | 72.35 | +1.31% |
+
+The scope result depends on the surrounding arithmetic. With a remainder each iteration the ARM64 loop for the new form has two dependent additions to the running total where the control has one. Moving the remainder outside the loop reverses the timing difference in both modes. The setter medians differ by less than 0.6%. The task distributions overlap. These measurements do not establish a general task speedup or a fixed cost per reassignment.
+
+With PURO and the `i32` accumulator, median peak application RSS was 1.33 to 1.34 MiB for the synchronous runs and 1.74 to 1.75 MiB for tasks. For the task control and the new task form, `emit-llvm --release` took 4.51 and 5.02 ms respectively, with median peak compiler RSS of 7.73 and 8.09 MiB. This measures a small application including CLI startup and excludes assembly and linking.
+
+For each control, `clang -O3 -S` produced byte-identical ARM64 assembly from the old and new native release IR with PURO. Both synchronous workloads have no heap allocation calls in the measured loop. In the task workload the requested frame sizes for `step` and `consume` changed from 280 and 40 bytes to 304 and 56 bytes. These sizes describe individual allocations before allocator rounding. Successive iterations release their frames.
+
+### Independent parent work before the wait
+
+COLI starts at the successful publication of a linked child. The [native checker](../compiler/src/coli/linked_tasks.cl) and the [Rust checker](../compiler/rust/core/src/mir/suspension/linked.rs) follow the exact handle through moves and traverse normal successors until a matching `join()` or `cancel()`. Each reachable block is visited once per spawn. Incoming paths with a live handle must agree on its location. Branches may wait separately. A wait on a different handle does not discharge this obligation. A normal return with a live linked child is invalid.
+
+The child retains every possible input owner, including aliases reached through fields. Check each parent operation against the origins at its own program point. Two readers can share a path. A writable child excludes even reads of the same graph. Independent work may include local construction and cleanup, arithmetic, mutation, direct calls and suspension. The [review example](semantics/behavior.md#calls-that-suspend) shows a parent updating another object. Each callee that delegates to a child must independently prove its wait. If a forwarded owner can leave the scope before the first wait, the checker keeps the independent ownership transfer available. A synchronous function used as a linked job gets a separate resumable entry so ordinary direct calls keep their calling convention.
+
+A failed operation or cancelled suspension skips the rest of the parent's work. Both LLVM emitters use the task's existing ownership stamp on the unwind path. They consume a live handle, request cancellation and resume cleanup only after the child has finished. Failed publication and completed waits leave no live stamp to consume. This requires no new scheduler API, frame flag or success-path check. The standalone Rust source emitter checks the equivalent live state. It also handles cancellation before the task handle reaches its first local and preserves the return representation of a suspending call that forwards an object.
+
+Step 12 checked entire objects and excluded a second spawn in the same frame. Step 13 below extends both cases. Unresolved indirect calls and unverified pointer accesses remain outside the proof. A linked frame stays local to its scheduler. Ordinary independent transfers retain their existing rules.
+
+**Verification for step 12, Darwin arm64.** On a focused set, both compilers at `919ab32` accepted only the immediate-wait control among 42 valid programs. Both updated compilers accepted all 42. The 84 executions matched the expected exit codes and each pair produced identical output, including four intentional failures. Both checkers rejected the same 20 invalid programs with matching codes. A second matrix varied the child permission, target object, six kinds of access and four control paths. Both compilers accepted 60 cases and rejected 36 conflicts. These samples cover the changed operations and do not estimate acceptance for arbitrary programs.
+
+The [tests](../cli/tests/local_aliases.rs) check a trace in which the parent prints between two child operations. Another test alternates joining and cancelling over 1,024 iterations and verifies all 2,048 destructor calls. Cancellation during a parent sleep skips its next print and releases the child's token before the parent's object. The [source fallback test](../cli/tests/commands/native_continuations.rs) also checks a failed parent after an async call that returned an independent object.
+
+AddressSanitizer reported no errors in 116 runs. For each LLVM emitter the set included the 42 valid programs, the alternating cleanup loop, cancellation during parent work and 14 cases involving a forwarded owner. Each forwarded owner was destroyed exactly once, including on early return and when the parent started a sibling. Instrumentation covered application IR. The runtime archive was uninstrumented.
+
+Across the regression runs, 692 distinct tests passed. These included 321 core and frontend tests with the opt-in performance test, 298 CLI commands, 14 mode tests and 59 application semantics tests. Two other TCP tests stopped at listener setup. An independent loopback bind returned `Operation not permitted`. The final release checked its own source, ran both MIR graph probes, passed the editor integration and executed the application example under both compilers with PURO on and off.
+
+**Performance.** The [benchmark](../performance/var-rebinding/parent_work.py) moves only the matching join. The previous compiler rejected all five delayed variants with `E0950`. The [samples](../performance/results/2026-12-31/coli-parent/) record 18 measured rounds after two warm-ups. Each run checked its output against a separate calculation. The table shows median process time including startup. The final column compares the two programs on the current compiler. Both compiler builds used the same bootstrap plan, with the existing guard skipping the rounded P8, P10 and P11 compiler specializations.
+
+Local and compute perform the same 16 arithmetic steps 150,000 times. Local runs the loop in the parent frame. Compute calls a helper. All three builds of compute and batch use a scalar worker packet per call. The other workloads do not dispatch this work to a worker. Yield runs 120,000 calls with a parent suspension and a separate counter update. Timers runs 16 pairs of 4 ms sleeps. Batch runs 2,000 passes through 64 different functions performing the compute work.
+
+| Mode | Workload | Previous immediate (ms) | Current immediate (ms) | Current delayed (ms) | Time change |
+| --- | --- | ---: | ---: | ---: | ---: |
+| PURO | Local | 77.02 | 76.56 | 73.55 | -3.93% |
+| PURO | Compute | 840.54 | 836.07 | 840.67 | +0.55% |
+| PURO | Yield | 43.50 | 44.39 | 43.48 | -2.07% |
+| PURO | Timers | 165.43 | 168.15 | 90.73 | -46.04% |
+| PURO | Batch | 722.20 | 719.51 | 722.32 | +0.39% |
+| COLI only | Local | 76.71 | 77.87 | 78.30 | +0.55% |
+| COLI only | Compute | 840.87 | 840.74 | 838.68 | -0.25% |
+| COLI only | Yield | 46.38 | 44.86 | 43.89 | -2.18% |
+| COLI only | Timers | 167.28 | 167.54 | 91.42 | -45.43% |
+| COLI only | Batch | 723.62 | 714.39 | 716.61 | +0.31% |
+
+Overlapping the waits reduced median wall time by 46.04% with PURO and 45.43% with COLI only. Compute and batch changed by less than 0.6% in either mode. A [second run of the local loop](../performance/results/2026-12-31/coli-parent/local-repeat.json) changed by -2.26% and +0.20% respectively. The two modes emitted the same assembly. Small differences in the CPU measurements do not establish a general speedup. The worker handoff in compute also makes the small helper much more expensive than the same loop in the parent.
+
+The larger batch reduces the relative contribution of compiler startup. Emission covers `emit-llvm --release` including process startup and excludes assembly and linking.
+
+| Mode | Batch metric | Previous immediate | Current immediate | Current delayed |
+| --- | --- | ---: | ---: | ---: |
+| PURO | Emission (ms) | 49.11 | 49.93 | 50.09 |
+| PURO | Compiler peak RSS (MiB) | 36.05 | 36.52 | 36.55 |
+| PURO | Program peak RSS (MiB) | 2.67 | 2.69 | 2.69 |
+| COLI only | Emission (ms) | 48.05 | 48.98 | 49.00 |
+| COLI only | Compiler peak RSS (MiB) | 35.57 | 35.98 | 33.83 |
+| COLI only | Program peak RSS (MiB) | 2.67 | 2.69 | 2.69 |
+
+In the ARM64 output of `clang -O3 -S`, the requested parent and child frame sizes were identical for the previous immediate wait, current immediate wait and current delayed wait. Local and yield requested 384 and 56 bytes, compute requested 320 and 56 bytes and timers requested 336 and 64 bytes. For each program the PURO and COLI-only assembly matched byte for byte. With 64 spawn sites, the extra cleanup paths increased the immediate-wait LLVM text from 2,586,766 to 2,711,886 bytes. The corresponding Mach-O `__text` sections measured 135,524 and 134,244 bytes before linking. The delayed version used 134,756 bytes.
+
+### Concurrent linked children in one parent frame
+
+Step 13 lets the parent publish several children before waiting. The entry selector records which named owners are still observed through live handles. This includes a second reader in an inner block when the caller never mentions the object again. Independent final uses can still transfer ownership. MIR decides whether each selected entry is safe.
+
+An unrelated sibling must not change the cleanup order of a forwarded owner. A regression test forwards a counter or a holder to the first child, starts an independent child, then prints a marker after waiting for the first child. The destructor must run before the marker in either wait order. If a second child actually observes the same input, both waits must protect it.
+
+Compute a set of possible input paths for each publication. Resolve arguments at the spawn site and include targets of stored references transitively. A child that uses a parameter only through known fields can restrict that parameter to the top-level fields it touches. Follow whole-parameter aliases when collecting those uses. A use of the whole object, including forwarding it to a helper, retains the whole-object contract. Two different fields may reach the same target. Treat unresolved external origins as potentially overlapping.
+
+Walk the control-flow graph separately for each linked handle. Compare a new child with every child that can still be active there. Read-only sets may overlap. A writable input requires exclusive access to its selected paths. Each walk stops at a wait on its own handle. A wait on another child is ordinary intervening work. This avoids enumerating combinations of active siblings. A frame with many overlapping publications still requires pairwise comparisons. There is no fixed sibling limit.
+
+On failure or cancellation the existing cleanup code visits the live task slots and waits for each child before dropping any parent owners. A previously consumed slot stays clear on re-entry. No additional runtime lock, task metadata or scheduler operation is needed on the successful path. The [example with two drafts](semantics/behavior.md#several-children-in-one-parent) shows when each field becomes available again.
+
+**Verification for step 13, Darwin arm64.** The step 13 regression run before the default example test passed 764 distinct tests. This includes 321 core and frontend tests with the opt-in arithmetic comparison, 301 CLI commands including both TCP tests, 14 mode tests, 67 application semantics tests, 53 runtime tests and eight CLI and LSP unit tests. The release checked its own source, ran both MIR graph probes, passed editor integration and executed the application example and the two-draft example in all four compiler and planner combinations.
+
+Both compilers agreed with the expected results on 400 focused cases. Of these, 208 were accepted and 192 rejected. The set includes 288 combinations of permission, field, wait order, cancellation and parent access. For 76 runnable cases the two compilers produced the expected exit status and matching output across 152 executions. An additional comparison with `96272f8` covered 110 programs from the previous step. The 74 valid programs produced byte-identical LLVM IR per compiler. The other 36 retained diagnostic code `E0950`.
+
+The [CLI regression](../cli/tests/commands/native_continuations.rs) now checks that a task started through a writable alias updates the original object after the wait. Conflicting writes through the original name or a sibling remain invalid. Repeated joins still fail. AddressSanitizer reported no errors in 80 runs with instrumented application IR from both emitters and the ordinary runtime archive. Cases included 32 live readers, 1,024 alternating joins and cancellations, parent and child failures, cancellation with two live children and both orders of waiting for forwarded inputs.
+
+**Performance.** The [six workloads](../performance/results/2027-01-02/coli-multi/results.md) compare the same serial source across releases, then move waits after the last publication on the current release. The previous compiler rejected the grouped form of every workload. Both compilers generated identical ARM64 objects for each unchanged serial input under PURO and COLI-only. In the default mode, grouping four timers reduced median elapsed time from 324.04 to 90.25 ms for 16 groups. The result measures overlap on the local scheduler. In the 128-site batch, median full build time was 1,135 ms on the previous release, 1,131 ms on the current serial source and 1,131 ms on the grouped source. The corresponding peak RSS during LLVM emission was 30.80, 30.99 and 31.03 MiB.
+
+**Remaining work**
+
+1. Generalize conditional summaries to more statement sequences and specialized calls while preserving evaluation order and cleanup.
+2. Prove safe reuse when an observer of a previous loop iteration survives another replacement. Extend the proof to displaced owning fields and dynamic indices.
+3. Refine field access through whole-object helper calls, deeper projections and dynamic indices. A linked child still accepts several read-only class inputs or one writable class input, plus scalars. Task escape and cross-thread mobility require independent evidence.
+
+### Initial local alias implementation
+
+31 December 2026. The native compiler and the Rust checker accept sequential updates through a single identified local object, including forwarded aliases. The additional COLI proof runs after a potential conflict. Steps 5–8 above extend that initial proof to conditional selection and direct suspension. Overlapping arguments and invalidation still require separate evidence. See [local alias tests](../cli/tests/local_aliases.rs).
+
+The initial implementation introduced automatic assignment for `[Copy]` and made `.clone()` available without a marker. The legacy `[Clone]` marker has no effect on assignment. Recursive expansion and owners of unique resources still require a suitable implementation. Writable indexed calls use the same permission and bounds checks as indexed fields. Standard APIs, compiler sources and current examples use `snake_case`.
+
+Native `check` validates LLVM lowering in memory and stops before external assembly or linking. The inherited weak fixture passes native lowering using concrete payload identity and scoped base dispatch. The separate Rust LLVM emitter still requires a concrete target. Rust source fallback remains available for that emitter. See [assignment rules](semantics/behavior.md) and [identity follow-up](todo/inherited-weak-identity.md).
+
+The changed bootstrap IR does not match the reviewed module in `compiler/bootstrap/specialize.py`. The build skips the bootstrap-only rounded P8, P10 and P11 rewrites pending a layout and control-flow review. Application PURO settings remain unchanged.
+
 ## System subset and runtime port
 
 The goal is to link native applications with a Clust implementation of every active runtime symbol. The reference is the Rust runtime at `60cf0f9`. libc, OS APIs, Clang and the compiler bootstrap are separate dependencies. The optional historical Tokio runtime is outside the native ABI. Keep the existing default until the replacement passes the release gates. [Language contract](../SPEC.md#122-system-operations-in-unsafe) · [Baseline and measurement protocol](todo/runtime-in-clust.md) · [Runtime invariants](runtime-invariants.md)
@@ -143,7 +321,7 @@ The [self-build procedure](../compiler/README.md#rebuild-the-compiler-with-clust
 
 For each of the 55 entry points in `examples/*/main.cl` and `performance/bench/*.cl`, compare `emit-llvm --release` with and without `--by-rust-compile`, then repeat with `--coli-only`. Exit status, stdout and stderr agreed in all 110 comparisons. In each mode 51 programs emitted identical LLVM IR and four produced the same unsupported-operation diagnostic. See the [fallback examples](../examples/README.md#compiler-coverage). This check covers emission only. [CLI tests](../cli/tests/compiler_modes.rs) also exercise command routing and optimizer selection.
 
-The port also checks inferred ownership for callbacks passed to `weak.with`. A callback that consumes the target fails with `E0404`. Two [field packing regressions](../cli/tests/commands/puro_regions.rs) cover reading a copied tuple through a by-value call and writing a field through `at_mut` across calls. The former preserves the original call ABI. The latter restores only the modified fields.
+The port also checks inferred ownership for callbacks passed to `weak.with`. A callback that consumes the target fails with `E0404`. Two [field packing regressions](../cli/tests/commands/puro_regions.rs) cover reading a copied tuple through a by-value call and writing an indexed field across calls. The former preserves the original call ABI. The latter restores only the modified fields.
 
 After these corrections, both the release CLI and the standalone self-built compiler matched the direct P9 + P10 + P11 experimental executable across the 107 frozen inputs and the two assembled programs. Each comparison used `emit-llvm --release` in both optimize and off modes. Per mode 101 LLVM outputs and eight rejection diagnostics matched byte for byte, including exit status. These checks cover compiler behavior. The benchmark timings below still refer to the original binaries.
 
@@ -155,10 +333,10 @@ The [task index](todo/README.md) links each work item to its own file. This reco
 
 | Goal | Current status | Related work |
 | --- | --- | --- |
-| [Complete native backend coverage](todo/native-backend-coverage.md) | Partial. Four published examples and additional CLI cases still require explicit Rust fallback. | [Native checkpoints](#remaining-checkpoints-and-exit-tests) |
+| [Complete native backend coverage](todo/native-backend-coverage.md) | Partial. [File and TCP examples](../examples/README.md#compiler-coverage) require the Clust runtime or Rust fallback. Some CLI cases still require explicit Rust fallback. | [Native checkpoints](#remaining-checkpoints-and-exit-tests) |
 | [Rewrite the runtime in Clust](todo/runtime-in-clust.md) | Started in the [system subset plan](#system-subset-and-runtime-port). Rust remains the reference and default. | [Runtime and service experiments](todo/README.md#runtime-and-service-experiments) |
 | [Reduce compiler memory and time](todo/compiler-performance.md) | C9 remains open. The first series and bootstrap measurements are recorded below. | [Compiler experiments](todo/README.md#compiler-optimization-research) and [ownership controls](todo/README.md#c9-ownership-and-lifetime-questions) |
-| [Allow sequential mutation through local aliases in COLI](todo/coli-local-aliases.md) | Open language proposal. Preserve successful COLI proofs. Run the additional analysis only for eligible local alias conflicts. Verify compatibility, compiler and LSP agreement, cleanup and performance before rollout. | [Compatibility contract](todo/coli-local-aliases.md#compatibility-contract) and [implementation plan](todo/coli-local-aliases.md#implementation-plan) |
+| [Extend COLI coverage](todo/coli-local-aliases.md) | [Default through step 13](#default-coli-application-semantics). Open cases include displaced fields, aliases retained across loop iterations and finer access through helpers. | [Compatibility checks](todo/coli-local-aliases.md#compatibility-contract) and [limits](#concurrent-linked-children-in-one-parent-frame) |
 
 The six compiler optimization studies remain open. [P12](todo/p12-llvm-output.md) stays deferred. [P14](todo/p14-plan-selection.md) stays offline. [P6](todo/learned-ranking.md) is optional after deterministic planning meets the budget. The [PURO hypotheses](todo/README.md#puro-hypotheses-and-controls), [language proposals](todo/README.md#language-work-and-open-proposals) and [library migration tasks](todo/README.md#standard-library-migration) preserve the distinction between experiments and approved changes.
 
@@ -591,7 +769,7 @@ isolated experiments. T5 remains available for explicit evaluation.
 | Rule | Decision | Scope and fallback |
 | --- | --- | --- |
 | T1 | Enabled | Recognize a closed unit-stride byte sum. Require a zero index, a zero accumulator and a bound on every intermediate sum. Other inputs run the original checked loop. |
-| T2 | Enabled | Grow a fresh byte vector once for a validated initial `appendRange` of up to 64 MiB. Preserve geometric capacity. On allocation failure retry ordinary pushes. |
+| T2 | Enabled | Grow a fresh byte vector once for a validated initial `append_range` of up to 64 MiB. Preserve geometric capacity. On allocation failure retry ordinary pushes. |
 | T3 | Enabled | Use the T1 proof for complete 16-byte chunks and handle remaining bytes with a scalar tail. Do not remove checks on the outer computation. |
 | T4 | Enabled on little-endian ARM64 | Prove complete 2-, 4- or 8-byte fields before issuing an unaligned load. Truncated and overflowing indices use the original decoder. |
 | T5 | Experimental | A stack region can eliminate one KV allocation but consumes up to 4 KiB per eligible call. The benefit on larger batches remains uncertain. |
@@ -901,7 +1079,7 @@ The [Clust source map](../compiler/src/README.md) links each stage of the primar
 | --- | --- | --- |
 | 1. Comparison corpus | Established for the frozen inputs. Extend coverage as valid cases are added. | [Differential corpus](todo/native-corpus.md) |
 | 2. Aggregate cleanup | Mostly implemented. See [cleanup status](#checkpoint-2-status). | [Nested moves and borrowed replacement](todo/aggregate-cleanup.md), [element destruction](todo/element-destruction.md) |
-| 3. Weak and foreign boundaries | Concrete identity and scoped C buffers work. Inherited identity and typed retention remain incomplete. | [Inherited identity](todo/inherited-weak-identity.md), [weak faults](todo/weak-vector-unwind.md), [foreign contracts](todo/foreign-contracts.md) |
+| 3. Weak and foreign boundaries | Concrete identity and scoped C buffers work. Native inherited identity works for the base-view fixture. Typed retention and broader lifetime coverage remain open. | [Inherited identity](todo/inherited-weak-identity.md), [weak faults](todo/weak-vector-unwind.md), [foreign contracts](todo/foreign-contracts.md) |
 | 4. Interface inference | Forwarding works for a subset of calls. | [Long-range inference](todo/interface-inference.md) |
 | 5. COLI storage | Partial. Lifetime and escape proofs constrain legal choices. | [COLI representations](todo/coli-storage.md) |
 | 6. Runtime operations | Supported frames handle yield, timers, spawn, join and cancellation. Some frame shapes and requests remain unsupported. | [Spawn signatures](todo/native-spawn.md), [file requests](todo/native-file-io.md), [nested TCP frames](todo/nested-continuations.md) |
@@ -921,7 +1099,7 @@ The [107-input host comparison](../performance/puro-compiler/checkpoints/c1-001/
 
 - `owned_buffer`, `clust_animals`, `clust_continuations_resources` and `clust_iteration` pass in both host execution modes.
 - `file_read` and `file_write` stopped at `unsupported native aggregate element` in the reference backend. The SYS8 v3 path now lowers both programs.
-- `clust_weak_identity` still needs inherited identity. Direct emission now reports `native weak identity requires a concrete class target`. Concrete identity survives vector growth and expires when the owner is destroyed.
+- `clust_weak_identity` now prints 1 and 9 and returns 14 on native LLVM. The Rust LLVM emitter still needs a concrete target.
 - `tcp_echo` requires the SYS8 v3 path for native I/O. Four separate performance source fragments fail standalone checking, as in C0.
 
 Element replacement and remaining limits:

@@ -284,7 +284,7 @@ fn emit(var out: Code, pre: usize, delim: usize, token: String) {
     out.append("  %^sr.result = phi i64 [%^sr.count, %^sr.scan], [%^sr.count, %^sr.find], [%^sr.add, %^sr.match], [%^sr.add, %^sr.seek]\n");
 }
 
-// The source increments the result of scanByte even on a miss. Empty
+// The source increments the result of scan_byte even on a miss. Empty
 // input skips the loop. A final separator gives n, every other final byte
 // gives n+1. The signed-length guard ensures this increment fits usize.
 fn offset_result(var out: Code, slot: usize, delim: usize) {
