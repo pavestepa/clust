@@ -827,6 +827,7 @@ done:\n\
             return Err("reachable String operations require owned storage".into());
         }
         if let Some(import) = &f.foreign_import {
+            runtime |= import.path.starts_with("clust_std_");
             if let crate::hir::ForeignAbi::C { library: Some(lib) } = &import.abi {
                 libraries.insert(lib.clone());
             }
@@ -1980,6 +1981,12 @@ done:\n\
     }
     if let Some(id) = program.main {
         declarations.insert("declare i64 @write(i32, ptr, i64)".into());
+        let entry = if declarations.contains("declare i32 @clust_std_argc_v1()") {
+            declarations.insert("declare void @clust_std_init_v1(i32, ptr)".into());
+            "define i32 @main(i32 %argc, ptr %argv) {\n  call void @clust_std_init_v1(i32 %argc, ptr %argv)"
+        } else {
+            "define i32 @main() {"
+        };
         let release = if declarations.contains("declare ptr @clust_text_join_v1(ptr,i64,ptr,i64)") {
             runtime = true;
             declarations.insert("declare void @clust_text_finish_v1()".into());
@@ -1999,7 +2006,7 @@ done:\n\
         };
         writeln!(
             module,
-            "define i32 @main() {{\n  %fault = alloca i1\n  store i1 false, ptr %fault\n  %r = call {ty} @clust.f{id}(ptr %fault)\n  {release}%failed = load i1, ptr %fault\n  br i1 %failed, label %panic, label %success\npanic:\n  call void @clust.report_fault()\n  ret i32 101\nsuccess:\n  ret i32 {result}\n}}"
+            "{entry}\n  %fault = alloca i1\n  store i1 false, ptr %fault\n  %r = call {ty} @clust.f{id}(ptr %fault)\n  {release}%failed = load i1, ptr %fault\n  br i1 %failed, label %panic, label %success\npanic:\n  call void @clust.report_fault()\n  ret i32 101\nsuccess:\n  ret i32 {result}\n}}"
         )
         .unwrap();
     }

@@ -12,6 +12,10 @@ Bundled modules are Clust sources. The frontend resolves core paths to these mod
 
 `core.net.listen(address, port)` binds an IPv4 listener; port zero requests an ephemeral port. `local_port()` returns the bound listener port. `accept()` and `connect(address, port)` return uniquely owned sockets. `receive(count)` returns the actual count and initialized 4096-byte buffer, with zero indicating EOF for positive requests. `receive_exact(count)` retries partial reads and rejects premature EOF. `send_range` returns the accepted byte count; `send_all` retries short writes. These APIs require Linux or macOS; they use task-scoped cancellation, preserve in-flight resources until completion, and never expose a raw descriptor. Partial writes before cancellation are not rolled back. Errors are negative platform status codes or `-1` for invalid state/no progress. See [TCP echo](../examples/tcp_echo/main.cl).
 
+## Console applications
+
+The [console API guide](../docs/stdlib-console.md) covers synchronous `core.io` streams and buffers, `core.fs` file and directory operations, POSIX paths, checked UTF-8 conversion, arguments, environment variables, child processes, clocks, durations, testing and logging. Use the complete runtime archive on Linux or macOS. The [four command-line examples](../examples/README.md#console-programs) run with either compiler.
+
 ## Standard library foundations
 
 Use the bundled modules directly. The [executable examples](../cli/tests/fixtures/stdlib) cover both compiler drivers. These functions are synchronous and use the ordinary Clust ownership and fault rules. Allocation failure, an invalid array index and checked arithmetic overflow are faults. Parsing and template errors are recoverable values.

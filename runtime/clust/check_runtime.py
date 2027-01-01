@@ -67,6 +67,11 @@ def native_library(work, compiler, archive, flags):
     env = dict(os.environ, CLUST_RUNTIME_LIB=str(archive), CLUST_RUNTIME="clust",
                CLUST_CARGO="/missing/cargo", CLUST_RUSTC="/missing/rustc")
     (work / "sample.txt").write_bytes(b"Clust\n")
+    grep = work / "grep"
+    run(compiler, "build", ROOT / "examples/grep/main.cl", "--release", *flags,
+        "-o", grep, env=env)
+    require(execute(grep, None, "lust", work / "sample.txt") == (0, b"Clust\n", b""),
+            "standard streams or argument initialization failed")
     for name in ("file_read", "file_write", "file_ranges", "tcp_echo"):
         src = TESTS / "file_ranges.cl" if name == "file_ranges" else ROOT / "examples" / name / "main.cl"
         exe = work / name

@@ -32,6 +32,7 @@ pub fn wrapper(var m: Module, index: usize, f: Builder, link: Symbol, types: Reg
     let unit = f.result.equals(String.new("()"));
     let c_ret = if unit {String.new("void")} else {copy_name(ret)};
     let symbol = link.symbol;
+    if crate.ir_text.starts(symbol,"clust_std_") { m.runtime = true; }
     if link.library.len()>0 && !crate.loader.contains(m.libraries,link.library) {
         m.libraries.push(copy_name(link.library));
     }
@@ -127,7 +128,13 @@ pub fn entry(var m: Module, index: usize, f: Builder, types: Registry, items: Ar
     let unit = f.result.equals(String.new("()"));
     if !unit && !ty.equals(String.new("i32")) { m.fail("LLVM entry requires an i32 or unit result"); return; }
     m.executable = true;
-    m.body.append("define i32 @main() {\n  %fault = alloca i1\n  store i1 false, ptr %fault\n");
+    if m.declares(String.new("declare i32 @clust_std_argc_v1()")) {
+        m.declare(String.new("declare void @clust_std_init_v1(i32, ptr)"));
+        m.body.append("define i32 @main(i32 %argc, ptr %argv) {\n  call void @clust_std_init_v1(i32 %argc, ptr %argv)\n");
+    } else {
+        m.body.append("define i32 @main() {\n");
+    }
+    m.body.append("  %fault = alloca i1\n  store i1 false, ptr %fault\n");
     m.body.append_string(fmt2("  %r = call ~ @clust.f~(ptr %fault)\n",ty,number(index)));
     if m.text_runtime {
         m.runtime = true;

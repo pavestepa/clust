@@ -75,3 +75,7 @@ mod system_pointers;
 
 #[path = "commands/stdlib.rs"]
 mod stdlib;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[path = "commands/stdlib_system.rs"]
+mod stdlib_system;

@@ -2,11 +2,19 @@ use super::Project;
 use std::{env, fs, path::PathBuf, process::Command};
 impl Project {
     pub fn build(&self, source: &str, release: bool) -> Result<PathBuf, String> {
-        self.compile_source(source, release, None, None, false)
-            .map(|(path, _)| path)
+        self.build_rust(source, release, false, None)
     }
     pub fn build_native_io(&self, source: &str, release: bool) -> Result<PathBuf, String> {
-        self.compile_source(source, release, None, None, true)
+        self.build_rust(source, release, true, None)
+    }
+    pub fn build_rust(
+        &self,
+        source: &str,
+        release: bool,
+        native_io: bool,
+        runtime: Option<&std::ffi::OsStr>,
+    ) -> Result<PathBuf, String> {
+        self.compile_source(source, release, None, None, native_io, runtime)
             .map(|(path, _)| path)
     }
     #[cfg(feature = "legacy-interop-tests")]
@@ -24,6 +32,7 @@ impl Project {
             Some(command),
             program.native_items.clone(),
             false,
+            None,
         )?;
         Ok((artifact, source, lock))
     }
@@ -34,6 +43,7 @@ impl Project {
         mixed_command: Option<&str>,
         native_items: Option<std::ops::Range<usize>>,
         native_io: bool,
+        runtime: Option<&std::ffi::OsStr>,
     ) -> Result<(PathBuf, String), String> {
         let mixed = mixed_command.is_some();
         let directory = self.root.join(if mixed {
@@ -98,13 +108,14 @@ io-uring = "=0.7.15"
         } else {
             self.root.join("target/clust/artifacts")
         };
+        let rustc_args = !mixed && (!self.library_paths.is_empty() || runtime.is_some());
         let mut command =
             Command::new(env::var_os("CLUST_CARGO").unwrap_or_else(|| "cargo".into()));
         command
             .args([
                 if matches!(mixed_command, Some("check" | "emit-rust")) {
                     "check"
-                } else if !mixed && !self.library_paths.is_empty() {
+                } else if rustc_args {
                     "rustc"
                 } else {
                     "build"
@@ -121,8 +132,11 @@ io-uring = "=0.7.15"
         if let Some(compiler) = env::var_os("CLUST_RUSTC") {
             command.env("RUSTC", compiler);
         }
-        if !mixed && !self.library_paths.is_empty() {
+        if rustc_args {
             command.arg("--");
+            if let Some(arg) = runtime {
+                command.arg("-C").arg(arg);
+            }
             for path in &self.library_paths {
                 let mut argument = std::ffi::OsString::from("native=");
                 argument.push(path);

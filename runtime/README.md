@@ -8,6 +8,10 @@ The [native ABI header](clust/resume.h) declares the C callback and request layo
 
 See the [implementation guide](src/README.md).
 
+## Console support
+
+Both complete runtime archives include the [POSIX adapter](clust/system.c) for the [console library](../docs/stdlib-console.md). Cargo builds it with Clang and ar on macOS and Linux. The independent builder audits the same source as `system.o`. Each call borrows initialized byte-array storage for the call duration. The generated entry point registers the original argument vector before Clust main when argument access is reachable. These calls are synchronous and do not start a scheduler.
+
 ## Native Clust runtime
 
 The [independent builder](clust/build_runtime.py) supplies all eleven v1/v2 entry points plus the v3 I/O and service interfaces. The Rust archive remains the reference and the default pending the [adoption gates](../docs/native-compiler-checkpoints.md#system-subset-and-runtime-port). Both archives can coexist. From the repository root, run the following commands.

@@ -42,6 +42,7 @@ Start with [default application behavior](semantics/behavior.md#default-applicat
 | [Five native PURO rules](native-compiler-checkpoints.md#five-compiler-transformations) | [T1–T4 defaults and T5 review](../performance/results/2026-12-26/puro-default/README.md), [rule experiments](../performance/results/2026-12-26/puro-trials/README.md) and [paired timings against every control](../performance/results/2026-12-26/puro-trials/comparison.csv). |
 | [Foreign function interface](ffi.md) | C ABI imports and exports, `unsafe*`, raw pointers, owned slots, record layout, C callbacks, atomic words and linked libraries. |
 | [CLI and project manifests](cli.md) | Executable commands, backends, FFI link paths and bundled library modules. |
+| [Console applications](stdlib-console.md) | Streams, files, paths, command-line arguments, child processes, clocks, logging and testing. |
 | [Standard library migration inventory](stdlib-migration.md) | Existing APIs, bootstrap dependencies, and removal gates. |
 | [Compiler architecture](architecture.md) | Compiler boundaries and the module owning each feature. |
 | [Value and class semantics decision](decisions/value-and-class-semantics.md) | 8 December 2026: no views or dereference; value types copy, classes are reference-like; the [behavior revision](semantics/behavior.md) supersedes assignment and withdraws Cell. |

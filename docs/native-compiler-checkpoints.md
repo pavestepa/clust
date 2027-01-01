@@ -2,6 +2,23 @@
 
 **This is the single current delivery plan and status record.** SPEC.md and the [language transition](language-transition.md) define the target language; the earlier [native compiler plan](native-compiler-plan.md) and the phase tables in the language transition are historical.
 
+## STD2 · Console applications
+
+The [console library](stdlib-console.md) adds synchronous standard streams, owned file streams, buffered input and output, whole files, directory operations, metadata, lexical paths, checked UTF-8 conversion, arguments, environment lookup, child processes, clocks, durations, test suites and logging. The [examples](../examples/README.md#console-programs) implement binary cat, a byte and word counter, literal line search and directory listing in Clust using only public APIs.
+
+Both LLVM drivers request the runtime archive for reachable console imports. Generated executable entry points pass the OS arguments when needed. The Rust source fallback also supports the bundled imports alongside positional file requests. Both complete runtime archives share the [POSIX adapter](../runtime/clust/system.c) on Linux and macOS. The independent archive audit checks its 15 exports separately from the 11 scheduler and leaf ABI symbols.
+
+The [console tests](../cli/tests/commands/stdlib_system.rs) run the same public programs through both compilers in debug and release. Cases include EOF, invalid input, directory growth, descriptor exhaustion, failing consumers, a partial nonblocking write followed by a successful retry, child launch failure, exit status, timer cancellation and a mixed positional and sequential file application. The [native runtime replay](../runtime/clust/check_runtime.py) also runs the grep example in both optimization modes.
+
+```sh
+cargo build --locked --release -p clust -p clust-runtime
+cargo test --locked --release -p clust --test commands -- stdlib:: stdlib_system:: native_continuations::standard_file
+python3 -B runtime/clust/build_runtime.py
+CLUST_RUNTIME_LIB="$PWD/target/release/libclust_native_runtime.a" cargo test --locked --release -p clust --test commands stdlib_system::
+```
+
+Synchronous calls block their caller. The existing positional file and timer APIs retain their cancellation semantics. The wider [standard library release gate](language-transition.md#standard-library-release-gate) still includes concurrent applications, a cancellable filesystem pipeline, cross-platform comparisons and performance measurements.
+
 ## STD1 · Standard library foundations
 
 The [bundled API](../stdlib/README.md#standard-library-foundations) includes Option and Result operations, errors, UTF-8 text processing, decimal integer conversions, formatting, math, array operations, comparison and hashing contracts, ordered maps and sets, stable sorting and binary search. The [migration inventory](stdlib-migration.md) records the remaining compiler and platform dependencies. Collection order and callback behavior apply to these APIs. They do not establish new syntax or optimizer permissions.
@@ -15,7 +32,7 @@ cargo test --locked --release -p clust --test commands stdlib::
 
 The expanded library bundle changes the bootstrap IR. The [bootstrap guard](../compiler/bootstrap/README.md#optimizations-applied-to-the-compiler) keeps P8 and P9 while rounded reservations, P10 and P11 await a fresh layout and ownership review. Application PURO settings are unchanged.
 
-This checkpoint covers synchronous primitives. The [release gate](language-transition.md#standard-library-release-gate) still requires portable I/O, processes, concurrency, error-path testing, platform comparisons and application benchmarks. Map entries, set members and sort inputs currently require copyable elements. Text patterns match literal UTF-8 and trimming uses ASCII whitespace.
+This checkpoint covers synchronous primitives. [STD2](#std2--console-applications) extends them to console applications. Map entries, set members and sort inputs currently require copyable elements. Text patterns match literal UTF-8 and trimming uses ASCII whitespace.
 
 ## Default COLI application semantics
 

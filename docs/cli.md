@@ -6,7 +6,7 @@ The default source profile uses `.cl`, `new`, `self`, `fn` methods, and colon re
 
 ## Commands
 
-Build the toolchain from the repository root with Rust 1.88 or newer, Python 3.9 or newer, Clang and `ar`. Use a matching runtime archive for continuation programs.
+Build the toolchain from the repository root with Rust 1.88 or newer, Python 3.9 or newer, Clang and `ar`. Use a matching runtime archive for continuation programs and [console applications](stdlib-console.md).
 
 ```sh
 cargo build --release --locked -p clust -p clust-runtime

@@ -23,8 +23,12 @@ Application code uses `string` and `Array<T>`. The bundled library also exposes 
 | `core.sort`, `core.iter` | Stable merge sort, lower-bound search and eager ordered array operations | Array storage and function values | [Array tests](../cli/tests/fixtures/stdlib/vector.cl) |
 | `core.http`, `core.json` | Experimental HTTP framing and JSON token helpers | Byte arrays | [Supported subset](../stdlib/README.md#experimental-http-and-json-helpers) |
 | `core.weak` | Weak identity handle and callback wrapper | Compiler-managed generation registry and drop integration | [Scoped identity](todo/inherited-weak-identity.md) |
-| `core.time` | Timer and yield effect wrappers | Native continuation timer scheduler | [Clock and duration contracts](todo/time-library.md) |
-| `core.fs` | Owned file, path conversion, transfer and retry policies | C stream open/descriptor/close FFI; private file request primitives and platform driver | [Streaming file operations](todo/filesystem-streams.md) |
+| `core.utf8`, `core.path` | Checked byte ranges, scalar decoding and lexical POSIX paths | Array storage and scalar conversion | [Files and text](stdlib-console.md#files-paths-and-text) |
+| `core.io` | Standard streams, sequential handles, buffering, retries and cleanup | Synchronous POSIX descriptor calls | [Streams](stdlib-console.md#streams-and-buffers) |
+| `core.fs` | Whole files, text, directory enumeration, metadata and positional transfers | POSIX filesystem calls, C streams and native file requests | [Filesystem tests](../cli/tests/fixtures/stdlib/system.cl) |
+| `core.env`, `core.process` | Argument validation, environment lookup, working directory and child exit handling | Generated main receives argv when requested. POSIX spawn and wait | [Process tests](../cli/tests/fixtures/stdlib/process.cl) |
+| `core.time` | Durations, monotonic and wall time, timer rounding and yield | POSIX clocks and native continuation scheduler | [Clock tests](../cli/tests/fixtures/stdlib/clocks.cl) and [timer cancellation](../cli/tests/fixtures/stdlib/sleep.cl) |
+| `core.log`, `core.testing` | Per-logger thresholds, assertions, named checks and exit status | Standard error and ordinary fault handling | [Diagnostics](stdlib-console.md#time-diagnostics-and-testing) |
 | `core.net` | Owned IPv4 TCP socket state, exact read and all-write policies | Compiler-owned socket setup and request primitives; C close FFI | [Platform networking](todo/networking-library.md) |
 | `Task<T>` | Source-visible built-in owner, join, cancellation and descendant draining | MIR suspension lowering and native scheduler | [Owned results](todo/resource-task-results.md) |
 
@@ -41,6 +45,7 @@ The private storage modules are embedded in `compiler/rust/frontend/src/intrinsi
 | `rustix`, `io-uring` | Compiler-owned platform binding implementation | Audit each native call and replace with explicit ABI or audited minimal platform shim only when equivalent cancellation, error and layout tests pass. |
 | `cli/src/interop` and `cli/src/async_program.rs` | Historical mixed-language and Tokio regression runner | No new public consumer. The importer and its Rust parsing dependencies are absent from the default CLI build. Remove the opt-in source and dependencies after the std migration gate. |
 | `runtime/src/tokio_support.rs`, Tokio | Historical compatibility tests and performance comparison | Retire the implementation after native structured tasks, channels, mutexes and actor conformance are complete; retain benchmark evidence. |
+| [Synchronous adapter](../runtime/clust/system.c) | Both complete runtime archives | Keep POSIX handles, argv and errno translation behind the versioned byte-array ABI. Verify the [same public programs](../cli/tests/commands/stdlib_system.rs) with both compilers. |
 | C ABI imports in `core.fs` | Bundled std platform calls | Retain or replace with documented platform ABI calls. They are intentionally foreign; they are not Rust source integration. |
 
 The Rust compiler implementation, source generator and build tooling are not standard-library dependencies exposed to applications. Removing Rust as a compiler implementation language is not a delivery requirement of this transition.

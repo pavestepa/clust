@@ -122,3 +122,142 @@ fn open_mode(path: str, mode: FileMode): Result<File, i32> {
     if file.is_open() { return Result.Ok(file); }
     return Result.Err(-1);
 }
+
+// Synchronous operations for command-line programs. These use sequential
+// descriptors independently of File's asynchronous positional operations.
+extern "C" {
+    fn clust_std_stat_v1(path: Array<u8>, var kind: Array<u8>): i64;
+    fn clust_std_mkdir_v1(path: Array<u8>): i32;
+    fn clust_std_remove_v1(path: Array<u8>, directory: i32): i32;
+    fn clust_std_list_v1(path: Array<u8>, var out: Array<u8>): i64;
+}
+
+[Copy] pub class Metadata {
+    pub size: u64
+    kind: u8
+
+    new(size: u64, kind: u8) {
+        self.size = size;
+        self.kind = kind;
+    }
+
+    pub is_file(self): bool { return self.kind == 1; }
+    pub is_dir(self): bool { return self.kind == 2; }
+}
+
+pub fn metadata(path: String): Result<Metadata, i32> {
+    let name = core.utf8.terminated(path);
+    var kind: Array<u8> = [0];
+    unsafe* {
+        let size = clust_std_stat_v1(name, kind);
+        if size < 0 { return Result.Err(size as i32); }
+        return Result.Ok(Metadata.new(size as u64, kind.at(0)));
+    }
+}
+
+pub fn exists(path: String): Result<bool, i32> {
+    return match metadata(path) {
+        Result.Ok(_) => Result.Ok(true),
+        Result.Err(err) => {
+            if err == core.io.MISSING || err == core.io.NOT_DIRECTORY { return Result.Ok(false); }
+            Result.Err(err)
+        },
+    };
+}
+
+fn check_status(code: i32): Result<(), i32> {
+    if code < 0 { return Result.Err(code); }
+    return Result.Ok(());
+}
+
+pub fn create_dir(path: String): Result<(), i32> {
+    let name = core.utf8.terminated(path);
+    unsafe* { return check_status(clust_std_mkdir_v1(name)); }
+}
+
+pub fn remove_dir(path: String): Result<(), i32> {
+    let name = core.utf8.terminated(path);
+    unsafe* { return check_status(clust_std_remove_v1(name, 1)); }
+}
+
+pub fn remove_file(path: String): Result<(), i32> {
+    let name = core.utf8.terminated(path);
+    unsafe* { return check_status(clust_std_remove_v1(name, 0)); }
+}
+
+// Entry names only, in host order. Never include "." or "..".
+pub fn read_dir(path: String): Result<Array<String>, i32> {
+    let name = core.utf8.terminated(path);
+    var data = core.io.buffer(1024);
+    var count: i64 = 0;
+    while true {
+        unsafe* { count = clust_std_list_v1(name, data); }
+        if count < 0 { return Result.Err(count as i32); }
+        if (count as usize) <= data.len() { break; }
+        data = core.io.buffer(count as usize);
+    }
+    var entries: Array<String> = [];
+    var start: usize = 0;
+    while start < (count as usize) {
+        let end = core.bytes.scan_byte(data, start, 0);
+        match core.utf8.decode_range(data, start, end) {
+            Result.Ok(item) => { entries.push(item); },
+            Result.Err(err) => { return Result.Err(err); },
+        };
+        start = end + 1;
+    }
+    return Result.Ok(entries);
+}
+
+pub fn read_file(path: String): Result<Array<u8>, i32> {
+    var reader = match core.io.open_reader(path) {
+        Result.Ok(stream) => stream,
+        Result.Err(err) => { return Result.Err(err); },
+    };
+    var out: Array<u8> = [];
+    var chunk = core.io.buffer(16384);
+    while true {
+        let n = match reader.read(chunk) {
+            Result.Ok(count) => count,
+            Result.Err(err) => { return Result.Err(err); },
+        };
+        if n == 0 { break; }
+        core.bytes.append_range(out, chunk, 0, n);
+    }
+    return match reader.close() {
+        Result.Ok(_) => Result.Ok(out),
+        Result.Err(err) => Result.Err(err),
+    };
+}
+
+pub fn read_text(path: String): Result<String, i32> {
+    return match read_file(path) {
+        Result.Ok(data) => core.utf8.decode(data),
+        Result.Err(err) => Result.Err(err),
+    };
+}
+
+fn save(path: String, data: Array<u8>, append: bool): Result<(), i32> {
+    let opened = if append { core.io.append_writer(path) } else { core.io.create_writer(path) };
+    var writer = match opened {
+        Result.Ok(stream) => stream,
+        Result.Err(err) => { return Result.Err(err); },
+    };
+    match writer.write_all(data) {
+        Result.Ok(_) => {},
+        Result.Err(err) => { return Result.Err(err); },
+    };
+    return writer.close();
+}
+
+pub fn write_file(path: String, data: Array<u8>): Result<(), i32> {
+    return save(path, data, false);
+}
+
+pub fn append_file(path: String, data: Array<u8>): Result<(), i32> {
+    return save(path, data, true);
+}
+
+pub fn write_text(path: String, text: String): Result<(), i32> {
+    return write_file(path, core.utf8.encode(text));
+}
