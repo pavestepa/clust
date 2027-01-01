@@ -58,6 +58,13 @@ pub fn sleep_for(duration: Duration): async {
 
     new(ticks: u64) { self.ticks = ticks; }
 
+    pub checked_add(self, duration: Duration): Result<Instant, i32> {
+        if duration.as_nanos() > MAX_NS - self.ticks { return Result.Err(OUT_OF_RANGE); }
+        return Result.Ok(Instant.new(self.ticks + duration.as_nanos()));
+    }
+
+    pub reached(self, end: Instant): bool { return self.ticks >= end.ticks; }
+
     pub duration_since(self, earlier: Instant): Result<Duration, i32> {
         if earlier.ticks > self.ticks { return Result.Err(BACKWARDS); }
         return Result.Ok(Duration.new(self.ticks - earlier.ticks));

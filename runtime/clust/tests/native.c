@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "native.h"
+#include "sync.h"
 #include <assert.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -215,7 +216,33 @@ static void drive(void *p, Resume entry) {
     assert(!fault);
 }
 
+// Exercise overlapping leases directly. A synchronous Clust callback
+// cannot suspend to allow another callback to run on the same scheduler.
+static void leases(void) {
+    int value = 42;
+    ClustVector slot = {&value, 1, 1}, a = {0}, b = {0};
+    assert(!clust_std_state_v1(0));
+    assert(!clust_std_state_v1(SIZE_MAX));
+    uint64_t id = clust_std_state_v1(1);
+    assert(id && !clust_std_exchange_v1(&slot, id, SEND) && !slot.data);
+    assert(!clust_std_exchange_v1(&a, id, READ));
+    assert(!clust_std_exchange_v1(&b, id, READ));
+    assert(a.data == &value && b.data == a.data);
+    assert(clust_std_exchange_v1(&slot, id, WRITE) == BUSY);
+    assert(!clust_std_exchange_v1(&a, id, END_READ) && !a.data);
+    assert(clust_std_exchange_v1(&slot, id, WRITE) == BUSY);
+    assert(!clust_std_exchange_v1(&b, id, END_READ) && !b.data);
+    assert(!clust_std_exchange_v1(&slot, id, WRITE) && slot.data == &value);
+    assert(clust_std_exchange_v1(&a, id, READ) == BUSY);
+    assert(clust_std_exchange_v1(&b, id, WRITE) == BUSY);
+    assert(!clust_std_exchange_v1(&slot, id, COMMIT));
+    assert(clust_std_control_v1(id, DETACH, 3) == 1);
+    assert(!clust_std_exchange_v1(&slot, id, RECEIVE) && slot.data == &value);
+    clust_std_control_v1(id, RELEASE, 0);
+}
+
 int main(void) {
+    leases();
     service();
     int pair[2];
     assert(!socketpair(AF_UNIX, SOCK_STREAM, 0, pair));

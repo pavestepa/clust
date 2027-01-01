@@ -1619,9 +1619,16 @@ class Checker {
             }
             let task = table.types.task_index(probe.ty);
             if task<table.types.tasks.len() {
+                if expr.children.len()==1 && member.names[0].equals(String.new("is_finished")) {
+                    var ready = unit(expr.span,13);
+                    ready.name = String.new("task_ready");
+                    ready.ty = String.new("bool");
+                    ready.children.push(probe);
+                    return ready;
+                }
                 let cancel = member.names[0].equals(String.new("cancel"));
                 if expr.children.len()!=1 || (!cancel && !member.names[0].equals(String.new("join"))) {
-                    return fail(expr.span,"E0313","Task supports join() and cancel() without arguments",errors);
+                    return fail(expr.span,"E0313","Task supports is_finished(), join() and cancel() without arguments",errors);
                 }
                 if crate.modes.borrowed(probe) {
                     table.ownership_errors.push(Diagnostic.new("E0382",String.new("joining a task requires its owner"),site(expr.span)));

@@ -75,6 +75,13 @@ type Handle = Task<Outcome>;
 type Finish = Box<dyn FnOnce(Outcome) -> Step>;
 
 /// # Safety
+/// The owner scheduler passes a live handle for the duration of this call.
+#[no_mangle]
+pub unsafe extern "C" fn clust_task_ready_v1(task: *const c_void) -> i32 {
+    i32::from(unsafe { &*task.cast::<Handle>() }.is_finished())
+}
+
+/// # Safety
 /// The slot contains a live handle transferred exactly once by MIR drop glue.
 #[no_mangle]
 pub unsafe extern "C" fn clust_task_drop_v1(slot: *mut *mut std::ffi::c_void) {

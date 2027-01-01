@@ -826,6 +826,14 @@ done:\n\
         {
             return Err("reachable String operations require owned storage".into());
         }
+        // A private core.sync intrinsic moves the vector descriptor. This
+        // does not change the byte-loan contract for user C imports.
+        if f.name.starts_with("$core_sync_exchange") {
+            runtime = true;
+            declarations.insert("declare i32 @clust_std_exchange_v1(ptr, i64, i32)".into());
+            writeln!(module, "define internal i32 @clust.f{id}(ptr noalias %fault, ptr %slot, i64 %id, i32 %op) {{\n  %r = call i32 @clust_std_exchange_v1(ptr %slot, i64 %id, i32 %op)\n  ret i32 %r\n}}").unwrap();
+            continue;
+        }
         if let Some(import) = &f.foreign_import {
             runtime |= import.path.starts_with("clust_std_");
             if let crate::hir::ForeignAbi::C { library: Some(lib) } = &import.abi {
@@ -855,6 +863,17 @@ done:\n\
         {
             runtime = true;
             declarations.insert("declare void @clust_task_drop_v1(ptr)".into());
+            if f.blocks.iter().any(|b| {
+                matches!(
+                    b.terminator,
+                    mir::Terminator::Evaluate {
+                        operation: mir::Operation::Unary("task_ready", _),
+                        ..
+                    }
+                )
+            }) {
+                declarations.insert("declare i32 @clust_task_ready_v1(ptr)".into());
+            }
         }
         let mut owners = cleanup::owners(program, f, &weak_targets, &mut glue)?;
         let mut moved: std::collections::BTreeMap<usize, Vec<Vec<mir::Projection>>> =

@@ -173,6 +173,9 @@ pub(super) fn verify_raw(
         Operation::Unary("task_yield", value) => {
             result == Some(Type::Unit) && operand_type(f, value) == Some(Type::Unit)
         }
+        Operation::Unary("task_ready", Operand::Address(value)) => {
+            matches!(place_type(f, value), Some(Type::Task(_))) && result == Some(Type::Bool)
+        }
         Operation::Unary("task_join", value) => {
             matches!(operand_type(f,value),Some(Type::Task(task_result)) if Some(task_result.as_ref())==result.as_ref())
         }

@@ -11,6 +11,10 @@ use crate.request.Request;
 use crate.state.{Owner, Fiber, Activation, zeroed, enqueue, dequeue, create, pop, cancel, cancelled};
 use crate.leaf_memory.{release, copy};
 
+pub extern "C" fn clust_task_ready_v1(task: *Fiber): i32 {
+    unsafe* { return (*task).complete as i32; }
+}
+
 pub extern "C" fn clust_task_drop_v1(slot: *var *Fiber) {
     unsafe* {
         let f = *slot;

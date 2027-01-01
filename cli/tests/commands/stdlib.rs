@@ -1,6 +1,6 @@
 use super::*;
 
-fn exercise(source: &str, expected: &[u8]) {
+pub(super) fn exercise(source: &str, expected: &[u8]) {
     let project = Project::new(source);
     for driver in [None, Some("--by-rust-compile")] {
         for profile in [None, Some("--release")] {

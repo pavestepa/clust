@@ -30,7 +30,9 @@ Application code uses `string` and `Array<T>`. The bundled library also exposes 
 | `core.time` | Durations, monotonic and wall time, timer rounding and yield | POSIX clocks and native continuation scheduler | [Clock tests](../cli/tests/fixtures/stdlib/clocks.cl) and [timer cancellation](../cli/tests/fixtures/stdlib/sleep.cl) |
 | `core.log`, `core.testing` | Per-logger thresholds, assertions, named checks and exit status | Standard error and ordinary fault handling | [Diagnostics](stdlib-console.md#time-diagnostics-and-testing) |
 | `core.net` | Owned IPv4 TCP socket state, exact read and all-write policies | Compiler-owned socket setup and request primitives; C close FFI | [Platform networking](todo/networking-library.md) |
-| `Task<T>` | Source-visible built-in owner, join, cancellation and descendant draining | MIR suspension lowering and native scheduler | [Owned results](todo/resource-task-results.md) |
+| `core.sync` | Typed bounded queues, endpoints, selection, scoped locks and atomic cells | Private vector transfer, POSIX mutex and C11 atomics | [Channel](../cli/tests/fixtures/stdlib/channels.cl) and [lock tests](../cli/tests/fixtures/stdlib/locks.cl) |
+| `core.task` | Timeouts, monotonic deadlines, two-task selection and bounded work groups | Owner-local readiness and cancellation, timers and atomics | [Timed waits](../cli/tests/fixtures/stdlib/tasks.cl) and [group cleanup](../cli/tests/fixtures/stdlib/group_cleanup.cl) |
+| `Task<T>` | Source-visible built-in owner, readiness, join, cancellation and descendant draining | MIR suspension lowering and native scheduler | [Owned results](todo/resource-task-results.md) |
 
 The [behavior revision](semantics/behavior.md#shared-t) withdrew the earlier Cell proposal. See [shared state](todo/shared-state.md) and [lexical task groups](todo/task-groups.md) for the corresponding work.
 

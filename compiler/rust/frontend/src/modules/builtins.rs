@@ -80,6 +80,8 @@ impl Loader<'_> {
             ("sort", include_str!("../../../../../stdlib/sort.cl")),
             ("strconv", include_str!("../../../../../stdlib/strconv.cl")),
             ("string", include_str!("../../../../../stdlib/string.cl")),
+            ("sync", include_str!("../../../../../stdlib/sync.cl")),
+            ("task", include_str!("../../../../../stdlib/task.cl")),
             ("testing", include_str!("../../../../../stdlib/testing.cl")),
             ("time", include_str!("../../../../../stdlib/time.cl")),
             ("utf8", include_str!("../../../../../stdlib/utf8.cl")),

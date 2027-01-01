@@ -179,7 +179,7 @@ impl Builder {
                 );
                 return Operand::Local(id);
             }
-            ExprKind::Unary(operator @ ("raw_addr" | "raw_addr_mut"), value) => {
+            ExprKind::Unary(operator @ ("raw_addr" | "raw_addr_mut" | "task_ready"), value) => {
                 Operation::Unary(operator, Operand::Address(self.place(value)))
             }
             ExprKind::Unary("explicit_copy", value) => Operation::Copy(self.place(value)),

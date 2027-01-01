@@ -26,6 +26,10 @@ impl Emitter {
                     self.aggregate(&["address".into(), "generation as usize".into()], target);
                 format!("{{let object={object};let address=identity{id}(object.data);let target_type=identity_type{id}(object.data);let generation=if identity_live{id}(object.data)==0 {{0}} else if let Some((id,_))=ctx.weak.get(&address) {{*id}} else {{let id=ctx.stamp();ctx.weak.insert(address,(id,target_type));id}};{result}}}")
             }
+            Operation::Unary("task_ready", Operand::Address(task)) => {
+                let (ptr, _) = self.place(task, f);
+                format!("(*{ptr}).is_finished()")
+            }
             Operation::Unary("weak_alive", value) => {
                 let token = operand(value);
                 format!("{{let token={token};ctx.weak.get(&token.f0).is_some_and(|(id,_)|*id==token.f1 as u64)}}")

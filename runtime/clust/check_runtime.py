@@ -123,6 +123,9 @@ def check(work, compiler, reference, sanitize):
             host(work, name, [archive])
         for path, code, output in (
             (ROOT / "examples/clust_continuations_resources/main.cl", 0, b"40\n1\n1\n"),
+            (ROOT / "cli/tests/fixtures/stdlib/channels.cl", 0, b"2\n3\n1\n4\n5\n7\n6\n8\n9\n"),
+            (ROOT / "cli/tests/fixtures/stdlib/tasks.cl", 0, b"1\n10\n2\n20\n3\n30\n4\n40\n"),
+            (ROOT / "cli/tests/fixtures/stdlib/group_cleanup.cl", 0, b"2\n3\n1\n4\n5\n"),
             (TESTS / "tasks.cl", 0, b"213\n"), (TESTS / "fault.cl", 101, b"12"),
         ):
             obj = work / "app.o"

@@ -11,7 +11,8 @@ ARCHIVE = COMPILER.with_name("libclust_native_runtime.a")
 SYSTEM = {"clust_std_" + k + "_v1" for k in (
     "init", "argc", "arg", "env", "cwd", "run", "open", "close", "read", "write",
     "stat", "mkdir", "remove", "list", "clock")}
-ABI = leaf.ABI | SYSTEM | {"clust_runtime_root_v1", "clust_runtime_root_v2", "clust_task_drop_v1"}
+SYNC = {"clust_std_" + k + "_v1" for k in ("state", "control", "exchange", "atomic_new", "atomic")}
+ABI = leaf.ABI | SYSTEM | SYNC | {"clust_runtime_root_v1", "clust_runtime_root_v2", "clust_task_drop_v1", "clust_task_ready_v1"}
 HOST = {"clust_io_frame_v3", "clust_io_resume_v3", "clust_runtime_root_v3", "clust_worker_loop", "clust_file_work", "clust_buffer_run",
         *("clust_table_" + k for k in ("new", "put", "get", "remove", "len", "drop"))}
 POSIX = {"clust_gate_new", *("clust_posix_" + k + "_v1" for k in (
@@ -33,7 +34,8 @@ OS = {"socket", "bind", "listen", "getsockname", "ntohs", "__stderrp", "stderr",
       "fstat", "fstat$INODE64", "epoll_create1", "epoll_wait", "epoll_ctl", "htons", "htonl"}
 MEMBERS = {
     **leaf.MEMBERS,
-    "scheduler.o": ((ABI - leaf.ABI - SYSTEM) | HOST, leaf.LIBC | {"realloc", "close"} | PLATFORM | POSIX | RING),
+    "sync.o": (SYNC, C | leaf.MUTEX),
+    "scheduler.o": ((ABI - leaf.ABI - SYSTEM - SYNC) | HOST, leaf.LIBC | {"realloc", "close"} | PLATFORM | POSIX | RING),
     "system.o": (SYSTEM, C | {
         "_NSGetEnviron", "environ", "clock_gettime", "closedir", "getcwd", "getenv",
         "memchr", "mkdir", "open", "opendir", "opendir$INODE64", "posix_spawnp",

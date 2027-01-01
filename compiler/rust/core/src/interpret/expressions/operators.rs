@@ -13,7 +13,9 @@ impl Engine<'_> {
                 .cells
                 .apply(op, value, None)
                 .map_err(|kind| trap(kind, span)),
-            ("task_join" | "task_cancel", _) => Err(trap(TrapKind::ForeignFunction, span)),
+            ("task_join" | "task_cancel" | "task_ready", _) => {
+                Err(trap(TrapKind::ForeignFunction, span))
+            }
             ("task_yield", Value::Unit) | ("task_sleep", Value::Integer(_)) => Ok(Value::Unit),
             ("tcp_accept", _) => Err(trap(TrapKind::ForeignFunction, span)),
             ("unicode_scalar_or_replacement", Value::Integer(value)) => Ok(Value::Char(

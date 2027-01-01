@@ -54,6 +54,12 @@ impl Body<'_> {
                     "call {{ i64, i64 }} @clust.weak.token(ptr {object})"
                 )))
             }
+            Operation::Unary("task_ready", Operand::Address(task)) => {
+                let (_, ptr) = self.place(task, unwind)?;
+                let task = self.tmp(format!("load ptr, ptr {ptr}"));
+                let ready = self.tmp(format!("call i32 @clust_task_ready_v1(ptr {task})"));
+                Ok(self.tmp(format!("icmp ne i32 {ready}, 0")))
+            }
             Operation::Unary("weak_alive", token) => {
                 let (_, token) = self.operand(token)?;
                 let object = self.tmp(format!(

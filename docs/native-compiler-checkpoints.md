@@ -2,11 +2,29 @@
 
 **This is the single current delivery plan and status record.** SPEC.md and the [language transition](language-transition.md) define the target language; the earlier [native compiler plan](native-compiler-plan.md) and the phase tables in the language transition are historical.
 
+## STD3 · Concurrency
+
+The [concurrency library](stdlib-concurrency.md) provides bounded FIFO channels, directional endpoints, selection without consuming the other queue, scoped mutex and reader-writer access, sequentially consistent integer and Boolean atomics, single-use task groups with a concurrency limit, relative and absolute timed waits and two-task selection. The [executable cases](../cli/tests/commands/stdlib_sync.rs) exercise both compilers in debug and release.
+
+Both compilers treat `Task.is_finished()` as a read of a live handle. COLI retains the linked loan through readiness checks and recognizes the three bundled consuming waits. The [synchronization adapter](../runtime/clust/sync.c) moves owned vector descriptors without exposing generic storage through the public FFI. Clust owns the payload cleanup policy. The complete native runtime audit covers 32 symbols, including five synchronization exports and one task readiness query.
+
+The [channel probe](../performance/task-scope/README.md#bounded-channel-probe) validates delivery counts and producer ordering and reports elapsed time and p99 latency. The [runtime replay](../runtime/clust/check_runtime.py) checks matching output with both providers under PURO and COLI-only builds. Cases include a cancelled send on a full queue, resource cleanup, linked timeouts, group failure with a blocked producer and a grandchild that must finish cleanup before its parent returns.
+
+```sh
+cargo build --locked --release -p clust -p clust-runtime
+cargo test --locked --release -p clust --test commands -- stdlib_sync:: native_continuations::
+python3 -B runtime/clust/build_runtime.py
+CLUST_RUNTIME_LIB="$PWD/target/release/libclust_native_runtime.a" cargo test --locked --release -p clust --test commands stdlib_sync::
+python3 -B runtime/clust/check_runtime.py
+```
+
+Pending waits use cooperative timer retries. The public contract includes positive channel capacities, synchronous lock callbacks and copyable task results for the wait helpers. Resource payloads travel through channels. Direct scheduler notifications, unbuffered rendezvous, language-level group syntax and historical throughput comparisons remain separate work.
+
 ## STD2 · Console applications
 
 The [console library](stdlib-console.md) adds synchronous standard streams, owned file streams, buffered input and output, whole files, directory operations, metadata, lexical paths, checked UTF-8 conversion, arguments, environment lookup, child processes, clocks, durations, test suites and logging. The [examples](../examples/README.md#console-programs) implement binary cat, a byte and word counter, literal line search and directory listing in Clust using only public APIs.
 
-Both LLVM drivers request the runtime archive for reachable console imports. Generated executable entry points pass the OS arguments when needed. The Rust source fallback also supports the bundled imports alongside positional file requests. Both complete runtime archives share the [POSIX adapter](../runtime/clust/system.c) on Linux and macOS. The independent archive audit checks its 15 exports separately from the 11 scheduler and leaf ABI symbols.
+Both LLVM drivers request the runtime archive for reachable console imports. Generated executable entry points pass the OS arguments when needed. The Rust source fallback also supports the bundled imports alongside positional file requests. Both complete runtime archives share the [POSIX adapter](../runtime/clust/system.c) on Linux and macOS. The independent archive audit checks its 15 exports separately from synchronization, scheduler and leaf symbols.
 
 The [console tests](../cli/tests/commands/stdlib_system.rs) run the same public programs through both compilers in debug and release. Cases include EOF, invalid input, directory growth, descriptor exhaustion, failing consumers, a partial nonblocking write followed by a successful retry, child launch failure, exit status, timer cancellation and a mixed positional and sequential file application. The [native runtime replay](../runtime/clust/check_runtime.py) also runs the grep example in both optimization modes.
 

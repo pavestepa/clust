@@ -3,6 +3,7 @@
 #include "resume.h"
 
 void clust_runtime_root_v1(void *, bool *, void *, Resume);
+int32_t clust_task_ready_v1(const void *);
 void clust_task_drop_v1(void **);
 void *clust_worker_packet_v1(size_t);
 

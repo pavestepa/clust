@@ -47,6 +47,13 @@ fn parent_id(package: Package, unit: Unit): usize {
 
 fn canonical(unit: Unit, rank: usize, name: String): String {
     if rank == 0 && name.equals(String.new("main")) { return String.new("main"); }
+    if unit.builtin.equals(String.new("task")) && (name.equals(String.new("timeout")) ||
+       name.equals(String.new("deadline")) || name.equals(String.new("select"))) {
+        var wait = String.new("$core_task_wait_");
+        wait.append_string(name);
+        return wait;
+    }
+    if unit.builtin.equals(String.new("sync")) && name.equals(String.new("exchange")) { return String.new("$core_sync_exchange"); }
     if unit.builtin.equals(String.new("bytes")) {
         var result = String.new("$core_bytes_");
         result.append_string(name);

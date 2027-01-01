@@ -79,3 +79,7 @@ mod stdlib;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[path = "commands/stdlib_system.rs"]
 mod stdlib_system;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[path = "commands/stdlib_sync.rs"]
+mod stdlib_sync;

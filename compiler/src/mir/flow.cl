@@ -714,7 +714,7 @@ pub class Builder {
                 args.push(address(local.slot,true,child.span));
                 i += 1;
             }
-        } else if k==13 && (source.name.equals(String.new("raw_addr")) || source.name.equals(String.new("raw_addr_mut"))) {
+        } else if k==13 && (source.name.equals(String.new("task_ready")) || source.name.equals(String.new("raw_addr")) || source.name.equals(String.new("raw_addr_mut"))) {
             op = 5;
             name = copy_name(source.name);
             args.push(self.place(source.children[0],types));

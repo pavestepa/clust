@@ -160,6 +160,24 @@ pub(super) fn emit_internal(
             ") -> Result<{}, Fault> {{\n",
             emitter.return_ty(f)
         ));
+        if f.name.starts_with("$core_sync_exchange") {
+            // The Rust backend uses OwnedBuffer with a nested RawStorage.
+            // Marshal it in the same order as the native vector descriptor.
+            out.push_str(
+                r#"
+                extern "C" { fn clust_std_exchange_v1(v:*mut usize,k:u64,op:i32)->i32; }
+                let buf=&mut (*(*a0.data).data.as_mut_ptr()).f0;
+                let mut v=[buf.f0.f0 as usize,buf.f1,buf.f0.f1];
+                let rc=clust_std_exchange_v1(v.as_mut_ptr(),a1,a2);
+                buf.f0.f0=v[0] as *mut _;
+                buf.f1=v[1];
+                buf.f0.f1=v[2];
+                Ok(rc)
+            }
+            "#,
+            );
+            continue;
+        }
         if let Some(adapter) = &f.foreign_import {
             out.push_str(&format!("// Foreign adapter: {}\n", adapter.path));
             if let Some(contract) = &adapter.safety {
