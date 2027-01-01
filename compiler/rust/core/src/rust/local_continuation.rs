@@ -65,7 +65,9 @@ pub(super) fn emit(
         if owned_resource(emitter, f, i) {
             let state = if arg.is_some() { "LIVE" } else { "VACANT" };
             let stamp = if arg.is_some() {
-                "context.borrow_mut().stamp()"
+                // End the RefMut before stamping another owned argument
+                // in the same frame initializer (for example select).
+                "{let stamp=context.borrow_mut().stamp();stamp}"
             } else {
                 "0"
             };

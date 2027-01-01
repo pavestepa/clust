@@ -732,10 +732,7 @@ done:\n\
         }
 
         let f = &program.functions[id];
-        if f.name.starts_with("$core_vec.")
-            && !f.name.starts_with("$core_vec.copy$")
-            && !f.name.starts_with("$core_vec.clone$")
-        {
+        if vector::native_method(&f.name) {
             let element = vector::element_type(f).ok_or("invalid vector storage")?;
             layout::plain_nested(
                 element,
@@ -815,11 +812,30 @@ done:\n\
                     | "$core_string.char_count"
                     | "$core_string.equals"
                     | "$core_string.write"
+                    | "$core_string.matches_at"
+                    | "$core_string.starts_with"
+                    | "$core_string.ends_with"
+                    | "$core_string.find"
+                    | "$core_string.contains"
+                    | "$core_string.next_boundary"
+                    | "$core_string.append_range"
+                    | "$core_string.trim"
+                    | "$core_string.split"
+                    | "$core_string.replace"
             )
         {
             return Err("reachable String operations require owned storage".into());
         }
+        // A private core.sync intrinsic moves the vector descriptor. This
+        // does not change the byte-loan contract for user C imports.
+        if f.name.starts_with("$core_sync_exchange") {
+            runtime = true;
+            declarations.insert("declare i32 @clust_std_exchange_v1(ptr, i64, i32)".into());
+            writeln!(module, "define internal i32 @clust.f{id}(ptr noalias %fault, ptr %slot, i64 %id, i32 %op) {{\n  %r = call i32 @clust_std_exchange_v1(ptr %slot, i64 %id, i32 %op)\n  ret i32 %r\n}}").unwrap();
+            continue;
+        }
         if let Some(import) = &f.foreign_import {
+            runtime |= import.path.starts_with("clust_std_");
             if let crate::hir::ForeignAbi::C { library: Some(lib) } = &import.abi {
                 libraries.insert(lib.clone());
             }
@@ -847,6 +863,17 @@ done:\n\
         {
             runtime = true;
             declarations.insert("declare void @clust_task_drop_v1(ptr)".into());
+            if f.blocks.iter().any(|b| {
+                matches!(
+                    b.terminator,
+                    mir::Terminator::Evaluate {
+                        operation: mir::Operation::Unary("task_ready", _),
+                        ..
+                    }
+                )
+            }) {
+                declarations.insert("declare i32 @clust_task_ready_v1(ptr)".into());
+            }
         }
         let mut owners = cleanup::owners(program, f, &weak_targets, &mut glue)?;
         let mut moved: std::collections::BTreeMap<usize, Vec<Vec<mir::Projection>>> =
@@ -1973,6 +2000,12 @@ done:\n\
     }
     if let Some(id) = program.main {
         declarations.insert("declare i64 @write(i32, ptr, i64)".into());
+        let entry = if declarations.contains("declare i32 @clust_std_argc_v1()") {
+            declarations.insert("declare void @clust_std_init_v1(i32, ptr)".into());
+            "define i32 @main(i32 %argc, ptr %argv) {\n  call void @clust_std_init_v1(i32 %argc, ptr %argv)"
+        } else {
+            "define i32 @main() {"
+        };
         let release = if declarations.contains("declare ptr @clust_text_join_v1(ptr,i64,ptr,i64)") {
             runtime = true;
             declarations.insert("declare void @clust_text_finish_v1()".into());
@@ -1992,7 +2025,7 @@ done:\n\
         };
         writeln!(
             module,
-            "define i32 @main() {{\n  %fault = alloca i1\n  store i1 false, ptr %fault\n  %r = call {ty} @clust.f{id}(ptr %fault)\n  {release}%failed = load i1, ptr %fault\n  br i1 %failed, label %panic, label %success\npanic:\n  call void @clust.report_fault()\n  ret i32 101\nsuccess:\n  ret i32 {result}\n}}"
+            "{entry}\n  %fault = alloca i1\n  store i1 false, ptr %fault\n  %r = call {ty} @clust.f{id}(ptr %fault)\n  {release}%failed = load i1, ptr %fault\n  br i1 %failed, label %panic, label %success\npanic:\n  call void @clust.report_fault()\n  ret i32 101\nsuccess:\n  ret i32 {result}\n}}"
         )
         .unwrap();
     }

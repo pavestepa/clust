@@ -13,7 +13,7 @@ impl Loader<'_> {
             }
             if tokens.iter().any(|t| matches!(&t.kind, crate::lexer::TokenKind::Word(w) if w == "Array")) ||
                 (tokens.iter().any(|t|matches!(t.kind,crate::lexer::TokenKind::Symbol("["))) &&
-                tokens.windows(2).any(|p|matches!(p[0].kind,crate::lexer::TokenKind::Symbol(".")) && matches!(&p[1].kind,crate::lexer::TokenKind::Word(w) if matches!(w.as_str(),"push"|"pop"|"reserve"|"capacity"|"clear"|"drop_last"|"at"|"set"|"len")))) {
+                tokens.windows(2).any(|p|matches!(p[0].kind,crate::lexer::TokenKind::Symbol(".")) && matches!(&p[1].kind,crate::lexer::TokenKind::Word(w) if super::arrays::vector_method(w)))) {
                 names.insert("vec".into());
             }
             for window in tokens.windows(3) {
@@ -56,19 +56,57 @@ impl Loader<'_> {
         let sources = BTreeMap::from([
             ("intrinsic", crate::intrinsics::SOURCE),
             ("storage", include_str!("../storage.cl")),
-            ("option", include_str!("../../../../../stdlib/option.cl")),
-            ("result", include_str!("../../../../../stdlib/result.cl")),
-            ("vec", include_str!("../../../../../stdlib/vec.cl")),
-            ("char", include_str!("../../../../../stdlib/char.cl")),
-            ("string", include_str!("../../../../../stdlib/string.cl")),
-            ("weak", include_str!("../../../../../stdlib/weak.cl")),
-            ("fs", include_str!("../../../../../stdlib/fs.cl")),
             ("bytes", include_str!("../../../../../stdlib/bytes.cl")),
+            (
+                "calendar",
+                include_str!("../../../../../stdlib/calendar.cl"),
+            ),
+            ("char", include_str!("../../../../../stdlib/char.cl")),
+            ("cmp", include_str!("../../../../../stdlib/cmp.cl")),
+            (
+                "compress",
+                include_str!("../../../../../stdlib/compress.cl"),
+            ),
+            ("crypto", include_str!("../../../../../stdlib/crypto.cl")),
+            ("csv", include_str!("../../../../../stdlib/csv.cl")),
+            ("env", include_str!("../../../../../stdlib/env.cl")),
+            ("error", include_str!("../../../../../stdlib/error.cl")),
+            ("fmt", include_str!("../../../../../stdlib/fmt.cl")),
+            ("fs", include_str!("../../../../../stdlib/fs.cl")),
+            ("hash", include_str!("../../../../../stdlib/hash.cl")),
             ("http", include_str!("../../../../../stdlib/http.cl")),
+            ("io", include_str!("../../../../../stdlib/io.cl")),
+            ("iter", include_str!("../../../../../stdlib/iter.cl")),
             ("json", include_str!("../../../../../stdlib/json.cl")),
-            ("net", include_str!("../../../../../stdlib/net.cl")),
+            ("log", include_str!("../../../../../stdlib/log.cl")),
+            ("map", include_str!("../../../../../stdlib/map.cl")),
             ("math", include_str!("../../../../../stdlib/math.cl")),
+            ("net", include_str!("../../../../../stdlib/net.cl")),
+            ("option", include_str!("../../../../../stdlib/option.cl")),
+            ("path", include_str!("../../../../../stdlib/path.cl")),
+            ("process", include_str!("../../../../../stdlib/process.cl")),
+            ("profile", include_str!("../../../../../stdlib/profile.cl")),
+            ("regex", include_str!("../../../../../stdlib/regex.cl")),
+            ("result", include_str!("../../../../../stdlib/result.cl")),
+            ("set", include_str!("../../../../../stdlib/set.cl")),
+            ("sort", include_str!("../../../../../stdlib/sort.cl")),
+            ("sql", include_str!("../../../../../stdlib/sql.cl")),
+            ("strconv", include_str!("../../../../../stdlib/strconv.cl")),
+            ("string", include_str!("../../../../../stdlib/string.cl")),
+            ("sync", include_str!("../../../../../stdlib/sync.cl")),
+            ("task", include_str!("../../../../../stdlib/task.cl")),
+            (
+                "template",
+                include_str!("../../../../../stdlib/template.cl"),
+            ),
+            ("testing", include_str!("../../../../../stdlib/testing.cl")),
             ("time", include_str!("../../../../../stdlib/time.cl")),
+            ("tls", include_str!("../../../../../stdlib/tls.cl")),
+            ("url", include_str!("../../../../../stdlib/url.cl")),
+            ("utf8", include_str!("../../../../../stdlib/utf8.cl")),
+            ("vec", include_str!("../../../../../stdlib/vec.cl")),
+            ("weak", include_str!("../../../../../stdlib/weak.cl")),
+            ("xml", include_str!("../../../../../stdlib/xml.cl")),
         ]);
         let mut children = Symbols::new();
         loop {

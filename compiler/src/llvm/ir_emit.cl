@@ -226,6 +226,14 @@ fn function(var m: Module, index: usize, plan: Plan, graphs: Array<Builder>, eff
     let initializing = crate.construction_state.method(functions[index].name,String.new("$init"));
     crate.ir_fields.analyze(b,m,f,initializing,types,items);
     crate.ir_partial.analyze(b,m,f,types,items);
+    // Only the private, bundled core.sync intrinsic gets a whole-vector
+    // ownership transfer. Ordinary C buffer loans still expose bytes only.
+    if starts(functions[index].name,"$core_sync_exchange") {
+        m.runtime = true;
+        m.declare(String.new("declare i32 @clust_std_exchange_v1(ptr, i64, i32)"));
+        m.body.append_string(fmt1("define internal i32 @clust.f~(ptr noalias %fault, ptr %slot, i64 %id, i32 %op) {\n  %r = call i32 @clust_std_exchange_v1(ptr %slot, i64 %id, i32 %op)\n  ret i32 %r\n}\n",number(index)));
+        return;
+    }
     if link<symbols.len() && !symbols[link].is_export {
         crate.ir_foreign.wrapper(m,index,f,symbols[link],types,items);
         return;
@@ -502,7 +510,7 @@ fn generate(var m: Module, entry: usize, functions: Array<Node>, graphs: Array<B
             }
             local += 1;
         }
-        if starts(functions[target].name,"$core_vec.") && !starts(functions[target].name,"$core_vec.copy$") && !starts(functions[target].name,"$core_vec.clone$") {
+        if crate.ir_collections.native_method(functions[target].name) {
             crate.ir_collections.vector(m,target,functions[target].name,graphs[target],types,items);
             continue;
         }

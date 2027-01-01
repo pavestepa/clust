@@ -321,7 +321,7 @@ fn conflicts(functions: Array<Node>, body: Builder, graphs: Array<Builder>, summ
     let loans = Loans.new(body,summaries,writes,types,items);
     loans.check(body,types,functions[function].flags==0,function,evidence,errors);
     if effects[function] && errors.len()==0 && task_errors.len()==0 {
-        let pc = crate.linked_tasks.violation(body,loans.flow,graphs,types);
+        let pc = crate.linked_tasks.violation(body,loans.flow,graphs,types,functions);
         if pc<body.blocks.len() {
             task_errors.push(Diagnostic.new("E0950",String.new("wait for this task before a conflicting access or leaving the scope"),site(body.blocks[pc].span)));
         }

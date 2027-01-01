@@ -4,6 +4,7 @@ pub(super) fn execute_native(
     source: &str,
     release: bool,
     arguments: &[String],
+    runtime: Option<&std::ffi::OsStr>,
 ) -> Result<ExitCode, String> {
     let directory = env::temp_dir().join(format!("clust-run-{}", std::process::id()));
     fs::create_dir(&directory).map_err(|e| format!("cannot create run directory: {e}"))?;
@@ -14,6 +15,7 @@ pub(super) fn execute_native(
         &executable,
         async_command::Emit::Executable,
         release,
+        runtime,
     )?;
     execute_binary(&executable, arguments)
 }
@@ -45,6 +47,7 @@ pub(super) fn build(
     output: &Path,
     emit: async_command::Emit,
     release: bool,
+    runtime: Option<&std::ffi::OsStr>,
 ) -> Result<(), String> {
     let compiler = env::var_os("CLUST_RUSTC").unwrap_or_else(|| "rustc".into());
     let mut command = Command::new(compiler);
@@ -64,6 +67,9 @@ pub(super) fn build(
             async_command::Emit::Object => vec!["--crate-type=lib", "--emit=obj"],
             async_command::Emit::StaticLibrary => vec!["--crate-type=staticlib"],
         });
+    if let Some(arg) = runtime {
+        command.arg("-C").arg(arg);
+    }
     compile(command, "Rust compiler", source, output, &[])
 }
 
@@ -154,7 +160,7 @@ fn compile(
     result
 }
 
-pub(super) fn runtime_link_args() -> Result<Vec<std::ffi::OsString>, String> {
+fn runtime_archive() -> Result<PathBuf, String> {
     let archive = if let Some(path) = env::var_os("CLUST_RUNTIME_LIB") {
         PathBuf::from(path)
     } else {
@@ -165,7 +171,21 @@ pub(super) fn runtime_link_args() -> Result<Vec<std::ffi::OsString>, String> {
     if !archive.is_file() {
         return Err(format!("missing prebuilt continuation runtime at {}; install libclust_runtime.a beside clust or set CLUST_RUNTIME_LIB",archive.display()));
     }
-    let mut args = vec!["-x".into(), "none".into(), archive.into_os_string()];
+    Ok(archive)
+}
+
+pub(super) fn rust_runtime_arg() -> Result<std::ffi::OsString, String> {
+    let mut arg = std::ffi::OsString::from("link-arg=");
+    arg.push(runtime_archive()?);
+    Ok(arg)
+}
+
+pub(super) fn runtime_link_args() -> Result<Vec<std::ffi::OsString>, String> {
+    let mut args = vec![
+        "-x".into(),
+        "none".into(),
+        runtime_archive()?.into_os_string(),
+    ];
     #[cfg(unix)]
     args.extend(["-lpthread", "-ldl", "-lm"].map(Into::into));
     #[cfg(target_os = "macos")]

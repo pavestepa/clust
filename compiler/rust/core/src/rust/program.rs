@@ -7,8 +7,17 @@ pub(super) fn emit_internal(
     structured: Option<(&hir::Program, &std::collections::BTreeSet<usize>)>,
 ) -> Result<String, Diagnostic> {
     mir::verify::verify(program)?;
+    let mut initialize_args = false;
     for f in &program.functions {
-        if f.foreign_import.is_some() && f.parameters.iter().any(|&p| f.byte_buffer(p)) {
+        let Some(import) = &f.foreign_import else {
+            continue;
+        };
+        let system = import.path.starts_with("clust_std_")
+            && sources
+                .get(f.span.source.0)
+                .is_some_and(|s| s.name.starts_with("core."));
+        initialize_args |= system && import.path == "clust_std_argc_v1";
+        if !system && f.parameters.iter().any(|&p| f.byte_buffer(p)) {
             return Err(Diagnostic::new(
                 "E0505",
                 "C byte buffers require the LLVM backend",
@@ -151,6 +160,24 @@ pub(super) fn emit_internal(
             ") -> Result<{}, Fault> {{\n",
             emitter.return_ty(f)
         ));
+        if f.name.starts_with("$core_sync_exchange") {
+            // The Rust backend uses OwnedBuffer with a nested RawStorage.
+            // Marshal it in the same order as the native vector descriptor.
+            out.push_str(
+                r#"
+                extern "C" { fn clust_std_exchange_v1(v:*mut usize,k:u64,op:i32)->i32; }
+                let buf=&mut (*(*a0.data).data.as_mut_ptr()).f0;
+                let mut v=[buf.f0.f0 as usize,buf.f1,buf.f0.f1];
+                let rc=clust_std_exchange_v1(v.as_mut_ptr(),a1,a2);
+                buf.f0.f0=v[0] as *mut _;
+                buf.f1=v[1];
+                buf.f0.f1=v[2];
+                Ok(rc)
+            }
+            "#,
+            );
+            continue;
+        }
         if let Some(adapter) = &f.foreign_import {
             out.push_str(&format!("// Foreign adapter: {}\n", adapter.path));
             if let Some(contract) = &adapter.safety {
@@ -158,8 +185,20 @@ pub(super) fn emit_internal(
                     out.push_str(&format!("// Safety contract: {line}\n"));
                 }
             }
-            let arguments = (0..f.parameters.len())
-                .map(|index| format!("a{index}"))
+            // The verified byte loan points to a Vec heap payload. Pass its
+            // OwnedBuffer storage pointer and initialized length, never capacity.
+            let arguments = f
+                .parameters
+                .iter()
+                .enumerate()
+                .map(|(index, &local)| {
+                    if f.byte_buffer(local) {
+                        let buffer = format!("(*(*a{index}.data).data.as_ptr()).f0");
+                        format!("{buffer}.f0.f0, {buffer}.f1")
+                    } else {
+                        format!("a{index}")
+                    }
+                })
                 .collect::<Vec<_>>()
                 .join(",");
             let call = match &adapter.abi {
@@ -175,7 +214,11 @@ pub(super) fn emit_internal(
                         .iter()
                         .enumerate()
                         .map(|(index, local)| {
-                            format!("a{index}:{}", emitter.ty(&f.locals[*local].ty))
+                            if f.byte_buffer(*local) {
+                                format!("p{index}: *mut u8, n{index}: usize")
+                            } else {
+                                format!("a{index}:{}", emitter.ty(&f.locals[*local].ty))
+                            }
                         })
                         .collect::<Vec<_>>()
                         .join(",");
@@ -410,7 +453,20 @@ pub(super) fn emit_internal(
             format!("unsafe {{ f{id}({context}) }}")
         };
 
-        out.push_str(&format!("fn main() {{ let code = match {invoke} {{ Ok(value) => {result}, Err(e) => {{ eprintln!(\"{{}}:{{}}:{{}}: Clust panic\", e.file, e.line, e.column); 101 }} }}; {cleanup} std::process::exit(code); }}\n"));
+        out.push_str("fn main() {\n");
+        if initialize_args {
+            // Keep the OS bytes and the pointer array alive through the root.
+            out.push_str(
+                r#"
+unsafe extern "C" { fn clust_std_init_v1(count: i32, args: *const *const std::ffi::c_char); }
+let args: Vec<_> = std::env::args_os().map(|arg|
+    std::ffi::CString::new(arg.as_encoded_bytes()).unwrap()).collect();
+let argv: Vec<_> = args.iter().map(|s| s.as_ptr()).collect();
+unsafe { clust_std_init_v1(argv.len() as i32, argv.as_ptr()); }
+"#,
+            );
+        }
+        out.push_str(&format!("let code = match {invoke} {{ Ok(value) => {result}, Err(e) => {{ eprintln!(\"{{}}:{{}}:{{}}: Clust panic\", e.file, e.line, e.column); 101 }} }}; {cleanup} std::process::exit(code); }}\n"));
     }
     Ok(out)
 }

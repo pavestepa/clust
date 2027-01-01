@@ -19,7 +19,8 @@ impl Engine<'_> {
                 self.cells
                     .apply("shared_commit", value(cell)?, Some(value(pair)?))
             }
-            Operation::Spawn(..) | Operation::Unary("task_join" | "task_cancel", _) => {
+            Operation::Spawn(..)
+            | Operation::Unary("task_join" | "task_cancel" | "task_ready", _) => {
                 Err(TrapKind::ForeignFunction)
             }
             Operation::Unary("weak_identity", Operand::Address(place)) => {

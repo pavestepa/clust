@@ -111,8 +111,12 @@ fn task_borrows(function: &Function) -> bool {
 
 /// Slots that can own a linked child on a failure edge. The ownership
 /// state of each slot distinguishes publication, transfer and consumption.
-pub(crate) fn linked_handle_slots(f: &Function) -> std::collections::BTreeSet<usize> {
-    let mut slots = std::collections::BTreeSet::new();
+/// Match the native compiler's discovery order, first spawn destinations
+/// and then ownership transfers in block order. Sorting by local number
+/// can change which child is cancelled first when several are live.
+pub(crate) fn linked_handle_slots(f: &Function) -> Vec<usize> {
+    let mut slots = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
     for block in &f.blocks {
         if let Terminator::Evaluate {
             operation: Operation::Spawn(_, args),
@@ -120,8 +124,10 @@ pub(crate) fn linked_handle_slots(f: &Function) -> std::collections::BTreeSet<us
             ..
         } = &block.terminator
         {
-            if args.iter().any(|v| matches!(v, Operand::Address(_))) {
-                slots.insert(destination.local);
+            if args.iter().any(|v| matches!(v, Operand::Address(_)))
+                && seen.insert(destination.local)
+            {
+                slots.push(destination.local);
             }
         }
     }
@@ -144,8 +150,11 @@ pub(crate) fn linked_handle_slots(f: &Function) -> std::collections::BTreeSet<us
                 Operation::Move(p) if p.projections.is_empty() => p.local,
                 _ => continue,
             };
-            if slots.contains(&from) && destination.projections.is_empty() {
-                slots.insert(destination.local);
+            if destination.projections.is_empty()
+                && seen.contains(&from)
+                && seen.insert(destination.local)
+            {
+                slots.push(destination.local);
             }
         }
         if size == slots.len() {

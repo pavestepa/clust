@@ -8,6 +8,25 @@ Run `clust run examples/application_semantics/main.cl` to try the [default objec
 
 Run `clust run examples/linked_tasks/main.cl` to see two tasks update different fields while their parent finishes a separate task. The parent reads the first result before the second `join()`. Moving the read of `drafts.second.done` above that wait produces `E0950`. Both examples exit with code `0` when their assertions pass.
 
+## Console programs
+
+Build the CLI and runtime with `cargo build --release --locked -p clust -p clust-runtime` and add `target/release` to PATH. Each example uses only the [public console APIs](../docs/stdlib-console.md). The first three accept standard input when the file is omitted or supplied as `-`.
+
+| Command | Behavior |
+| --- | --- |
+| [cat](cat/main.cl) · `clust run examples/cat/main.cl -- README.md SPEC.md` | Copy one or more files byte for byte. |
+| [wc](wc/main.cl) · `clust run examples/wc/main.cl -- SPEC.md` | Count LF bytes, words separated by ASCII whitespace and total bytes. |
+| [grep](grep/main.cl) · `clust run examples/grep/main.cl -- "pub fn" stdlib/io.cl` | Print lines containing a literal substring. Exit with 0 for matches, 1 for no matches and 2 for errors. |
+| [ls](ls/main.cl) · `clust run examples/ls/main.cl -- stdlib` | List a directory in host order, including hidden names. The default directory is the current one. |
+
+## CSV report
+
+Run `clust run examples/data_report/report.cl -- examples/data_report/events.csv target/report.html.gz` from the repository root. The [report example](data_report/report.cl) validates timestamps and operations, uses bound SQLite parameters, generates an escaped HTML summary and prints per-stage timings as JSON. Read the output with `gzip -cd target/report.html.gz`. See [runtime prerequisites](../docs/stdlib-extended.md#installation-and-example).
+
+## REST service
+
+Run `clust run examples/rest_api/server.cl -- --allow-shutdown` to start the [counter service](rest_api/server.cl) on an ephemeral loopback port. Follow the [request examples](../docs/stdlib-network.md#run-a-rest-service) to read, replace and reset a value and then drain the server. Without the flag the shutdown route is disabled.
+
 ## Compiler coverage
 
 Use the same runtime selection for `check`, `build` and `run`. Build the [Clust runtime](../runtime/README.md#native-clust-runtime) and set `CLUST_RUNTIME=clust` for native LLVM with [file_read](file_read/main.cl), [file_write](file_write/main.cl) and [tcp_echo](tcp_echo/main.cl). These examples also support the Rust fallback. For file reads, run `printf 'Clust\n' > sample.txt` in a temporary working directory before starting the executable. TCP echo needs permission to bind a local port.

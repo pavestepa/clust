@@ -64,7 +64,7 @@ fn main(): i32 {
 
 Read `i32` as a 32-bit integer and `self` as the current object. The difference between the two methods is visible at the call boundary. `read(self)` can inspect the counter. `add(var self, ...)` can change it. The read through `observed` returns `5` because both names refer to the same counter. COLI checks who may change it and how long it must stay alive. When the counter's owner goes out of scope, cleanup happens automatically, without a garbage collector or a manual call to free memory.
 
-From this checkout, build the compiler and its continuation runtime together. Bootstrap requires Rust 1.88 or newer, Python 3.9 or newer, Clang and `ar`. The primary development target is Apple Silicon macOS.
+From this checkout, build the compiler and its continuation runtime together. Bootstrap requires Rust 1.88 or newer, Python 3.9 or newer, Clang and `ar`. The runtime also needs development headers for zlib, Expat and SQLite. Install OpenSSL 3 development files for TLS and cryptography. See the [extended library guide](docs/stdlib-extended.md#installation-and-example) for macOS and Linux dependencies. The primary development target is Apple Silicon macOS.
 
 ```sh
 cargo build --release --locked -p clust -p clust-runtime

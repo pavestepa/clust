@@ -159,6 +159,11 @@ enum TaskState<R> {
 }
 
 impl<R: 'static> Task<R> {
+    /// Observe terminal delivery without disarming cancellation or taking R.
+    pub fn is_finished(&self) -> bool {
+        matches!(&*self.state.borrow(), TaskState::Complete(_))
+    }
+
     pub fn spawn(
         parent_token: &CancelToken,
         start: impl FnOnce(CancelToken, Box<dyn FnOnce(R) -> Step>) -> Step + 'static,

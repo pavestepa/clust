@@ -72,3 +72,22 @@ mod semantic;
 
 #[path = "commands/system_pointers.rs"]
 mod system_pointers;
+
+#[path = "commands/stdlib.rs"]
+mod stdlib;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[path = "commands/stdlib_system.rs"]
+mod stdlib_system;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[path = "commands/stdlib_sync.rs"]
+mod stdlib_sync;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[path = "commands/stdlib_network.rs"]
+mod stdlib_network;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[path = "commands/stdlib_extended.rs"]
+mod stdlib_extended;

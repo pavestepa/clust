@@ -56,6 +56,9 @@ fn method(name: String): bool {
     return name.equals(String.new("push")) || name.equals(String.new("pop")) ||
         name.equals(String.new("reserve")) || name.equals(String.new("capacity")) ||
         name.equals(String.new("clear")) || name.equals(String.new("drop_last")) || name.equals(String.new("at")) ||
+        name.equals(String.new("is_empty")) || name.equals(String.new("insert")) || name.equals(String.new("remove")) ||
+        name.equals(String.new("swap")) || name.equals(String.new("reverse")) || name.equals(String.new("extend")) ||
+        name.equals(String.new("contains")) || name.equals(String.new("retain")) ||
         name.equals(String.new("set")) || name.equals(String.new("len"));
 }
 
@@ -139,8 +142,9 @@ class Plan {
             let root = self.root(expr.children[0].children[0]);
             if root > 0 {
                 self.active.set(root-1,true);
-                if self.types[root-1].children.len() == 0 && expr.children.len() > 1 && expr.children[0].names[0].equals(String.new("push")) {
-                    let ty = inferred(self.sites[root-1],element(expr.children[1]));
+                if self.types[root-1].children.len() == 0 && expr.children.len() > 1 &&
+                   (expr.children[0].names[0].equals(String.new("push")) || expr.children[0].names[0].equals(String.new("insert"))) {
+                    let ty = inferred(self.sites[root-1],element(expr.children[expr.children.len()-1]));
                     self.types.set(root-1,ty);
                 }
             }

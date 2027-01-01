@@ -212,7 +212,14 @@ pub class Facts {
             let stored = unary || value.kind==28 || tuple_owner || value.kind==24 ||
                 (value.kind==21 && i==1 && value.name.equals(String.new("=")));
             if call || stored {
-                let position = parameter(function,value.children[i]);
+                var position = parameter(function,value.children[i]);
+                // Forwarding a matched payload into another variant needs
+                // the original owner. Otherwise the arm would return a view
+                // in an enum whose other arms use the owning result layout.
+                if position==0 && value.kind==28 && value.children[i].kind==30 {
+                    let payload = value.children[i].children[0];
+                    if payload.kind==12 { position = function.children[payload.slot].declaration; }
+                }
                 if position>0 && position<=function.slot {
                     let p = position-1;
                     if !entry.types[p].copyable && (declaration.children[p].flags & 2)==0 {

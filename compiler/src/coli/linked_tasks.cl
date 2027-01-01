@@ -162,7 +162,7 @@ fn independent(body: Builder, flow: Flow, pc: usize, held: Access, handle: usize
 
 // Each publication has a separate CFG walk. A wait on another handle
 // keeps the current obligation live, including through branches and moves.
-fn verify(body: Builder, flow: Flow, held: Access, sites: Array<usize>, children: Array<Access>, types: Registry): bool {
+fn verify(body: Builder, flow: Flow, held: Access, sites: Array<usize>, children: Array<Access>, types: Registry, functions: Array<Node>): bool {
     let spawn = body.blocks[held.site];
     var seen: Array<usize> = [];
     while seen.len()<body.blocks.len() { seen.push(0); }
@@ -201,6 +201,20 @@ fn verify(body: Builder, flow: Flow, held: Access, sites: Array<usize>, children
             if dest==handle || touches(body,flow,pc,block.target,held) { return false; }
             if block.kind==7 {
                 let single = block.args.len()==1 && block.args[0].slot==handle && block.target.children.len()==0;
+                // Only bundled wait functions consume and drain all their task
+                // arguments on every normal return. User wrappers have no such proof.
+                if block.op==8 && block.slot<functions.len() && functions[block.slot].name.starts_with("$core_task_wait_") {
+                    var i: usize = 0;
+                    while i<block.args.len() && !(block.args[i].kind==1 && block.args[i].slot==handle) { i += 1; }
+                    if i<block.args.len() { waited = true; continue; }
+                }
+                // Observation preserves both the handle and the linked loan.
+                if single && block.op==5 && block.args[0].kind==2 && block.args[0].children.len()==0 &&
+                   block.name.equals(String.new("task_ready")) {
+                    queue.push(block.next);
+                    handles.push(handle);
+                    continue;
+                }
                 if single && block.op==5 && block.args[0].kind==1 &&
                    (block.name.equals(String.new("task_join")) || block.name.equals(String.new("task_cancel"))) {
                     waited = true;
@@ -220,7 +234,7 @@ fn verify(body: Builder, flow: Flow, held: Access, sites: Array<usize>, children
 }
 
 // Compute every sibling's access set once, before exploring any interval.
-pub fn violation(body: Builder, flow: Flow, graphs: Array<Builder>, types: Registry): usize {
+pub fn violation(body: Builder, flow: Flow, graphs: Array<Builder>, types: Registry, functions: Array<Node>): usize {
     var sites: Array<usize> = [];
     var children: Array<Access> = [];
     var pc: usize = 0;
@@ -267,7 +281,7 @@ pub fn violation(body: Builder, flow: Flow, graphs: Array<Builder>, types: Regis
     }
     var i: usize = 0;
     while i<children.len() {
-        if !verify(body,flow,children[i],sites,children,types) { return children[i].site; }
+        if !verify(body,flow,children[i],sites,children,types,functions) { return children[i].site; }
         i += 1;
     }
     return body.blocks.len();

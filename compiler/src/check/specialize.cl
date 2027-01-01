@@ -120,6 +120,13 @@ pub class Arguments {
         let index = self.index(template,ty);
         if index==self.args.len() {
             if ty.kind==1 && ty.children.len()>0 {
+                if ty.names[0].equals(String.new("Task")) && ty.children.len()==1 {
+                    let task = types.task_index(actual);
+                    if task<types.tasks.len() {
+                        self.infer(template,ty.children[0],types.tasks[task],types,span,errors);
+                    }
+                    return;
+                }
                 let id = types.find(actual);
                 if id < types.instances.len() && ty.children.len()==types.instances[id].arguments.len() {
                     var i: usize = 0;

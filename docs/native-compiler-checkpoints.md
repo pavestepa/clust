@@ -2,6 +2,93 @@
 
 **This is the single current delivery plan and status record.** SPEC.md and the [language transition](language-transition.md) define the target language; the earlier [native compiler plan](native-compiler-plan.md) and the phase tables in the language transition are historical.
 
+## STD5 · Extended standard library
+
+The [extended library](stdlib-extended.md) adds POSIX regular expressions, gzip, zlib, raw DEFLATE, CSV records, XML events, Gregorian dates with IANA time zones, JSON-backed text and HTML templates, OpenSSL 3 cryptography, SQLite prepared statements and transactions, and process profiling. The [report application](../examples/data_report/report.cl) processes a CSV file into a compressed HTML summary and emits a JSON performance report.
+
+The [integration suite](../cli/tests/commands/stdlib_extended.rs) drives both compilers in debug and release. It covers external compressed data and authenticated messages, malformed records and documents, gaps and folds in local time, post-2038 zone rules, statement lifetimes, transaction rollback, process counters and the report example. Six new archive members bring the [runtime audit](../runtime/clust/build_runtime.py) to 61 symbols. The [runtime replay](../runtime/clust/check_runtime.py) compares both archives under PURO and COLI-only.
+
+```sh
+cargo build --locked --release -p clust -p clust-runtime
+cargo test --locked --release -p clust --test commands stdlib_extended::
+python3 -B runtime/clust/build_runtime.py
+CLUST_RUNTIME_LIB="$PWD/target/release/libclust_native_runtime.a" cargo test --locked --release -p clust --test commands stdlib_extended::
+python3 -B runtime/clust/check_zones.py
+python3 -B runtime/clust/check_runtime.py
+```
+
+On macOS arm64, 73 selected standard library and continuation tests passed. All seven STD5 test groups also passed with the independent archive. The [zone comparison](../runtime/clust/check_zones.py) matched Python on 5,382 offsets across 598 installed zones. ASan and UBSan covered the six new adapters. Zig compiled all six for Linux arm64 and x86-64, and the objects passed the symbol audit. Linux execution remains unverified locally.
+
+The current SQL provider is SQLite. Profiles measure instrumented intervals and process counters. The [scope and dependencies](stdlib-extended.md) describe the supported XML event model, time zone rules and synchronous codec interfaces.
+
+## STD4 · Network services
+
+The [network library](stdlib-network.md) covers numeric IPv4 and IPv6 addresses, system DNS, TCP streams, UDP, filesystem Unix stream and datagram sockets, TLS client and server upgrades through OpenSSL 3, HTTP/1.1 clients and servers, streamed bodies, URL and query handling and JSON encoding and decoding. The [REST example](../examples/rest_api/server.cl) shares an atomic counter across four handlers, limits request sizes and deadlines, stops accepting work and drains accepted requests.
+
+The [integration suite](../cli/tests/commands/stdlib_network.rs) covers both compilers in debug and release. It checks socket cancellation and reuse, partial transfers, datagram boundaries, certificate identity, invalid documents, HTTP framing, concurrent requests, timeout responses and shutdown. HTTPS checks require OpenSSL 3 development files, pkg-config and the openssl command. At STD4 the independent archive audit covered 45 symbols, including 13 [network adapter](../runtime/clust/network.c) exports. The [differential replay](../runtime/clust/check_runtime.py) runs the socket, document and HTTP fixtures with both providers under PURO and COLI-only.
+
+```sh
+cargo build --locked --release -p clust -p clust-runtime
+cargo test --locked --release -p clust --test commands stdlib_network::
+python3 -B runtime/clust/build_runtime.py
+CLUST_RUNTIME_LIB="$PWD/target/release/libclust_native_runtime.a" cargo test --locked --release -p clust --test commands stdlib_network::
+python3 -B runtime/clust/check_runtime.py
+```
+
+On macOS arm64, 66 selected standard library and continuation tests passed. The four STD4 groups also passed with the independent runtime. A separate Python HTTPS client verified 34 responses from a TLS-enabled build of the counter example. The network adapter passed the socket and HTTP fixtures with ASan and UBSan instrumentation. Zig compiled the adapter for Linux x86-64 and arm64 with and without OpenSSL headers. Linux execution remains unverified locally.
+
+Socket waits currently use cooperative one-millisecond retries. HTTP/1.1 uses one exchange per connection. The [platform coverage task](todo/networking-library.md) tracks further readiness integration and platform checks.
+
+## STD3 · Concurrency
+
+The [concurrency library](stdlib-concurrency.md) provides bounded FIFO channels, directional endpoints, selection without consuming the other queue, scoped mutex and reader-writer access, sequentially consistent integer and Boolean atomics, single-use task groups with a concurrency limit, relative and absolute timed waits and two-task selection. The [executable cases](../cli/tests/commands/stdlib_sync.rs) exercise both compilers in debug and release.
+
+Both compilers treat `Task.is_finished()` as a read of a live handle. COLI retains the linked loan through readiness checks and recognizes the three bundled consuming waits. The [synchronization adapter](../runtime/clust/sync.c) moves owned vector descriptors without exposing generic storage through the public FFI. Clust owns the payload cleanup policy. At STD3 the complete native runtime audit covered 32 symbols, including five synchronization exports and one task readiness query.
+
+The [channel probe](../performance/task-scope/README.md#bounded-channel-probe) validates delivery counts and producer ordering and reports elapsed time and p99 latency. The [runtime replay](../runtime/clust/check_runtime.py) checks matching output with both providers under PURO and COLI-only builds. Cases include a cancelled send on a full queue, resource cleanup, linked timeouts, group failure with a blocked producer and a grandchild that must finish cleanup before its parent returns.
+
+```sh
+cargo build --locked --release -p clust -p clust-runtime
+cargo test --locked --release -p clust --test commands -- stdlib_sync:: native_continuations::
+python3 -B runtime/clust/build_runtime.py
+CLUST_RUNTIME_LIB="$PWD/target/release/libclust_native_runtime.a" cargo test --locked --release -p clust --test commands stdlib_sync::
+python3 -B runtime/clust/check_runtime.py
+```
+
+Pending waits use cooperative timer retries. The public contract includes positive channel capacities, synchronous lock callbacks and copyable task results for the wait helpers. Resource payloads travel through channels. Direct scheduler notifications, unbuffered rendezvous, language-level group syntax and historical throughput comparisons remain separate work.
+
+## STD2 · Console applications
+
+The [console library](stdlib-console.md) adds synchronous standard streams, owned file streams, buffered input and output, whole files, directory operations, metadata, lexical paths, checked UTF-8 conversion, arguments, environment lookup, child processes, clocks, durations, test suites and logging. The [examples](../examples/README.md#console-programs) implement binary cat, a byte and word counter, literal line search and directory listing in Clust using only public APIs.
+
+Both LLVM drivers request the runtime archive for reachable console imports. Generated executable entry points pass the OS arguments when needed. The Rust source fallback also supports the bundled imports alongside positional file requests. Both complete runtime archives share the [POSIX adapter](../runtime/clust/system.c) on Linux and macOS. The independent archive audit checks its 15 exports separately from synchronization, scheduler and leaf symbols.
+
+The [console tests](../cli/tests/commands/stdlib_system.rs) run the same public programs through both compilers in debug and release. Cases include EOF, invalid input, directory growth, descriptor exhaustion, failing consumers, a partial nonblocking write followed by a successful retry, child launch failure, exit status, timer cancellation and a mixed positional and sequential file application. The [native runtime replay](../runtime/clust/check_runtime.py) also runs the grep example in both optimization modes.
+
+```sh
+cargo build --locked --release -p clust -p clust-runtime
+cargo test --locked --release -p clust --test commands -- stdlib:: stdlib_system:: native_continuations::standard_file
+python3 -B runtime/clust/build_runtime.py
+CLUST_RUNTIME_LIB="$PWD/target/release/libclust_native_runtime.a" cargo test --locked --release -p clust --test commands stdlib_system::
+```
+
+Synchronous calls block their caller. The existing positional file and timer APIs retain their cancellation semantics. The wider [standard library release gate](language-transition.md#standard-library-release-gate) still includes concurrent applications, a cancellable filesystem pipeline, cross-platform comparisons and performance measurements.
+
+## STD1 · Standard library foundations
+
+The [bundled API](../stdlib/README.md#standard-library-foundations) includes Option and Result operations, errors, UTF-8 text processing, decimal integer conversions, formatting, math, array operations, comparison and hashing contracts, ordered maps and sets, stable sorting and binary search. The [migration inventory](stdlib-migration.md) records the remaining compiler and platform dependencies. Collection order and callback behavior apply to these APIs. They do not establish new syntax or optimizer permissions.
+
+The [public API tests](../cli/tests/commands/stdlib.rs) run five programs in both drivers and both application profiles. They also check overflow modes, cleanup after callback and bounds faults, and four portable programs in the reference interpreter. The math program uses system libm and requires native execution. Build the runtime beside the CLI for immutable text concatenation.
+
+```sh
+cargo build --locked --release -p clust-runtime
+cargo test --locked --release -p clust --test commands stdlib::
+```
+
+The expanded library bundle changes the bootstrap IR. The [bootstrap guard](../compiler/bootstrap/README.md#optimizations-applied-to-the-compiler) keeps P8 and P9 while rounded reservations, P10 and P11 await a fresh layout and ownership review. Application PURO settings are unchanged.
+
+This checkpoint covers synchronous primitives. [STD2](#std2--console-applications) extends them to console applications. Map entries, set members and sort inputs currently require copyable elements. Text patterns match literal UTF-8 and trimming uses ASCII whitespace.
+
 ## Default COLI application semantics
 
 **Adopted on 2 January 2027.** Both compilers apply steps 1–13 by default. [Assignment and lifetime rules](../SPEC.md#94-semantics-of-t), [copying](../SPEC.md#918-copy-and-clone) and [task access](../SPEC.md#156-threads-and-tasks) are language requirements. They apply in debug and release. `--by-rust-compile` selects the fallback compiler. `--coli-only` skips application planning. Neither changes these rules. Native builds still use A8.4 and PURO with U13 by default.

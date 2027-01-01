@@ -267,7 +267,7 @@ impl Analysis<'_> {
         }
     }
 
-    fn verify(&self, site: usize, held: &Held) -> bool {
+    fn verify(&self, program: &Program, site: usize, held: &Held) -> bool {
         let parent = self.parent;
         let Terminator::Evaluate {
             destination, next, ..
@@ -323,6 +323,28 @@ impl Analysis<'_> {
                     let dest = destination.local;
                     if dest == handle || touches(destination) {
                         return false;
+                    }
+                    // Only the bundled wait functions have a contract to drain
+                    // every task argument before returning to the borrower.
+                    if let Operation::Call(target, args) = operation {
+                        if program.functions[*target]
+                            .name
+                            .starts_with("$core_task_wait_")
+                            && args
+                                .iter()
+                                .any(|a| matches!(a, Operand::Local(i) if *i == handle))
+                        {
+                            waited = true;
+                            continue;
+                        }
+                    }
+                    // A readiness query only observes this handle. Keep the
+                    // linked loan active until the actual join or cancellation.
+                    if matches!(operation, Operation::Unary("task_ready", Operand::Address(p))
+                        if p.local == handle && p.projections.is_empty())
+                    {
+                        work.push((*next, handle));
+                        continue;
                     }
                     if let Operation::Unary("task_join" | "task_cancel", Operand::Local(i)) =
                         operation
@@ -387,5 +409,5 @@ pub(super) fn violation(program: &Program, parent: &Function) -> Option<usize> {
     state
         .children
         .iter()
-        .find_map(|(&pc, held)| (!state.verify(pc, held)).then_some(pc))
+        .find_map(|(&pc, held)| (!state.verify(program, pc, held)).then_some(pc))
 }

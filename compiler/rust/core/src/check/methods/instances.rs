@@ -94,6 +94,16 @@ impl Checker<'_> {
             return Ok(Some(h::Expr { kind, ty, span }));
         }
         if let Type::Task(result) = &value.ty {
+            if method == "is_finished" && types.is_empty() && arguments.is_empty() {
+                if let Some(expected) = expected {
+                    same(expected, &Type::Bool, span)?;
+                }
+                return Ok(Some(h::Expr {
+                    kind: h::ExprKind::Unary("task_ready", Box::new(value)),
+                    ty: Type::Bool,
+                    span,
+                }));
+            }
             if !matches!(method.as_str(), "join" | "cancel")
                 || !types.is_empty()
                 || !arguments.is_empty()
@@ -101,7 +111,7 @@ impl Checker<'_> {
                 return Err(error(
                     span,
                     "E0313",
-                    "Task supports join() and cancel() without arguments",
+                    "Task supports is_finished(), join() and cancel() without arguments",
                 ));
             }
             if views::view_root(&value) {

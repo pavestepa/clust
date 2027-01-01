@@ -1619,9 +1619,16 @@ class Checker {
             }
             let task = table.types.task_index(probe.ty);
             if task<table.types.tasks.len() {
+                if expr.children.len()==1 && member.names[0].equals(String.new("is_finished")) {
+                    var ready = unit(expr.span,13);
+                    ready.name = String.new("task_ready");
+                    ready.ty = String.new("bool");
+                    ready.children.push(probe);
+                    return ready;
+                }
                 let cancel = member.names[0].equals(String.new("cancel"));
                 if expr.children.len()!=1 || (!cancel && !member.names[0].equals(String.new("join"))) {
-                    return fail(expr.span,"E0313","Task supports join() and cancel() without arguments",errors);
+                    return fail(expr.span,"E0313","Task supports is_finished(), join() and cancel() without arguments",errors);
                 }
                 if crate.modes.borrowed(probe) {
                     table.ownership_errors.push(Diagnostic.new("E0382",String.new("joining a task requires its owner"),site(expr.span)));
@@ -2659,6 +2666,11 @@ class Checker {
         let ty = table.types.canonical(value.ty,value.span,errors);
         if errors.len()!=0 { return Node.new(0,expr.span); }
         let mode: u8 = if borrow {1} else {0};
+        var payload_owner: usize = 0;
+        if value.kind==12 && self.locals[value.slot].parameter!=0 && self.loops==0 &&
+           !crate.patterns.has_reference(expr) && !self.uses.later(self.locals[value.slot].name,value.span) {
+            payload_owner = self.locals[value.slot].parameter;
+        }
         var prelude: Array<Node> = [];
         var place = Node.new(0,expr.span);
         if borrow {
@@ -2692,6 +2704,19 @@ class Checker {
             if errors.len()!=0 { return Node.new(0,expr.span); }
             var bindings: Array<Node> = [];
             self.bind_arm(plan,mode,false,pattern.span,table.types,bindings,errors);
+            // During provisional checking a parameter is still a view. Keep
+            // the owner position for direct payloads that can be transferred
+            // by this match. Explicit borrows and later reads stay borrowed.
+            if errors.len()==0 && payload_owner!=0 {
+                var j: usize = 0;
+                while j<plan.places.len() {
+                    let part = plan.places[j];
+                    if part.kind==25 && part.children[0].kind==32 && part.children[0].children[0].kind==12 {
+                        self.locals[start+j].declaration = payload_owner;
+                    }
+                    j += 1;
+                }
+            }
             arm.bits = bindings.len() as u128;
             if expr.children[i].children.len()==3 && errors.len()==0 {
                 arm.flags = 1;

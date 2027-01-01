@@ -224,6 +224,14 @@ pub fn operation(var b: Body, var m: Module, f: Builder, block: Block, ty: Strin
         let path = place(b,m,f,block.args[0],unwind,types,items);
         return copy_name(path.text);
     }
+    if k==5 && block.name.equals(String.new("task_ready")) {
+        let path = place(b,m,f,block.args[0],unwind,types,items);
+        let task = b.load(String.new("ptr"),path.text);
+        m.runtime = true;
+        m.declare(String.new("declare i32 @clust_task_ready_v1(ptr)"));
+        let ready = b.tmp(fmt1("call i32 @clust_task_ready_v1(ptr ~)",task));
+        return b.tmp(fmt1("icmp ne i32 ~, 0",ready));
+    }
     if k==5 && block.name.equals(String.new("weak_identity")) {
         let path = place(b,m,f,block.args[0],unwind,types,items);
         return crate.ir_weak.token(b,m,f,block,path.text,types,items);

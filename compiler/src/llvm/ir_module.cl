@@ -317,6 +317,8 @@ pub class Module {
         if self.error.len()==0 { self.error = String.new(message); }
     }
 
+    pub fn declares(self, text: String): bool { return contains(self.declarations.entries,text); }
+
     pub fn declare(var self, text: String) { self.declarations.intern(text); }
 
     pub fn literal(var self, text: String): String {
@@ -432,7 +434,7 @@ pub class Module {
         if self.error.len()!=0 { return String.new(""); }
         self.reporter();
         var out = String.new("");
-        let strong = contains(self.declarations.entries,String.new("declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1 immarg)"));
+        let strong = self.declares(String.new("declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1 immarg)"));
         var i: usize = 0;
         while i<self.declarations.order.len() {
             let declaration = self.declarations.entries[self.declarations.order[i]];

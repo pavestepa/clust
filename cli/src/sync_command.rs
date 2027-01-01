@@ -112,6 +112,19 @@ pub(super) fn execute(
                 clust_core::rust::emit_with_sources(&program, checks, &loaded.sources)
                     .map_err(|d| render(&loaded.sources, &[d]))?
             };
+            let runtime = if !use_llvm
+                && command != "emit-rust"
+                && emit == async_command::Emit::Executable
+                && program.functions.iter().any(|f| {
+                    f.foreign_import
+                        .as_ref()
+                        .is_some_and(|import| import.path.starts_with("clust_std_"))
+                }) {
+                Some(native::rust_runtime_arg()?)
+            } else {
+                None
+            };
+            let runtime = runtime.as_deref();
             if command == "emit-rust" {
                 print!("{ir}");
             } else if command == "run" {
@@ -126,15 +139,16 @@ pub(super) fn execute(
                             "project library emission requires LLVM support for this program"
                                 .into(),
                         );
-                    } else if native_io {
-                        project.build_native_io(&ir, release)?
                     } else {
-                        project.build(&ir, release)?
+                        project.build_rust(&ir, release, native_io, runtime)?
                     };
                     execute_binary(&artifact, program_arguments)
                 } else if native_io && !use_llvm {
                     let (_directory, project) = temporary_native_project(input)?;
-                    execute_binary(&project.build_native_io(&ir, release)?, program_arguments)
+                    execute_binary(
+                        &project.build_rust(&ir, release, true, runtime)?,
+                        program_arguments,
+                    )
                 } else {
                     if use_llvm {
                         let directory =
@@ -145,7 +159,7 @@ pub(super) fn execute(
                         native::build_llvm(&ir, &executable, release, false, &link_args)?;
                         execute_binary(&executable, program_arguments)
                     } else {
-                        execute_native(&ir, release, program_arguments)
+                        execute_native(&ir, release, program_arguments, runtime)
                     }
                 };
             } else {
@@ -182,10 +196,8 @@ pub(super) fn execute(
                             "project library emission requires LLVM support for this program"
                                 .into(),
                         );
-                    } else if native_io {
-                        project.build_native_io(&ir, release)?
                     } else {
-                        project.build(&ir, release)?
+                        project.build_rust(&ir, release, native_io, runtime)?
                     };
                     if let Some(output) = requested_output {
                         if output.canonicalize().ok().as_ref() != Some(&artifact) {
@@ -199,7 +211,7 @@ pub(super) fn execute(
                 } else {
                     if native_io && !use_llvm {
                         let (_directory, project) = temporary_native_project(input)?;
-                        fs::copy(project.build_native_io(&ir, release)?, &output)
+                        fs::copy(project.build_rust(&ir, release, true, runtime)?, &output)
                             .map_err(|e| format!("{}: {e}", output.display()))?;
                     } else {
                         if use_llvm && emit == async_command::Emit::StaticLibrary {
@@ -213,7 +225,7 @@ pub(super) fn execute(
                                 &link_args,
                             )?;
                         } else {
-                            build(&ir, &output, emit, release)?;
+                            build(&ir, &output, emit, release, runtime)?;
                         }
                     }
                     println!("built {}", output.display());

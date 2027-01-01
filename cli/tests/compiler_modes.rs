@@ -149,10 +149,16 @@ fn published_programs_agree_on_llvm_and_unsupported_operations() {
                     .env_remove("CLUST_PURO_EXPLAIN")
                     .env_remove("CLUST_SEMANTIC")
                     .env_remove("CLUST_PURO_MODELS")
+                    .env_remove("CLUST_PURO_TRIALS")
                     .env_remove("CLUST_SEMANTIC_CACHE")
                     .env_remove("CLUST_COMPILER_TIMINGS");
                 if let Some(stage) = stage {
                     cmd.env("CLUST_SEMANTIC", stage);
+                }
+                if stage == Some("off") {
+                    // Rust lacks the native T1–T5 rules. Buffered streams exercise
+                    // T2 on append_range even with semantic planning disabled.
+                    cmd.env("CLUST_PURO_TRIALS", "");
                 }
                 if coli {
                     cmd.arg("--coli-only");

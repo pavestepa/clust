@@ -612,7 +612,15 @@ pub class Registry {
                     return fail(ty.span,"E0318","Task requires one result type",errors);
                 }
                 let child = self.resolve(items,ty.children[0],depth,errors);
-                if !child.payload {
+                // Copy parameters are opaque while auditing the generic body.
+                // Recheck the full payload at each concrete instantiation.
+                var allowed = child.payload;
+                var marker: usize = 0;
+                while !allowed && child.copyable && marker<self.markers.len() {
+                    allowed = self.markers[marker].name.equals(child.name);
+                    marker += 1;
+                }
+                if !allowed {
                     return fail(ty.span,"E0318","task results currently require plain data without ownership or raw provenance",errors);
                 }
                 return self.handle(child.name);

@@ -23,6 +23,14 @@ impl Loader<'_> {
                 if let Some(name) = item_name(&item.kind) {
                     let canonical = if id.is_empty() && name == "main" {
                         "main".into()
+                    } else if self.sources[item.span.source.0].name == "core.task"
+                        && matches!(name, "timeout" | "deadline" | "select")
+                    {
+                        format!("$core_task_wait_{name}")
+                    } else if self.sources[item.span.source.0].name == "core.sync"
+                        && name == "exchange"
+                    {
+                        "$core_sync_exchange".into()
                     } else if id == &["core", "bytes"]
                         && self.sources[item.span.source.0].name == "core.bytes"
                     {

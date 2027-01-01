@@ -186,6 +186,7 @@ impl Checker<'_> {
                 ));
             }
             if !matches!(ty, Type::Class { .. } if !ty.contains_views())
+                && ty != Type::Str
                 && !ty.raw_copy_value()
                 && !self.mono.borrow().auditing
             {
@@ -227,7 +228,21 @@ impl Checker<'_> {
                 span,
             });
         }
-        if !ty.raw_storage_value() && !self.mono.borrow().auditing {
+        // Immutable text descriptors point at static or program-lifetime
+        // bytes. Only the private initialized-slot operations may move them.
+        // This does not grant raw pointer access or a Plain layout.
+        let text_slot = ty == Type::Str
+            && matches!(
+                id,
+                Intrinsic::Allocate
+                    | Intrinsic::Initialize
+                    | Intrinsic::Replace
+                    | Intrinsic::Take
+                    | Intrinsic::MoveSlots
+                    | Intrinsic::DropRange
+                    | Intrinsic::Release
+            );
+        if !text_slot && !ty.raw_storage_value() && !self.mono.borrow().auditing {
             return Err(error(
                 span,
                 "E0900",
