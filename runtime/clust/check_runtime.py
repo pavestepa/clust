@@ -19,12 +19,12 @@ if not DARWIN and os.getenv("CLUST_TEST_URING") == "1":
     BACKENDS += ("uring",)
 
 
-def execute(exe, backend=None, *args):
+def execute(exe, backend=None, *args, cwd=None):
     env = {k: v for k, v in os.environ.items() if not k.startswith("CLUST_")}
     env.update(CLUST_WORKERS="4", TSAN_OPTIONS="halt_on_error=1")
     if backend:
         env.update(CLUST_IO_BACKEND=backend, CLUST_IO_DIAGNOSTICS="1")
-    proc = sp.run([exe, *args], env=env, capture_output=True, timeout=30)
+    proc = sp.run([exe, *args], env=env, cwd=cwd, capture_output=True, timeout=30)
     if backend:
         expected = f"Clust I/O backend: {backend.capitalize()}\n".encode()
         require(expected in proc.stderr, f"wrong driver: {proc.stderr!r}")
@@ -54,6 +54,7 @@ def checked(work, modules, kind):
         objects.append(obj)
     flags = ["-O1", "-fno-omit-frame-pointer", "-fno-sanitize-recover=all",
              "-fsanitize=address,undefined" if kind == "address" else "-fsanitize=thread"]
+    flags.extend(runtime.openssl_includes())
     objects.extend(HERE / (name[:-2] + ".c") for name in runtime.MEMBERS
                    if name[:-2] not in modules)
     for name in ("native", "stress"):
@@ -126,6 +127,9 @@ def check(work, compiler, reference, sanitize):
             (ROOT / "cli/tests/fixtures/stdlib/channels.cl", 0, b"2\n3\n1\n4\n5\n7\n6\n8\n9\n"),
             (ROOT / "cli/tests/fixtures/stdlib/tasks.cl", 0, b"1\n10\n2\n20\n3\n30\n4\n40\n"),
             (ROOT / "cli/tests/fixtures/stdlib/group_cleanup.cl", 0, b"2\n3\n1\n4\n5\n"),
+            (ROOT / "cli/tests/fixtures/stdlib/documents.cl", 0, b""),
+            (ROOT / "cli/tests/fixtures/stdlib/network.cl", 0, b""),
+            (ROOT / "cli/tests/fixtures/stdlib/http_stream.cl", 0, b""),
             (TESTS / "tasks.cl", 0, b"213\n"), (TESTS / "fault.cl", 101, b"12"),
         ):
             obj = work / "app.o"
@@ -137,7 +141,7 @@ def check(work, compiler, reference, sanitize):
             for provider in (reference, archive):
                 exe = work / "app"
                 run("clang", obj, provider, *LIBS, "-o", exe)
-                rc, out, err = execute(exe)
+                rc, out, err = execute(exe, cwd=work)
                 require((rc, out) == (code, output), f"{path}: {rc} {out!r} {err!r}")
                 reports.append(err)
             require(reports[0] == reports[1], f"{path}: diagnostic mismatch")

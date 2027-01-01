@@ -1,5 +1,24 @@
 use super::*;
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(super) fn programs(source: &str, check: impl Fn(&Project)) {
+    for compiler in [None, Some("--by-rust-compile")] {
+        for profile in [None, Some("--release")] {
+            let project = Project::new(source);
+            let mut args = vec!["build", "main.cl", "-o", "app"];
+            args.extend(compiler);
+            args.extend(profile);
+            let result = project.run(&args);
+            assert!(
+                result.status.success(),
+                "{args:?}: {}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            check(&project);
+        }
+    }
+}
+
 pub(super) fn exercise(source: &str, expected: &[u8]) {
     let project = Project::new(source);
     for driver in [None, Some("--by-rust-compile")] {

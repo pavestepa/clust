@@ -12,7 +12,10 @@ SYSTEM = {"clust_std_" + k + "_v1" for k in (
     "init", "argc", "arg", "env", "cwd", "run", "open", "close", "read", "write",
     "stat", "mkdir", "remove", "list", "clock")}
 SYNC = {"clust_std_" + k + "_v1" for k in ("state", "control", "exchange", "atomic_new", "atomic")}
-ABI = leaf.ABI | SYSTEM | SYNC | {"clust_runtime_root_v1", "clust_runtime_root_v2", "clust_task_drop_v1", "clust_task_ready_v1"}
+NETWORK = {"clust_std_" + k + "_v1" for k in (
+    "net_ip", "dns_start", "dns_next", "dns_drop", "net_new", "net_ctl", "net_open",
+    "net_accept", "net_addr", "net_read", "net_write", "net_sendto", "net_tls")}
+ABI = leaf.ABI | SYSTEM | SYNC | NETWORK | {"clust_runtime_root_v1", "clust_runtime_root_v2", "clust_task_drop_v1", "clust_task_ready_v1"}
 HOST = {"clust_io_frame_v3", "clust_io_resume_v3", "clust_runtime_root_v3", "clust_worker_loop", "clust_file_work", "clust_buffer_run",
         *("clust_table_" + k for k in ("new", "put", "get", "remove", "len", "drop"))}
 POSIX = {"clust_gate_new", *("clust_posix_" + k + "_v1" for k in (
@@ -35,7 +38,14 @@ OS = {"socket", "bind", "listen", "getsockname", "ntohs", "__stderrp", "stderr",
 MEMBERS = {
     **leaf.MEMBERS,
     "sync.o": (SYNC, C | leaf.MUTEX),
-    "scheduler.o": ((ABI - leaf.ABI - SYSTEM - SYNC) | HOST, leaf.LIBC | {"realloc", "close"} | PLATFORM | POSIX | RING),
+    "network.o": (NETWORK, C | THREADS | {
+        "accept", "bind", "connect", "dlclose", "dlopen", "dlsym", "fcntl", "freeaddrinfo",
+        "getaddrinfo", "getpeername", "getsockname", "getsockopt", "htons", "inet_ntop",
+        "inet_pton", "listen", "lstat", "lstat$INODE64", "memchr", "poll", "pthread_detach",
+        "pthread_once", "pthread_sigmask", "recvmsg", "send", "sendto", "setsockopt",
+        "shutdown", "sigaddset", "sigemptyset", "sigismember", "sigpending", "sigtimedwait",
+        "socket", "strlen", "strnlen", "unlink"}),
+    "scheduler.o": ((ABI - leaf.ABI - SYSTEM - SYNC - NETWORK) | HOST, leaf.LIBC | {"realloc", "close"} | PLATFORM | POSIX | RING),
     "system.o": (SYSTEM, C | {
         "_NSGetEnviron", "environ", "clock_gettime", "closedir", "getcwd", "getenv",
         "memchr", "mkdir", "open", "opendir", "opendir$INODE64", "posix_spawnp",
@@ -64,6 +74,14 @@ def sources(compiler, coli_only):
     return {"leaf": sync, "scheduler": scheduler}
 
 
+def openssl_includes():
+    try:
+        return sp.check_output(["pkg-config", "--cflags-only-I", "openssl"],
+                               stderr=sp.DEVNULL, text=True).split()
+    except (FileNotFoundError, sp.CalledProcessError):
+        return []
+
+
 def build(compiler=COMPILER, output=ARCHIVE, coli_only=False):
     require(output.suffix == ".a" and output.name not in ("libclust_runtime.a", "libclust_leaf.a"),
             "use a distinct .a path for the native Clust archive")
@@ -80,6 +98,8 @@ def build(compiler=COMPILER, output=ARCHIVE, coli_only=False):
             else:
                 src = HERE / (stem + ".c")
                 flags = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"]
+            if stem == "network":
+                flags.extend(openssl_includes())
             sp.run(["clang", "-O3", *flags, "-c", src, "-o", work / obj], check=True)
         archive = work / "runtime.a"
         sp.run(["ar", "rcs", archive, *(work / obj for obj in MEMBERS)], check=True)

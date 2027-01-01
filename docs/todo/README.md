@@ -116,7 +116,7 @@ The [checkpoint record](../native-compiler-checkpoints.md#research-backlog) owns
 | [Complete portable text processing](text-library.md) | Define UTF-8 conversion, parsing, formatting and output behavior. |
 | [Specify clocks and durations](time-library.md) | Give timers a portable monotonic time contract. |
 | [Complete filesystem and streaming I/O](filesystem-streams.md) | Extend file contracts beyond bounded offset requests. |
-| [Extend the public networking library](networking-library.md) | Specify address resolution, socket setup and portable errors. |
+| [Extend the public networking library](networking-library.md) | Compare socket wakeups and verify platform behavior under resource pressure. |
 | [Define process and environment access](process-library.md) | Support CLI programs through public APIs. |
 | [Verify the public standard library](stdlib-conformance.md) | Run a CLI text processor, a concurrent TCP service and a filesystem pipeline. |
 | [Retire historical adapters after conformance](legacy-adapters.md) | Preserve the reference compiler and benchmark evidence. |

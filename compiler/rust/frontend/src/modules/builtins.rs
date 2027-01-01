@@ -84,6 +84,8 @@ impl Loader<'_> {
             ("task", include_str!("../../../../../stdlib/task.cl")),
             ("testing", include_str!("../../../../../stdlib/testing.cl")),
             ("time", include_str!("../../../../../stdlib/time.cl")),
+            ("tls", include_str!("../../../../../stdlib/tls.cl")),
+            ("url", include_str!("../../../../../stdlib/url.cl")),
             ("utf8", include_str!("../../../../../stdlib/utf8.cl")),
             ("vec", include_str!("../../../../../stdlib/vec.cl")),
             ("weak", include_str!("../../../../../stdlib/weak.cl")),

@@ -2,11 +2,29 @@
 
 **This is the single current delivery plan and status record.** SPEC.md and the [language transition](language-transition.md) define the target language; the earlier [native compiler plan](native-compiler-plan.md) and the phase tables in the language transition are historical.
 
+## STD4 · Network services
+
+The [network library](stdlib-network.md) covers numeric IPv4 and IPv6 addresses, system DNS, TCP streams, UDP, filesystem Unix stream and datagram sockets, TLS client and server upgrades through OpenSSL 3, HTTP/1.1 clients and servers, streamed bodies, URL and query handling and JSON encoding and decoding. The [REST example](../examples/rest_api/server.cl) shares an atomic counter across four handlers, limits request sizes and deadlines, stops accepting work and drains accepted requests.
+
+The [integration suite](../cli/tests/commands/stdlib_network.rs) covers both compilers in debug and release. It checks socket cancellation and reuse, partial transfers, datagram boundaries, certificate identity, invalid documents, HTTP framing, concurrent requests, timeout responses and shutdown. HTTPS checks require OpenSSL 3 development files, pkg-config and the openssl command. The independent archive audit covers 45 symbols, including 13 [network adapter](../runtime/clust/network.c) exports. The [differential replay](../runtime/clust/check_runtime.py) runs the socket, document and HTTP fixtures with both providers under PURO and COLI-only.
+
+```sh
+cargo build --locked --release -p clust -p clust-runtime
+cargo test --locked --release -p clust --test commands stdlib_network::
+python3 -B runtime/clust/build_runtime.py
+CLUST_RUNTIME_LIB="$PWD/target/release/libclust_native_runtime.a" cargo test --locked --release -p clust --test commands stdlib_network::
+python3 -B runtime/clust/check_runtime.py
+```
+
+On macOS arm64, 66 selected standard library and continuation tests passed. The four STD4 groups also passed with the independent runtime. A separate Python HTTPS client verified 34 responses from a TLS-enabled build of the counter example. The network adapter passed the socket and HTTP fixtures with ASan and UBSan instrumentation. Zig compiled the adapter for Linux x86-64 and arm64 with and without OpenSSL headers. Linux execution remains unverified locally.
+
+Socket waits currently use cooperative one-millisecond retries. HTTP/1.1 uses one exchange per connection. The [platform coverage task](todo/networking-library.md) tracks further readiness integration and platform checks.
+
 ## STD3 · Concurrency
 
 The [concurrency library](stdlib-concurrency.md) provides bounded FIFO channels, directional endpoints, selection without consuming the other queue, scoped mutex and reader-writer access, sequentially consistent integer and Boolean atomics, single-use task groups with a concurrency limit, relative and absolute timed waits and two-task selection. The [executable cases](../cli/tests/commands/stdlib_sync.rs) exercise both compilers in debug and release.
 
-Both compilers treat `Task.is_finished()` as a read of a live handle. COLI retains the linked loan through readiness checks and recognizes the three bundled consuming waits. The [synchronization adapter](../runtime/clust/sync.c) moves owned vector descriptors without exposing generic storage through the public FFI. Clust owns the payload cleanup policy. The complete native runtime audit covers 32 symbols, including five synchronization exports and one task readiness query.
+Both compilers treat `Task.is_finished()` as a read of a live handle. COLI retains the linked loan through readiness checks and recognizes the three bundled consuming waits. The [synchronization adapter](../runtime/clust/sync.c) moves owned vector descriptors without exposing generic storage through the public FFI. Clust owns the payload cleanup policy. At STD3 the complete native runtime audit covered 32 symbols, including five synchronization exports and one task readiness query.
 
 The [channel probe](../performance/task-scope/README.md#bounded-channel-probe) validates delivery counts and producer ordering and reports elapsed time and p99 latency. The [runtime replay](../runtime/clust/check_runtime.py) checks matching output with both providers under PURO and COLI-only builds. Cases include a cancelled send on a full queue, resource cleanup, linked timeouts, group failure with a blocked producer and a grandchild that must finish cleanup before its parent returns.
 

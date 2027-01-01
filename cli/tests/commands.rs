@@ -83,3 +83,7 @@ mod stdlib_system;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[path = "commands/stdlib_sync.rs"]
 mod stdlib_sync;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[path = "commands/stdlib_network.rs"]
+mod stdlib_network;

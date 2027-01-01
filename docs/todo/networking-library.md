@@ -4,4 +4,4 @@
 
 ## Work and acceptance
 
-Move socket setup in [the network library](../../stdlib/net.cl) behind a documented platform ABI. Define additional address families, UDP and DNS contracts including address lifetimes, timeout, cancellation and diagnostics. Verify partial TCP transfers, datagram boundaries, lookup failure and descriptor reuse. Record the platform coverage of each operation in the [migration inventory](../stdlib-migration.md).
+See the [network contracts](../stdlib-network.md), [migration inventory](../stdlib-migration.md) and [STD4 checkpoint](../native-compiler-checkpoints.md#std4--network-services). Compare cooperative retries with direct driver wakeups for idle and active listeners. Exercise the [network tests](../../cli/tests/commands/stdlib_network.rs) on Linux and macOS under descriptor pressure, resolver saturation and interrupted writes. Track cancellation latency, descriptor reuse and peak resources alongside throughput.

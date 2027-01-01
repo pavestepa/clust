@@ -1,3 +1,4 @@
+use super::stdlib::programs;
 use super::*;
 use std::io::Write;
 use std::os::unix::ffi::OsStrExt;
@@ -12,24 +13,6 @@ fn expect(output: Output, status: i32, stdout: &[u8], stderr: &[u8]) {
     );
     assert_eq!(output.stdout, stdout);
     assert_eq!(output.stderr, stderr);
-}
-
-fn programs(source: &str, check: impl Fn(&Project)) {
-    for compiler in [None, Some("--by-rust-compile")] {
-        for profile in [None, Some("--release")] {
-            let project = Project::new(source);
-            let mut args = vec!["build", "main.cl", "-o", "app"];
-            args.extend(compiler);
-            args.extend(profile);
-            let result = project.run(&args);
-            assert!(
-                result.status.success(),
-                "{args:?}: {}",
-                String::from_utf8_lossy(&result.stderr)
-            );
-            check(&project);
-        }
-    }
 }
 
 fn app(project: &Project) -> Command {

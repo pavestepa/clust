@@ -43,7 +43,7 @@ jobs:
           esac
       - run: cargo +1.88.0 check --locked -p clust-runtime --example compare_tcp --features legacy-network-bench
       - run: cargo +1.88.0 build --locked -p clust-runtime
-      - run: cargo +1.88.0 test --locked -p clust --test commands -- native_continuations system_pointers stdlib_system
+      - run: cargo +1.88.0 test --locked -p clust --test commands -- native_continuations system_pointers stdlib_system stdlib_network
         env:
           RUSTUP_TOOLCHAIN: 1.88.0
       - run: python3 -B runtime/clust/check_leaf.py --compiler target/debug/clust

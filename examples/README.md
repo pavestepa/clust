@@ -19,6 +19,10 @@ Build the CLI and runtime with `cargo build --release --locked -p clust -p clust
 | [grep](grep/main.cl) · `clust run examples/grep/main.cl -- "pub fn" stdlib/io.cl` | Print lines containing a literal substring. Exit with 0 for matches, 1 for no matches and 2 for errors. |
 | [ls](ls/main.cl) · `clust run examples/ls/main.cl -- stdlib` | List a directory in host order, including hidden names. The default directory is the current one. |
 
+## REST service
+
+Run `clust run examples/rest_api/server.cl -- --allow-shutdown` to start the [counter service](rest_api/server.cl) on an ephemeral loopback port. Follow the [request examples](../docs/stdlib-network.md#run-a-rest-service) to read, replace and reset a value and then drain the server. Without the flag the shutdown route is disabled.
+
 ## Compiler coverage
 
 Use the same runtime selection for `check`, `build` and `run`. Build the [Clust runtime](../runtime/README.md#native-clust-runtime) and set `CLUST_RUNTIME=clust` for native LLVM with [file_read](file_read/main.cl), [file_write](file_write/main.cl) and [tcp_echo](tcp_echo/main.cl). These examples also support the Rust fallback. For file reads, run `printf 'Clust\n' > sample.txt` in a temporary working directory before starting the executable. TCP echo needs permission to bind a local port.

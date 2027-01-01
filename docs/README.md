@@ -43,6 +43,7 @@ Start with [default application behavior](semantics/behavior.md#default-applicat
 | [Foreign function interface](ffi.md) | C ABI imports and exports, `unsafe*`, raw pointers, owned slots, record layout, C callbacks, atomic words and linked libraries. |
 | [CLI and project manifests](cli.md) | Executable commands, backends, FFI link paths and bundled library modules. |
 | [Console applications](stdlib-console.md) | Streams, files, paths, command-line arguments, child processes, clocks, logging and testing. |
+| [Network services](stdlib-network.md) | TCP, UDP, Unix sockets, DNS, TLS, HTTP/1.1, URL parameters, JSON and a concurrent REST server. |
 | [Standard library concurrency](stdlib-concurrency.md) | Channels, scoped locks, atomics, cancellation, selection and bounded task groups. |
 | [Standard library migration inventory](stdlib-migration.md) | Existing APIs, bootstrap dependencies, and removal gates. |
 | [Compiler architecture](architecture.md) | Compiler boundaries and the module owning each feature. |
