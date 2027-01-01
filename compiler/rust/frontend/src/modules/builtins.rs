@@ -57,8 +57,18 @@ impl Loader<'_> {
             ("intrinsic", crate::intrinsics::SOURCE),
             ("storage", include_str!("../storage.cl")),
             ("bytes", include_str!("../../../../../stdlib/bytes.cl")),
+            (
+                "calendar",
+                include_str!("../../../../../stdlib/calendar.cl"),
+            ),
             ("char", include_str!("../../../../../stdlib/char.cl")),
             ("cmp", include_str!("../../../../../stdlib/cmp.cl")),
+            (
+                "compress",
+                include_str!("../../../../../stdlib/compress.cl"),
+            ),
+            ("crypto", include_str!("../../../../../stdlib/crypto.cl")),
+            ("csv", include_str!("../../../../../stdlib/csv.cl")),
             ("env", include_str!("../../../../../stdlib/env.cl")),
             ("error", include_str!("../../../../../stdlib/error.cl")),
             ("fmt", include_str!("../../../../../stdlib/fmt.cl")),
@@ -75,13 +85,20 @@ impl Loader<'_> {
             ("option", include_str!("../../../../../stdlib/option.cl")),
             ("path", include_str!("../../../../../stdlib/path.cl")),
             ("process", include_str!("../../../../../stdlib/process.cl")),
+            ("profile", include_str!("../../../../../stdlib/profile.cl")),
+            ("regex", include_str!("../../../../../stdlib/regex.cl")),
             ("result", include_str!("../../../../../stdlib/result.cl")),
             ("set", include_str!("../../../../../stdlib/set.cl")),
             ("sort", include_str!("../../../../../stdlib/sort.cl")),
+            ("sql", include_str!("../../../../../stdlib/sql.cl")),
             ("strconv", include_str!("../../../../../stdlib/strconv.cl")),
             ("string", include_str!("../../../../../stdlib/string.cl")),
             ("sync", include_str!("../../../../../stdlib/sync.cl")),
             ("task", include_str!("../../../../../stdlib/task.cl")),
+            (
+                "template",
+                include_str!("../../../../../stdlib/template.cl"),
+            ),
             ("testing", include_str!("../../../../../stdlib/testing.cl")),
             ("time", include_str!("../../../../../stdlib/time.cl")),
             ("tls", include_str!("../../../../../stdlib/tls.cl")),
@@ -89,6 +106,7 @@ impl Loader<'_> {
             ("utf8", include_str!("../../../../../stdlib/utf8.cl")),
             ("vec", include_str!("../../../../../stdlib/vec.cl")),
             ("weak", include_str!("../../../../../stdlib/weak.cl")),
+            ("xml", include_str!("../../../../../stdlib/xml.cl")),
         ]);
         let mut children = Symbols::new();
         loop {

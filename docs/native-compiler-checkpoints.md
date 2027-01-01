@@ -2,11 +2,30 @@
 
 **This is the single current delivery plan and status record.** SPEC.md and the [language transition](language-transition.md) define the target language; the earlier [native compiler plan](native-compiler-plan.md) and the phase tables in the language transition are historical.
 
+## STD5 · Extended standard library
+
+The [extended library](stdlib-extended.md) adds POSIX regular expressions, gzip, zlib, raw DEFLATE, CSV records, XML events, Gregorian dates with IANA time zones, JSON-backed text and HTML templates, OpenSSL 3 cryptography, SQLite prepared statements and transactions, and process profiling. The [report application](../examples/data_report/report.cl) processes a CSV file into a compressed HTML summary and emits a JSON performance report.
+
+The [integration suite](../cli/tests/commands/stdlib_extended.rs) drives both compilers in debug and release. It covers external compressed data and authenticated messages, malformed records and documents, gaps and folds in local time, post-2038 zone rules, statement lifetimes, transaction rollback, process counters and the report example. Six new archive members bring the [runtime audit](../runtime/clust/build_runtime.py) to 61 symbols. The [runtime replay](../runtime/clust/check_runtime.py) compares both archives under PURO and COLI-only.
+
+```sh
+cargo build --locked --release -p clust -p clust-runtime
+cargo test --locked --release -p clust --test commands stdlib_extended::
+python3 -B runtime/clust/build_runtime.py
+CLUST_RUNTIME_LIB="$PWD/target/release/libclust_native_runtime.a" cargo test --locked --release -p clust --test commands stdlib_extended::
+python3 -B runtime/clust/check_zones.py
+python3 -B runtime/clust/check_runtime.py
+```
+
+On macOS arm64, 73 selected standard library and continuation tests passed. All seven STD5 test groups also passed with the independent archive. The [zone comparison](../runtime/clust/check_zones.py) matched Python on 5,382 offsets across 598 installed zones. ASan and UBSan covered the six new adapters. Zig compiled all six for Linux arm64 and x86-64, and the objects passed the symbol audit. Linux execution remains unverified locally.
+
+The current SQL provider is SQLite. Profiles measure instrumented intervals and process counters. The [scope and dependencies](stdlib-extended.md) describe the supported XML event model, time zone rules and synchronous codec interfaces.
+
 ## STD4 · Network services
 
 The [network library](stdlib-network.md) covers numeric IPv4 and IPv6 addresses, system DNS, TCP streams, UDP, filesystem Unix stream and datagram sockets, TLS client and server upgrades through OpenSSL 3, HTTP/1.1 clients and servers, streamed bodies, URL and query handling and JSON encoding and decoding. The [REST example](../examples/rest_api/server.cl) shares an atomic counter across four handlers, limits request sizes and deadlines, stops accepting work and drains accepted requests.
 
-The [integration suite](../cli/tests/commands/stdlib_network.rs) covers both compilers in debug and release. It checks socket cancellation and reuse, partial transfers, datagram boundaries, certificate identity, invalid documents, HTTP framing, concurrent requests, timeout responses and shutdown. HTTPS checks require OpenSSL 3 development files, pkg-config and the openssl command. The independent archive audit covers 45 symbols, including 13 [network adapter](../runtime/clust/network.c) exports. The [differential replay](../runtime/clust/check_runtime.py) runs the socket, document and HTTP fixtures with both providers under PURO and COLI-only.
+The [integration suite](../cli/tests/commands/stdlib_network.rs) covers both compilers in debug and release. It checks socket cancellation and reuse, partial transfers, datagram boundaries, certificate identity, invalid documents, HTTP framing, concurrent requests, timeout responses and shutdown. HTTPS checks require OpenSSL 3 development files, pkg-config and the openssl command. At STD4 the independent archive audit covered 45 symbols, including 13 [network adapter](../runtime/clust/network.c) exports. The [differential replay](../runtime/clust/check_runtime.py) runs the socket, document and HTTP fixtures with both providers under PURO and COLI-only.
 
 ```sh
 cargo build --locked --release -p clust -p clust-runtime

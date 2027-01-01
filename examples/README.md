@@ -19,6 +19,10 @@ Build the CLI and runtime with `cargo build --release --locked -p clust -p clust
 | [grep](grep/main.cl) · `clust run examples/grep/main.cl -- "pub fn" stdlib/io.cl` | Print lines containing a literal substring. Exit with 0 for matches, 1 for no matches and 2 for errors. |
 | [ls](ls/main.cl) · `clust run examples/ls/main.cl -- stdlib` | List a directory in host order, including hidden names. The default directory is the current one. |
 
+## CSV report
+
+Run `clust run examples/data_report/report.cl -- examples/data_report/events.csv target/report.html.gz` from the repository root. The [report example](data_report/report.cl) validates timestamps and operations, uses bound SQLite parameters, generates an escaped HTML summary and prints per-stage timings as JSON. Read the output with `gzip -cd target/report.html.gz`. See [runtime prerequisites](../docs/stdlib-extended.md#installation-and-example).
+
 ## REST service
 
 Run `clust run examples/rest_api/server.cl -- --allow-shutdown` to start the [counter service](rest_api/server.cl) on an ephemeral loopback port. Follow the [request examples](../docs/stdlib-network.md#run-a-rest-service) to read, replace and reset a value and then drain the server. Without the flag the shutdown route is disabled.

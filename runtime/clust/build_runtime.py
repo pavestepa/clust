@@ -15,7 +15,18 @@ SYNC = {"clust_std_" + k + "_v1" for k in ("state", "control", "exchange", "atom
 NETWORK = {"clust_std_" + k + "_v1" for k in (
     "net_ip", "dns_start", "dns_next", "dns_drop", "net_new", "net_ctl", "net_open",
     "net_accept", "net_addr", "net_read", "net_write", "net_sendto", "net_tls")}
-ABI = leaf.ABI | SYSTEM | SYNC | NETWORK | {"clust_runtime_root_v1", "clust_runtime_root_v2", "clust_task_drop_v1", "clust_task_ready_v1"}
+LIBRARY = {
+    "compress": ("codec",),
+    "crypto": ("crypto", "aead"),
+    "profile": ("usage",),
+    "regex": ("regex_new", "regex_ref", "regex_find"),
+    "sql": ("sql_new", "sql_ref", "sql_init", "sql_control", "sql_bind", "sql_integer",
+            "sql_real", "sql_bytes"),
+    "xml": ("xml",),
+}
+EXPORTS = {obj: {"clust_std_" + k + "_v1" for k in names} for obj, names in LIBRARY.items()}
+EXTRA = set().union(*EXPORTS.values())
+ABI = leaf.ABI | SYSTEM | SYNC | NETWORK | EXTRA | {"clust_runtime_root_v1", "clust_runtime_root_v2", "clust_task_drop_v1", "clust_task_ready_v1"}
 HOST = {"clust_io_frame_v3", "clust_io_resume_v3", "clust_runtime_root_v3", "clust_worker_loop", "clust_file_work", "clust_buffer_run",
         *("clust_table_" + k for k in ("new", "put", "get", "remove", "len", "drop"))}
 POSIX = {"clust_gate_new", *("clust_posix_" + k + "_v1" for k in (
@@ -35,7 +46,15 @@ OS = {"socket", "bind", "listen", "getsockname", "ntohs", "__stderrp", "stderr",
       "getenv", "getsockopt", "setsockopt", "kevent", "kqueue", "perror", "pipe", "poll",
       "pread", "pwrite", "read", "recv", "send", "strcmp", "strtoul", "sysconf", "write",
       "fstat", "fstat$INODE64", "epoll_create1", "epoll_wait", "epoll_ctl", "htons", "htonl"}
+DYNAMIC = C | {"dlclose", "dlopen", "dlsym", "pthread_once"}
 MEMBERS = {
+    "compress.o": (EXPORTS["compress"], DYNAMIC),
+    "crypto.o": (EXPORTS["crypto"], DYNAMIC),
+    "profile.o": (EXPORTS["profile"], C | {"getpid", "getrusage"}),
+    "regex.o": (EXPORTS["regex"], C | {"newlocale", "uselocale", "freelocale", "memchr",
+                                        "regcomp", "regexec", "regfree"}),
+    "sql.o": (EXPORTS["sql"], DYNAMIC | {"memchr", "strlen"}),
+    "xml.o": (EXPORTS["xml"], DYNAMIC | {"memchr", "strlen"}),
     **leaf.MEMBERS,
     "sync.o": (SYNC, C | leaf.MUTEX),
     "network.o": (NETWORK, C | THREADS | {
@@ -45,7 +64,7 @@ MEMBERS = {
         "pthread_once", "pthread_sigmask", "recvmsg", "send", "sendto", "setsockopt",
         "shutdown", "sigaddset", "sigemptyset", "sigismember", "sigpending", "sigtimedwait",
         "socket", "strlen", "strnlen", "unlink"}),
-    "scheduler.o": ((ABI - leaf.ABI - SYSTEM - SYNC - NETWORK) | HOST, leaf.LIBC | {"realloc", "close"} | PLATFORM | POSIX | RING),
+    "scheduler.o": ((ABI - leaf.ABI - SYSTEM - SYNC - NETWORK - EXTRA) | HOST, leaf.LIBC | {"realloc", "close"} | PLATFORM | POSIX | RING),
     "system.o": (SYSTEM, C | {
         "_NSGetEnviron", "environ", "clock_gettime", "closedir", "getcwd", "getenv",
         "memchr", "mkdir", "open", "opendir", "opendir$INODE64", "posix_spawnp",
@@ -98,7 +117,7 @@ def build(compiler=COMPILER, output=ARCHIVE, coli_only=False):
             else:
                 src = HERE / (stem + ".c")
                 flags = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"]
-            if stem == "network":
+            if stem in ("network", "crypto"):
                 flags.extend(openssl_includes())
             sp.run(["clang", "-O3", *flags, "-c", src, "-o", work / obj], check=True)
         archive = work / "runtime.a"

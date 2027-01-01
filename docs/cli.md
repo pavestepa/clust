@@ -145,6 +145,8 @@ fn main(): async i32 {
 
 `spawn` transfers eligible owned arguments. Use `is_finished()` to observe readiness. Both `join()` and `cancel()` consume the handle and wait for descendant cleanup. See [standard library concurrency](stdlib-concurrency.md) for channels, locks, atomics, timeouts, selection and bounded task groups. Task results are scalars or plain-data aggregates. `core.fs` provides owned file open/create, `read_at` and `write_at`; the [network library](stdlib-network.md) supports IPv4, IPv6, DNS, Unix sockets, datagrams, TLS and streaming HTTP/1.1. The original IPv4 TCP and file requests use the selected native driver. Use `CLUST_RUNTIME=clust` for the [file and TCP examples](../examples/README.md#compiler-coverage) with native LLVM, or `--by-rust-compile` for the reference application path. Proven scalar CPU tasks may run on a work-stealing pool (`CLUST_WORKERS`); resource and suspending frames stay pinned to their owner.
 
+The [extended standard library](stdlib-extended.md) covers the bundled data formats, calendar, time zones, SQLite, templates, compression, cryptographic operations and profiling. See [installation and example](stdlib-extended.md#installation-and-example) for the runtime dependencies and a complete CSV-to-HTML application.
+
 The historical Rust adapter and Tokio profiles are archived in the [historical Rust integration record](rust-interop.md#archived-cli-profiles).
 
 ## Semantic planning

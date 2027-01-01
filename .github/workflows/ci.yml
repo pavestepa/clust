@@ -28,6 +28,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: rustup toolchain install 1.88.0 --profile minimal
       - run: rustup component add --toolchain 1.88.0 clippy
+      - run: sudo apt-get update && sudo apt-get install -y libexpat1-dev libsqlite3-dev libssl-dev zlib1g-dev tzdata
       - run: cargo +1.88.0 clippy --locked -p clust-runtime --all-targets --all-features -- -D warnings
       - run: cargo +1.88.0 test --locked -p clust-runtime --no-default-features --lib --test native_continuations --test readiness
       - name: Run real io_uring tests when permitted
@@ -43,7 +44,7 @@ jobs:
           esac
       - run: cargo +1.88.0 check --locked -p clust-runtime --example compare_tcp --features legacy-network-bench
       - run: cargo +1.88.0 build --locked -p clust-runtime
-      - run: cargo +1.88.0 test --locked -p clust --test commands -- native_continuations system_pointers stdlib_system stdlib_network
+      - run: cargo +1.88.0 test --locked -p clust --test commands -- native_continuations system_pointers stdlib_system stdlib_network stdlib_extended
         env:
           RUSTUP_TOOLCHAIN: 1.88.0
       - run: python3 -B runtime/clust/check_leaf.py --compiler target/debug/clust

@@ -78,3 +78,7 @@ See the [networking guide](../docs/stdlib-network.md) for addresses, asynchronou
 [core.http](http.cl) operates on byte arrays. It provides bounded decimal and field parsing, ASCII token comparisons, response head construction and HTTP/1.1 Content-Length framing. Pass a complete header including its final empty line to `body_length`. Use `body_length_prefix(data, used, limit)` when the header occupies only the first `used` initialized bytes of a reusable buffer. A result above the supplied limit means the caller must discard the connection. The header must include Host. Transfer-Encoding and duplicate lengths are rejected.
 
 [core.json](json.cl) validates UTF-8 string tokens including escapes and surrogate pairs. `member` locates the value after a literal key in a single-member object. Validate the value, then call `object_end` to reject extra fields or trailing bytes. The [Todo example](../performance/todo/clust/main.cl) copies a validated token into longer-lived storage before reusing its request buffer. Use `decode` for complete JSON documents and `core.http.Connection` for streaming and chunked transfer.
+
+## Data processing and diagnostics
+
+The [extended library guide](../docs/stdlib-extended.md) covers POSIX regular expressions, gzip, zlib, raw DEFLATE, CSV records, XML events, JSON-backed text and HTML templates, Gregorian dates, IANA time zones, cryptographic operations through OpenSSL 3, prepared SQLite statements, transactions and process profiling. See the [report example](../examples/data_report/report.cl) for an end-to-end application.

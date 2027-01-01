@@ -2,11 +2,15 @@
 use std::{env, path::PathBuf, process::Command};
 
 fn main() {
-    println!("cargo:rerun-if-changed=clust/system.c");
-    println!("cargo:rerun-if-changed=clust/sync.c");
-    println!("cargo:rerun-if-changed=clust/sync.h");
-    println!("cargo:rerun-if-changed=clust/network.c");
-    println!("cargo:rerun-if-changed=clust/network_tls.h");
+    const ADAPTERS: &[&str] = &[
+        "system", "sync", "network", "compress", "crypto", "profile", "regex", "sql", "xml",
+    ];
+    for stem in ADAPTERS {
+        println!("cargo:rerun-if-changed=clust/{stem}.c");
+    }
+    for header in ["sync.h", "network_tls.h", "provider.h"] {
+        println!("cargo:rerun-if-changed=clust/{header}");
+    }
     println!("cargo:rerun-if-env-changed=PKG_CONFIG_PATH");
     if !matches!(
         env::var("CARGO_CFG_TARGET_OS").as_deref(),
@@ -22,10 +26,10 @@ fn main() {
         .filter(|o| o.status.success())
         .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
         .unwrap_or_default();
-    for stem in ["system", "sync", "network"] {
+    for &stem in ADAPTERS {
         let object = out.join(format!("{stem}.o"));
         let mut compiler = Command::new("clang");
-        if stem == "network" {
+        if matches!(stem, "network" | "crypto") {
             compiler.args(includes.split_whitespace());
         }
         assert!(compiler
@@ -48,9 +52,7 @@ fn main() {
     assert!(Command::new("ar")
         .arg("rcs")
         .arg(out.join("libclust_system.a"))
-        .arg(out.join("system.o"))
-        .arg(out.join("sync.o"))
-        .arg(out.join("network.o"))
+        .args(ADAPTERS.iter().map(|stem| out.join(format!("{stem}.o"))))
         .status()
         .unwrap()
         .success());

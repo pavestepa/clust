@@ -130,6 +130,11 @@ def check(work, compiler, reference, sanitize):
             (ROOT / "cli/tests/fixtures/stdlib/documents.cl", 0, b""),
             (ROOT / "cli/tests/fixtures/stdlib/network.cl", 0, b""),
             (ROOT / "cli/tests/fixtures/stdlib/http_stream.cl", 0, b""),
+            (ROOT / "cli/tests/fixtures/stdlib/formats.cl", 0, b""),
+            (ROOT / "cli/tests/fixtures/stdlib/compression.cl", 0, b""),
+            (ROOT / "cli/tests/fixtures/stdlib/calendar.cl", 0, b""),
+            (ROOT / "cli/tests/fixtures/stdlib/profile.cl", 0, b""),
+            (ROOT / "cli/tests/fixtures/stdlib/sql.cl", 0, b""),
             (TESTS / "tasks.cl", 0, b"213\n"), (TESTS / "fault.cl", 101, b"12"),
         ):
             obj = work / "app.o"

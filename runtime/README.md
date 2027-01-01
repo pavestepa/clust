@@ -16,6 +16,10 @@ Both complete runtime archives include the [POSIX adapter](clust/system.c) for t
 
 Both complete archives include the [nonblocking POSIX socket and resolver adapter](clust/network.c). The [TLS provider](clust/network_tls.h) dynamically loads OpenSSL 3. See [network services](../docs/stdlib-network.md) for build dependencies, buffer ownership, cancellation, deadline and error contracts. The independent builder audits all 13 network exports in `network.o`.
 
+## Extended library support
+
+Both builders include [regular expressions](clust/regex.c), [resource diagnostics](clust/profile.c), [compression](clust/compress.c), [XML](clust/xml.c), [cryptography](clust/crypto.c) and [SQL](clust/sql.c). The independent builder audits each archive member separately. Byte arrays are borrowed for a call. SQLite copies bound inputs and the adapter copies column data before returning. Compiled patterns use the calling thread's locale only for the duration of a regex call. See [provider requirements](../docs/stdlib-extended.md#installation-and-example).
+
 ## Native Clust runtime
 
 The [independent builder](clust/build_runtime.py) supplies all eleven v1/v2 entry points plus the v3 I/O and service interfaces. The Rust archive remains the reference and the default pending the [adoption gates](../docs/native-compiler-checkpoints.md#system-subset-and-runtime-port). Both archives can coexist. From the repository root, run the following commands.
@@ -28,7 +32,7 @@ CLUST_RUNTIME=clust target/release/clust run examples/clust_continuations_resour
 python3 -B runtime/clust/check_runtime.py --sanitizers
 ```
 
-Only the compiler bootstrap and the reference comparison need Cargo. An installed compiler, Python 3.9+, Clang, nm and ar suffice to build the Clust archive. The builder checks the independent leaf call graph, required exports, duplicate providers, every archive member and its imports. The provider needs libc, POSIX threads and platform calls. It contains no Rust objects. See the [paired measurements](../performance/results/2026-12-29/native-runtime/README.md).
+Only the compiler bootstrap and the reference comparison need Cargo. Building the Clust archive takes an installed compiler, Python 3.9+, Clang, nm, ar and the development headers described above. The builder checks the independent leaf call graph, required exports, duplicate providers, every archive member and its imports. The provider needs libc, POSIX threads and platform calls. It contains no Rust objects. See the [paired measurements](../performance/results/2026-12-29/native-runtime/README.md).
 
 ### Ownership and scheduling
 
